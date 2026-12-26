@@ -126,7 +126,7 @@ export const unverifiedMail = (message: MailMessage, thread: Pick<MailThread, 'p
  */
 export const NEW_MAIL = 'neu';
 
-type SpamPlaced = Pick<MailThreadSummary, 'spam' | 'spamBy' | 'spamSymbols'>;
+type SpamPlaced = Pick<MailThreadSummary, 'spam' | 'spamBy'>;
 
 interface SpamMarkLook {
   label: string;
@@ -136,33 +136,8 @@ interface SpamMarkLook {
   icon: PhosphorIcon;
 }
 
-/** What Rspamd's symbols mean, in words – the first that fits a symbol counts. */
-const FILTER_REASONS: [RegExp, string][] = [
-  [/^BAYES_SPAM$/, 'ähnelt Mails, die hier als Spam markiert wurden'],
-  [/^FUZZY_/, 'als Spam bekannte Mail'],
-  [/^(PHISHING|PH_)/, 'Link führt woanders hin, als er zeigt'],
-  [/^(DBL_|URIBL_|SURBL_|SEM_URIBL|MSBL_EBL)/, 'Links auf Sperrlisten'],
-  [/^(RBL_|RCVD_IN_|RECEIVED_SPAMHAUS|SEM_IP|MAILSPIKE)/, 'Absender-Server auf einer Sperrliste'],
-  [
-    /^(R_SPF_FAIL|R_SPF_SOFTFAIL|VIOLATED_DIRECT_SPF)$/,
-    'Server darf für die Absender-Domain nicht senden',
-  ],
-  [/^(DMARC_POLICY_|R_DKIM_REJECT)/, 'Absender-Domain bestätigt die Mail nicht'],
-  [/^(FREEMAIL_REPLYTO|REPLYTO_|FORGED_)/, 'Absender oder Antwortadresse vorgetäuscht'],
-  [/^(HFILTER_|RDNS_NONE|ONCE_RECEIVED)/, 'Absender-Server stellt sich falsch vor'],
-  [/^(SUBJ_|R_BAD_CTE|R_MIXED_CHARSET|MIME_BAD|CTE_CASE|MISSING_|MID_)/, 'auffällig gebaute Mail'],
-];
-
-/** The filter's reasons as words, strongest first, at most three. */
-function filterReasons(symbols: readonly string[]): string[] {
-  const said = symbols
-    .map((symbol) => FILTER_REASONS.find(([pattern]) => pattern.test(symbol))?.[1])
-    .filter((one): one is string => !!one);
-  return [...new Set(said)].slice(0, 3);
-}
-
 /**
- * What Slider moved against the provider, to be checked: into spam by the AI or the filter
+ * What Slider moved against the provider, to be checked: into spam by the AI
  * (it came to the inbox), or out of the provider's spam by the AI. Gone once its person decides
  * („Kein Spam“, „Als Spam markieren“). `null`: it lies where the provider put it.
  */
@@ -175,15 +150,6 @@ export function spamMarkOf(thread: SpamPlaced): SpamMarkLook | null {
       variant: 'destructive',
       icon: WarningOctagonIcon,
     };
-  if (thread.spam && thread.spamBy === 'filter') {
-    const why = filterReasons(thread.spamSymbols ?? []);
-    return {
-      label: 'Vom Filter aussortiert',
-      title: `Kam im Posteingang an – der Spamfilter hält sie für Spam${why.length ? `: ${why.join(', ')}` : ''}. Stimmt das nicht: „Kein Spam“.`,
-      variant: 'destructive',
-      icon: WarningOctagonIcon,
-    };
-  }
   if (thread.spam && thread.spamBy === 'rule')
     return {
       label: 'Blockiert',

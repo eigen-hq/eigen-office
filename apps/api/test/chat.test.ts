@@ -126,7 +126,6 @@ import {
 import { workspaceStorage } from '../src/services/workspace-storage';
 import { unsubscribeLink } from '../src/services/mail-unsubscribe';
 import { ruleDomain } from '../src/services/mail-domains';
-import { senderHop } from '../src/services/mail-filter';
 import { isPublicAddress } from '../src/sources/safe-fetch';
 import { sweepMailInsights } from '../src/services/retention';
 import { safeSvg, sweepMailLogos, type SenderLogoNetwork } from '../src/services/mail-logos';
@@ -3822,128 +3821,11 @@ describe('Chat – the workspace’s messages', () => {
       send('GET', `/workspaces/${ctx.workspaceId}/mail/auto-rules`),
     ))
       await ok(send('DELETE', `/mail/auto-rules/${one.id}`), 204);
-    // The instance's filter (Rspamd): told where a mail came from only by the fields the
-    // mailbox's provider wrote on top (hops below anyone can write); a mail it calls spam goes
-    // there with its strongest reasons, a reply in a conversation one never answered too; what
-    // people decide teaches it, in the background.
-    const headed = (lines: string[]) =>
-      new TextEncoder().encode(`${lines.join('\r\n')}\r\n\r\nHallo\r\n`);
-    expect([
-      senderHop(
-        headed([
-          'Received: by 2002:a05:6a10:1234:b0:5a1:aa:bb with SMTP id x; Mon, 23 Nov 2026 01:00:00 -0800',
-          'Received: from mail.example.org (mail.example.org. [209.85.220.41])',
-          '  by mx.google.com with ESMTPS id z; Mon, 23 Nov 2026 01:00:00 -0800',
-          'Received-SPF: pass (google.com: domain of bob@example.org designates 209.85.220.41) client-ip=209.85.220.41;',
-          'Received: from evil (unknown [6.6.6.6]) by mx.google.com; Mon, 23 Nov 2026 00:00:00 -0800',
-        ]),
-      ),
-      senderHop(
-        headed([
-          'Received: from AM0PR01.eurprd01.prod.outlook.com (2603:10a6:208:1::1) by DB9PR01.eurprd01.prod.outlook.com (2603:10a6:10:2::2); Mon, 23 Nov 2026',
-          'Authentication-Results: spf=pass (sender IP is 40.92.18.7) smtp.mailfrom=shop.example',
-          'Received: from mx.shop.example (40.92.18.7) by AM4PEPF01.mail.protection.outlook.com (10.167.1.1); Mon, 23 Nov 2026',
-          'Received-SPF: Pass (protection.outlook.com) client-ip=6.6.6.6; helo=evil;',
-          'Received: from evil ([6.6.6.6]) by AM4PEPF02.mail.protection.outlook.com; Mon, 23 Nov 2026',
-        ]),
-      ),
-      senderHop(
-        headed([
-          'Received: from mout.example.org ([212.227.15.9]) by mx.posteo.de; Mon, 23 Nov 2026',
-          'Received: from [192.168.1.5] (helo=laptop) by mout.example.org; Mon, 23 Nov 2026',
-        ]),
-      ),
-      senderHop(headed(['Received: from laptop ([10.0.0.2]) by mx.posteo.de; Mon, 23 Nov 2026'])),
-      senderHop(headed(['From: a@b.de'])),
-    ]).toEqual([
-      { ip: '209.85.220.41', helo: 'mail.example.org' },
-      { ip: '40.92.18.7', helo: 'mx.shop.example' },
-      { ip: '212.227.15.9', helo: 'mout.example.org' },
-      null,
-      null,
-    ]);
     expect(
       ['::ffff:192.168.1.5', '224.0.0.1', '198.18.0.1', '::ffff:209.85.220.41'].map(
         isPublicAddress,
       ),
     ).toEqual([false, false, false, true]);
-    ctx.deps.config.rspamdUrl = 'http://rspamd.test:11333';
-    ctx.deps.config.rspamdPassword = 'rspamd-passwort';
-    const rspamdAsked: { url: string; headers: Record<string, string>; body: string }[] = [];
-    const rspamd = vi.spyOn(globalThis, 'fetch').mockImplementation(async (input, init) => {
-      const url = String(input);
-      const body = new TextDecoder().decode(init?.body as Uint8Array);
-      rspamdAsked.push({ url, headers: init?.headers as Record<string, string>, body });
-      const spammy = body.includes('Kredit');
-      return Response.json(
-        url.endsWith('/checkv2')
-          ? {
-              action: spammy ? 'add header' : 'no action',
-              symbols: spammy
-                ? {
-                    R_SPF_FAIL: { score: 1 },
-                    DBL_SPAM: { score: 6.5 },
-                    DKIM_TRACE: { score: 0 },
-                    ARC_NA: { score: -0.1 },
-                  }
-                : {},
-            }
-          : { success: true },
-      );
-    });
-    const loan = await ingestMail(ctx.deps, kept!, {
-      ...mail('Bank <angebot@kredit.example>', 'Kredit sofort', 'Kredit ohne Schufa.', [
-        'Message-ID: <loan@kredit.example>',
-        'Return-Path: <bounce@kredit.example>',
-      ]),
-      uid: 7782,
-    });
-    expect(await ok<MailThread>(send('GET', `/mail/threads/${loan}`))).toMatchObject({
-      spam: true,
-      spamBy: 'filter',
-      spamSymbols: ['DBL_SPAM', 'R_SPF_FAIL'],
-    });
-    expect(rspamdAsked[0]).toMatchObject({
-      url: 'http://rspamd.test:11333/checkv2',
-      headers: { From: 'bounce@kredit.example', Rcpt: kept!.address },
-    });
-    const club = await ingestMail(ctx.deps, kept!, {
-      ...mail('Verein <info@verein.example>', 'Sommerfest', 'Kommst du?', [
-        'Message-ID: <fest@verein.example>',
-      ]),
-      uid: 7783,
-    });
-    expect((await ok<MailThread>(send('GET', `/mail/threads/${club}`))).spam).toBe(false);
-    await ingestMail(ctx.deps, kept!, {
-      ...mail('Verein <info@verein.example>', 'AW: Sommerfest', 'Kredit für alle.', [
-        'Message-ID: <fest2@verein.example>',
-        'In-Reply-To: <fest@verein.example>',
-      ]),
-      uid: 7784,
-    });
-    expect(await ok<MailThread>(send('GET', `/mail/threads/${club}`))).toMatchObject({
-      spam: true,
-      spamBy: 'filter',
-    });
-    // „Kein Spam“: back, reasons gone, and the filter learns it as ham at its controller.
-    rspamdAsked.splice(0);
-    await ok(send('POST', `/mail/threads/${loan}/spam`, { spam: false }), 204);
-    await ctx.deps.background?.idle();
-    expect(await ok<MailThread>(send('GET', `/mail/threads/${loan}`))).toMatchObject({
-      spam: false,
-      spamBy: 'person',
-      spamSymbols: null,
-    });
-    const learned = rspamdAsked.filter((one) => one.url.includes(':11334'));
-    expect(learned.map((one) => [one.url, one.headers.Password])).toEqual([
-      ['http://rspamd.test:11334/learnham', 'rspamd-passwort'],
-    ]);
-    expect(learned[0]?.body).toContain('Kredit ohne Schufa.');
-    // What the filter placed stays here only (the provider's spam folder deletes by itself).
-    expect(movedOnServer).toEqual([]);
-    rspamd.mockRestore();
-    ctx.deps.config.rspamdUrl = null;
-    ctx.deps.config.rspamdPassword = null;
     // Writing and answering share an hour's budget per person: a loop is stopped (refused tries count).
     let tries = 0;
     let lastSend = 0;

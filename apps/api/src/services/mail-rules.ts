@@ -18,8 +18,7 @@ import {
 import { runInBackground } from '../background-work';
 import type { AppDeps } from '../deps';
 import { badRequest, notFound } from '../http/errors';
-import { ownThread, pushMoves, tell, threadMessages } from './mail';
-import { filterLearn } from './mail-filter';
+import { ownThread, pushMoves, tell } from './mail';
 import { ruleDomain } from './mail-domains';
 import { latestSender } from './mail-sender-labels';
 import { requireRole } from './workspaces/roles';
@@ -141,9 +140,6 @@ export async function deleteMailRule(deps: AppDeps, userId: string, ruleId: stri
 
 type RuleOwner = Pick<MailAccountRow, 'workspaceId' | 'userId'>;
 
-/** Conversations a new rule teaches the filter about at most. */
-const LEARN_THREADS = 20;
-
 /** One's conversations whose latest mail that came in is from a rule's sender. */
 async function ruleThreads(
   deps: AppDeps,
@@ -235,14 +231,6 @@ async function applyRule(deps: AppDeps, owner: RuleOwner, rule: MailRuleRow): Pr
       if (before.get(id)!.spam !== spam) moved += 1;
       tell(owner, id);
     }
-    // A rule set by hand teaches the instance's filter, as a click does – once, for the
-    // conversations it places now (its sender's later mails teach nothing).
-    for (const id of ids.slice(0, LEARN_THREADS))
-      filterLearn(
-        deps,
-        (await threadMessages(deps, id)).filter((one) => !one.outgoing).slice(-1),
-        spam,
-      );
   }
   // Its person's say: on the server too, as a mail program's rule moves it.
   for (const accountId of new Set(threads.map((one) => one.accountId)))

@@ -2182,8 +2182,6 @@ export const mailThreads = pgTable(
     spam: boolean('spam').notNull().default(false),
     /** Who said spam – or, `ai` with `spam` false, took it out of the provider's spam. */
     spamBy: text('spam_by').$type<MailSpamBy>(),
-    /** Why the instance's filter moved it (`spam_by` filter): Rspamd's strongest symbols. */
-    spamSymbols: jsonb('spam_symbols').$type<string[]>(),
     lastAt: timestamptz('last_at').notNull(),
     readAt: timestamptz('read_at'),
     context: encryptedJson<MailContext>('mail_threads', 'context'),

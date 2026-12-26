@@ -92,7 +92,6 @@ import { filePreview } from './cloud/pictures';
 import { assertClean } from './malware-scan';
 import { requireRole } from './workspaces/roles';
 import { mailboxSignature, signaturesOf, takeOverOldSignatures } from './mail-signatures';
-import { filterCheck, filterLearn } from './mail-filter';
 import { headerPairs, keptLabelOf, labelOf } from './mail-label';
 import { runMailAutoRules } from './mail-auto';
 import { senderLabelOf, senderLabels } from './mail-sender-labels';
@@ -1601,21 +1600,10 @@ export async function ingestMail(
     !outgoing && providerVouches(topResults, account.imapHost, from.address),
   );
   // Where it goes: one's own rule for its sender first (`mail-rules`; trust only where its domain
-  // vouched), else spam as the provider's folder or the instance's filter says (`spamBy`).
+  // vouched), else spam as the provider's folder says (`spamBy`).
   const rule = arrives && !outgoing ? await senderRule(deps, account, from.address, auth) : null;
-  const filter =
-    !rule && mail.folder === 'inbox' && !outgoing
-      ? await filterCheck(deps, mail.raw, { from: from.address, rcpt: account.address })
-      : null;
-  const spamBy = rule
-    ? ('rule' as const)
-    : mail.folder === 'spam'
-      ? ('server' as const)
-      : filter?.spam
-        ? ('filter' as const)
-        : null;
+  const spamBy = rule ? ('rule' as const) : mail.folder === 'spam' ? ('server' as const) : null;
   const spam = rule ? rule === 'block' : spamBy !== null;
-  const spamSymbols = spamBy === 'filter' ? (filter?.symbols ?? null) : null;
   const references = [parsed.references ?? []].flat();
   const inReplyTo = parsed.inReplyTo ?? null;
   const attachments = await keepAttachments(deps, account, parsed);
@@ -1729,20 +1717,6 @@ export async function ingestMail(
           .where(
             and(eq(mailThreads.id, threadId), sql`${mailThreads.spamBy} is distinct from 'person'`),
           );
-      // A reply the filter calls spam, in a conversation its person never answered and nobody
-      // placed: out of the way too – where they wrote back, it stays.
-      else if (spamBy === 'filter')
-        await deps.db
-          .update(mailThreads)
-          .set({ spam: true, spamBy: 'filter', spamSymbols })
-          .where(
-            and(
-              eq(mailThreads.id, threadId),
-              eq(mailThreads.spam, false),
-              isNull(mailThreads.spamBy),
-              sql`not exists (select 1 from ${mailMessages} where ${mailMessages.threadId} = ${threadId} and ${mailMessages.outgoing})`,
-            ),
-          );
     } else {
       threadId = crypto.randomUUID();
       await deps.db.insert(mailThreads).values({
@@ -1751,7 +1725,6 @@ export async function ingestMail(
         subject: bareSubject(subject) || '(ohne Betreff)',
         spam,
         spamBy,
-        spamSymbols,
         lastAt: sentAt,
         // What one sent oneself is read, and what was in another folder before.
         readAt: outgoing || !arrives ? deps.clock.now() : null,
@@ -2377,7 +2350,6 @@ export async function listMailThreads(
         unread: unread.get(thread.id) ?? 0,
         spam: thread.spam,
         spamBy: thread.spamBy,
-        spamSymbols: thread.spamSymbols ?? null,
         ruleSender: sender,
         // One's own label for the sender first („Label“ in the row's menu), else the rules'.
         ...((set) =>
@@ -2596,7 +2568,6 @@ function threadDto(
     people,
     spam: thread.spam,
     spamBy: thread.spamBy,
-    spamSymbols: thread.spamSymbols ?? null,
     ruleSender: ruleSenderOf(rows, new Set([account.address.trim().toLowerCase()])),
     messages: rows.map((row) => messageDto(row, bySender)),
   };
@@ -2844,13 +2815,11 @@ export async function markMailSpam(
   }
   await deps.db
     .update(mailThreads)
-    .set({ spam, spamBy: 'person', spamSymbols: null })
+    .set({ spam, spamBy: 'person' })
     .where(eq(mailThreads.id, thread.id));
   tell(account, thread.id);
   // On the server too (in the background), as a mail program moves it.
   later(deps, () => pushMoves(deps, account.id));
-  // What its person decided teaches the instance's filter (in the background).
-  filterLearn(deps, await threadMessages(deps, thread.id), spam);
 }
 
 /** The files kept of mails, each with its small picture in the list (`mailAttachmentPreview`). */

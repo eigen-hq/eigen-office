@@ -148,17 +148,6 @@ export interface Config {
    */
   malwareScanUrl?: string | null;
   /**
-   * `RSPAMD_URL`: an Rspamd (its normal worker, e.g. `http://rspamd:11333`) that checks the mails
-   * the mailboxes bring as well; `null` (or absent) – the provider's spam folder and the AI.
-   */
-  rspamdUrl?: string | null;
-  /**
-   * `RSPAMD_PASSWORD`: its controller's password – with it Rspamd learns from what people decide
-   * (`mail-filter`); `RSPAMD_CONTROLLER_URL` where that controller is, else `RSPAMD_URL` on 11334.
-   */
-  rspamdPassword?: string | null;
-  rspamdControllerUrl?: string | null;
-  /**
    * Speech to text from a Whisper service (`SPEECH_URL`); `null` (or absent) until SPEECH_URL is set.
    * Taken over once as a self-hosted key of the instance (`integration-keys`).
    */
@@ -375,9 +364,6 @@ const envSchema = z.object({
   AI_GATEWAY_CREATE_MODEL: z.string().min(1).optional(),
   AI_GATEWAY_QUICK_MODEL: z.string().min(1).optional(),
   AI_GATEWAY_SPEECH_MODEL: z.string().min(1).optional(),
-  RSPAMD_URL: z.url().optional(),
-  RSPAMD_PASSWORD: z.string().min(12).optional(),
-  RSPAMD_CONTROLLER_URL: z.url().optional(),
   SPEECH_URL: z.url().optional(),
   SPEECH_MODEL: z.string().min(1).default('whisper-large-v3-turbo'),
   AI_ALLOW_INTERNAL_URLS: booleanEnv.optional(),
@@ -566,9 +552,6 @@ export function loadConfig(
           }
         : null,
     malwareScanUrl: parsed.MALWARE_SCAN_URL ?? null,
-    rspamdUrl: parsed.RSPAMD_URL ?? null,
-    rspamdPassword: parsed.RSPAMD_PASSWORD ?? null,
-    rspamdControllerUrl: parsed.RSPAMD_CONTROLLER_URL ?? null,
     speech: parsed.SPEECH_URL ? { url: parsed.SPEECH_URL, model: parsed.SPEECH_MODEL } : null,
     aiAllowInternalUrls: parsed.AI_ALLOW_INTERNAL_URLS ?? false,
     calls: {

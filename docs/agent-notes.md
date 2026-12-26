@@ -235,9 +235,9 @@ a scratch clone) plus Office's tests.
     once the person's access token (`personAccessToken`, no exchange) carries the scope
     `urn:ietf:params:oauth:scope:mail` and audience `cell-mail`; `loginFor` signs in with that token
     (XOAUTH2) on the configured host, `internal` past the public-address guard. No browser sign-in →
-    `MailSignInNeeded` with `CELL_MAIL_AWAY`, quiet. Cannot be removed, no calendars. The platform
-    allows only `mail`/`turn` in `needs.optional`: on a cell without its own mail server the office
-    waits. Works on the real cell (2026-12-16, 0.1.9): `robert` signed in in the browser, Sender
+    `MailSignInNeeded` with `CELL_MAIL_AWAY`, quiet. Cannot be removed, no calendars. On a
+    cell without its own mail server the office runs without (`needs.optional`, E-987; every
+    `CELL_MAIL_*` empty → `cellMailboxes: null`). Works on the real cell (2026-12-16, 0.1.9): `robert` signed in in the browser, Sender
     had `robert@eigen-platform.com` by itself. Only people an admin made a mailbox for (console →
     Mail → Mailboxes; the platform's role `cell-mailbox`) get the scope: the start admin `admin`
     has none, so nothing appears for them, silently. The address „known to apps“ on a person's
@@ -477,8 +477,9 @@ Card Generated` and the two moderated ones end a task. Our own 502s show to the 
   progress and `ifUpdated`) through `services/app-tools.ts` (`access.appTools`, E-529): live,
   kept nowhere, browser sign-in only; an app that fails is named with its error; Office's own
   (granted to itself) are left out by the origin their links point to, not by the app's name. No page
-  shows them (the groups in „Aufgaben“ went with the old list, 2026-12-22); nothing comes until
-  the cell sets `APP_TOOLS_URL` (eigen-platform#606) and an app speaks the contract (#604).
+  shows them (the groups in „Aufgaben“ went with the old list, 2026-12-22); `cell.yaml`
+  hands over `APP_TOOLS_URL` (empty until an admin grants an app); nothing comes until an app speaks
+  the contract (#604).
 - Agent titles on to-dos: only who sees the agent (`seesAgent`) reads its title, others „Agent“
   – a private agent's title comes from its private order. `todoByRef` keeps to the caller's
   workspace (an id from another is „No to-do“); a to-do's `source` is the writer's own mail
@@ -2293,17 +2294,17 @@ list is asked anew each time „Zuletzt“ opens.
   lies there; none = the side bar's list. Nothing is moved on the server – only the read state
   is written there.
 - Who put a mail where it is: `mail_threads.spam_by` (migration 0166, `MailSpamBy`): `server` (the
-  provider's spam folder), `filter` (Rspamd, only with `RSPAMD_URL`), `ai`, `person` (the menu's
+  provider's spam folder), `ai`, `person` (the menu's
   „Als Spam markieren“/„Kein Spam“), `null` = where it arrived. The AI also looks at what the
   provider put into spam (own hourly share, 15 vs 30, so a flood there starves no inbox look) and,
   told the provider said spam, judges itself: `spamAfterLook` – not ok and never answered → spam
   `ai`; ok on `server` spam with the latest mail's `auth` pass → back to the inbox, `ai`; never over
-  `person`. `SpamMark` shows `ai`/`filter` spam („Von KI/Vom Filter aussortiert“) and `ai` not spam
+  `person`. `SpamMark` shows `ai` spam („Von KI aussortiert“) and `ai` not spam
   („Aus Spam geholt“) in the row and the head until its person decides. On the server only its
   person's say moves (`pushMoves`, IMAP MOVE, each round and right after the click/rule): a thread
   `spam_by` `person`/`rule` whose incoming mails lie in the other of inbox/spam is moved there
   (`folder`/`folders` changed, the new UID from UIDPLUS or null until the next read finds it by
-  Message-ID); `server`/`filter`/`ai` stay in Slider only – the provider's spam folder deletes by
+  Message-ID); `server`/`ai` stay in Slider only – the provider's spam folder deletes by
   itself after days, other mail programs show no mark. Other folders (archive, own) never move.
   A UID gone on the server does not stall the queue: UID MOVE ignores it (RFC 3501 6.4.8, OK
   without COPYUID, imapflow returns the map) → the row counts as moved, `uid` null. Only a server
@@ -2339,25 +2340,16 @@ list is asked anew each time „Zuletzt“ opens.
   workspace, `block`/`trust` × `address`/`domain`, value sealed + `emailHash` for lookup. Address
   before domain; a domain only a firm's (`ruleDomain`, never gmail.com & co., never one's own);
   `trust` counts only with the mail's `auth` pass. Ingest asks `senderRule` before the provider's
-  folder and Rspamd (`spam_by` `rule`), also for a new mail into an existing thread (not over
+  folder (`spam_by` `rule`), also for a new mail into an existing thread (not over
   `person`); the AI (`spamAfterLook`) never overrides `rule`. A new rule places at once the
   person's threads whose latest incoming mail matches (`moved` in the answer); deleting one leaves
   them where they lie and clears `rule` unless another rule still counts. Set from the mail menu
   (`ruleActions`, 1:1 rows and the open mail – a group row has no single sender), listed under
   „Postfächer“ (`MailRules.tsx`), exported as `mail-regeln.json`. `orgDomain` lives in
   `@slider/shared` now (web names the domain as the server keeps it).
-- Own spam filter (Rspamd at `RSPAMD_URL`, `services/mail-filter.ts`; our compose stack with its
-  config went 2026-12-18 – on the platform Stalwart filters the cell's mailboxes): `filterCheck` posts the raw mail to
-  `/checkv2` with `From` (Return-Path), `Rcpt` and `IP`/`Helo` from `senderHop` – only the
-  provider's own `Received` run from the top down to the first outside server, and a
-  `Received-SPF client-ip` / `Authentication-Results` „sender IP is“ above it (fields below are
-  forgeable; Gmail's top `by 2002:…` hop has no name). Inbox mails only; a reply in a never
-  answered, unplaced, not-spam thread is checked too. `spam_symbols` (migration 0168) keeps up to 6
-  positive symbols, web words them (`filterReasons`). Learning (`filterLearn`, controller 11334,
-  `RSPAMD_PASSWORD`, background, 208 = learned before) only from `markMailSpam` and a new rule's
-  placed threads – never the AI or the filter. Rspamd must use `rspamd-dns`: Spamhaus answers no
-  public resolver (checked: stopping it drops `DBL_SPAM`). The raw mail is not kept, learning sends
-  it rebuilt by MailComposer.
+- No spam filter of our own (the user, 2026-12-26: nothing the platform has): the cell's Stalwart
+  filters its mailboxes, other providers theirs – Office takes over their spam folder. The Rspamd
+  connection went with `spam_symbols` (migration 0242); what it had placed counts as `server`.
 - Mail as it looks (HTML, migration 0151, `services/mail-html.ts`, `MailHtml.tsx`): a mail's
   HTML part is sanitized with `sanitize-html` (pinned 2.18.1; allowlist – no script, handlers,
   form/input, iframe/object/embed, svg, base, meta, link; links only http(s)/mailto/tel, made

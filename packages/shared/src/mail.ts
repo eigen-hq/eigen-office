@@ -358,8 +358,6 @@ export interface MailThreadSummary {
   spam: boolean;
   /** Who said spam (or, with `spam` false and `ai`, that the provider's spam was none). */
   spamBy: MailSpamBy | null;
-  /** Why the instance's filter moved it (`spamBy` filter): Rspamd's strongest symbols. */
-  spamSymbols?: string[] | null;
   /** `null`: nobody wrote in (only one's own mails) – no rule from here. */
   ruleSender?: MailRuleSender | null;
   /**
@@ -394,12 +392,11 @@ export interface MailThreadSummary {
 }
 
 /**
- * Who put a conversation where it is: `server` – the provider's spam folder; `filter` – the
- * instance's spam filter; `ai` – the AI (spam, or out of the provider's spam back to the inbox);
- * `rule` – its person's rule for the sender (`MailRule`); `person` – its person by hand. `null`: no
- * one, it lies where it arrived.
+ * Who put a conversation where it is: `server` – the provider's spam folder; `ai` – the AI (spam,
+ * or out of the provider's spam back to the inbox); `rule` – its person's rule for the sender
+ * (`MailRule`); `person` – its person by hand. `null`: no one, it lies where it arrived.
  */
-export const MAIL_SPAM_BY = ['server', 'filter', 'ai', 'rule', 'person'] as const;
+export const MAIL_SPAM_BY = ['server', 'ai', 'rule', 'person'] as const;
 export type MailSpamBy = (typeof MAIL_SPAM_BY)[number];
 
 // What an AI once made of a conversation, still kept with older ones (`mail_threads.context`,
@@ -493,7 +490,6 @@ export interface MailThread {
   people: MailPerson[];
   spam: boolean;
   spamBy: MailSpamBy | null;
-  spamSymbols?: string[] | null;
   ruleSender?: MailRuleSender | null;
   messages: MailMessage[];
 }
