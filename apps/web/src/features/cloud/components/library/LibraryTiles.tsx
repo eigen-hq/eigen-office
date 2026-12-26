@@ -122,7 +122,7 @@ function Tile({
             {tile.naming ? (
               <TileNameInput name={tile.name} {...tile.naming} onNamed={item.pick} />
             ) : (
-              <span title={tile.name} className="truncate text-sm font-medium text-foreground">
+              <span title={tile.name} className="truncate text-sm text-foreground">
                 {tile.name}
               </span>
             )}

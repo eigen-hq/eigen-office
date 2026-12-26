@@ -513,11 +513,9 @@ const FLAP_STEP =
   'min(var(--row-height) + var(--spacing), (var(--tile-picture) + var(--spacing)) / 2)';
 /** As round as the folder's back (`rounded-lg`, shadcn's buttons and fields). */
 const FLAP_RADIUS = 'var(--radius-lg)';
-/** How wide its high part is – on the smallest tiles as much as an area's mark and lock take. */
-const FLAP_TAB = 'max(34%, 2.75rem)';
 /** Shut, and open: a row lower, so its steps stand on the rows then too (the user, 2026-12-25). */
 const flapCut = (lines: { line?: number; rim?: number } = {}) => {
-  const shape = { radius: FLAP_RADIUS, drop: FLAP_STEP, tab: FLAP_TAB, ...lines };
+  const shape = { radius: FLAP_RADIUS, drop: FLAP_STEP, tab: '34%', ...lines };
   return { shut: flapShape(shape), open: flapShape({ ...shape, down: FLAP_STEP }) };
 };
 const CARD_FLAP = flapCut();
@@ -1160,7 +1158,7 @@ export function TileName({
   children?: ReactNode;
 }) {
   return (
-    <span title={title} className="min-w-0 flex-1 truncate text-sm font-medium text-foreground">
+    <span title={title} className="min-w-0 flex-1 truncate text-sm text-foreground">
       {name}
       {children}
     </span>
@@ -1244,11 +1242,11 @@ export function FolderTile({
   /** `FolderBack`'s. */
   of: string;
   /**
-   * An area's mark and lock: in the row over the name, which has the tile's whole width so (the
-   * user, 2026-12-27) – at its start, on the flap's high part, so they stand on it open and shut.
+   * An area's mark: in the row over the name (the user, 2026-12-27) – at its start, on the flap's
+   * high part, so it stands on it open and shut.
    */
   mark?: ReactNode;
-  /** The name (`TileName`) and what stands behind it. */
+  /** The name (`TileName`), an area's lock before it. */
   children: ReactNode;
 }) {
   return (
@@ -1296,7 +1294,7 @@ function FileTile({
   const name = (
     <>
       <span className="flex min-w-0 flex-1 items-center gap-1.5">
-        <NodeName node={node} className="text-sm font-medium text-foreground" onNamed={pick} />
+        <NodeName node={node} className="text-sm text-foreground" onNamed={pick} />
         <OnComputer node={node} />
       </span>
       <ItemControls node={node} className="relative shrink-0" />
@@ -1416,21 +1414,17 @@ function AreaFolder({
       </GridListItem>
     );
   }
-  // Areas have no colour (the user, 2026-12-21): a plain folder, its mark and the lock in the
-  // row over the name (the user, 2026-12-27).
+  // Areas have no colour (the user, 2026-12-21): a plain folder, its mark in the row over the
+  // name, the lock right before that (the user, 2026-12-27).
   return (
     <FolderTile
       item={{ props, selected }}
       index={index}
       of={area.id}
       peek={area.peek ?? []}
-      mark={
-        <>
-          <AreaMark area={area} />
-          {lock}
-        </>
-      }
+      mark={<AreaMark area={area} />}
     >
+      {lock}
       <TileName name={area.name} />
     </FolderTile>
   );

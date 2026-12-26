@@ -367,15 +367,9 @@ function PlaceTile({ place, index, closed, onNear, onOpen }: PlaceProps) {
       of={`ziel:${id}`}
       peek={peek ?? []}
       tint={color ? areaColor(color) : null}
-      mark={
-        place.area && (
-          <>
-            <AreaMark area={place.area} />
-            {closed && lock}
-          </>
-        )
-      }
+      mark={place.area && <AreaMark area={place.area} />}
     >
+      {closed && lock}
       <TileName name={name} />
     </FolderTile>
   );
