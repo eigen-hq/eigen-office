@@ -47,6 +47,7 @@ import { SendMailButton } from './SendMailButton';
 import { BarActions } from '@/components/bar-actions';
 import { ConfirmDialog } from '@/components/confirm-dialog';
 import { BottomNavAction } from '@/components/ui/bottom-nav';
+import { useScreenKeyboard } from '@/hooks/use-screen-keyboard';
 import { useBarActions } from '@/lib/path-end';
 import { SignatureChoice } from './SignatureChoice';
 import { overlayOpen } from '@/lib/overlays';
@@ -379,6 +380,7 @@ export function MailCompose() {
 
   // A phone's bar at the lower edge.
   const inDock = useBarActions() !== null;
+  const typing = useScreenKeyboard();
   const askDelete = () => (hasWords(draftFor(key)) ? setDeleting(true) : discard());
   const header = (
     <header className={PAGE_HEADER}>
@@ -388,7 +390,8 @@ export function MailCompose() {
       </span>
       <h1 className={cn(MAIL_SUBJECT, 'flex-1')}>{subject.trim() || 'Neue Mail'}</h1>
       {/* Its clip and delete in the head (the user, 2026-12-20); on a phone the clip and „Senden“ in
-          the bar beside the folded one, „Löschen“ alone up here (the user, 2026-12-26). */}
+          the bar beside the folded one, „Löschen“ up here – and „Senden“ too
+          while the keyboard hides that bar (the user, 2026-12-26). */}
       {from &&
         (inDock ? (
           <>
@@ -401,6 +404,7 @@ export function MailCompose() {
             >
               <TrashIcon />
             </Button>
+            {typing && <SendMailButton />}
             <BarActions>
               <FileTrigger multiple onFiles={files.add}>
                 <BottomNavAction icon={<PaperclipIcon />} aria-label="Datei anhängen">
