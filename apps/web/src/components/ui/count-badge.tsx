@@ -4,14 +4,15 @@ import { cn } from '@/lib/utils';
 
 /**
  * What every count shows: its digit, over 9 a sign in its place – never „9+“ (the user, 2026-12-26), so
- * the badge stays a circle. As large as shadcn's badge has its icons, in a side bar row too (it makes all
- * of its own 16px). A screen reader still hears the number.
+ * the badge stays a circle. As large as shadcn's badge has its icons and in the number's colour, in a side
+ * bar row too (it makes all its icons 16px, and dark where it is picked). A screen reader still hears the
+ * number.
  */
 function CountSign({ count }: { count: number }) {
   if (count <= 9) return count;
   return (
     <>
-      <InfinityIcon aria-hidden weight="bold" className="size-3!" />
+      <InfinityIcon aria-hidden weight="bold" className="size-3! text-current!" />
       <span className="sr-only">{count}</span>
     </>
   );
