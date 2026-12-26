@@ -70,7 +70,13 @@ import {
 import { askAt } from '@/lib/asked-at';
 import { useBarMenu, useInBar } from '@/lib/path-end';
 import { useViewChoice } from '@/lib/view-choice';
-import { pageRowClass, rowMarkClass, rowDotsClass, rowHeightClass } from '@/lib/page-row';
+import {
+  pageRowClass,
+  ROW_BUTTONS,
+  rowDotsClass,
+  rowHeightClass,
+  rowMarkClass,
+} from '@/lib/page-row';
 import { ROW_MENU_CLASS } from '@/hooks/use-row-menu';
 import { cn } from '@/lib/utils';
 import { useColumnSearch } from '@/hooks/use-column-search';
@@ -1169,8 +1175,10 @@ function BoardCard({ todo }: { todo: Todo }) {
         size="xs"
         // Its three rows level with the side bar's (the user, 2026-12-21): each a row high, 4px apart,
         // nothing above or below them – Item's own room and its clear 1px line would shift them off the grid.
+        // Under the pointer whole as a row (the user, 2026-12-26): Item itself does so only as a link or button.
         className={cn(
-          'relative h-full content-start gap-y-1 border-0 py-0 text-foreground',
+          'relative h-full content-start gap-y-1 border-0 py-0 text-foreground hover:bg-muted',
+          ROW_BUTTONS,
           shownBeside && selectedCardClass,
         )}
       >
