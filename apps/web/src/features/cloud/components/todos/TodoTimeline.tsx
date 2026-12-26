@@ -70,9 +70,12 @@ import { Input } from '@/components/ui/input';
 import { InputGroup, InputGroupAddon, InputGroupInput } from '@/components/ui/input-group';
 import { ConfirmDialog } from '@/components/confirm-dialog';
 import { ActionMenu } from '@/components/action-menu';
+import { PageAction } from '@/components/page-action';
+import { PageTools } from '@/features/workspaces';
 import { UserAvatar } from '@/components/user-avatar';
 import {
   CalendarBlankIcon,
+  CalendarDotIcon,
   CaretRightIcon,
   FlagIcon,
   NotePencilIcon,
@@ -579,22 +582,11 @@ export function TodoTimeline({
       return next;
     });
   };
-  const toToday = (
-    <Button
-      variant={phone ? 'outline' : 'ghost'}
-      size="xs"
-      // Over the months, at their end.
-      className={cn(phone && 'absolute top-0 right-0 z-10')}
-      onPress={() =>
-        scroller.current?.scrollTo({
-          left: Math.max(0, todayX - 3 * DAY),
-          behavior: still ? 'auto' : 'smooth',
-        })
-      }
-    >
-      Heute
-    </Button>
-  );
+  const toToday = () =>
+    scroller.current?.scrollTo({
+      left: Math.max(0, todayX - 3 * DAY),
+      behavior: still ? 'auto' : 'smooth',
+    });
   const lifting = lift ? byId.get(lift.id) : undefined;
   /** Another group the line lifted would go to. */
   const isTarget = (key: string) => !!lifting && lift?.over === key && groupOf(lifting) !== key;
@@ -659,17 +651,24 @@ export function TodoTimeline({
           <span className="min-w-0 flex-1 truncate text-sm font-medium">{lifting.title}</span>
         </div>
       )}
+      {/* On a phone among the head's buttons, as the calendar's sign for it. */}
+      {phone && (
+        <PageTools inHead>
+          <PageAction icon={<CalendarDotIcon />} label="Heute" word="Heute" onPress={toToday} />
+        </PageTools>
+      )}
       {/* Two rows, standing still while the lines scroll under them: the list's column names and
           „Neuer Meilenstein“ – beside both, sharing their height, month, week and days (the user,
           2026-12-22). None can be made: the names alone, down at their column. */}
       <UnderHead className="flex">
-        {phone && toToday}
         {!phone && (
           <div className="mr-4 flex shrink-0 flex-col justify-end" style={{ width: names }}>
             <ListHeader className="flex gap-3">
               <ColumnLabel label="Nr." afterMark className="w-19 shrink-0" />
               <ColumnLabel label="Titel" className="min-w-0 flex-1" />
-              {toToday}
+              <Button variant="ghost" size="xs" onPress={toToday}>
+                Heute
+              </Button>
             </ListHeader>
             {newIn && (
               <div className="mb-1 flex items-center pointer-coarse:h-9">
