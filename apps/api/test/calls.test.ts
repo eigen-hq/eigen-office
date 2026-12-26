@@ -15,6 +15,7 @@ import {
 } from '@slider/shared';
 import { callRecords, chatMembers, chatMessages } from '../src/db/schema';
 import { callsOf } from '../src/services/call-records';
+import { loadConfig } from '../src/config';
 import { contentSecurityPolicy, sfuOrigins } from '../src/http/csp';
 import { chatLive } from '../src/services/chat';
 import { addMember, createTestContext, type TestContext } from './helpers';
@@ -638,6 +639,32 @@ describe('Calls – in a conversation, heard on every page', () => {
     await tab('bo-tab-0001', bo.cookie);
     const adaIn = await joinCall(lkPair.id, 'ada-tab-0001', ada.cookie, true);
     expect(adaIn.sfu?.url).toBe('wss://call.firma.de');
+    // As a cell fills cell.yaml in: its own LiveKit; no address of the cell (no browser reaches the
+    // media) or a copy of the app (every value empty): browser to browser.
+    const cell = {
+      NODE_ENV: 'test',
+      DATA_DIR: '/tmp/office-test',
+      EIGEN_PLATFORM: 'true',
+      OIDC_MANAGED: 'true',
+      OIDC_ADMIN_GROUP: 'cell-admins',
+      OIDC_ISSUER: 'https://id.firma.de/realms/cell',
+      OIDC_CLIENT_ID: 'office',
+      OIDC_CLIENT_SECRET: 'x',
+      LIVEKIT_URL: 'wss://sfu-office.firma.de',
+      LIVEKIT_API_URL: 'http://cell-sfu.app-office.svc.cluster.local:7880',
+      LIVEKIT_API_KEY: 'API0123456789ab',
+      LIVEKIT_API_SECRET: '0123456789abcdef'.repeat(3),
+      CELL_ADDRESS: '203.0.113.7',
+    } as NodeJS.ProcessEnv;
+    expect(loadConfig(cell).calls?.sfu).toEqual({
+      url: 'wss://sfu-office.firma.de',
+      apiUrl: 'http://cell-sfu.app-office.svc.cluster.local:7880',
+      apiKey: 'API0123456789ab',
+      apiSecret: '0123456789abcdef'.repeat(3),
+    });
+    expect(loadConfig({ ...cell, CELL_ADDRESS: '' }).calls?.sfu).toBeNull();
+    const copy = { LIVEKIT_URL: '', LIVEKIT_API_URL: '', LIVEKIT_API_KEY: '' };
+    expect(loadConfig({ ...cell, ...copy, LIVEKIT_API_SECRET: '' }).calls?.sfu).toBeNull();
     // The page may connect there (the policy's `connect-src`, report-only and enforced alike).
     expect(contentSecurityPolicy(sfuOrigins(adaIn.sfu?.url))).toContain(
       "connect-src 'self' wss://api.mistral.ai wss://call.firma.de https://call.firma.de;",

@@ -401,6 +401,8 @@ const envSchema = z.object({
     .string()
     .min(32, 'LIVEKIT_API_SECRET muss mindestens 32 Zeichen lang sein.')
     .optional(),
+  // The cell's address for callers (`cell.yaml`); empty on a cell without one.
+  CELL_ADDRESS: z.string().optional(),
 });
 
 /**
@@ -647,10 +649,12 @@ const LIVEKIT_DEV_KEYS = { apiKey: 'devkey', apiSecret: 'secret' };
  * The LiveKit server of the calls, if there is one: `LIVEKIT_URL`, its room API at
  * `LIVEKIT_API_URL`, else at the same address. Its key pair is `LIVEKIT_API_KEY`/
  * `LIVEKIT_API_SECRET` – required in production, else that of `livekit-server --dev`.
+ * On eigen-platform a cell without an address of its own (`CELL_ADDRESS` empty) runs a LiveKit too,
+ * but no browser reaches its media and every call would break off: none then, calls stay the mesh.
  */
 function sfuFrom(parsed: z.infer<typeof envSchema>, warn: (msg: string) => void): SfuConfig | null {
   const url = parsed.LIVEKIT_URL;
-  if (!url) return null;
+  if (!url || (parsed.EIGEN_PLATFORM && !parsed.CELL_ADDRESS)) return null;
   if (!parsed.LIVEKIT_API_KEY !== !parsed.LIVEKIT_API_SECRET)
     throw new Error('LIVEKIT_API_KEY und LIVEKIT_API_SECRET gehören zusammen – beide oder keins.');
   let keys = { apiKey: parsed.LIVEKIT_API_KEY ?? '', apiSecret: parsed.LIVEKIT_API_SECRET ?? '' };

@@ -1,7 +1,7 @@
 # Eigen Office as an app of an eigen-platform cell (its app manifest, read by a deploy of this
 # repository, E-187, and the template for the platform's catalog). The office brings only itself:
-# accounts, database, data volume, models, system mail and TURN come from the cell. The plan and
-# the open platform issues: docs/plan-platform.md.
+# accounts, database, data volume, models, system mail, TURN and the call server come from the
+# cell. The plan and the open platform issues: docs/plan-platform.md.
 #
 # Mail and TURN are optional (eigen-platform#410): on a cell without its own mail server or public
 # address the office runs without them (no system mail, calls without the cell's TURN) and
@@ -15,8 +15,6 @@
 #   S3_REGION {{ .bucket.region }}, S3_ACCESS_KEY_ID/S3_SECRET_ACCESS_KEY from .bucket.secretName),
 #   but the cell's one Garage has a fixed 20Gi for every app's bucket and nothing grows it yet.
 # - needs.context – the office keeps content encrypted at rest; the index would get plain text.
-# - needs.sfu – the cell gives it (#418); the office does not read it yet (LiveKit's key from the
-#   cell). Calls run browser to browser.
 #
 # People's mailboxes (needs.mailboxes, #414, E-446): each person's <username>@<domain> is in „Post“
 # by itself, signed in with their own token (XOAUTH2). The platform cannot make this need optional
@@ -129,6 +127,26 @@ spec:
             secretKeyRef:
               name: '{{ .turn.secretName }}'
               key: secret
+        # Calls of more than 8: the office's own LiveKit, run by the cell (needs.sfu, #418). It
+        # answers inside every cell, but where the cell has no address (CELL_ADDRESS empty) no
+        # browser reaches its media: calls stay browser to browser there (sfuFrom in
+        # apps/api/src/config.ts).
+        - name: LIVEKIT_URL
+          value: '{{ .sfu.url }}'
+        - name: LIVEKIT_API_URL
+          value: '{{ .sfu.apiUrl }}'
+        - name: LIVEKIT_API_KEY
+          valueFrom:
+            secretKeyRef:
+              name: '{{ .sfu.secretName }}'
+              key: apiKey
+        - name: LIVEKIT_API_SECRET
+          valueFrom:
+            secretKeyRef:
+              name: '{{ .sfu.secretName }}'
+              key: apiSecret
+        - name: CELL_ADDRESS
+          value: '{{ .cell.address }}'
         # People's own mailboxes on the cell's mail server (needs.mailboxes).
         - name: CELL_MAIL_IMAP_HOST
           value: '{{ .mailboxes.imapHost }}'
@@ -177,6 +195,10 @@ spec:
     # speech) Office does not use: an agent speaks only in calls, which need live words.
     speech: true
     turn: true
+    # The call server; it posts who came into a room and who left (signed, routes/calls.ts). Adding
+    # it opens a TCP and a UDP port on the cell's address: an admin approves that update.
+    sfu:
+      webhookPath: /api/calls/livekit
     optional: [mail, turn]
     # Keys of other services, entered by an admin in the console; each arrives as the env variable
     # of its name.

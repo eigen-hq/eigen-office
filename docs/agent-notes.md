@@ -257,7 +257,12 @@ a scratch clone) plus Office's tests.
   - #415 catalog, #416 API on behalf of the person → manifest/launcher only.
   - #417 optional external API keys → declare BFL in `cell.yaml` (`needs.credentials`), it
     arrives as `BFL_API_KEY`.
-  - #418 LiveKit → `LIVEKIT_*` from the platform.
+  - #418 LiveKit → `needs.sfu` (E-448): the cell runs one for the office, `LIVEKIT_*` from `.sfu.*`
+    and its Secret (`apiKey`, `apiSecret`), webhook at `needs.sfu.webhookPath`. It cannot be optional,
+    and it runs on a cell without an address too, where nobody reaches its media – so `sfuFrom` wants
+    `CELL_ADDRESS` (`.cell.address`) with `EIGEN_PLATFORM`, else the mesh. Behind a router the cell's
+    TURN has to carry callers, or its two media ports are forwarded. Adding the need waits for an
+    admin's approval (it opens ports). A copy of the app gets every value empty: the mesh.
 - **Malware scan (2026-12-25, eigen-office#4, eigen-platform E-470):** `needs.malwareScan` →
   `MALWARE_SCAN_URL` (`icap://…:1344/scan`, `config.malwareScanUrl`; unset: nothing is checked).
   `services/malware-scan.ts` sends every file from people past the scanner before it is encrypted
@@ -2926,6 +2931,11 @@ agenda`, `?tag=` anchor, keys D W M J A, T, ← →): `entries.ts` turns events 
   loaded anew hangs up itself on `pagehide` (`keepalive` request). Vite's dev proxy does not
   close the API's stream when the browser goes: in dev only `pagehide` and the ping catch it, a
   hard-killed browser (Playwright's `browser.close()`) leaves its tab in the call until then.
+- LiveKit going down in a call (measured 2026-12-26, server 1.13.11, `livekit-client` 2.23.0, four
+  tabs with camera): killed and up again at once, all pictures were back within 7 s (4 times);
+  after 10 s away within 18 s (twice); nobody left the call. The platform saw cameras stay dark
+  after a restart with client 2.26.3 – measure again before raising the client. Media out of reach
+  (`iceTransportPolicy: 'relay'` in the page, no TURN): „…ließ sich nicht aufbauen.“ after ~17 s.
 - Networks (mesh only; LiveKit brings its own TURN): `CALL_ICE_SERVERS` (JSON list of `RTCIceServer`, `stun:`/`turn:` URLs, checked at
   start). Default none: calls work on the same network and localhost only; across NATs a TURN
   server (coturn) is needed. The stream's `hello` (every open page) carries only the `stun:`
