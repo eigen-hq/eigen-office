@@ -1,11 +1,4 @@
-import {
-  createContext,
-  useContext,
-  useState,
-  type ChangeEvent,
-  type KeyboardEvent,
-  type ReactNode,
-} from 'react';
+import { createContext, useContext, useState, type ReactNode } from 'react';
 import { useLocation, useNavigate } from 'react-router';
 import { Input } from 'react-aria-components';
 import { MAX_CHAT_NAME, searchFold, type AccountAuthor, type ChatChannel } from '@slider/shared';
@@ -196,20 +189,28 @@ export function GroupPeople({ draft, className }: { draft: GroupDraft; className
   );
 }
 
-/** The field its name is typed in: Enter makes the group, Esc leaves it. */
-export const nameProps = (draft: GroupDraft) => ({
-  value: draft.name,
-  onChange: (event: ChangeEvent<HTMLInputElement>) => draft.setName(event.target.value),
-  onKeyDown: (event: KeyboardEvent) => {
-    if (event.key !== 'Enter' && event.key !== 'Escape') return;
-    event.preventDefault();
-    if (event.key === 'Enter') draft.save();
-    else draft.end();
-  },
-  maxLength: MAX_CHAT_NAME,
-  placeholder: 'Gruppenname',
-  'aria-label': 'Name der neuen Gruppe',
-});
+/**
+ * Its name, typed in the page's title where it will stand – no field around it (as `NewAreaRow`).
+ * Enter makes the group, Esc leaves it.
+ */
+export function GroupName({ draft }: { draft: GroupDraft }) {
+  return (
+    <Input
+      value={draft.name}
+      onChange={(event) => draft.setName(event.target.value)}
+      onKeyDown={(event) => {
+        if (event.key !== 'Enter' && event.key !== 'Escape') return;
+        event.preventDefault();
+        if (event.key === 'Enter') draft.save();
+        else draft.end();
+      }}
+      maxLength={MAX_CHAT_NAME}
+      placeholder="Neue Gruppe"
+      aria-label="Name der neuen Gruppe"
+      className="w-full min-w-0 bg-transparent outline-none placeholder:text-muted-foreground"
+    />
+  );
+}
 
 /** The column while a group is drafted: the field to find people, then the people to pick. */
 export function GroupDraftList({ draft }: { draft: GroupDraft }) {
@@ -289,13 +290,7 @@ export function GroupDraftPage({ draft }: { draft: GroupDraft }) {
   return (
     <CloudPage
       docTitle="Neue Gruppe"
-      title={
-        <Input
-          {...nameProps(draft)}
-          // As the name itself, typed where it will stand – no field around it (as `NewAreaRow`).
-          className="w-full min-w-0 bg-transparent outline-none placeholder:text-muted-foreground"
-        />
-      }
+      title={<GroupName draft={draft} />}
       lead={<GroupMark />}
       cover={DEFAULT_COVER}
       crumbs={[{ label: 'Team', to: routes.cloudTeam(ui.workspace.id) }, { label: 'Neue Gruppe' }]}
