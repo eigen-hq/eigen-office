@@ -8,21 +8,12 @@
  *
  * With the API stopped – PGlite bears one process (`docs/agent-notes.md`).
  */
-import type { AccentColor } from '@slider/shared';
 import { upsertUser } from '../services/users';
 import { workspaceMembers } from './schema';
 import { PEOPLE } from './seed-data';
 import { seedSetup } from './seed-setup';
 
-const DEMO_PEOPLE: { name: string; email: string; color: AccentColor }[] = [
-  PEOPLE.lena,
-  PEOPLE.max,
-  PEOPLE.anna,
-  { name: 'Jonas Richter', email: 'jonas.richter@example.org', color: 'green' },
-  { name: 'Sophie Hartmann', email: 'sophie.hartmann@example.org', color: 'cyan' },
-  { name: 'Ben Albrecht', email: 'ben.albrecht@example.org', color: 'red' },
-  { name: 'Clara Neumann', email: 'clara.neumann@example.org', color: 'violet' },
-];
+const DEMO_PEOPLE = Object.values(PEOPLE);
 
 const { db, workspace, close } = await seedSetup();
 

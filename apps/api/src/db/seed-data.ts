@@ -6,8 +6,11 @@ interface PersonSeed {
   color: AccentColor;
 }
 
-/** The demo colleagues `seed-people.ts` and `seed-todos.ts` share. */
-export const PEOPLE: Record<'lena' | 'max' | 'anna', PersonSeed> = {
+/** The demo colleagues, for all demo scripts (`seed-*.ts`). */
+export const PEOPLE: Record<
+  'lena' | 'max' | 'anna' | 'jonas' | 'sophie' | 'ben' | 'clara' | 'biene' | 'maxMuster',
+  PersonSeed
+> = {
   lena: {
     name: 'Lena Wolf',
     email: 'lena.wolf@example.org',
@@ -23,4 +26,10 @@ export const PEOPLE: Record<'lena' | 'max' | 'anna', PersonSeed> = {
     email: 'anna.becker@example.org',
     color: 'yellow',
   },
+  jonas: { name: 'Jonas Richter', email: 'jonas.richter@example.org', color: 'green' },
+  sophie: { name: 'Sophie Hartmann', email: 'sophie.hartmann@example.org', color: 'cyan' },
+  ben: { name: 'Ben Albrecht', email: 'ben.albrecht@example.org', color: 'red' },
+  clara: { name: 'Clara Neumann', email: 'clara.neumann@example.org', color: 'violet' },
+  biene: { name: 'Biene Beispiel', email: 'biene.beispiel@example.com', color: 'green' },
+  maxMuster: { name: 'Max Muster', email: 'max.muster@example.com', color: 'blue' },
 };
