@@ -76,19 +76,19 @@ export const AGENT_COLUMNS = {
   date: 'w-28 shrink-0 justify-end text-right text-xs whitespace-nowrap text-muted-foreground tabular-nums @max-2xl:hidden',
 };
 /**
- * At a row's end: its menu, its fold – each in its place, also where one is missing. On a phone no
+ * At a row's end: its fold, its menu – each in its place, also where one is missing; „…“ always last. On a phone no
  * „…“: who can use it stands there (`AgentUsersCell`; the user, 2026-12-24).
  */
 export function RowEnd({ menu, fold }: { menu?: ReactNode; fold?: ReactNode }) {
   return (
     <span {...itemControlProps} className="flex shrink-0 items-center bar-over:order-2">
-      {[menu, fold].map((each, at) => (
+      {[fold, menu].map((each, at) => (
         <span
           key={at}
           className={cn(
             'flex w-8 justify-center bar-over:empty:w-0',
             // `rowDotsClass`: the menu itself stays, for a held row.
-            at === 0 && 'bar-over:w-0',
+            at === 1 && 'bar-over:w-0',
           )}
         >
           {each}
