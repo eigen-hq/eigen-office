@@ -120,7 +120,7 @@ export function Component() {
               sort={sort}
               menuProps={menu.propsFor}
               openFirst
-              className={cn('overflow-y-auto', LIST_AT_FOOT, LIST_FOOT_ROOM)}
+              className={cn('head-list head-room overflow-y-auto', LIST_AT_FOOT, LIST_FOOT_ROOM)}
             />
           )}
           <AreaContextMenu area={menu.area} at={menu.at} onClose={menu.close} />

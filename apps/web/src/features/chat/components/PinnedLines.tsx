@@ -86,7 +86,7 @@ function MessageLines({
     );
   };
   return (
-    <section aria-label={label} className="shrink-0">
+    <section aria-label={label} className="head-ride relative z-10 shrink-0">
       <ul>{line(first, others.length > 0)}</ul>
       <Fold open={open && others.length > 0}>
         <ul>{others.map((each) => line(each))}</ul>

@@ -314,11 +314,11 @@ export function TimeGridView({ days, entries, onOpen, onDay, onNew }: ViewProps)
   };
   const week = days.length > 1;
   return (
-    <div className="flex min-h-0 flex-1 flex-col overflow-hidden">
+    <div className="head-room flex min-h-0 flex-1 flex-col overflow-hidden">
       {/* Head and hours keep the same room for the hours' scroll bar (shown always where macOS is
           set so): their columns line up. */}
       <div
-        className="grid shrink-0 overflow-hidden border-b border-border [scrollbar-gutter:stable]"
+        className="head-ride relative z-10 grid shrink-0 overflow-hidden border-b border-border [scrollbar-gutter:stable]"
         style={{ gridTemplateColumns: columns }}
       >
         <span
@@ -354,7 +354,7 @@ export function TimeGridView({ days, entries, onOpen, onDay, onNew }: ViewProps)
         ref={scrollRef}
         data-hours
         onScroll={onScroll}
-        className="min-h-0 flex-1 overflow-y-auto overscroll-y-contain pb-(--app-foot) [scrollbar-gutter:stable]"
+        className="head-list head-room min-h-0 flex-1 overflow-y-auto overscroll-y-contain pb-(--app-foot) [scrollbar-gutter:stable]"
       >
         <div className="relative grid" style={{ gridTemplateColumns: columns, height: 24 * HOUR }}>
           <div aria-hidden className="relative">
@@ -465,7 +465,7 @@ export function YearView({ anchor, entries, onOpen }: ViewProps) {
   return (
     <div
       ref={scrollRef}
-      className="grid min-h-0 flex-1 auto-rows-min grid-cols-[repeat(auto-fill,minmax(15rem,1fr))] gap-x-6 gap-y-5 overflow-y-auto pb-[calc(0.5rem+var(--app-foot))]"
+      className="head-list head-room grid min-h-0 flex-1 auto-rows-min grid-cols-[repeat(auto-fill,minmax(15rem,1fr))] gap-x-6 gap-y-5 overflow-y-auto pb-[calc(0.5rem+var(--app-foot))]"
     >
       {Array.from({ length: 12 }, (_, index) => {
         const month = new Date(anchor.getFullYear(), index, 1, 12);
@@ -556,7 +556,7 @@ export function AgendaView({ days, entries, onOpen }: ViewProps) {
     );
   }
   return (
-    <div className="flex min-h-0 flex-1 flex-col gap-4 overflow-y-auto pb-[calc(0.5rem+var(--app-foot))]">
+    <div className="head-list head-room flex min-h-0 flex-1 flex-col gap-4 overflow-y-auto pb-[calc(0.5rem+var(--app-foot))]">
       {filled.map((day) => {
         const key = iso(day);
         return (

@@ -83,7 +83,7 @@ function Agents() {
           <ListSplit
             widthKey="slider.agents.listWidth"
             columnClassName={LIST_AT_FOOT}
-            listClassName={cn('gap-1', LIST_FOOT_ROOM)}
+            listClassName={cn('head-list head-room gap-1', LIST_FOOT_ROOM)}
             detailClassName={FIELD_AT_FOOT}
             list={
               <>

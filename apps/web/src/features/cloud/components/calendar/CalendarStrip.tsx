@@ -262,7 +262,7 @@ export function CalendarStrip({
     <div
       ref={scroller}
       data-strip
-      className="relative -mx-3 flex min-h-0 flex-1 snap-x snap-mandatory overflow-x-auto overflow-y-hidden overscroll-x-contain [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
+      className="head-room relative -mx-3 flex min-h-0 flex-1 snap-x snap-mandatory overflow-x-auto overflow-y-hidden overscroll-x-contain [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
     >
       {pages.map((page, index) => (
         <div

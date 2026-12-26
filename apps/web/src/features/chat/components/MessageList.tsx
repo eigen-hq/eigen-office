@@ -1076,7 +1076,7 @@ export function MessageList({
         ref={listRef}
         onScroll={onScroll}
         className={cn(
-          'flex min-h-0 flex-1 flex-col overflow-y-auto overscroll-contain',
+          'head-list head-room flex min-h-0 flex-1 flex-col overflow-y-auto overscroll-contain',
           // To the window's edge, or the field's shadow was cut off in a line beside it.
           'max-md:-mx-2 max-md:px-2',
           foot && 'pb-[calc(0.5rem+var(--app-foot))]',

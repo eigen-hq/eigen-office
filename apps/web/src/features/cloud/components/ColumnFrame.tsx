@@ -86,12 +86,14 @@ export function ColumnFrame({
     >
       {head}
       {search && (
-        <div className="flex shrink-0 items-center">
+        <div className="head-ride relative z-10 flex shrink-0 items-center">
           <div className="min-w-0 flex-1">{search}</div>
           {action}
         </div>
       )}
-      <div className="-mx-1 min-h-0 flex-1 overflow-y-auto px-1">{ui.home && children}</div>
+      <div className="head-list head-room -mx-1 min-h-0 flex-1 overflow-y-auto px-1">
+        {ui.home && children}
+      </div>
       {/* The call one is in, over what makes a new one (the user, 2026-12-22). */}
       {!floating && !inPage && <CallPlace name="column" />}
       {foot}

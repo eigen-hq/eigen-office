@@ -840,8 +840,8 @@ export function TodoInbox({
     );
   if (inbox.view === 'timeline')
     return (
-      <div className={cn('flex min-h-0 flex-1 flex-col overflow-y-auto', LIST_AT_FOOT)}>
-        {newRow}
+      <div className={cn('head-room flex min-h-0 flex-1 flex-col overflow-y-auto', LIST_AT_FOOT)}>
+        {newRow && <div className="head-ride relative z-10 shrink-0">{newRow}</div>}
         {empty && !inbox.adding ? (
           empty
         ) : (
@@ -939,12 +939,12 @@ export function TodoInbox({
     <div className="relative flex min-h-0 flex-1 overflow-x-clip">
       {dialog}
       <div className={cn('@container flex min-h-0 min-w-0 flex-1 flex-col', LIST_AT_FOOT)}>
-        <div className="shrink-0">{columnNames}</div>
+        <div className="head-ride relative z-10 shrink-0">{columnNames}</div>
         {/* Its groups one empty row apart (`gap-10`: 4 + 32 + 4; a tablet's `gap-11`), every row level with a side bar
             row (the user, 2026-12-21). */}
         <div
           className={cn(
-            'relative flex min-h-0 flex-1 flex-col gap-10 overflow-x-clip overflow-y-auto overscroll-contain rounded-t-md pointer-coarse:gap-11',
+            'head-list head-room relative flex min-h-0 flex-1 flex-col gap-10 overflow-x-clip overflow-y-auto overscroll-contain rounded-t-md pointer-coarse:gap-11',
             LIST_FOOT_ROOM,
           )}
         >

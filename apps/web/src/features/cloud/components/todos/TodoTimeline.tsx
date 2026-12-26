@@ -661,7 +661,7 @@ export function TodoTimeline({
       {/* Two rows, standing still while the lines scroll under them: the list's column names and
           „Neuer Meilenstein“ – beside both, sharing their height, month, week and days (the user,
           2026-12-22). None can be made: the names alone, down at their column. */}
-      <div className="relative flex shrink-0">
+      <div className="head-ride relative z-10 flex shrink-0">
         {phone && toToday}
         {!phone && (
           <div className="mr-4 flex shrink-0 flex-col justify-end" style={{ width: names }}>
@@ -751,7 +751,7 @@ export function TodoTimeline({
           />
         </div>
       )}
-      <div className="min-h-0 flex-1 overflow-x-clip overflow-y-auto overscroll-contain">
+      <div className="head-list head-room min-h-0 flex-1 overflow-x-clip overflow-y-auto overscroll-contain">
         <div className="flex min-h-full">
           {/* The names: the list's rows, their status picked where it stands. */}
           {!phone && (

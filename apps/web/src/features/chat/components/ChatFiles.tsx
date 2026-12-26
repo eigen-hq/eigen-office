@@ -115,7 +115,10 @@ export function ChatFiles({
   }
   return (
     <>
-      <ul aria-label="Dateien" className="flex min-h-0 flex-1 flex-col overflow-y-auto">
+      <ul
+        aria-label="Dateien"
+        className="head-list head-room flex min-h-0 flex-1 flex-col overflow-y-auto"
+      >
         {files.map((one) => {
           // A Cloud file or folder a message points to: opens there, nothing of its own to load.
           const pointed = isCloudReference(one.attachment);

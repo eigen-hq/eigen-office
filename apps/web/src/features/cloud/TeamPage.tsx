@@ -142,7 +142,12 @@ export function Component() {
               const chat = chats.find((each) => each.id === String(id));
               if (chat) void navigate(chatPath(chat));
             }}
-            className={cn('w-full overflow-y-auto', pageRowsClass, LIST_AT_FOOT, LIST_FOOT_ROOM)}
+            className={cn(
+              'head-list head-room w-full overflow-y-auto',
+              pageRowsClass,
+              LIST_AT_FOOT,
+              LIST_FOOT_ROOM,
+            )}
           >
             {chats.map((chat) => (
               <ChatItem key={chat.id} chat={chat} />

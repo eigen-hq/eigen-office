@@ -1355,11 +1355,17 @@ Cloud's own „Darstellung“ row is gone – one setting for all.
   (`PageBack barOnly`, drawn all the same: it tells the bar where to): to the nearest page over this one in `crumbs`, else to its place
   – so a deeper page needs its `crumbs` right; a place itself has none.
   The head on a phone (`CloudPage` › `phoneHead`; the user, 2026-12-26): the page's buttons at the right of its first row, the
-  title in the third, on the picture – up beside the buttons once the list is scrolled or the keyboard is there
-  (`useHeadFold`, `head-folded` in index.css), back as the list is at its start; so one sees where one is. A chat opens
-  at its end, folded, and so does a day scrolled to its hour. The list is any `.overflow-y-auto` at least half the page high. A list
-  hardly longer than its room leaves the head open: folded there would be nothing to scroll and it went to and fro. An area's
-  pages (`/bereich/:id…`) do not fold, their title is in the second row: the head keeps its height from tab to tab. Pages without the row (a mail,
+  title in the third, on the picture – up beside the buttons as the list is scrolled, px by px with the finger, so one
+  sees where one is. A chat opens at its end, the title up, and so does a day scrolled to its hour; a list that does not
+  scroll leaves the head open. Nothing may change its size on the way: a list that got higher under a finger stopped
+  scrolling on an iPhone (the first try, a head folded by a class). So the list reaches up behind the head from the start
+  and begins with as much room (`head-room`, index.css – every box that cuts it off, too), and the head's parts and what
+  stands between them and the list (`head-ride`: column names, pinned messages) are moved by a CSS scroll timeline; where
+  the browser has none, by a variable. A new list on such a page: `head-list head-room` on what scrolls, `head-ride
+  relative z-10` on what stands over it. `useHeadRide` only says which list counts. The board's and the columns' lists
+  stand side by side: the head stays open there. Safari 27 needs both ends in `@keyframes head-ride` (without `from` it
+  draws half the way under a finger, though `getComputedStyle` says the right one – look at the picture). An area's
+  pages (`/bereich/:id…`) stay as they are, their title is in the second row: the head keeps its height from tab to tab. Pages without the row (a mail,
   „Neu“) have `PageBackRow`. The page starts at the top without a gap (`--page-top`, 8px wide; an iPhone's
   installed app: the status bar's height, behind it only the picture's ground, drawn out of its first pixels
   (`COVER_GROUND`), so what it shows stays below the clock – `black-translucent`, index.html) and its

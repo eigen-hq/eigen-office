@@ -46,7 +46,7 @@ import { StatusBarGround } from './StatusBarGround';
 import { isOnControl } from '@/lib/marquee-select';
 import { useAccount } from '@/features/auth';
 import { cn } from '@/lib/utils';
-import { useHeadFold } from '@/hooks/use-head-fold';
+import { useHeadRide } from '@/hooks/use-head-ride';
 import { useMediaQuery } from '@/hooks/use-media-query';
 import { SelectionBar, SelectionBarPlaceProvider } from '@/components/selection-bar';
 import { useGridSelection } from '@/hooks/use-grid-selection';
@@ -695,14 +695,15 @@ export function CloudPage({
   const searchInTabs = coverPage && tabsUnderTitle && !phone;
   // Over a phone's bar the head has no path row, and no button at its left: back leads the bar alone
   // (the user, 2026-12-26). In its first row are the page's buttons, at the right; the title stands
-  // in the third, on the picture, and goes up beside them as the list is scrolled (`useHeadFold`) or
-  // the keyboard comes. An area's stands in the second and stays: its tabs scroll each for
-  // themselves, and the head would change its height from one to the next.
+  // in the third, on the picture, and goes up beside them with the list (`useHeadRide`). An area's stands
+  // in the second and stays: its tabs scroll each for themselves, and the head would change its height
+  // from one to the next.
   const overBar = useMediaQuery(NARROW_QUERY) && phone;
   const { pathname } = useLocation();
   const headStays = pathname.startsWith(routes.cloudArea(ui.workspace.id, ''));
+  const rides = overBar && !headStays;
   const pageRef = useRef<HTMLDivElement>(null);
-  useHeadFold(pageRef, overBar && !headStays, [pathname, tab?.of, ...(tab?.at ?? [])].join('|'));
+  useHeadRide(pageRef, rides, [pathname, tab?.of, ...(tab?.at ?? [])].join('|'));
   const searchSlot = (
     <div
       ref={setPathEnd}
@@ -720,19 +721,18 @@ export function CloudPage({
       {lead}
       {/* Words stand right of the title, on its line; under
           it only where the window is too narrow. */}
-      <hgroup className="flex min-w-0 flex-wrap items-baseline gap-x-3 gap-y-1">
+      <hgroup
+        className={cn(
+          'flex min-w-0 items-baseline gap-x-3 gap-y-1',
+          // One row, as high at every width: the list under it counts on that (`head-room`).
+          !rides && 'flex-wrap',
+        )}
+      >
         <h1 className="-m-1 min-w-0 truncate p-1 text-2xl font-semibold tracking-tight text-foreground">
           {title}
         </h1>
         {typeof subtitle === 'string' && (
-          <p
-            className={cn(
-              'min-w-0 truncate text-sm text-muted-foreground',
-              overBar && 'head-folded:hidden',
-            )}
-          >
-            {subtitle}
-          </p>
+          <p className="min-w-0 truncate text-sm text-muted-foreground">{subtitle}</p>
         )}
       </hgroup>
     </div>
@@ -754,25 +754,22 @@ export function CloudPage({
       )}
     >
       <PageBack crumbs={crumbs} barOnly />
-      <div className="col-start-2 row-start-1 flex min-h-9 items-center gap-1 pr-1.5 pl-2">
+      <div className="pointer-events-auto col-start-2 row-start-1 flex min-h-9 items-center gap-1 pr-1.5 pl-2">
         <div ref={setPathEnd} className="flex items-center gap-1 empty:hidden" />
         {actions}
       </div>
-      {!headStays && (
-        <div aria-hidden className="col-span-full row-start-2 mt-1 h-9 head-folded:hidden" />
-      )}
+      {!headStays && <div aria-hidden className="col-span-full row-start-2 mt-1 h-9" />}
       <div
-        data-head-title=""
-        {...{ [WITH_KEYBOARD]: '' }}
         className={cn(
-          'col-span-full row-start-3 mt-1 min-w-0',
-          !headStays && 'head-folded:col-end-2 head-folded:row-start-1 head-folded:mt-0',
+          'pointer-events-auto row-start-3 mt-1 min-w-0',
+          // Left of the buttons it goes up beside, from the start: no other width on the way.
+          rides ? 'head-ride col-start-1' : 'col-span-full',
         )}
       >
         {heading}
       </div>
       {tabsUnderTitle && (
-        <div {...{ [WITH_KEYBOARD]: '' }} className="col-span-full row-start-4 mt-1 min-w-0">
+        <div className="head-ride pointer-events-auto col-span-full row-start-4 mt-1 min-w-0">
           {tabsRow}
         </div>
       )}
@@ -879,7 +876,7 @@ export function CloudPage({
       className={cn(
         // Not the page's own row: on a phone it may be empty (a chat's actions stand beside the
         // bar) and takes no room then.
-        'mt-1 flex shrink-0 flex-col gap-3 pointer-coarse:*:not-data-head-slot:min-h-9',
+        'head-ride pointer-events-auto mt-1 flex shrink-0 flex-col gap-3 pointer-coarse:*:not-data-head-slot:min-h-9',
         // Nor its margin: what is under it stood 4px off the side bar's rows.
         !toolbar && headRow === 'if-needed' && 'not-has-[[data-head-slot]>:not(:empty)]:mt-0',
         giveWay.className,
@@ -916,6 +913,7 @@ export function CloudPage({
             )}
             // An empty list's picture stands at the same height on every page (`Empty`).
             data-empty-frame=""
+            {...(rides && { 'data-head-rides': '' })}
             style={selectionStyle(user.color)}
             onMouseDown={selection.onMouseDown}
             {...(pageActions.length > 0 && pageMenu.groundProps)}
@@ -931,7 +929,15 @@ export function CloudPage({
               </SelectionBarPlaceProvider>
             )}
             <div className={column ? 'flex min-w-0 flex-1 flex-col gap-5' : 'contents'}>
-              <div className={cn('page-head flex shrink-0 flex-col', cover && COVER_INK)}>
+              <div
+                className={cn(
+                  'page-head flex shrink-0 flex-col',
+                  cover && COVER_INK,
+                  // Over the list, which reaches up behind it (`head-room`); where its parts have gone
+                  // up, a finger is on the list.
+                  rides && 'pointer-events-none relative z-10',
+                )}
+              >
                 <div className="relative isolate flex flex-col">
                   {/* Its picture (`cover`): one row more above the head's own, running out into the
               page's ground towards its tools – the head's words and buttons stand on the page's
@@ -941,7 +947,7 @@ export function CloudPage({
                     aria-hidden
                     {...{ [WITH_KEYBOARD]: 'height' }}
                     // On a phone to the screen's edges, no corners cut (the user, 2026-12-23).
-                    className="pointer-events-none absolute -inset-x-2 -top-(--page-top) bottom-0 -z-10 overflow-hidden bar-beside:inset-x-0 bar-beside:top-0 bar-beside:rounded-t-lg"
+                    className="head-ride pointer-events-none absolute -inset-x-2 -top-(--page-top) bottom-0 -z-10 overflow-hidden bar-beside:inset-x-0 bar-beside:top-0 bar-beside:rounded-t-lg"
                   >
                     <FadeSwitch at={cover ? (cover.preset ?? cover.url) : ''}>
                       {cover && (
@@ -993,7 +999,10 @@ export function CloudPage({
                 // Beside a side panel it goes sideways too (`useRoomBesidePanel`), also from over what
                 // scrolls in it.
                 className={cn(
-                  '-mt-5 -mr-2 -ml-6 -mb-(--app-foot) min-h-0 flex-1 scroll-pt-2 scroll-pb-[calc(0.5rem+var(--app-foot)+var(--picked-foot,0px))] overflow-x-hidden overflow-y-auto overscroll-contain pt-1 pr-2 pl-6 beside-panel:overflow-x-auto beside-panel:**:overscroll-x-auto',
+                  // Up behind a phone's head (`head-room`): it cuts off what scrolls in it, too.
+                  'mt-[calc(-1.25rem-var(--head-way))] pt-[calc(0.25rem+var(--head-way))]',
+                  !fill && 'head-list',
+                  '-mr-2 -ml-6 -mb-(--app-foot) min-h-0 flex-1 scroll-pt-2 scroll-pb-[calc(0.5rem+var(--app-foot)+var(--picked-foot,0px))] overflow-x-hidden overflow-y-auto overscroll-contain pr-2 pl-6 beside-panel:overflow-x-auto beside-panel:**:overscroll-x-auto',
                   // A `fill` page keeps its height: its lists end above the bar themselves (`LIST_FOOT_ROOM`).
                   fill
                     ? 'pb-[calc(1.5rem+var(--app-foot))]'
@@ -1017,7 +1026,11 @@ export function CloudPage({
                     <HeadRowProvider value={headRow ? { slot: headSlot } : null}>
                       <SelectionBarPlaceProvider value={setBarPlace}>
                         {tab ? (
-                          <TabSlide tab={tab} fill={fill} className="gap-5">
+                          <TabSlide
+                            tab={tab}
+                            fill={fill}
+                            className={cn('gap-5', fill && 'head-room')}
+                          >
                             {content}
                           </TabSlide>
                         ) : (

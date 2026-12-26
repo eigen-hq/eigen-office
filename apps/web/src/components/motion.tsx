@@ -93,8 +93,9 @@ import { useMediaQuery } from '@/hooks/use-media-query';
  * - Halten: what a finger holds goes down under it until its menu opens (`holdDown`).
  * - Abheben: then it comes up out of the page, which blurs behind it while the menu is there (`liftOut`).
  * - Mit der Tastatur: a phone's page goes to its place over the keyboard as one movement, as that
- *   comes up, and back (`glideWithKeyboard`, `WITH_KEYBOARD`) – the same as its title goes up into the
- *   head's first row once the list is scrolled (`useHeadFold`).
+ *   comes up, and back (`glideWithKeyboard`, `WITH_KEYBOARD`).
+ * - Kopf (`glideHead`): on a phone it goes up with the list, by the scrolling itself (`useHeadRide`);
+ *   on another tab, whose list stands elsewhere, it glides there.
  * - Platz machen: a list at its end gets room to scroll on, for the menu under its last rows, and glides
  *   back as that closes (`makeRoom`).
  * - Blättern: pages side by side – the calendar's – glide on to the next from where a swipe let go,
@@ -2949,6 +2950,20 @@ export function glideWithKeyboard(change: () => void) {
   heard.observe(document.documentElement);
 }
 
+/**
+ * A phone's head stands `by` px higher at once, as another tab's list is scrolled so much further
+ * (`useHeadRide`): it glides there, over the scrolling that holds it (that is its `translate`).
+ */
+export function glideHead(page: HTMLElement, by: number) {
+  if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+  for (const part of page.querySelectorAll<HTMLElement>('.head-ride'))
+    if (!part.closest('[inert]'))
+      part.animate(
+        { transform: [`translateY(${by}px)`, 'none'] },
+        { duration: motionMs(), easing: MOTION_EASE_CSS },
+      );
+}
+
 /** How far (px) `element` still is below the place it glides to with the keyboard. */
 export function glideLeft(element: Element): number {
   let left = 0;
@@ -3310,6 +3325,12 @@ function pictureOf(tab: TabPlace, page: HTMLElement): LeftTab {
     each.scrollTop || each.scrollLeft ? [{ part, top: each.scrollTop, left: each.scrollLeft }] : [],
   );
   const picture = stillCopy(page);
+  // What had gone up with its list stays there (`head-ride`): that list no longer moves it.
+  const rides = picture.querySelectorAll<HTMLElement>('.head-ride');
+  page.querySelectorAll('.head-ride').forEach((part, index) => {
+    const copy = rides[index];
+    if (copy) copy.style.translate = getComputedStyle(part).translate;
+  });
   picture.inert = true;
   picture.setAttribute('aria-hidden', 'true');
   picture.dataset.tabLeft = '';
@@ -3440,6 +3461,8 @@ class TabStage extends Component<TabSlideProps & { ms: number; still: boolean }>
     const height = Math.min(box.height, Math.max(0, window.innerHeight - box.top));
     Object.assign(picture.style, {
       position: 'absolute',
+      // Its own (`head-room`) is in its box already.
+      margin: '0',
       left: `${box.left - at.left}px`,
       top: `${box.top - at.top}px`,
       width: `${box.width}px`,

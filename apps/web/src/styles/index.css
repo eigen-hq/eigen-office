@@ -70,9 +70,45 @@
    2026-12-22). */
 @custom-variant page-head (:where(.page-head) &);
 
-/* A phone's page scrolled away from its start (`useHeadFold`), or over the keyboard: its title goes
-   up into the head's first row (`CloudPage`). */
-@custom-variant head-folded (:is([data-head-folded], [data-keyboard]) &);
+/* A phone's page whose head goes up with its list (`useHeadRide`, `CloudPage`): by its first two rows,
+   36 and 4 each. The list (`head-list`) and what cuts it off around it reach up behind the head as far
+   and begin with as much room (`head-room`), so nothing changes its size as one scrolls; what stands
+   over the list is moved by its scrolling (`head-ride`). Elsewhere the way is 0 and all this nothing. */
+@property --head-way {
+  syntax: '<length>';
+  inherits: true;
+  initial-value: 0px;
+}
+[data-head-rides] {
+  --head-way: 5rem;
+  timeline-scope: --head-list;
+}
+[data-head-live]:not([inert] *) {
+  scroll-timeline: --head-list block;
+}
+@utility head-room {
+  margin-top: calc(-1 * var(--head-way));
+  padding-top: var(--head-way);
+}
+/* Both ends said: without its start Safari 27 draws it at half the way while a finger is on the list. */
+@keyframes head-ride {
+  from {
+    translate: 0 0;
+  }
+  to {
+    translate: 0 calc(-1 * var(--head-way));
+  }
+}
+[data-head-rides] .head-ride:not([data-tab-left] *) {
+  @supports (animation-timeline: --head-list) {
+    animation: head-ride linear both;
+    animation-timeline: --head-list;
+    animation-range: 0px var(--head-way);
+  }
+  @supports not (animation-timeline: --head-list) {
+    translate: 0 calc(-1 * var(--head-gone, 0px));
+  }
+}
 
 /* Its ink as a value: a head with a picture sets it to the full one (`CloudPage`). */
 @layer base {
