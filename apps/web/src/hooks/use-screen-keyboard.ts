@@ -99,14 +99,17 @@ const covered = () => coveredHeight() > KEYBOARD_MIN;
 /** Left between the row typed in and the keyboard (px). */
 const ROOM_UNDER_ROW = 8;
 
+/** The list's row a field stands in. */
+const rowOf = (field: Element | null) =>
+  field instanceof HTMLInputElement ? field.closest('[role="row"]') : null;
+
 /**
  * A field in a list's row that would lie under the keyboard („Neuer Bereich“ at the list's end): its
  * list scrolls it over that, the whole row – there is room under it now. iOS pushes the page up for it
  * instead, by the field alone, and the row was cut off at the page's foot (the user, 2026-12-26).
  */
 function scrollRowOverKeyboard(field: Element, seen: number) {
-  if (!(field instanceof HTMLInputElement)) return;
-  const row = field.closest('[role="row"]');
+  const row = rowOf(field);
   const list = row instanceof HTMLElement ? scrollerOf(row) : null;
   if (!row || !list) return;
   const under =
@@ -174,8 +177,14 @@ export function useRoomOverKeyboard() {
     const root = document.documentElement;
     // The height the page has made room for: 0 without a keyboard.
     let room = 0;
+    // A row still growing in („Neuer Unterbereich“) goes on over the keyboard as it gets higher.
+    const grows = new ResizeObserver(() => {
+      const field = document.activeElement;
+      if (field && covered() && view.scale <= 1.01) scrollRowOverKeyboard(field, view.height);
+    });
     const clear = () => {
       room = 0;
+      grows.disconnect();
       root.style.removeProperty('--app-foot');
       root.style.removeProperty('--keyboard');
       delete root.dataset.keyboard;
@@ -204,6 +213,9 @@ export function useRoomOverKeyboard() {
       // Zoomed in, the view is where the fingers put it.
       if (!field || view.scale > 1.01) return;
       scrollRowOverKeyboard(field, view.height);
+      grows.disconnect();
+      const row = rowOf(field);
+      if (row) grows.observe(row);
       if (window.scrollY === 0 && view.offsetTop === 0) return;
       // The page's search is on its way there (`BottomNav`).
       if (
