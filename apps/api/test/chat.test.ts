@@ -4129,6 +4129,8 @@ describe('Chat – the workspace’s messages', () => {
       imapHost: 'outlook.office365.com',
       smtpHost: 'smtp.office365.com',
     };
+    // Two @: the address is at what follows the last one.
+    expect(authOf('', '"x@evil.com@y"@a.de', ['evil.com'])).toBe('none');
     expect(
       mailFailure(
         Object.assign(new Error('Login is disabled'), { authenticationFailed: true }),

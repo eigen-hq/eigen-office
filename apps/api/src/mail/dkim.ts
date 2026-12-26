@@ -182,7 +182,7 @@ export async function dkimDomains(
 
 /** Whether a signing domain stands for the address's: the same, or one it is under. */
 export const alignedWith = (address: string, domain: string) => {
-  const own = address.split('@')[1]?.toLowerCase() ?? '';
+  const own = address.slice(address.lastIndexOf('@') + 1).toLowerCase();
   return !!own && (own === domain || own.endsWith(`.${domain}`));
 };
 
