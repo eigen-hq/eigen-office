@@ -647,7 +647,7 @@ export function MailCompose() {
             <RichField
               ref={textRef}
               label="Text"
-              placeholder=""
+              placeholder="Text"
               maxLength={MAX_MAIL_TEXT}
               value={text}
               html={html}
