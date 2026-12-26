@@ -1,4 +1,4 @@
-import { cloneElement, isValidElement, useEffect, useState } from 'react';
+import { useEffect, useState } from 'react';
 import { useSearchParams } from 'react-router';
 import { cloudAccessAtLeast, type CloudNodeDetail } from '@slider/shared';
 import { useCloudNode } from '@/lib/api';
@@ -134,8 +134,11 @@ function Versions({ detail }: { detail: CloudNodeDetail }) {
   );
 }
 
-/** What stands as an icon at the panel's foot (the user, 2026-12-16); the rest behind „…“. */
-const AT_HAND = ['Umbenennen', 'Verschieben …', 'Löschen'];
+/**
+ * What stands as an icon at the panel's foot (the user, 2026-12-16), the way to the computer first
+ * (2026-12-27) – the download in the browser, the Finder in Cloud's app; the rest behind „…“.
+ */
+const AT_HAND = ['Herunterladen', 'Im Finder zeigen', 'Umbenennen', 'Verschieben …', 'Löschen'];
 
 /**
  * „Details“: what there is to know about a file or folder, in a panel beside the list – its pages
@@ -183,7 +186,6 @@ export function Preview() {
   const node = data?.node;
   const editable = node ? cloudAccessAtLeast(node.access, 'edit') : false;
   const why = node ? ui.cannotOpen(node) : null;
-  const way = node && !node.deleted ? ui.toComputer([node]) : null;
   const shownTab = tab === 'versions' && node?.kind !== 'file' ? 'details' : tab;
   const actions = node
     ? ui
@@ -210,7 +212,7 @@ export function Preview() {
       >
         {/* 12px from the panel's edges, as its content; its rows level with the page's beside it
           (the user, 2026-12-16): the mark and the name over the title's and the path's rows (20–
-          88), „Öffnen“ and the way to the computer on the toolbar's (90–126). No line under it. */}
+          88), „Öffnen“ on the toolbar's (90–126). No line under it. */}
         <header className="page-head flex shrink-0 flex-col px-3 pt-3">
           <div className="flex h-17 pointer-coarse:h-19 items-start gap-3">
             <SidePanelClose label="Details schließen (Esc)" onPress={() => close()} />
@@ -240,10 +242,7 @@ export function Preview() {
           </div>
           {node && (
             <div className="mt-0.5 flex h-9 items-center gap-1">
-              {/* „Öffnen“ always first; beside it the way to the computer – the download in the
-                browser, the Finder in Cloud's app. Where nothing here opens it, that one leads. */}
               <Button
-                variant={why ? 'outline' : 'default'}
                 isPending={ui.fetching.get(node.id) === 'loading'}
                 isDisabled={!!why}
                 title={why ?? undefined}
@@ -259,17 +258,6 @@ export function Preview() {
                 )}
                 Öffnen
               </Button>
-              {way && (
-                <Button
-                  variant={why ? 'default' : 'outline'}
-                  onPress={way.onSelect}
-                  className="flex-1"
-                >
-                  {isValidElement<{ 'data-icon'?: string }>(way.icon) &&
-                    cloneElement(way.icon, { 'data-icon': 'inline-start' })}
-                  {way.label}
-                </Button>
-              )}
               {editable && ui.home?.sharing && (
                 <Button variant="outline" onPress={() => ui.share(node)} className="flex-1">
                   <UserPlusIcon data-icon="inline-start" />
@@ -311,7 +299,8 @@ export function Preview() {
             <Versions detail={data} />
           )}
         </div>
-        {/* Its foot (the user, 2026-12-16): what changes it, as icons – the rest behind „…“. */}
+        {/* Its foot (the user, 2026-12-16): `AT_HAND` as icons – the rest behind „…“. „Löschen“ stands
+          apart at the right edge (2026-12-27). */}
         {node && actions.some((action) => AT_HAND.includes(action.label)) && (
           <footer className="flex shrink-0 items-center gap-1 px-3 pb-3">
             {actions
@@ -324,6 +313,7 @@ export function Preview() {
                   onPress={action.onSelect}
                   variant="ghost"
                   title={action.label.replace(' …', '')}
+                  className={action.label === 'Löschen' ? 'ml-auto' : undefined}
                 >
                   {action.icon}
                 </Button>

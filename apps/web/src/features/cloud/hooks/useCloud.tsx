@@ -190,11 +190,6 @@ export interface CloudUi {
   showRefused: () => () => void;
   emptyTrash: () => void;
   download: (nodes: readonly CloudNode[]) => void;
-  /**
-   * The way to the computer beside „Öffnen“: in Cloud's app „Im Finder zeigen“ (every file and
-   * folder lies there), in the browser „Herunterladen“; `null` for several in the app.
-   */
-  toComputer: (nodes: readonly CloudNode[]) => MenuAction | null;
   /** Made at once as „Neuer Ordner“; where this page shows it, its name is a field right away. */
   newFolder: (target: CloudTarget) => void;
   upload: (files: readonly PickedFile[], target: CloudTarget) => void;
@@ -735,6 +730,8 @@ export function CloudProvider({
     [upload],
   );
 
+  // The way to the computer: in Cloud's app „Im Finder zeigen“ (every file and folder lies there),
+  // in the browser „Herunterladen“; `null` for several in the app.
   const toComputer = useCallback(
     (nodes: readonly CloudNode[]): MenuAction | null => {
       const [first] = nodes;
@@ -996,7 +993,6 @@ export function CloudProvider({
       showRefused,
       emptyTrash: () => setDialog({ kind: 'emptyTrash' }),
       download,
-      toComputer,
       newFolder,
       upload,
       pickAndUpload,
@@ -1042,7 +1038,6 @@ export function CloudProvider({
       refused,
       showRefused,
       download,
-      toComputer,
       newFolder,
       upload,
       pickAndUpload,
