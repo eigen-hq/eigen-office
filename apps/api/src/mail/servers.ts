@@ -275,7 +275,11 @@ export const imapOptions = (login: MailLogin, address: string) => ({
 
 async function imap(login: MailLogin): Promise<ImapFlow> {
   const address = login.internal ? login.imapHost : await mailHostAddress(login.imapHost, 'IMAP');
-  return new ImapFlow(imapOptions(login, address));
+  const client = new ImapFlow(imapOptions(login, address));
+  // A connection lost is told twice: to the command waiting on it (that round fails), and as an
+  // event – which without a listener ends the whole server.
+  client.on('error', () => {});
+  return client;
 }
 
 /** nodemailer's settings for a mailbox, reached at `address` (`mailHostAddress`). */
