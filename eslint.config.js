@@ -19,14 +19,12 @@ export default tseslint.config(
   {
     ignores: [
       '**/dist',
-      '**/.astro',
       '**/node_modules',
       '**/.data',
       'e2e/.results',
       'e2e/.report',
       'e2e/.shots',
       'apps/api/drizzle',
-      'figma-scripts',
       // The desktop app's stage: a copy of the API and the built web app.
       'desktop/build',
       'desktop/generated',
@@ -66,7 +64,7 @@ export default tseslint.config(
     files: ['apps/web/public/theme-init.js'],
     languageOptions: { globals: globals.browser },
   },
-  // Import boundaries of the web app (apps/web/design-system.md §11).
+  // Import boundaries of the web app (apps/web/design-system.md, „File structure“).
   {
     files: ['apps/web/src/features/**/*.{ts,tsx}'],
     rules: {

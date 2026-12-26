@@ -65,8 +65,8 @@ export default defineConfig({
         `rm -rf "${dataDir}"`,
         `mkdir -p "${dataDir}"`,
         ...(BUNDLE ? ['bun run --cwd apps/web vite build --logLevel warn'] : []),
-        // Its request log (stdout) in the data folder: a second person signs in by the mail's link
-        // logged there. Warnings and errors (stderr) show up in the test output.
+        // Its request log (stdout) in the data folder; warnings and errors (stderr) show up in the
+        // test output.
         `bun apps/api/src/server.ts > "${dataDir}/api.log"`,
       ].join(' && '),
       cwd: repoRoot,

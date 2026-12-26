@@ -121,7 +121,7 @@ files['icon/eigen-black.svg'] = svg(
 
 for (const folder of ['mark', 'word', 'horizontal', 'stacked']) {
   mkdirSync(`${OUT}/${folder}`, { recursive: true });
-  // Only this script's files lie in these folders: what it no longer writes goes.
+  // What this script no longer writes goes – and the PNGs beside it: run `logo-png.ts` afterwards.
   for (const old of readdirSync(`${OUT}/${folder}`)) rmSync(`${OUT}/${folder}/${old}`);
 }
 for (const [file, content] of Object.entries(files)) {

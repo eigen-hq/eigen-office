@@ -11,7 +11,7 @@ const shotsDir = process.env.E2E_SHOTS
  * Waits until the images on screen have loaded and finite animations (fades) are over – so
  * screenshots show the settled page.
  */
-export async function settle(page: Page): Promise<void> {
+async function settle(page: Page): Promise<void> {
   await expect
     .poll(
       () =>

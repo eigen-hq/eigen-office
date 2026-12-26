@@ -25,7 +25,7 @@ const FOLDER = other?.folder ?? '../';
 const ENTRY = other ? 'main.mjs' : 'start.mjs';
 const args = process.argv.slice(other ? 3 : 2);
 
-/** Made anew when Electron changes – or how the clone is made (`+app`) or its icon. */
+/** Made anew when Electron changes – or how the clone is made (`+entry`) or its icon. */
 const stampOf = (version) => `${version}+entry+eigen-icon`;
 
 function devApp() {
@@ -94,8 +94,6 @@ await import(${JSON.stringify(new URL(`${FOLDER}${ENTRY}`, import.meta.url).href
 }
 
 const binary = process.platform === 'darwin' ? devApp() : electron;
-// `--make`: the clone only (so the other app's links find it), nothing started.
-if (args[0] === '--make') process.exit(0);
 const child = spawn(binary, args, { stdio: 'inherit' });
 child.on('exit', (code, signal) => process.exit(signal ? 1 : (code ?? 0)));
 for (const signal of ['SIGINT', 'SIGTERM']) process.on(signal, () => child.kill(signal));

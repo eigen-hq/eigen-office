@@ -9,7 +9,7 @@ document.documentElement.dataset.theme =
 // macOS leaves room for the traffic lights; Linux has its own window frame.
 document.documentElement.dataset.platform = new URLSearchParams(location.search).get('platform');
 
-// The app's own icons (apps/web/src/components/icon-paths.ts).
+// The bar's own icons, as SVG paths.
 const ICONS = {
   // Two panes beside each other.
   split:
@@ -54,7 +54,6 @@ function renderActions(split, beside) {
   actions.replaceChildren();
   actions.hidden = !split;
   if (split) {
-    // Cloud's folders: two tabs side by side.
     const button = document.createElement('button');
     button.className = 'action';
     button.type = 'button';
@@ -190,9 +189,7 @@ nav.addEventListener('drop', (event) => {
 
 // Nothing let go on the bar may open in it (a file from the Finder, a link).
 for (const name of ['dragover', 'drop']) {
-  document.addEventListener(name, (event) => {
-    if (!event.defaultPrevented) event.preventDefault();
-  });
+  document.addEventListener(name, (event) => event.preventDefault());
 }
 
 tabs.onState(render);

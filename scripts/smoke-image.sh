@@ -17,7 +17,6 @@ image=${1:?usage: scripts/smoke-image.sh <image> [host port]}
 port=${2:-18787}
 wait_seconds=${SMOKE_WAIT:-90}
 platform=${SMOKE_PLATFORM:+--platform=${SMOKE_PLATFORM}}
-root=$(cd "$(dirname "$0")/.." && pwd)
 name="slider-smoke-$$"
 base="http://127.0.0.1:${port}"
 
@@ -27,12 +26,6 @@ fail() {
   exit 1
 }
 trap 'docker rm -f "$name" >/dev/null 2>&1 || true' EXIT
-
-# Whether the container log has a line matching $1. grep reads the whole log (no -q): with
-# pipefail, an early exit would fail the pipeline once `docker logs` gets SIGPIPE.
-log_has() {
-  docker logs "$name" 2>&1 | grep -- "$1" >/dev/null
-}
 
 # shellcheck disable=SC2086 # empty without SMOKE_PLATFORM
 docker run -d $platform --name "$name" -p "127.0.0.1:${port}:8787" \

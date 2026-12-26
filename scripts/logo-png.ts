@@ -13,9 +13,7 @@ const DIR = 'brand/logo';
 // Google Chrome, as the e2e run it (Playwright's own Chromium need not be there).
 const browser = await chromium.launch({ channel: 'chrome' });
 const page = await browser.newPage();
-const files = (await readdir(DIR, { recursive: true }))
-  .filter((f) => f.endsWith('.svg') && !f.includes('.icon/'))
-  .sort();
+const files = (await readdir(DIR, { recursive: true })).filter((f) => f.endsWith('.svg')).sort();
 for (const file of files) {
   const svg = await readFile(`${DIR}/${file}`, 'utf8');
   const [, w = '0', h = '0'] = /viewBox="0 0 ([\d.]+) ([\d.]+)"/.exec(svg) ?? [];

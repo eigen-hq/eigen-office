@@ -153,7 +153,7 @@ async function readApi(route) {
 
 /** What this computer adds to a page: the platform, the server signed in to and its account. */
 ipcMain.handle('desktop:state', async (event) => {
-  if (!fromOwnPage(event) || !origin) return null;
+  if (!fromOwnPage(event)) return null;
   const cloud = await readApi('/desktop/cloud').catch(() => null);
   return {
     platform: process.platform,
@@ -233,12 +233,12 @@ async function addAccount({ verifier, server }, code) {
   await syncing;
   logLive('account added to the pages');
   // Every page anew, as the new account: home shows its workspaces.
-  for (const contents of [...(tabsWindow?.contents() ?? [])]) void contents.loadURL(server);
+  for (const contents of tabsWindow?.contents() ?? []) void contents.loadURL(server);
 }
 
 /** „Abmelden“ on the server's pages: this computer signs out (and ends its session there). */
 ipcMain.handle('desktop:signOut', async (event) => {
-  if (!fromOwnPage(event) || !origin) return false;
+  if (!fromOwnPage(event)) return false;
   const server = cloudOrigin;
   const response = await callApi('/desktop/cloud', { method: 'DELETE' });
   // The other accounts signed in on the pages end on the server too, not only in the cookie
@@ -258,18 +258,15 @@ ipcMain.handle('desktop:signOut', async (event) => {
 });
 
 /**
- * Signed out – here, or the server ended the session: the tabs leave the server's pages for this
- * computer's, by the ids they were shown with (`before`, the ids are gone by now). What stays here
- * (made here) moves across; a tab with nothing here closes.
+ * Signed out – here, or the server ended the session: home leaves the server's pages for this
+ * computer's, by the ids it was shown with (`before`, the ids are gone by now). What stays here
+ * (made here) moves across, else home goes to the start.
  */
 function leaveServer(before) {
   live = false;
   if (!before.server || !tabsWindow) return;
-  tabsWindow.moveTo(
-    origin,
-    (url) =>
-      moveUrl(url, { from: before.server, to: origin, workspaces: flip(before.ids.workspaces) }),
-    { dropUnknown: true },
+  tabsWindow.moveTo(origin, (url) =>
+    moveUrl(url, { from: before.server, to: origin, workspaces: flip(before.ids.workspaces) }),
   );
 }
 
@@ -374,7 +371,7 @@ async function followLink(link) {
   }
   // Back to the front: the page asks again who is signed in.
   toFront();
-  for (const contents of tabsWindow?.contents?.() ?? []) {
+  for (const contents of tabsWindow?.contents() ?? []) {
     contents.executeJavaScript(
       "document.dispatchEvent(new Event('visibilitychange', { bubbles: true }))",
       true,
@@ -399,15 +396,13 @@ async function letPagesIn(local, secret) {
   });
 }
 
-/**
- * The server's session as its cookie in the app's browser session, so its pages open in the tabs
- * signed in – or gone, once signed out. Asked at start, after signing in and when the window
- * comes to the front (signing out happens in the page).
- */
 /** The token this app last put into its pages' cookie. */
 let pagesToken = null;
 
 /**
+ * The server's session as its cookie in the app's browser session, so its pages open in the tabs
+ * signed in – or gone, once signed out. Asked at start, after signing in, when the window comes
+ * to the front and every 10 s (signing out happens in the page).
  * `force`: just signed in here – the pages take the app's session whatever they had. Otherwise
  * the pages' own sign-in wins, as in a browser: switched to another account there (several
  * accounts, like Figma), they stay on it; only none, or this app's previous token, is replaced.
@@ -756,13 +751,13 @@ app.whenReady().then(async () => {
     if (quitting) return;
     watchService(keys);
     await letPagesIn(origin, keys.secret);
-    // Before the tabs of last time come back: some may be on the server.
+    // Before home starts: it may be on the server.
     await syncCloud();
     live = cloudOrigin !== null && (await serverAnswers());
     logLive(`start: ${live ? `live on ${cloudOrigin}` : `here (server ${cloudOrigin ?? 'none'})`}`);
     if (live) {
       await askApi('/desktop/cloud/sync', {}).catch(() => {});
-      // The pass brought workspaces made offline up: their server ids, for the tabs of last time.
+      // The pass brought workspaces made offline up: their server ids.
       await syncCloud();
       live = cloudOrigin !== null;
     }
@@ -822,8 +817,8 @@ function openWindow() {
   });
 }
 
-/** The tabs on the side they show now (online the server's), last time's brought there. */
-const startTabs = () => tabsWindow.start(live ? cloudOrigin : origin, (url) => toPageOrigin(url));
+/** Home on the side it shows now (online the server's). */
+const startTabs = () => tabsWindow.start(live ? cloudOrigin : origin);
 
 app.on('activate', () => {
   if (mainWindow || !app.isReady()) return;

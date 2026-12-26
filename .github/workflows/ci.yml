@@ -20,9 +20,8 @@ on:
 permissions:
   contents: read
 
-# By event too: called from publish.yml, `github` is the caller's (event `release`, the tag's ref),
-# so the run the tag's own push starts here would share the group and cancel the release's checks
-# (v1.6.1).
+# By event too: called from publish.yml, `github` is the caller's (event `release`, the tag's ref) –
+# a run started by hand on that tag must not share the group and cancel the release's checks.
 concurrency:
   group: ci-${{ github.event_name }}-${{ github.ref }}
   cancel-in-progress: true
@@ -171,7 +170,7 @@ jobs:
   # Builds the Dockerfile for both platforms cells run and starts each like a cell would (with
   # the platform's login, scripts/smoke-image.sh). arm64 (e.g. Hetzner CAX) is built and run under
   # QEMU, which takes long (the repository is public, its Actions minutes are free). Each
-  # architecture has its own build cache scope, which release.yml builds the published image from.
+  # architecture has its own build cache scope; release.yml keeps its own.
   image-smoke:
     name: Container image ${{ matrix.arch }} (build + smoke test)
     runs-on: ubuntu-latest
@@ -197,9 +196,7 @@ jobs:
           push: false
           load: true
           tags: slider:smoke
-          cache-from: |
-            type=gha,scope=smoke-${{ matrix.arch }}
-            type=gha
+          cache-from: type=gha,scope=smoke-${{ matrix.arch }}
           cache-to: type=gha,mode=max,scope=smoke-${{ matrix.arch }}
       - run: scripts/smoke-image.sh slider:smoke
 

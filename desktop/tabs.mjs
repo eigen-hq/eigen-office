@@ -33,7 +33,7 @@ const NO_BAR = {
   offer: () => null,
   allows: () => false,
 };
-/** `--color-canvas` per theme. */
+/** The window's ground per theme – the bar's `--canvas` (`tabbar/index.html`). */
 const canvas = (theme) => (theme === 'light' ? '#f4f4f5' : '#000000');
 
 /**
@@ -526,7 +526,7 @@ export function createTabWindow({
   /** Home moves to `url` without a reload (the app's router listens to popstate). */
   function showAtHome(url) {
     const home = tabs[0];
-    if (!home || !isOwn(url)) return;
+    if (!isOwn(url)) return;
     // Another origin (this computer ↔ the server) is a page load, not a step of the router.
     if (new URL(home.view.webContents.getURL()).origin !== new URL(url).origin) {
       home.view.webContents.loadURL(url);
@@ -614,7 +614,7 @@ export function createTabWindow({
     }
     // A call its page is in goes to the tab in front first: closed at once, the page would leave
     // the call – and end one it is alone in.
-    void (active ? followCall(tab, active, { even: true }) : Promise.resolve(false))
+    void followCall(tab, active, { even: true })
       .catch(() => false)
       .then((handed) => closeOnceOut(tab.view.webContents, handed));
   }
@@ -640,10 +640,9 @@ export function createTabWindow({
   /** The app's theme (its own setting, not only the system's): the bar follows it. */
   let savedChoice;
   async function readTheme() {
-    const source = active ?? tabs[0];
-    if (!source || !origin || !isOwn(source.view.webContents.getURL())) return;
+    if (!origin || !isOwn(active.view.webContents.getURL())) return;
     try {
-      const [next, choice] = await source.view.webContents.executeJavaScript(
+      const [next, choice] = await active.view.webContents.executeJavaScript(
         `[document.documentElement.dataset.theme, localStorage.getItem('slider.theme')]`,
       );
       if (choice !== savedChoice) {
@@ -774,9 +773,9 @@ export function createTabWindow({
     home: home.view.webContents,
     /**
      * The service is up: home shows Slider, the tabs of last time come back. `url`: the side the
-     * tabs show (online the server's, BER-201); `move` brings a saved tab's address there.
+     * tabs show (online the server's, BER-201).
      */
-    async start(url, move = (each) => each) {
+    async start(url) {
       origin = url;
       await home.view.webContents.loadURL(homeUrl());
       let saved = null;
@@ -787,30 +786,22 @@ export function createTabWindow({
       }
       // `decks`: as the file was named up to now (Cloud kept its tabs there too).
       for (const page of saved?.pages ?? saved?.decks ?? []) {
-        // Nothing to move to (made offline, not up yet): it stays where it was.
-        const there = move(page) ?? page;
-        if (keyOf(there)) addTab('page', there);
+        if (keyOf(page)) addTab('page', page);
       }
       select(tabs[saved?.active] ?? home);
     },
     /**
-     * Online ↔ offline (BER-201): every tab moves to the side at `url`, its address by `move`.
-     * Nothing to move to: home goes to the start, another tab stays where it is – or,
-     * `dropUnknown` (signed out), closes.
+     * Online ↔ offline (BER-201; Eigen Office's window, home alone): home moves to the side at
+     * `url`, its address by `move` – nothing to move to: to the start.
      */
-    moveTo(url, move, { dropUnknown = false } = {}) {
+    moveTo(url, move) {
       origin = url;
-      for (const tab of [...tabs]) {
-        const contents = tab.view.webContents;
-        const now = contents.getURL();
-        if (!now || now.startsWith(url)) continue;
+      const contents = home.view.webContents;
+      const now = contents.getURL();
+      if (now && !now.startsWith(url)) {
         const there = move(now);
-        if (there) {
-          tab.url = there;
-          if (tab.kind === 'page') tab.key = keyOf(there);
-          contents.loadURL(there);
-        } else if (tab.kind === 'home') contents.loadURL(url);
-        else if (dropUnknown) closeTab(tab);
+        if (there) home.url = there;
+        contents.loadURL(there ?? url);
       }
       send();
       save();
@@ -837,7 +828,7 @@ export function createTabWindow({
     },
     /** ⌘W: closes the tab in front; on home, the window. */
     closeActive() {
-      if (active?.kind === 'page') closeTab(active);
+      if (active.kind === 'page') closeTab(active);
       else window.close();
     },
     /** ⌘1 … ⌘9 (⌘9: the last tab, as in browsers). */
@@ -848,13 +839,6 @@ export function createTabWindow({
     step(direction) {
       const index = tabs.indexOf(active);
       select(tabs[(index + direction + tabs.length) % tabs.length]);
-    },
-    /** A page of this app, from outside (a link, the other app): in its tab, or at home. */
-    show(url) {
-      if (!origin || !isOwn(url)) return;
-      if (keyOf(url)) return openTab(url);
-      showAtHome(url);
-      select(tabs[0]);
     },
     /**
      * The app's menu: the page in front – home or a tab – does

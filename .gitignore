@@ -1,6 +1,5 @@
 node_modules/
 dist/
-.astro/
 .data/
 *.log
 .env
@@ -26,9 +25,10 @@ e2e/.report/
 e2e/.shots/
 e2e/.live-data/
 e2e/.live-results/
-apps/web/live-parity/
 
 # Left on this machine by what the repo no longer has: the speech server's models (`deploy/`,
-# gone since da8a71762) and the shell's copied logo animations.
+# gone since da8a71762), the slide engine's comparison pictures and the shell's copied logo
+# animations.
 /deploy/
+/apps/web/live-parity/
 /desktop/generated/

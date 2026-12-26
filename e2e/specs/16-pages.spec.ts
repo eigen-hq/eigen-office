@@ -150,10 +150,9 @@ test('a page opens in Ansehen, Schreiben writes back only what changed; areas op
   await find.press('Escape');
   await expect(find).toHaveValue('');
   expect(await marked('page-find-current')).toBe(0);
-  // The outline stands at the page's side, only where the sheet leaves room for it – none in the
-  // row, none at all in a window this narrow.
+  // The outline stands at the page's side, only where the sheet leaves room for it – none in a
+  // window this narrow.
   const outline = page.getByRole('navigation', { name: 'Gliederung' });
-  await expect(page.getByRole('tablist', { name: 'Gliederung' })).toHaveCount(0);
   await expect(outline).toHaveCount(0);
   // Fetched from where they stand – a page and what is drawn on it are no files among the files:
   // a right click on the diagram, the page's ⋯.
@@ -171,8 +170,6 @@ test('a page opens in Ansehen, Schreiben writes back only what changed; areas op
   const pageSaved = page.waitForEvent('download');
   await page.getByRole('menuitem', { name: 'Herunterladen' }).click();
   expect((await pageSaved).suggestedFilename()).toBe('Willkommen.md');
-  // No AI bar on a page (for now).
-  await expect(page.getByRole('region', { name: 'Agent' })).toHaveCount(0);
   // Clicked into and typed at in „Ansehen“: nothing typed, „Ansehen“ stays.
   await body.getByText('Ende', { exact: true }).click();
   await page.keyboard.type('xy');
@@ -326,7 +323,7 @@ test('a page opens in Ansehen, Schreiben writes back only what changed; areas op
   await body.getByRole('link', { name: 'Protokolle', exact: true }).click();
   await expect(page).toHaveURL(new RegExp(`/seite/${sub}$`));
   await expect(page.locator('.page-body')).toContainText('Alles von den Treffen.');
-  // In place, as every link in the app – not in a new tab as well (Lexical's ClickableLinkPlugin).
+  // In place, as every link in the app – not in a new tab as well.
   expect(page.context().pages()).toHaveLength(1);
   await shot(page, 'page-reloaded');
 

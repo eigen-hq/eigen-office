@@ -44,10 +44,10 @@ fun serverOf(text: String): String {
   val full =
     if (raw.startsWith("http://", true) || raw.startsWith("https://", true)) raw
     else "https://${raw.ifEmpty { HOSTED_SERVER }}"
-  val url = runCatching { Uri.parse(full) }.getOrNull()
-  val host = url?.host
-  val scheme = url?.scheme?.lowercase()
-  if (url == null || host.isNullOrEmpty() || scheme == null) {
+  val url = Uri.parse(full)
+  val host = url.host
+  val scheme = url.scheme?.lowercase()
+  if (host.isNullOrEmpty() || scheme == null) {
     throw SignInError("Das ist keine Adresse.")
   }
   val local = host in setOf("localhost", "127.0.0.1", "::1")

@@ -8,7 +8,7 @@
     />
     <title>Eigen Office</title>
     <style>
-      /* The web app's tokens (apps/web/design-system.md), dark and light like the app. */
+      /* The bar's own colours, dark and light like the app. */
       @font-face {
         font-family: 'Plus Jakarta Sans Variable';
         src: url('./plus-jakarta-sans.woff2') format('woff2');
@@ -87,11 +87,8 @@
         min-width: 0;
         height: 28px;
         padding: 0 4px 0 10px;
-        border: 0;
         border-radius: 8px;
-        background: transparent;
         color: var(--fg-muted);
-        font: inherit;
         -webkit-app-region: no-drag;
       }
       .tab:hover {
@@ -167,9 +164,6 @@
         height: 16px;
         margin: 0 6px;
         background: var(--hairline-strong);
-      }
-      .divider[hidden] {
-        display: none;
       }
       .title {
         flex: 1;

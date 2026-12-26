@@ -1,13 +1,10 @@
 /**
  * Draws the demo pictures: the photo slides of the seed workspace (apps/api/seed/assets/slide-1.png,
- * slide-4.png) and the comment examples of the website (sketch-image.jpg, video-thumb.jpg, written
- * into the eigen-website checkout: WEBSITE_DIR, or ../eigen-website next to this repository). The
- * landscape in them is generated here – ridges from seeded noise over a lake – so no stock photo
- * is involved. Renders with Playwright's Chromium; run from the repository root:
+ * slide-4.png). The landscape in them is generated here – ridges from seeded noise over a lake – so
+ * no stock photo is involved. Renders with Playwright's Chromium; run from the repository root:
  *
  *   bun scripts/demo-images.ts
  */
-import { existsSync } from 'node:fs';
 import { writeFile } from 'node:fs/promises';
 import { chromium, type Page } from '@playwright/test';
 
@@ -19,7 +16,7 @@ interface Palette {
   veil: string;
 }
 
-/** Dusk over the lake, for the dark title slide and the website. */
+/** Dusk over the lake, for the dark title slide. */
 const DUSK: Palette = {
   sky: ['#1f2a33', '#5f7480', '#c9b79c'],
   sun: '#f3dcb2',
@@ -154,61 +151,15 @@ function contentSlide(): string {
 </div>`;
 }
 
-/** A frame of a video comment: the lake with rough yellow marker strokes over it. */
-function videoFrame(width: number, height: number): string {
-  const stroke = (d: string) =>
-    `<path d="${d}" fill="none" stroke="#f3d54e" stroke-width="16" stroke-linecap="round" stroke-linejoin="round" filter="url(#marker)"/>`;
-  return `
-<div style="position:relative;width:${width}px;height:${height}px;overflow:hidden">
-  ${landscape(width, height, DUSK)}
-  <svg style="position:absolute;inset:0" width="${width}" height="${height}" viewBox="0 0 480 233">
-    <filter id="marker"><feTurbulence type="fractalNoise" baseFrequency="0.08" numOctaves="2" seed="3"/>
-      <feDisplacementMap in="SourceGraphic" scale="6" xChannelSelector="R" yChannelSelector="G"/></filter>
-    ${stroke('M34 22 L262 26')}
-    ${stroke('M40 74 L122 70')}
-    ${stroke('M44 124 L182 122 L178 186 L48 188 Z')}
-    ${stroke('M238 132 L408 128 L412 212 L236 214 Z')}
-  </svg>
-</div>`;
-}
-
 async function shoot(page: Page, html: string, width: number, height: number, file: string) {
   await page.setViewportSize({ width, height });
   await page.setContent(`<body style="margin:0">${html}</body>`);
-  const type = file.endsWith('.png') ? 'png' : 'jpeg';
-  await writeFile(
-    file,
-    await page.screenshot({ type, ...(type === 'jpeg' ? { quality: 86 } : {}) }),
-  );
+  await writeFile(file, await page.screenshot({ type: 'png' }));
   console.info(`wrote ${file}`);
 }
-
-/** The title slide scaled down, as the website's sketch example shows it. */
-const scaled = (png: Buffer, width: number, height: number) =>
-  `<img src="data:image/png;base64,${png.toString('base64')}" width="${width}" height="${height}" style="display:block">`;
 
 const browser = await chromium.launch();
 const page = await browser.newPage();
 await shoot(page, titleSlide(), 1920, 1080, 'apps/api/seed/assets/slide-1.png');
 await shoot(page, contentSlide(), 1920, 1080, 'apps/api/seed/assets/slide-4.png');
-await page.setViewportSize({ width: 1920, height: 1080 });
-await page.setContent(`<body style="margin:0">${titleSlide()}</body>`);
-const title = await page.screenshot({ type: 'png' });
-const site = process.env.WEBSITE_DIR ?? '../eigen-website';
-if (existsSync(`${site}/public`)) {
-  for (const [file, width, height] of [
-    ['public/home-b/comments/sketch-image.jpg', 480, 270],
-    ['public/product-b/sketch-image.jpg', 600, 337],
-  ] as const) {
-    await shoot(page, scaled(title, width, height), width, height, `${site}/${file}`);
-  }
-  for (const [file, width, height] of [
-    ['public/home-b/comments/video-thumb.jpg', 480, 233],
-    ['public/product-b/video-thumb.jpg', 576, 279],
-  ] as const) {
-    await shoot(page, videoFrame(width, height), width, height, `${site}/${file}`);
-  }
-} else {
-  console.info(`skip the website's pictures: no eigen-website checkout at ${site}`);
-}
 await browser.close();

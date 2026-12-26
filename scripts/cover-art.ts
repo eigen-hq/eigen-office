@@ -1,6 +1,6 @@
 /**
  * The banners of the hour in their own art styles (`cover-images.ts` renders them): each motif its
- * own technique – oil in long strokes, woodcut, cut paper, ink wash, stained glass, risograph,
+ * own technique – oil in long strokes, cut paper, ink wash, stained glass, risograph,
  * pixels … – not one brush in other colours. They borrow techniques, not works.
  *
  * The head is about ten times as wide as high (the user, 2026-12-22) and runs out from the middle
@@ -236,7 +236,8 @@ export const ART: Record<string, { seed: number; colors?: Pair }> = {
       '263c44 34505a f0dcb0 f58a68 e4593c a83a26 2a0f0c 466a74 d8e4e2 0b1012',
     ),
   },
-  // „Alle“'s own (`PAGE_COVERS`), one for each page: not among those to pick.
+  // Not in `COVER_BANNERS`: „Alle“'s own, one for each page (`PAGE_COVERS`), and the calendar's
+  // `wochenzug` and `jahresplan` (`CALENDAR_COVERS`).
   gesichter: {
     seed: 43,
     colors: pair(
@@ -513,7 +514,7 @@ export function drawArt({
         let y = rand() * H;
         const c = at(src, x, y);
         if (layer > 0 && off(c, at(now, x, y)) < 34 && rand() > 0.12) continue;
-        const tint = c.map((v) => v + (rand() - 0.5) * unrest) as C;
+        const tint = c.map((v) => v + (rand() - 0.5) * unrest);
         const points: [number, number][] = [[x, y]];
         for (let s = 0; s < long; s++) {
           const a = angleAt(x, y);
@@ -676,7 +677,6 @@ export function drawArt({
       const x = 430 + i * ((W - 790) / 11) + between(-22, 22);
       return { i, x, foot: meadow[Math.round(x)]! + 12, r: between(43, 51) };
     });
-    ctx.lineCap = 'round';
     /** Each tree's boughs: which way, how long, how thick. */
     const boughs = trees.map(() =>
       Array.from({ length: 11 }, (_, k) => ({
@@ -2722,7 +2722,6 @@ export function drawArt({
     ctx.translate(0, -92);
     binder(0, 66, accent, 3);
     ctx.restore();
-    // The board.
     const board = box(-700, 92, 1400, 15, 3);
     fill(board, pale);
     spray(board, near, [-700, 92, 700, 107], (_, y) => step(94, 108, y) * 0.8);
@@ -3227,13 +3226,7 @@ export function drawArt({
         (px) => step(l + 14, l, px) * 0.6,
         0.55,
       );
-      inside(wall, () =>
-        line(
-          path(`M${l},${eaves} ${outline.replace(`L${l},${eaves} `, '')}`),
-          trim,
-          gable === 'flat' ? 0 : 7,
-        ),
-      );
+      inside(wall, () => line(path(`M${l},${eaves} ${outline}`), trim, gable === 'flat' ? 0 : 7));
       if (gable === 'flat') {
         fill(box(l - 4, eaves - 20, w + 8, 9, 2), trim);
         for (let k = l + 7; k < r - 4; k += 13) fill(box(k, eaves - 11, 6, 6, 1), trim);
@@ -3588,7 +3581,7 @@ export function drawArt({
       ctx.save();
       ctx.translate(x, y);
       ctx.rotate(turn);
-      ctx.font = `${face.replace('$', `${size}px`)}`;
+      ctx.font = face.replace('$', `${size}px`);
       ctx.fillStyle = css(c);
       ctx.fillText(text, 0, 0);
       ctx.restore();

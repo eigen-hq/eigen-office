@@ -135,10 +135,10 @@ jobs:
           docker buildx imagetools inspect "$image:$version"
 
   # The desktop app (desktop/), each build on a runner of its own system and architecture: the
-  # API's native packages (@napi-rs/canvas) and the bundled bun are per platform. Linux (AppImage,
-  # deb) needs no signing and always goes on the release. The Mac (Apple Silicon only) goes there
-  # only signed with the Developer ID and notarized, with the Apple secrets set here (Settings →
-  # Secrets → Actions); without them it is built unsigned and kept as a workflow artifact.
+  # API's native packages (@napi-rs/canvas) and the bundled bun are per platform. For now the Mac
+  # (Apple Silicon) alone. With the Apple secrets set here (Settings → Secrets → Actions) it goes on
+  # the release signed with the Developer ID and notarized; without them signed ad hoc, as a DMG
+  # without an update feed.
   #   CSC_LINK          the Developer ID Application certificate, .p12 as base64
   #   CSC_KEY_PASSWORD  its password
   #   APPLE_API_KEY     App Store Connect API key (.p8 contents) for notarization

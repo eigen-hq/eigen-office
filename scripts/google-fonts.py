@@ -1,10 +1,9 @@
 """
-Fetches the Google Fonts Slider draws slides in besides the office fonts (BER-183): regular,
-bold, italic and bold italic of each as static TrueType files from the Google Fonts CSS API.
-Writes the TTFs into fonts/google/ (installed for the server Chrome in the Docker image) and prints
-each font's metrics – hhea ascent and descent, as Impress lays out with them.
+Fetches the Google Fonts the image carries besides the office fonts (BER-183): regular, bold,
+italic and bold italic of each as static TrueType files from the Google Fonts CSS API. Writes them
+into fonts/google/ (installed in the Docker image, for PDF pages drawn without their own fonts).
 
-Needs fontTools with brotli (pip install fonttools brotli); run from the repository root:
+Needs fontTools (pip install fonttools); run from the repository root:
 
     python3 scripts/google-fonts.py
 """
@@ -158,13 +157,10 @@ def main() -> None:
     for family in FAMILIES:
         stem = family.replace(' ', '')
         urls = faces_of(family)
-        files = []
-        metrics = None
         for face, italic, weight in FACES:
             local = TTF_DIR / f'{stem}-{face}.ttf'
             url = urls.get((italic, weight))
             if not url and not local.exists():
-                files.append(None)
                 continue
             # A face already in the checkout stays as it is: refetched, a newer version could
             # break lines elsewhere in decks drawn with it.
@@ -175,12 +171,6 @@ def main() -> None:
             if name != family:
                 raise SystemExit(f'{family} {face}: the file names its family {name!r}')
             local.write_bytes(data)
-            files.append(f'{stem}-{face}')
-            if metrics is None:
-                metrics = (font['head'].unitsPerEm, font['hhea'].ascent, -font['hhea'].descent)
-        upm, ascent, descent = metrics
-        listed = ', '.join(f"'{file}'" if file else 'null' for file in files)
-        print(f"  '{family}': {{ files: [{listed}], upm: {upm}, ascent: {ascent}, descent: {descent} }},")
 
 
 if __name__ == '__main__':

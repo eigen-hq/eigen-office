@@ -247,7 +247,6 @@ async function showInFinder() {
  * them: this leads to the switch and shows the folder as soon as it is on.
  */
 async function askForDrive() {
-  if (!window) return;
   const { response } = await dialog.showMessageBox(window, {
     type: 'question',
     message: 'Deine Dateien auch im Finder?',
@@ -310,12 +309,7 @@ function showStart(message) {
 
 function tellStart(message) {
   page?.send('cloud:start', {
-    server:
-      pending?.server ??
-      signedIn?.server ??
-      readSession()?.server ??
-      lastServer() ??
-      DEFAULT_SERVER,
+    server: pending?.server ?? signedIn?.server ?? lastServer() ?? DEFAULT_SERVER,
     message: message ?? null,
     waiting: Boolean(pending),
   });
@@ -451,7 +445,7 @@ ipcMain.handle('cloud:ready', (event) => {
 // The server's pages and this computer's files (start-preload.cjs): only with the Finder's drive.
 const ID = /^[A-Za-z0-9_-]{1,100}$/;
 const fromServer = (event) => Boolean(event.senderFrame) && isOwn(event.senderFrame.url);
-/** This app's own pages (start, splash) – no other file on this computer speaks for it. */
+/** This app's own page (start.html) – no other file on this computer speaks for it. */
 const fromHere = (event) => {
   try {
     const file = fileURLToPath(event.senderFrame?.url ?? '');

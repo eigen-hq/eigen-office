@@ -41,7 +41,6 @@ actor Store {
    * workspace's own area among them: it was a folder once, and a Mac that knew it lets it go.
    */
   var left: [String] { (kept.left ?? []) + (home.map { [$0] } ?? []) }
-  var nodes: [DriveNode] { Array(kept.nodes.values) }
   /** Everything in the workspace as the Finder's items: its files and folders, and its top folders. */
   var items: [Item] { kept.nodes.values.map(item) + roots.map(item) }
   func item(_ node: DriveNode) -> Item { Item(node, in: api.workspace, home: home) }

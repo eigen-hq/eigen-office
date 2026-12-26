@@ -46,7 +46,7 @@ import kotlinx.coroutines.launch
 // Eigen Office on an Android tablet: the server's pages (`OfficeWebView`), signed in as the desktop
 // apps are (`Session`), with handwriting read on the device (`InkReading`).
 
-/** `--color-canvas` of the web app's light theme (`apps/web/src/styles/index.css`). */
+/** The ground in light, as the desktop apps' window (`desktop/tabs.mjs`). */
 private val CANVAS_LIGHT = Color.rgb(0xf4, 0xf4, 0xf5)
 
 class MainActivity : Activity() {
@@ -157,7 +157,7 @@ class MainActivity : Activity() {
 
   /**
    * Before signing in – as the iPad app's start (`OfficeApp.swift`) and the desktop apps'
-   * (`desktop/cloud/start.html`): the web login's dot grid, „Anmelden“ at the server shown small
+   * (`desktop/cloud/start.html`), on a dot grid: „Anmelden“ at the server shown small
    * under it (the one signed in to last, else `HOSTED_SERVER`), „Server ändern“ opens its field
    * and „Abbrechen“ (or back) goes back.
    */
@@ -165,7 +165,7 @@ class MainActivity : Activity() {
     val dp = { value: Int ->
       TypedValue.applyDimension(TypedValue.COMPLEX_UNIT_DIP, value.toFloat(), resources.displayMetrics).toInt()
     }
-    // The web app's tokens (`apps/web/src/styles/index.css`), dark and light.
+    // This screen's own colours, dark and light.
     val dark = night()
     val ink = { dim: Float, light: Float ->
       if (dark) Color.argb((dim * 255).toInt(), 255, 255, 255) else Color.argb((light * 255).toInt(), 0, 0, 0)
@@ -247,7 +247,7 @@ class MainActivity : Activity() {
       addView(field, LinearLayout.LayoutParams(MATCH_PARENT, dp(40)).apply { topMargin = dp(6) })
     }
     form.addView(fieldBox, wrap(MATCH_PARENT, 0))
-    // The web login's primary button: 44 high, 12 round.
+    // The primary button: 44 high, 12 round.
     val button = Button(this).apply {
       text = "Anmelden"
       isAllCaps = false
@@ -332,7 +332,7 @@ class MainActivity : Activity() {
     window.insetsController?.setSystemBarsAppearance(if (light) both else 0, both)
   }
 
-  /** The web app's `dot-grid`: a dot in the middle of every `cell`, tiled. */
+  /** The ground's dot grid: a dot in the middle of every `cell`, tiled. */
   private fun dotGrid(cell: Int, radius: Int, color: Int): BitmapDrawable {
     val tile = Bitmap.createBitmap(cell, cell, Bitmap.Config.ARGB_8888)
     Canvas(tile).drawCircle(cell / 2f, cell / 2f, radius.toFloat(), Paint(Paint.ANTI_ALIAS_FLAG).apply { this.color = color })

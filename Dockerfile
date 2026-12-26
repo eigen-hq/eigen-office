@@ -36,8 +36,6 @@ COPY --from=node /usr/local/bin/node /usr/local/bin/node
 RUN bun install --frozen-lockfile
 COPY tsconfig.base.json ./
 COPY packages/shared packages/shared
-COPY packages/odp packages/odp
-COPY packages/odt packages/odt
 COPY packages/mail-parts packages/mail-parts
 COPY apps/web apps/web
 RUN cd apps/web && bun run build

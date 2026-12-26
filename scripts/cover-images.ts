@@ -74,7 +74,6 @@ const towards = (a: string, b: string, t: number) => {
 function inLight(base: Palette, part: string, mode: 'hell' | 'dunkel'): Palette {
   const at = PART_LIGHT[part]!;
   return {
-    ...base,
     ground: towards(base.ground, at[mode], 0.7),
     colors: base.colors.map((c) =>
       hexOf(rgbOf(towards(c, at.tint, at.amount)).map((v) => v * at.light)),
@@ -256,10 +255,8 @@ function drawStrom({
   wash.addColorStop(0, `rgb(${groundRgb} / 0.9)`);
   wash.addColorStop(0.5, `rgb(${groundRgb} / 0.5)`);
   wash.addColorStop(1, `rgb(${groundRgb} / 0)`);
-  ctx.globalAlpha = 1;
   ctx.fillStyle = wash;
   ctx.fillRect(0, 0, width, height);
-  ctx.globalAlpha = 1;
 
   // Film grain: no banding in the soft parts, a print's feel.
   const image = ctx.getImageData(0, 0, width, height);

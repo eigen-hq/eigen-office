@@ -85,10 +85,8 @@ object InkReader {
   suspend fun read(lines: List<InkLine>, languages: List<String>): List<String> {
     val model = fetch(languages)
     val recognizer =
-      synchronized(recognizers) {
-        recognizers.getOrPut(model.modelIdentifier.languageTag) {
-          DigitalInkRecognition.getClient(DigitalInkRecognizerOptions.builder(model).build())
-        }
+      recognizers.getOrPut(model.modelIdentifier.languageTag) {
+        DigitalInkRecognition.getClient(DigitalInkRecognizerOptions.builder(model).build())
       }
     return coroutineScope { lines.map { line -> async { readLine(recognizer, line) } }.awaitAll() }
   }

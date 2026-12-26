@@ -42,7 +42,6 @@ actor Account {
   }
 
   var workspaces: [DriveWorkspace] { listed }
-  func workspace(_ id: String) -> DriveWorkspace? { listed.first { $0.id == id } }
 
   /** The workspaces as the server has them now. */
   @discardableResult
@@ -264,17 +263,15 @@ final class FileProviderExtension: NSObject, NSFileProviderReplicatedExtension {
         return
       }
       guard let url else { throw NSFileProviderError(.cannotSynchronize) }
-      let modified = itemTemplate.contentModificationDate ?? nil
       // The server says which file this upload became: that one and no other is the Finder's.
       let made: String
       do {
         made = try await api.upload(
-          url, name: name, parent: target, nodeId: nil, ifVersion: "none", modified: modified)
+          url, name: name, parent: target, nodeId: nil, ifVersion: "none")
       } catch let failure as ApiFailure where failure.code == "cloud_conflict" {
         // One of that name came there meanwhile: both stay, this one under a free name.
         made = try await api.upload(
-          url, name: name, parent: target, nodeId: nil, ifVersion: nil, keepBoth: true,
-          modified: modified)
+          url, name: name, parent: target, nodeId: nil, ifVersion: nil, keepBoth: true)
       }
       completionHandler(try await self.fresh(made, in: store), [], false, nil)
     }) { completionHandler(nil, [], false, $0) }
@@ -326,7 +323,7 @@ final class FileProviderExtension: NSObject, NSFileProviderReplicatedExtension {
         body["ids"] = [id]
         // The server answers 200 also when it refused, and names the item among `skipped`.
         func move() async throws -> Bool {
-          !Api.skipped(id, in: try await api.send("POST", "/cloud/nodes/move", json: body))
+          try await !Api.skipped(id, in: api.send("POST", "/cloud/nodes/move", json: body))
         }
         var moved = try await move()
         if !moved, changedFields.contains(.filename) {
@@ -397,7 +394,7 @@ final class FileProviderExtension: NSObject, NSFileProviderReplicatedExtension {
       do {
         let answer = try await store.api.send("POST", "/cloud/nodes/trash", json: ["ids": [id]])
         // The server answers 200 also when it refused, and names the item among `skipped`.
-        refused = Api.skipped(id, in: answer)
+        refused = try Api.skipped(id, in: answer)
       } catch let failure as ApiFailure where failure.status == 404 {
         // Gone there already.
       }

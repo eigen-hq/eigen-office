@@ -5,8 +5,8 @@
 #
 # Mail and TURN are optional (eigen-platform#410): on a cell without its own mail server or public
 # address the office runs without them (no system mail, calls without the cell's TURN) and
-# gets them once the cell has them. Keys for stock photos and pictures are optional credentials an
-# admin enters in the console (#417); the MCP gateway hands people's assistants a token for the
+# gets them once the cell has them. Keys for pictures are optional credentials an admin
+# enters in the console (#417); the MCP gateway hands people's assistants a token for the
 # office (#413).
 #
 # What is left out on purpose for now:
@@ -15,8 +15,8 @@
 #   S3_REGION {{ .bucket.region }}, S3_ACCESS_KEY_ID/S3_SECRET_ACCESS_KEY from .bucket.secretName),
 #   but the cell's one Garage has a fixed 20Gi for every app's bucket and nothing grows it yet.
 # - needs.context – the office keeps content encrypted at rest; the index would get plain text.
-# - needs.speech, needs.sfu – the cell gives them (#412, #418); the office does not read them yet
-#   (speech with the gateway's key, LiveKit's key from the cell). Calls run browser to browser.
+# - needs.sfu – the cell gives it (#418); the office does not read it yet (LiveKit's key from the
+#   cell). Calls run browser to browser.
 #
 # People's mailboxes (needs.mailboxes, #414, E-446): each person's <username>@<domain> is in „Post“
 # by itself, signed in with their own token (XOAUTH2). The platform cannot make this need optional
@@ -36,9 +36,8 @@ metadata:
     cell.internal/category: Files and documents
 spec:
   title: Eigen Office
-  # The first release with the platform settings below. A deploy pins the image by digest; the
-  # catalog entry adds `digests` per version. Raise it with each release: release.yml builds no
-  # image for a tag other than this version.
+  # A deploy pins the image by digest; the catalog entry adds `digests` per version. Raise it with
+  # each release: release.yml builds no image for a tag other than this version.
   version: '0.1.19'
   autoUpdate: true
   architectures: [amd64, arm64]
@@ -106,7 +105,7 @@ spec:
           value: '{{ .models.openaiUrl }}'
         # The gateway's names for the entries of needs.models (`office/default` …), one per role:
         # an admin points each at a model on the office's page of the platform, without touching
-        # the office. Review, comments, agents and chats; building a presentation; quick work.
+        # the office. The usual one; large work; quick work.
         - name: AI_GATEWAY_MODEL
           value: '{{ .models.names.default }}'
         - name: AI_GATEWAY_CREATE_MODEL
@@ -168,9 +167,8 @@ spec:
     mailboxes: true
     malwareScan: true
     # A model per role (eigen-platform#411), each the cell's usual one until an admin picks
-    # another on the office's page: `default` for review, comments, agents and chats (also what
-    # answers any other name), `create` for building a presentation, `fast` for quick work
-    # (sorting mail, summaries, the voice mode's orders) – best a fast, cheap one.
+    # another on the office's page: `default` (also what answers any other name), `create` for
+    # large work, `fast` for small and quick work – best a fast, cheap one.
     models:
       - name: default
       - name: create

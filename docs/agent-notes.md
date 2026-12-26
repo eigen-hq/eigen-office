@@ -656,8 +656,8 @@ the messages part of Workspace.
   `motion-morph`, `motion-fold`, `motion-follow`, `motion-pop`, design-system.md §7
   „Catalog“). `styles/motion-catalog.test.ts` fails on any other `transition-*`/`duration-*`/
   `ease-*`/`animate-*`/`.animate(` or hover form in
-  `features/{cloud,chat,calls,attachments,commands,pages,workspaces,account}`, `shell`,
-  `ui`, `lib`. A new effect: catalog first (and the Office page
+  `features/{cloud,chat,calls,attachments,pages,workspaces,account}`, `shell`,
+  `components`, `hooks`, `lib`. A new effect: catalog first (and the Office page
   „Animationen und Hover“), then code.
 
 ## A person's „Profil“ and the side bars' places (2026-11-30, the user's call)
@@ -2276,8 +2276,7 @@ in it away – the panel was invisible. Arranging, Sender's scrollers get 20 px 
   when that conversation is open and the window focused. One per conversation (`tag`), a click
   opens it. Permission is asked only at a click, in „Einstellungen“ (`NotifyPreferences`; no card
   „Nichts verpassen“ in the account panel any more – the user, 2026-12-22). The icon's count (`badgeCount`: direct +
-  groups + mentioned channels + agents) goes to `navigator.setAppBadge` (installed web app). Nothing arrives while no Sender page is open –
-  no Web Push yet (would need VAPID keys, a subscription table and `sw.js` handlers).
+  groups + mentioned channels + agents) goes to `navigator.setAppBadge` (installed web app).
 - Drafts (`lib/drafts.ts`, the user's calls 2026-11-20: „alles gebündelt in einem“, „über
   Geräte verteilt“): one store for every field one writes to, kept for the account on the server
   (`chat_drafts`, migration 0148, `services/drafts.ts`, `routes/drafts.ts`: text and target
@@ -2920,8 +2919,7 @@ agenda`, `?tag=` anchor, keys D W M J A, T, ← →): `entries.ts` turns events 
   the page. It reads `/me` only from the cache (`skipToken`) – it never asks itself and never
   sends a signed-out page to the login; popups (`window.opener`) skip it. Outside the router, so no
   router hook in its tree (`useAgentAvatars` → `useSearchParams` blanked the app on every call in
-  1.6.8–1.6.9; agent pictures there by `useWorkspaceAgentAvatars`). Ring and
-  ringback are made by WebAudio
+  1.6.8–1.6.9). Ring and ringback are made by WebAudio
   (`lib/sounds.ts`), a system notification when the window has no focus and may.
 - Where a call shows (the user, 2026-12-22): **small** over „Neue Gruppe“ / „Neuer Bereich“ in the
   list's column, eight rows high (`min-h-71`); on a page without that column at the foot of the

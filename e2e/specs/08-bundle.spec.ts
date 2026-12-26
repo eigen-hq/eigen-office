@@ -9,7 +9,7 @@ test('the API serves the built app with its document headers', async ({ page }) 
   const response = await page.goto('/gibt-es-nicht');
   expect(response?.status()).toBe(200);
   const headers = response?.headers() ?? {};
-  // A window the page opens (the audience view of a presentation) keeps the page's handle on it.
+  // A window the page opens keeps the page's handle on it.
   expect(headers['cross-origin-opener-policy']).toBe('same-origin-allow-popups');
   expect(headers['x-frame-options']).toBe('SAMEORIGIN');
   expect(headers['referrer-policy']).toBe('no-referrer');

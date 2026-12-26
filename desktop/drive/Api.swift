@@ -10,7 +10,6 @@ struct DriveNode: Codable {
   var name: String
   var sizeBytes: Int64
   var versionId: String?
-  var sha256: String?
   var createdAt: String
   var modifiedAt: String
   var canEdit: Bool
@@ -174,14 +173,11 @@ struct Api {
   @discardableResult
   func upload(
     _ file: URL, name: String, parent: Place?, nodeId: String?, ifVersion: String?,
-    keepBoth: Bool = false, modified: Date? = nil
+    keepBoth: Bool = false
   ) async throws -> String {
-    // The file's own time, in ms (`cloudUploadQuerySchema.modifiedAt`: a positive whole number).
-    let stamp = modified.map { Int64(($0.timeIntervalSince1970 * 1000).rounded()) }
     let query: [String: String?] = [
       "name": name, "parentId": parent?.parentId, "areaId": parent?.areaId, "nodeId": nodeId,
       "ifVersion": ifVersion, "keepBoth": keepBoth ? "1" : nil,
-      "modifiedAt": stamp.flatMap { $0 > 0 ? String($0) : nil },
     ]
     let size = (try? file.resourceValues(forKeys: [.fileSizeKey]))?.fileSize ?? 0
     if size >= Api.partBytes { return try await uploadInParts(file, query: query) }
@@ -323,12 +319,12 @@ struct Api {
    * Whether the server left `id` out of something done to several at once (move, trash): those
    * answer 200 and name what they refused in `skipped` (`CloudBatchResult`).
    */
-  static func skipped(_ id: String, in answer: Data) -> Bool {
+  static func skipped(_ id: String, in answer: Data) throws -> Bool {
     struct Batch: Decodable {
       struct Skipped: Decodable { var id: String }
       var skipped: [Skipped]
     }
-    guard let batch = try? JSONDecoder().decode(Batch.self, from: answer) else { return false }
+    let batch = try JSONDecoder().decode(Batch.self, from: answer)
     return batch.skipped.contains { $0.id == id }
   }
 }

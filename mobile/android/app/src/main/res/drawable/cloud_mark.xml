@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- Cloud's mark (desktop/cloud/mark.svg, the web app's CloudMark) for the start screen. -->
+<!-- Cloud's mark (as mobile/ios/Office/Assets.xcassets/CloudMark.imageset/mark.svg) for the start screen. -->
 <vector xmlns:android="http://schemas.android.com/apk/res/android"
   android:width="62dp"
   android:height="55dp"

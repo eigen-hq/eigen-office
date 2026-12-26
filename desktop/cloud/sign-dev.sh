@@ -9,7 +9,7 @@ set -eu
 here=$(cd "$(dirname "$0")" && pwd)
 app=${1:-"$here/../dist/cloud/mac-arm64/The Office Cloud.app"}
 identity=${DRIVE_IDENTITY:?the signing identity, by hash}
-sign() { codesign --force --options runtime --timestamp=none --sign "$identity" "$@" 2>&1 | grep -v "replacing existing signature" || true; }
+sign() { codesign --force --options runtime --timestamp=none --sign "$identity" "$@"; }
 sign --deep --entitlements "$here/../entitlements.mac.plist" "$app"
 appex="$app/Contents/PlugIns/CloudDrive.appex"
 if [ -d "$appex" ]; then

@@ -51,8 +51,8 @@ struct OfficeApp: App {
 /// The system's own background, dark and light – no colour of ours.
 let canvas = Color(uiColor: .systemBackground)
 
-/// Before signing in – as the desktop apps' start (`desktop/cloud/start.html`): the web login's
-/// dot grid, „Anmelden“ at the server shown small under it (the one signed in to last, else
+/// Before signing in – as the desktop apps' start (`desktop/cloud/start.html`), on a dot
+/// grid: „Anmelden“ at the server shown small under it (the one signed in to last, else
 /// `hostedServer`), „Server ändern“ opens its field and „Abbrechen“ goes back.
 struct StartView: View {
   @ObservedObject var session: Session
@@ -62,7 +62,7 @@ struct StartView: View {
   @State private var before = ""
   @FocusState private var typing: Bool
 
-  // The web app's tokens (`apps/web/src/styles/index.css`), dark and light.
+  // This screen's own colours, dark and light.
   private var dark: Bool { scheme == .dark }
   private func ink(_ dim: Double, _ light: Double) -> Color {
     dark ? .white.opacity(dim) : .black.opacity(light)
@@ -183,7 +183,7 @@ struct StartView: View {
   }
 }
 
-/// The web login's primary button: 44 high, 12 round, a soft glow (`shadow-glow`).
+/// The primary button: 44 high, 12 round, a soft glow.
 struct PrimaryButton: ButtonStyle {
   let dark: Bool
   @Environment(\.isEnabled) private var enabled
@@ -200,7 +200,7 @@ struct PrimaryButton: ButtonStyle {
   }
 }
 
-/// The web app's `dot-grid`: a 1 pt dot in the middle of every 22 pt square.
+/// The ground's dot grid: a 1 pt dot in the middle of every 22 pt square.
 struct DotGrid: View {
   let dot: Color
 

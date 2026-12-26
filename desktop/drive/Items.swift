@@ -57,7 +57,6 @@ func place(of identifier: NSFileProviderItemIdentifier) -> Place? {
   if identifier == .rootContainer || identifier == .trashContainer || identifier == .workingSet {
     return nil
   }
-  if raw.hasPrefix(workspacePrefix) { return nil }
   guard raw.hasPrefix(rootPrefix) else { return Place(parentId: raw) }
   guard let root = rootParts(identifier)?.id else { return nil }
   // „Geteilt“ is no place of the server's: what lies at its top lies in someone's own files.

@@ -8,7 +8,7 @@ edits, access boundaries, corrupted documents and concurrency.
 ## Commands
 
 ```sh
-bun run test               # all Vitest projects (CI: API split in 3 via scripts/api-test-group.ts)
+bun run test               # all Vitest projects (CI: API split in 5 via scripts/api-test-group.ts)
 bun run e2e                # Playwright, dev server
 bun run e2e:bundle         # Playwright, production bundle (+ service worker)
 bunx vitest list --no-staticParse --json                     # inventory incl. each variant
