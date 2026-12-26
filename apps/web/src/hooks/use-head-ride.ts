@@ -142,6 +142,8 @@ export function useHeadRide(on: boolean, at: string) {
     // Its last picture is taken without the head, which stays.
     const onLeave = () => {
       scrolled();
+      // The next tab may keep the list and not be in `at` (Post's folders).
+      turned.current = true;
       goHome();
       mark.remove();
       put();

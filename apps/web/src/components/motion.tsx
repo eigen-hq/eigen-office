@@ -2956,12 +2956,14 @@ export function glideWithKeyboard(change: () => void) {
  */
 export function glideHead(page: HTMLElement, by: number) {
   if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
-  for (const part of page.querySelectorAll<HTMLElement>('[data-head-host], .head-ride'))
-    if (!part.closest('[inert]'))
-      part.animate(
-        { transform: [`translateY(${by}px)`, 'none'] },
-        { duration: motionMs(), easing: MOTION_EASE_CSS },
-      );
+  const timing = { duration: motionMs(), easing: MOTION_EASE_CSS };
+  for (const part of page.querySelectorAll<HTMLElement>('[data-head-host] > *, .head-ride')) {
+    if (part.closest('[inert]')) continue;
+    // The head by its place: Safari 27 paints none of it while a `transform` moves it.
+    if (part.matches('.head-ride'))
+      part.animate({ transform: [`translateY(${by}px)`, 'none'] }, timing);
+    else part.animate({ bottom: [`${-by}px`, '0px'] }, timing);
+  }
 }
 
 /** How far (px) `element` still is below the place it glides to with the keyboard. */
@@ -3461,12 +3463,14 @@ class TabStage extends Component<TabSlideProps & { ms: number; still: boolean }>
     const at = frame.getBoundingClientRect();
     // No longer than the window: a long page would let the next one scroll as far.
     const height = Math.min(box.height, Math.max(0, window.innerHeight - box.top));
+    // On a phone the next tab's head may be higher, which is known only later: it stays where it is.
+    const head = parseFloat(getComputedStyle(frame).getPropertyValue('--head-height')) || 0;
     Object.assign(picture.style, {
       position: 'absolute',
       // Its own (`head-room`) is in its box already.
       margin: '0',
       left: `${box.left - at.left}px`,
-      top: `${box.top - at.top}px`,
+      top: `calc(${box.top - at.top + head}px - var(--head-height, 0px))`,
       width: `${box.width}px`,
       height: `${height}px`,
       overflowY: CUT,
