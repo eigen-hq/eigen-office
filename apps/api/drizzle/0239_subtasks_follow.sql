@@ -3,7 +3,6 @@
 -- same project.
 UPDATE "todos" AS "sub" SET
   "assignee_id" = coalesce("sub"."assignee_id", "above"."assignee_id"),
-  "assignee_agent_id" = coalesce("sub"."assignee_agent_id", "above"."assignee_agent_id"),
   "priority" = CASE WHEN "sub"."priority" = 0 THEN "above"."priority" ELSE "sub"."priority" END,
   "start_on" = coalesce("sub"."start_on", "above"."start_on"),
   "due_on" = coalesce("sub"."due_on", "above"."due_on"),

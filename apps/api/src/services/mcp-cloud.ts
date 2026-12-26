@@ -695,7 +695,7 @@ const MORE_TOOLS: McpTool[] = [
       parent: {
         type: 'string',
         description:
-          'Makes it a sub-task of this to-do (id or number), itself no sub-task: it stands in its place and has its person, agent, priority, dates, project and milestone unless you say otherwise – and follows them as they change.',
+          'Makes it a sub-task of this to-do (id or number), itself no sub-task: it stands in its place and has its person, priority, dates, project and milestone unless you say otherwise – and follows them as they change.',
       },
     },
     ['title'],
@@ -703,7 +703,7 @@ const MORE_TOOLS: McpTool[] = [
   tool(
     'update_todo',
     'Change a to-do',
-    'Changes a to-do (by id or number): only the fields given. status moves it between the columns (backlog, todo …) – one waiting in the person’s Eingang is taken in by that. area moves it to another place – an area id, or null for the person’s own; whoever would not see it there is no longer the one doing it.',
+    'Changes a to-do (by id or number): only the fields given. status moves it between the columns (backlog, todo …) – one waiting in the person’s Eingang is taken in by that. area moves it to another place – an area id, or null for the person’s own; whoever would not see it there is no longer the one doing it; its sub-tasks move with it. What a sub-task leaves empty or has as its to-do does (person, priority, dates, project, milestone) changes with its to-do.',
     {
       todo: { type: 'string' },
       title: { type: 'string' },

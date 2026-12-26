@@ -270,8 +270,8 @@ export const declinedTo = (
 /**
  * Whether a sub-task's field goes along as its to-do's changes (the user, 2026-12-26): nothing set
  * on it (none, priority 0), or still what its to-do had `before`. Set to something else, it stays.
- * So who does it, its agent, priority, start, due day, project and milestone; where it stands
- * always does. Status, words, files and what it waits on are its own.
+ * So who does it, priority, start, due day, project and milestone; where it stands always does.
+ * Status, words, files, what it waits on and its agent (given by who may) are its own.
  */
 export const followsParent = (
   own: string | number | null | undefined,

@@ -336,9 +336,7 @@ export async function createTodo(
     ...parent,
     milestoneId: place.projectId === parent.projectId ? parent.milestoneId : null,
   };
-  const asked = <
-    K extends 'priority' | 'assigneeId' | 'assigneeAgentId' | 'startOn' | 'dueOn' | 'milestoneId',
-  >(
+  const asked = <K extends 'priority' | 'assigneeId' | 'startOn' | 'dueOn' | 'milestoneId'>(
     field: K,
   ) => (input[field] === undefined ? above?.[field] : input[field]);
   // From a mail: one of the writer's own – nobody names another's thread as its source.
@@ -373,7 +371,7 @@ export async function createTodo(
             status,
             priority: asked('priority') ?? 0,
             assigneeId: asked('assigneeId') ?? null,
-            assigneeAgentId: asked('assigneeAgentId') ?? null,
+            assigneeAgentId: input.assigneeAgentId ?? null,
             startOn: asked('startOn') ?? null,
             dueOn: asked('dueOn') ?? null,
             milestoneId: asked('milestoneId') ?? null,
@@ -415,15 +413,13 @@ async function leftToParent(
   if (!parent) return {};
   // Moved with it, its old place's project and milestone are none of the new one's.
   const moved = asked.areaId !== undefined && asked.areaId !== row.areaId;
-  const left = <K extends 'priority' | 'assigneeId' | 'assigneeAgentId' | 'startOn' | 'dueOn'>(
-    field: K,
-  ) => (asked[field] === undefined && !row[field] ? { [field]: parent[field] } : {});
+  const left = <K extends 'priority' | 'assigneeId' | 'startOn' | 'dueOn'>(field: K) =>
+    asked[field] === undefined && !row[field] ? { [field]: parent[field] } : {};
   const projectId =
     asked.projectId !== undefined ? asked.projectId : (!moved && row.projectId) || parent.projectId;
   return {
     ...left('priority'),
     ...left('assigneeId'),
-    ...left('assigneeAgentId'),
     ...left('startOn'),
     ...left('dueOn'),
     projectId,
@@ -460,7 +456,6 @@ function followed(child: TodoRow, was: TodoRow, now: Required<Followed>): Follow
       (set as Pick<Required<Followed>, K>)[field] = now[field];
   };
   take('assigneeId');
-  take('assigneeAgentId');
   take('priority');
   take('startOn');
   take('dueOn');
@@ -512,9 +507,9 @@ export async function updateTodo(
   // An agent stays on it only where it may be given it.
   let assigneeAgentId =
     change.assigneeAgentId !== undefined ? change.assigneeAgentId : row.assigneeAgentId;
-  const given = !!asked.assigneeAgentId && asked.assigneeAgentId !== row.assigneeAgentId;
+  const given = !!change.assigneeAgentId && change.assigneeAgentId !== row.assigneeAgentId;
   if (given && !by.viewer) throw badRequest(NO_SENDING);
-  if (given) await givable(deps, ctx, place.areaId, asked.assigneeAgentId!);
+  if (given) await givable(deps, ctx, place.areaId, change.assigneeAgentId!);
   else if (moved && assigneeAgentId) {
     if (!(await may(givable(deps, ctx, place.areaId, assigneeAgentId)))) assigneeAgentId = null;
   }
@@ -567,7 +562,7 @@ export async function updateTodo(
     if (moved && set.assigneeId === undefined && child.assigneeId)
       if (!(await may(checkAssignee(deps, ctx, place.areaId, child.assigneeId))))
         set.assigneeId = null;
-    if (moved && set.assigneeAgentId === undefined && child.assigneeAgentId)
+    if (moved && child.assigneeAgentId)
       if (!(await may(givable(deps, ctx, place.areaId, child.assigneeAgentId))))
         set.assigneeAgentId = null;
     if (Object.keys(set).length === 0) continue;
@@ -1031,10 +1026,17 @@ async function checkBlockers(
  */
 export async function newTodoAgent(deps: AppDeps, viewer: Viewer, todoId: string): Promise<Todo> {
   const userId = viewer.author.id;
-  const { row, access } = await loadTodo(deps, userId, todoId);
+  const { row, ctx, access } = await loadTodo(deps, userId, todoId);
   if (access !== 'edit') throw forbidden('In diesem Bereich darfst du nur ansehen.');
   const agent = await createIdleCloudAgent(deps, viewer, row.workspaceId, 'Agent', row.areaId);
-  return updateTodo(deps, userId, row.id, { assigneeAgentId: agent.id }, { viewer });
+  const [updated] = await deps.db
+    .update(todos)
+    .set({ assigneeAgentId: agent.id, updatedAt: deps.clock.now() })
+    .where(eq(todos.id, row.id))
+    .returning();
+  await tellTodos(deps, row);
+  const [todo] = await toTodos(deps, ctx, [updated!]);
+  return todo!;
 }
 
 /**

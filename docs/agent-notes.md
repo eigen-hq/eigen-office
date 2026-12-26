@@ -518,7 +518,7 @@ Card Generated` and the two moderated ones end a task. Our own 502s show to the 
   list, ids or numbers, `blockersByRef`); lines say „waits on #n“, `read_todo` „Waiting on it“.
 - To-do threads (migration 0219, user's call 2026-12-21, Linear's core): sub-tasks (`todos.parent_id`,
   one level, same area or same owner – `checkParent`; moved, a sub-task leaves its parent, a to-do
-  takes its sub-tasks along; parent deleted: `set null`; person, agent, priority, dates, project and
+  takes its sub-tasks along; parent deleted: `set null`; person, priority, dates, project and
   milestone are the to-do's unless set on the sub-task, and go along as that changes: what is empty or
   still as the to-do had it, `followsParent`, no column says which – the user, 2026-12-26; in the
   list they stand folded under it, `useOpenSubtasks`, while searched each hit alone), „Eingang“ (`todos.triage`: made by an agent or

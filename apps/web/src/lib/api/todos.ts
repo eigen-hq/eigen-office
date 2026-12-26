@@ -66,7 +66,6 @@ function following(child: Todo, was: Todo, now: Todo): Todo {
   return {
     ...child,
     ...take('assignee'),
-    ...take('assigneeAgent'),
     ...take('priority'),
     ...take('startOn'),
     ...take('dueOn'),
@@ -79,8 +78,7 @@ function following(child: Todo, was: Todo, now: Todo): Todo {
         : {}),
   };
 }
-type Followed =
-  'assignee' | 'assigneeAgent' | 'priority' | 'startOn' | 'dueOn' | 'project' | 'milestone';
+type Followed = 'assignee' | 'priority' | 'startOn' | 'dueOn' | 'project' | 'milestone';
 
 /** A list with a to-do as it is now, its sub-tasks gone along. */
 function withChanged(list: Todo[], now: Todo): Todo[] {

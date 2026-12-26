@@ -1143,6 +1143,9 @@ describe('To-dos', () => {
         assignee: null,
       });
       expect((await send('GET', `/todos/${plain1.id}`, undefined, anna.cookie)).status).toBe(404);
+      // Its agent it is given by who may give it, never by its to-do.
+      expect((await change(fair.id, { assigneeAgentId: own })).assigneeAgent?.id).toBe(own);
+      expect((await read(plain1.id)).assigneeAgent).toBeNull();
       // One that becomes a sub-task takes over what it leaves empty.
       const late = await make({ title: 'Hotel', priority: 4 });
       expect(await change(late.id, { parentId: fair.id })).toMatchObject({
