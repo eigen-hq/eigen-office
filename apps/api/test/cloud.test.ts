@@ -739,6 +739,17 @@ describe('Cloud – the workspace’s files', () => {
       })
     ).json()) as CloudArea;
     expect(underRoot.parentId).toBe(rootArea?.id);
+    // One thing changed, the rest stays: a new name opens an area for its people to nobody else.
+    const patched = async (json: object) =>
+      (await (
+        await ctx.request(`/api/cloud/areas/${underRoot.id}`, { method: 'PATCH', json })
+      ).json()) as CloudArea;
+    await patched({ visibility: 'members', description: 'Nur wir' });
+    expect(await patched({ name: 'Umbenannt' })).toMatchObject({
+      name: 'Umbenannt',
+      visibility: 'members',
+      description: 'Nur wir',
+    });
     await ctx.request(`/api/cloud/areas/${underRoot.id}`, { method: 'DELETE' });
     // Files in no area: a place of the workspace's for them alone, seen by all, no area anywhere –
     // nothing under it, no to-dos, not renamed, coloured or deleted.

@@ -405,8 +405,7 @@ export async function updateArea(
   asked: Partial<Pick<CloudAreaRow, 'name' | 'description' | 'color' | 'visibility'>>,
 ): Promise<CloudArea> {
   const { row, ctx } = await loadArea(deps, userId, areaId, true);
-  // One's own: called as one likes (the user, 2026-12-21), but one's own alone – who sees it
-  // stays (the schema's default would open it).
+  // One's own: called as one likes (the user, 2026-12-21), but one's own alone – who sees it stays.
   const input = row.personal ? { ...asked, visibility: undefined } : asked;
   // The workspace's own: its colour and words can change, not what it is.
   if (
@@ -418,11 +417,9 @@ export async function updateArea(
   }
   if (input.visibility === 'parent' && !row.parentId) throw noAreaAbove();
   if (input.name !== undefined) assertFreeName(ctx, input.name, areaId);
-  const [updated] = await deps.db
-    .update(cloudAreas)
-    .set(input)
-    .where(eq(cloudAreas.id, areaId))
-    .returning();
+  const [updated] = Object.values(input).some((value) => value !== undefined)
+    ? await deps.db.update(cloudAreas).set(input).where(eq(cloudAreas.id, areaId)).returning()
+    : [row];
   if (!updated) throw new Error('Area update returned nothing');
   // For its people only: who no longer sees it is out of its channels' calls.
   if (input.visibility !== undefined && input.visibility !== row.visibility)

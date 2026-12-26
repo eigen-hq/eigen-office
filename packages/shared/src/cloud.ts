@@ -309,7 +309,14 @@ export const cloudAreaCreateSchema = cloudAreaInputSchema.extend({
   cover: z.enum(COVER_BANNER_PRESETS).optional(),
 });
 export type CloudAreaCreate = z.input<typeof cloudAreaCreateSchema>;
-export const cloudAreaUpdateSchema = cloudAreaInputSchema.partial();
+// Only what was sent: `partial()` alone still fills the defaults in, and a new name would open an
+// area for its people to the whole workspace.
+export const cloudAreaUpdateSchema = cloudAreaInputSchema
+  .extend({
+    description: z.string().trim().max(200),
+    visibility: cloudAreaVisibilitySchema,
+  })
+  .partial();
 export type CloudAreaUpdate = z.input<typeof cloudAreaUpdateSchema>;
 
 /** `PUT /cloud/areas/:id/members`: the area's people, all of them. */
