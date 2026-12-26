@@ -20,12 +20,10 @@ export function MailAvatar({
   person,
   vouched,
   size,
-  nativeTitle,
 }: {
   person: Pick<MailPerson, 'name' | 'address' | 'userId'>;
   vouched: boolean;
   size: AvatarSize;
-  nativeTitle?: boolean;
 }) {
   const ui = useChat();
   const author = mailAuthor(person, ui.home?.people ?? []);
@@ -39,7 +37,7 @@ export function MailAvatar({
     setLogo(firm ? (logos.get(firm) ?? 'loading') : 'none');
   }
   if (person.userId && author.id === person.userId) {
-    return <UserAvatar author={author} size={size} nativeTitle={nativeTitle} />;
+    return <UserAvatar author={author} size={size} />;
   }
   const src = firm
     ? `${API_PREFIX}/workspaces/${ui.workspace.id}/mail/logos/${encodeURIComponent(firm)}`
@@ -49,7 +47,6 @@ export function MailAvatar({
       <UserAvatar
         author={author}
         size={size}
-        nativeTitle={nativeTitle}
 
         picture={src}
       />
@@ -58,7 +55,6 @@ export function MailAvatar({
     <UserAvatar
       author={author}
       size={size}
-      nativeTitle={nativeTitle}
 
       picture={generatedInitials(author.name, person.address)}
     >

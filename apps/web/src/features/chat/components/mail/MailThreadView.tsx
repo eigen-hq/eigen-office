@@ -565,7 +565,7 @@ function MailCards({
                       {/* Its picture where a row's mark stands (`rowMarkClass`), as in the list. */}
                       <span className={rowMarkClass}>
                         {message.outgoing ? (
-                          <UserAvatar author={ui.me} size="sm" nativeTitle={false} />
+                          <UserAvatar author={ui.me} size="sm" />
                         ) : (
                           // Its picture: the sender's menu on a click, open or closed (the user,
                           // 2026-12-21) – over the head's own trigger.
@@ -578,7 +578,6 @@ function MailCards({
                                   person={signedPerson(thread, message)}
                                   vouched={message.auth === 'pass'}
                                   size="sm"
-                                  nativeTitle={false}
                                 />
                               }
                             />

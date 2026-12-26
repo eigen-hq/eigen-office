@@ -76,7 +76,7 @@ export function TodoThread({
       <ol className="flex flex-col gap-3">
         <li className="flex items-center gap-2 text-xs text-muted-foreground">
           {todo.createdBy ? (
-            <UserAvatar author={todo.createdBy} size="sm" nativeTitle={false} />
+            <UserAvatar author={todo.createdBy} size="sm" />
           ) : (
             <RobotIcon className="size-4 shrink-0" />
           )}
@@ -93,7 +93,7 @@ export function TodoThread({
           ) : !who ? (
             <RobotIcon className="size-4 shrink-0" />
           ) : (
-            <UserAvatar author={who} size="sm" nativeTitle={false} />
+            <UserAvatar author={who} size="sm" />
           );
           if (item.kind === 'event')
             return (

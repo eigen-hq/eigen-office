@@ -40,7 +40,7 @@ export function PersonProfile({ person }: { person: AccountAuthor }) {
   return (
     <section aria-label={`Profil von ${person.name}`} className="flex flex-col gap-8">
       <div className="flex flex-col gap-3">
-        <UserAvatar author={person} size="default" nativeTitle={false} />
+        <UserAvatar author={person} size="default" />
         {profile && (
           <p className="flex flex-wrap items-center gap-x-2 gap-y-1 text-xs text-muted-foreground">
             <Badge variant="secondary">{ROLE_LABELS[profile.role]}</Badge>

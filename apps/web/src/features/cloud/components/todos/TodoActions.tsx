@@ -246,7 +246,7 @@ export function useTodoPicks(todos: readonly Todo[]): { picks: CloudPicks; dialo
               ...candidates.map((person, at) => ({
                 label: person.id === ui.userId ? `${person.name} (ich)` : person.name,
                 key: person.id,
-                icon: <UserAvatar author={person} size="sm" nativeTitle={false} />,
+                icon: <UserAvatar author={person} size="sm" />,
                 divider: at === 0,
                 onSelect: set({ assigneeId: person.id }, (todo) => todo.assignee?.id === person.id),
               })),

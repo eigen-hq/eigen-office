@@ -49,7 +49,7 @@ export function ForwardDialog({
       .map((person) => ({
         id: person.id,
         name: person.name,
-        mark: <UserAvatar author={person} size="sm" nativeTitle={false} />,
+        mark: <UserAvatar author={person} size="sm" />,
         person,
       })),
   ];

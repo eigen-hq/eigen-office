@@ -48,7 +48,7 @@ export function AccountButton({
 }) {
   const { data: me } = useMe();
   if (!me) return null;
-  if (!me.user) return <UserAvatar author={me.viewer.author} size="default" ring />;
+  if (!me.user) return <UserAvatar author={me.viewer.author} size="default" ring nativeTitle />;
   return (
     <Button
       variant={row && open ? 'default' : 'ghost'}
@@ -57,7 +57,7 @@ export function AccountButton({
       aria-expanded={open}
       onPress={onPress}
     >
-      <UserAvatar author={me.viewer.author} size={row ? 'sm' : 'default'} ring={!row} />
+      <UserAvatar author={me.viewer.author} size={row ? 'sm' : 'default'} ring={!row} nativeTitle />
     </Button>
   );
 }

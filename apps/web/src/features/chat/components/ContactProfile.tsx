@@ -66,7 +66,7 @@ export function ContactProfile({
       className="flex flex-col gap-6"
     >
       <div className="flex items-center gap-3">
-        <UserAvatar author={mailAuthor(contact, [])} size="default" nativeTitle={false} />
+        <UserAvatar author={mailAuthor(contact, [])} size="default" />
         <Button
           variant="outline"
           className="ml-auto"

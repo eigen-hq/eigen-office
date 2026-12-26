@@ -303,7 +303,12 @@ export function CallDock({ call, look }: { call: CallState; look: CallLook }) {
             <div className="flex min-h-40 flex-1 flex-col items-center justify-center gap-2 rounded-lg bg-muted ring-1 ring-border">
               <div className="flex -space-x-2">
                 {rung.map((person) => (
-                  <UserAvatar key={person.id} author={person} size={expanded ? 'lg' : 'default'} />
+                  <UserAvatar
+                    key={person.id}
+                    author={person}
+                    size={expanded ? 'lg' : 'default'}
+                    nativeTitle
+                  />
                 ))}
               </div>
               <p className="text-xs text-muted-foreground">Klingelt …</p>

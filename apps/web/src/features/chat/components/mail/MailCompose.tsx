@@ -483,7 +483,7 @@ export function MailCompose() {
         <div className="flex min-w-0 flex-col">
           <div className="flex h-8 pointer-coarse:h-9 min-w-0 items-center gap-3">
             <span className={rowMarkClass} title="Von">
-              <UserAvatar author={ui.me} size="sm" nativeTitle={false} />
+              <UserAvatar author={ui.me} size="sm" />
             </span>
             {accounts.length > 1 ? (
               <Select

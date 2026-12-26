@@ -22,7 +22,7 @@ interface AvatarProps {
   /** With its `id`, a person's own picture shows (Konto › Profil) where they chose one. */
   author: Pick<Author, 'name' | 'color' | 'type'> & { id?: string };
   size?: AvatarSize;
-  /** Native name tooltip; off where the caller shows its own. */
+  /** The name on hover – only where it does not stand beside the picture (the user, 2026-12-26). */
   nativeTitle?: boolean;
   /** Another picture in the square instead of the one seeded by the name (a mail sender's initials). */
   picture?: string;
@@ -52,7 +52,7 @@ const initials = (name: string) =>
 export function UserAvatar({
   author,
   size = 'sm',
-  nativeTitle = true,
+  nativeTitle = false,
   picture,
   children,
   ring = false,

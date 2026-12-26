@@ -126,7 +126,7 @@ export function AreaPeopleDialog({
                   htmlFor={`${rowId}-${person.id}`}
                   className="flex min-w-0 flex-1 items-center gap-3 py-1.5"
                 >
-                  <UserAvatar author={person} size="default" nativeTitle={false} />
+                  <UserAvatar author={person} size="default" />
                   <span className="flex min-w-0 flex-col">
                     <span className="truncate text-sm font-medium text-foreground">
                       {person.name}

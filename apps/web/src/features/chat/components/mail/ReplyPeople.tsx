@@ -79,7 +79,6 @@ export function ReplyPeople({
                       <UserAvatar
                         author={person}
                         size="sm"
-                        nativeTitle={false}
                         className="ring-2 ring-background dark:ring-transparent"
                       />
                     </ButtonPrimitive>

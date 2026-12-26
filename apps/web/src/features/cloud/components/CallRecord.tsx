@@ -78,7 +78,7 @@ function Transcript({ record, agentId }: { record: CallRecord; agentId: string |
             <span className="w-8 shrink-0">
               {!same &&
                 (person ? (
-                  <UserAvatar author={person} size="default" nativeTitle={false} />
+                  <UserAvatar author={person} size="default" />
                 ) : (
                   <AgentAvatar id={agentId ?? line.name} size="default" />
                 ))}

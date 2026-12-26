@@ -38,6 +38,7 @@ export function MailPersonChip({
   picked = false,
   plain,
   face,
+  tip = face ? undefined : person.address,
 }: {
   person: Person;
   /** The mail opened from the list: lit as its row there (`openRowClass`, primary). */
@@ -46,6 +47,11 @@ export function MailPersonChip({
   plain?: string;
   /** What stands for them instead of the name, e.g. their picture (`MailPeopleAvatars`). */
   face?: ReactNode;
+  /**
+   * On hover: a name's address. A picture says nothing – its name stands beside it (the user,
+   * 2026-12-26); alone, the name (`MailPeopleAvatars`).
+   */
+  tip?: string;
 }) {
   const name = mailName(person);
   const actions = usePersonActions(person);
@@ -54,8 +60,7 @@ export function MailPersonChip({
       label={`${name} | ${person.address}`}
       actions={actions}
       triggerChip={face ?? name}
-      // A picture: who it is – the name, else the address (the user, 2026-12-21).
-      triggerTitle={face ? person.name?.trim() || person.address : person.address}
+      triggerTitle={tip}
       triggerVariant={picked ? 'default' : 'secondary'}
       {...(plain !== undefined && { triggerPlain: true, triggerClassName: plain })}
       pickFirst
@@ -182,11 +187,12 @@ export function MailPeopleAvatars({ people }: { people: readonly Person[] }) {
           key={person.address}
           person={person}
           plain={cn('flex', SQUARE_AVATAR)}
+          // Who it is – the name, else the address (the user, 2026-12-21).
+          tip={person.name?.trim() || person.address}
           face={
             <UserAvatar
               author={mailAuthor(person, ui.home?.people ?? [])}
               size="sm"
-              nativeTitle={false}
               className="ring-2 ring-background"
             />
           }

@@ -898,9 +898,7 @@ export function WhoPicker({
           <>
             <span className="flex shrink-0 items-center -space-x-1">
               {showAgent && todo.assigneeAgent && <AgentAvatar id={todo.assigneeAgent.id} />}
-              {showPerson && todo.assignee && (
-                <UserAvatar author={todo.assignee} size="sm" nativeTitle={false} />
-              )}
+              {showPerson && todo.assignee && <UserAvatar author={todo.assignee} size="sm" />}
               {!label && (
                 <span className="flex size-5 items-center justify-center rounded-full border border-dashed border-muted-foreground text-muted-foreground">
                   {part === 'agent' ? (
@@ -931,7 +929,7 @@ export function WhoPicker({
                 key={person.id}
                 id={person.id}
                 label={person.id === ui.userId ? `${person.name} (du)` : person.name}
-                icon={<UserAvatar author={person} size="sm" nativeTitle={false} />}
+                icon={<UserAvatar author={person} size="sm" />}
               />
             ))}
           </PickList>
@@ -1468,11 +1466,7 @@ export function ProjectPicker({
 const MINE = 'Meine Aufgaben';
 export function MeAvatar() {
   const me = useMe().data?.viewer.author;
-  return me ? (
-    <UserAvatar author={me} size="sm" nativeTitle={false} />
-  ) : (
-    <UserIcon className="size-3.5 shrink-0" />
-  );
+  return me ? <UserAvatar author={me} size="sm" /> : <UserIcon className="size-3.5 shrink-0" />;
 }
 
 /**
@@ -1490,7 +1484,7 @@ function AuthorRow({ todo }: { todo: Todo }) {
     >
       <span className="flex size-5 shrink-0 items-center justify-center">
         {author ? (
-          <UserAvatar author={author} size="sm" nativeTitle={false} />
+          <UserAvatar author={author} size="sm" />
         ) : (
           <UserIcon className="size-4 shrink-0" />
         )}
@@ -1608,7 +1602,7 @@ function TodoJumps({ todo }: { todo: Todo }) {
           title={`Chat mit ${person.name}`}
           onPress={chatWithPerson}
         >
-          <UserAvatar author={person} size="sm" nativeTitle={false} />
+          <UserAvatar author={person} size="sm" />
         </Button>
       )}
     </>

@@ -79,7 +79,7 @@ export function PeoplePicker({
         >
           {(person) => (
             <ListBoxItem id={person.id} textValue={person.name}>
-              <UserAvatar author={person} size="sm" nativeTitle={false} />
+              <UserAvatar author={person} size="sm" />
               <span className="min-w-0 flex-1 truncate">{person.name}</span>
             </ListBoxItem>
           )}

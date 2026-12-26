@@ -782,7 +782,7 @@ function Where({ node }: { node: CloudNode }) {
         size="md"
       />
     ) : own ? (
-      <UserAvatar author={node.owner} size="sm" nativeTitle={false} />
+      <UserAvatar author={node.owner} size="sm" />
     ) : null;
   return (
     <MarkedCells className="gap-2 text-sm text-muted-foreground" mark={mark}>
@@ -816,7 +816,7 @@ function Person({ node }: { node: CloudNode }) {
   return (
     <MarkedCells
       className="gap-2.5 text-sm text-muted-foreground"
-      mark={<UserAvatar author={author} size="sm" nativeTitle={false} />}
+      mark={<UserAvatar author={author} size="sm" />}
     >
       <span className="truncate">{author.name}</span>
     </MarkedCells>

@@ -1125,7 +1125,7 @@ export function Composer({
                               {index === agentRows.length && index > 0 && <ListBoxSeparator />}
                               <ListBoxItem id={keyOf(named)} textValue={nameOf(named)}>
                                 {named.kind === 'person' ? (
-                                  <UserAvatar author={named.person} size="sm" nativeTitle={false} />
+                                  <UserAvatar author={named.person} size="sm" />
                                 ) : named.kind === 'everyone' ? (
                                   <Avatar size="sm" aria-hidden className={SQUARE_AVATAR}>
                                     <AvatarFallback>

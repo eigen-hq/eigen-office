@@ -1227,7 +1227,7 @@ function Weekends({ className }: { className?: string }) {
  * 2026-12-22): the person, else the agent, else a grey person on the bar's own colour.
  */
 function BarFace({ todo }: { todo: Todo }) {
-  if (todo.assignee) return <UserAvatar author={todo.assignee} size="sm" nativeTitle={false} />;
+  if (todo.assignee) return <UserAvatar author={todo.assignee} size="sm" />;
   if (todo.assigneeAgent) return <AgentAvatar id={todo.assigneeAgent.id} />;
   return (
     <span className="flex size-6 shrink-0 items-center justify-center text-muted-foreground">

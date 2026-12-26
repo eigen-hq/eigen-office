@@ -58,6 +58,6 @@ function AreaMarkOf({
 }) {
   // One's own: one's own face, as one's account shows it.
   const owner = area.personal ? area.members?.[0] : undefined;
-  if (owner) return <UserAvatar author={owner} size={MARK_SIZE[size]} nativeTitle={false} />;
+  if (owner) return <UserAvatar author={owner} size={MARK_SIZE[size]} />;
   return <WorkspaceMark name={workspace.name} logoUrl={workspace.logoUrl} size={MARK_SIZE[size]} />;
 }

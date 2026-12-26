@@ -129,7 +129,7 @@ export function VersionList({
                     </AvatarFallback>
                   </Avatar>
                 ) : (
-                  <UserAvatar author={version.createdBy} size="default" nativeTitle={false} />
+                  <UserAvatar author={version.createdBy} size="default" />
                 )}
                 <InlineButton
                   title="Diese Fassung herunterladen"

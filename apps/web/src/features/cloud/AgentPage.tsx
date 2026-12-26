@@ -50,12 +50,7 @@ function Here({ agent }: { agent: CloudAgentDetail }) {
       {shown.map((person) => (
         <li key={person.id} className="flex">
           <TooltipTrigger>
-            <UserAvatar
-              author={person}
-              size="default"
-              nativeTitle={false}
-              className="ring-2 ring-background"
-            />
+            <UserAvatar author={person} size="default" className="ring-2 ring-background" />
             <Tooltip>{person.name}</Tooltip>
           </TooltipTrigger>
         </li>

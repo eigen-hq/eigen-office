@@ -115,7 +115,7 @@ export function useCallPlaces(workspaceId: string, enabled = true) {
 /** A conversation's mark: an area's own channel the area's, a channel a bubble, a group, a person. */
 function PlaceMark({ channel }: { channel: ChatChannel }) {
   const ui = useCloud();
-  if (channel.person) return <UserAvatar author={channel.person} size="sm" nativeTitle={false} />;
+  if (channel.person) return <UserAvatar author={channel.person} size="sm" />;
   if (channel.kind === 'group') return <UsersIcon className="size-3.5 shrink-0" />;
   if (channel.kind === 'channel') return <ChatCircleIcon className="size-3.5 shrink-0" />;
   const area = ui.home?.areas.find((each) => each.id === channel.areaId);
@@ -321,7 +321,7 @@ export function MeetingField({
                       key={person.id}
                       id={`p:${person.id}`}
                       label={person.name}
-                      icon={<UserAvatar author={person} size="sm" nativeTitle={false} />}
+                      icon={<UserAvatar author={person} size="sm" />}
                     />
                   ))}
               </PickList>

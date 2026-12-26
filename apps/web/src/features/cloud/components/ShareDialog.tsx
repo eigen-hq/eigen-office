@@ -287,7 +287,7 @@ export function ShareDialog({
               >
                 {(person) => (
                   <ListBoxItem id={person.id} textValue={person.name}>
-                    <UserAvatar author={person} size="sm" nativeTitle={false} />
+                    <UserAvatar author={person} size="sm" />
                     <span className="min-w-0 flex-1 truncate">
                       <span className="truncate">{person.name}</span>
                       <span className="truncate text-xs text-muted-foreground">{person.email}</span>
@@ -302,7 +302,7 @@ export function ShareDialog({
         <section aria-label="Zugriff" className="flex flex-col gap-1">
           <h3 className="pb-1 text-xs font-medium text-muted-foreground">Zugriff</h3>
           <Row
-            leading={<UserAvatar author={node.owner} size="default" nativeTitle={false} />}
+            leading={<UserAvatar author={node.owner} size="default" />}
             title={node.owner.id === userId ? 'Du' : node.owner.name}
             subtitle={node.kind === 'folder' ? 'Hat den Ordner angelegt' : 'Hat die Datei angelegt'}
             trailing={
@@ -477,7 +477,7 @@ function PersonShare({
   if (!share.user) return null;
   return (
     <Row
-      leading={<UserAvatar author={share.user} size="default" nativeTitle={false} />}
+      leading={<UserAvatar author={share.user} size="default" />}
       title={share.user.name}
       subtitle={share.user.email}
       trailing={

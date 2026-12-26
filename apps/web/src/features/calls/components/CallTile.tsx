@@ -105,7 +105,7 @@ export function CallTile({
         <StreamVideo stream={stream} attach={attach} mirrored={mirrored} />
       ) : (
         <div className="absolute inset-0 grid place-items-center">
-          <UserAvatar author={author} size={big ? 'lg' : 'default'} nativeTitle={false} />
+          <UserAvatar author={author} size={big ? 'lg' : 'default'} />
         </div>
       )}
       <Badge variant="secondary" className={cn('absolute inset-x-1 bottom-1', bare && 'sr-only')}>
