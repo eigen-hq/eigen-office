@@ -32,7 +32,7 @@ import {
 import type { ShowToast } from '@/lib/toast';
 
 /**
- * A file's versions („Verlauf“ in its details), newest first: who saved each and when – a click
+ * A file's versions („Versionen“ in its details), newest first: who saved each and when – a click
  * downloads it; named, restored, deleted from its menu.
  */
 export function VersionList({

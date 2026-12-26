@@ -32,7 +32,7 @@ import { GlobeIcon, LockSimpleIcon, StarIcon, UsersIcon } from '@phosphor-icons/
 const TABS = [
   { value: 'details', label: 'Details' },
   { value: 'activity', label: 'Aktivität' },
-  { value: 'versions', label: 'Verlauf' },
+  { value: 'versions', label: 'Versionen' },
 ] as const;
 type Tab = (typeof TABS)[number]['value'];
 
