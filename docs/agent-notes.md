@@ -1357,14 +1357,20 @@ Cloud's own „Darstellung“ row is gone – one setting for all.
   The head on a phone (`CloudPage` › `phoneHead`; the user, 2026-12-26): the page's buttons at the right of its first row, the
   title in the third, on the picture – up beside the buttons as the list is scrolled, px by px with the finger, so one
   sees where one is. A chat opens at its end, the title up, and so does a day scrolled to its hour; a list that does not
-  scroll leaves the head open. Nothing may change its size on the way: a list that got higher under a finger stopped
-  scrolling on an iPhone (the first try, a head folded by a class). So the list reaches up behind the head from the start
-  and begins with as much room (`head-room`, index.css – every box that cuts it off, too), and the head's parts and what
-  stands between them and the list (`head-ride`: column names, pinned messages) are put higher by its `scrollTop`
-  (`useHeadRide`). A new list on such a page: `head-list head-room` on what scrolls, `head-ride relative z-10` on what
-  stands over it. The board's and the columns' lists stand side by side: the head stays open there. Not by a CSS scroll
-  timeline (tried): Safari 27 moves that by the length the list had at first – with more rows the head stood still half
-  way – and by half the way without a `from`, while `getComputedStyle` says the right value. Look at the picture. An area's
+  scroll leaves the head open. The head stands in the list itself and is `sticky` (`useHeadRide`, `[data-head-host]` in
+  index.css), so the browser moves both as one: the page draws it into one element (`createPortal`), which the hook hangs
+  into the list to be seen, and takes out again where there is none and while a tab slides (`TAB_LEAVES`: before its
+  picture is taken). The list reaches up behind the head to the screen's edges and begins with as much room. A new list on
+  such a page: `head-list head-room` on what scrolls, `head-wide` on a box around it that cuts off sideways, and in
+  `UnderHead` (`lib/head-row.tsx`) what stands between head and list (column names, pinned messages, a search). The
+  board's and the columns' lists stand side by side: the head stays open there. A calendar's pages are swiped sideways, the
+  head must not go along: there it is moved by a view timeline of a mark in the list (`data-head-mark`).
+  Tried before, each worse on an iPhone (frames of a video, how far the head was off its list): folded by a class – the
+  list got higher under the finger and stopped; put by `scrollTop` in JS – 27 of 74 frames off, up to 43px; a scroll
+  timeline – Safari 27 keeps the length the list had at first; a view timeline – 5 of 74, up to 5px; sticky – none, also
+  with the page's scripts blocked. `getComputedStyle` and `getBoundingClientRect` show none of that: record a video, in the
+  installed app. Pulled down past its start the list shows the colour of the picture's upper edge (`StatusBarGround`) – read
+  after `decode()`: at `load` an iPhone still draws nothing, which reads as black. An area's
   pages (`/bereich/:id…`) stay as they are, their title is in the second row: the head keeps its height from tab to tab. Pages without the row (a mail,
   „Neu“) have `PageBackRow`. The page starts at the top without a gap (`--page-top`, 8px wide; an iPhone's
   installed app: the status bar's height, behind it only the picture's ground, drawn out of its first pixels
