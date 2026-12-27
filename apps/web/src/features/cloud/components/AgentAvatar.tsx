@@ -29,8 +29,15 @@ export function AgentAvatar({
       {children ? (
         <span className="size-full overflow-hidden rounded-[25%]">{children}</span>
       ) : (
-        // Its load state is the picture's: a new picture starts over.
-        <AvatarImage key={src} src={src} alt="" draggable={false} />
+        // Its load state is the picture's: a new picture starts over. On a layer of its own: a drawn
+        // face was drawn anew in each frame of what moves around it, half of a glide's were lost.
+        <AvatarImage
+          key={src}
+          src={src}
+          alt=""
+          draggable={false}
+          className="will-change-transform"
+        />
       )}
     </Avatar>
   );
