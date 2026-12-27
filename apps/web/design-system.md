@@ -94,7 +94,8 @@ and „Bewegung reduzieren“ are settled there:
   come out of the search's icon, or out of the bar parting in two, and go back there.
 - **Mit der Tastatur** – a phone's page to its place over the keyboard and back, as one movement: mark what goes along
   with `WITH_KEYBOARD` (its upper edge, `bottom` or `height`); when is `useRoomOverKeyboard`'s (`glideWithKeyboard`).
-  Something of the page's own in the keyboard's place (a chat's camera) makes the same room: `useInKeyboardPlace`.
+  Something of the page's own in the keyboard's place (a chat's camera) makes the same room: `useInKeyboardPlace`,
+  and the page goes up and down right on it, under a finger too (its `onPull` to `usePanelSwipe`).
 - **Seitenleiste** – its width glides, one step faster: `GLIDE_CLASS` timed by `useGlide`; a column
   beside the page gliding away and back the same way: `useGlideOpen`; a button with another place in
   the folded bar going there with it (the foot's icons): `GlideInBar`.

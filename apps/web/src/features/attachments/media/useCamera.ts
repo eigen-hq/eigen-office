@@ -25,10 +25,11 @@ const stopAll = (stream: MediaStream | null) =>
 /**
  * The camera, live, by the browser itself (`getUserMedia`, no library has more for it): `photo()` and
  * a video from `film()` to `cut()`, both as files. On while `on` and the app is seen – a phone shows
- * that it is. Only a video asks for the microphone; refused, it films without sound (`onSilent`).
+ * that it is –, its picture once it is `shown`: starting it held up what was still sliding in. Only a video asks for the microphone; refused, it films without sound (`onSilent`).
  */
 export function useCamera(
   on: boolean,
+  shown: boolean,
   { onFile, onFail }: { onFile: (file: File) => void; onFail: (why: string) => void },
 ) {
   const video = useRef<HTMLVideoElement>(null);
@@ -72,10 +73,10 @@ export function useCamera(
 
   useEffect(() => {
     const view = video.current;
-    if (!view || !stream) return;
+    if (!view || !stream || !shown) return;
     view.srcObject = stream;
     void view.play().catch(() => {});
-  }, [stream]);
+  }, [stream, shown]);
 
   const filming = filmedMs !== null;
   // A new release waits: a reload would lose what is being filmed.
@@ -156,7 +157,7 @@ export function useCamera(
 
   return {
     video,
-    ready: stream !== null,
+    ready: stream !== null && shown,
     refused,
     mirrored: facing === 'user',
     filmedMs,

@@ -2634,6 +2634,9 @@ allow-popups-to-escape-sandbox">`: no scripts ever run; same origin only so the 
   by the first video only. It stands in the keyboard's place, as high as the last one: `useInKeyboardPlace` says so to
   `useRoomOverKeyboard`, so page, head and bar do all they do for a keyboard. Tapped into the field the keyboard takes over; iOS pushes
   the page up then although nothing moves, unless the field is unseen for that moment (`holdForKeyboard`).
+  Up, down and under the finger the page goes right on it (the user, 2026-12-27: „ruckeln“): it has its new height from the first
+  step on, and the `WITH_KEYBOARD` runs stand paused, set by how far out the tray is (`followSlide`, `onPull`) – on their own
+  they were a second movement beside or after it. The live picture is put in only once the tray stands (`arrived`).
 - Refused, the tray offers the system's camera (`<input capture>`), which needs no leave. The simulator has no camera: look at it in
   Chromium with `--use-fake-device-for-media-stream --use-fake-ui-for-media-stream`.
 - An iPhone films QuickTime (`video/quicktime`), which `isVideoAttachment` does not take: `useAttachments` packs it into an

@@ -2182,11 +2182,23 @@ function swallowSwipe(way: number) {
  */
 export function usePanelSwipe(
   ref: RefObject<HTMLElement | null>,
-  { side, there, onClose }: { side: keyof typeof PANEL_FROM; there: boolean; onClose: () => void },
+  {
+    side,
+    there,
+    onClose,
+    onPull,
+  }: {
+    side: keyof typeof PANEL_FROM;
+    there: boolean;
+    onClose: () => void;
+    /** At each step of a swipe and of its spring: how far out it is, 0 to 1. */
+    onPull?: (out: number) => void;
+  },
 ) {
   const { ms, still } = useMotionTiming();
   const times = useEffectEvent(() => ({ slide: still ? 0 : ms, grace: oneFaster(ms) }));
   const closed = useEffectEvent(onClose);
+  const pulled = useEffectEvent((out: number) => onPull?.(out));
   useLayoutEffect(() => {
     const panel = ref.current;
     if (!panel || !there) return;
@@ -2222,6 +2234,7 @@ export function usePanelSwipe(
       out = to;
       panel.style.setProperty('--panel-out', `${to}`);
       panel.toggleAttribute('data-out', to === 1);
+      pulled(to);
       if (side !== 'sheet' || down()) return;
       for (const part of aside()) part.style.setProperty('--panel-away', `${to}`);
     };
@@ -3123,13 +3136,51 @@ export const holdForKeyboard = (field: HTMLElement) =>
   fieldAhead(field, 0, { duration: LOOKED_MS });
 
 /**
+ * How much of its `way` the page has gone (0 to 1) with `px` of what is `over` px high pulled down: it
+ * stays right on it, and as its own way is the shorter one (the bar stands under it again) it comes
+ * to rest softly at the end instead of stopping dead.
+ */
+function goneWith(px: number, over: number, way: number) {
+  const spare = over - way;
+  if (spare <= 0 || 2 * spare > over) return px / over;
+  return px < over - 2 * spare ? px / way : 1 - (over - px) ** 2 / (4 * spare * way);
+}
+
+/**
  * Mit der Tastatur (the user, 2026-12-25): a phone's keyboard comes or goes and `change` gives the
  * page its other height at once; what is marked (`WITH_KEYBOARD`) glides from where it stood to its
  * new place, in one movement – by `transform`, nothing but a `height` is laid out on the way. Marked parts may
  * stand in each other: each goes only what the one around it does not.
+ *
+ * With something of the page's own in the keyboard's place (`ride`: it is `over` px high, `px` of them
+ * down, on its way `up` or not) the page goes along right on it instead, under a finger too (the user,
+ * 2026-12-27): told by the function returned how far down it is – `null`: it is there.
  */
-export function glideWithKeyboard(change: () => void) {
-  if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return change();
+export function glideWithKeyboard(
+  change: () => void,
+  ride?: { over: number; px: number; up: boolean },
+): (px: number | null) => void {
+  let px: number | null = ride?.px ?? 0;
+  let runs: Animation[] = [];
+  let most = 0;
+  const follow = () => {
+    if (!ride) return;
+    for (const run of runs) {
+      if (px === null) run.cancel();
+      else {
+        const gone = goneWith(px, ride.over, most);
+        run.currentTime = (ride.up ? 1 - gone : gone) * Number(run.effect?.getTiming().duration);
+      }
+    }
+  };
+  const tell = (to: number | null) => {
+    px = to;
+    follow();
+  };
+  if (!ride && window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
+    change();
+    return tell;
+  }
   const edgeOf = (part: HTMLElement) => {
     const { top, bottom, height } = part.getBoundingClientRect();
     return { '': top, bottom, height }[part.getAttribute(WITH_KEYBOARD) ?? ''] ?? top;
@@ -3149,22 +3200,32 @@ export function glideWithKeyboard(change: () => void) {
     fieldBack();
     for (const part of stood.keys())
       for (const run of part.getAnimations()) if (run.id === KEYBOARD_GLIDE) run.cancel();
+    // There already, before anything was drawn.
+    if (px === null) return;
     const ways = new Map([...stood].map(([part, was]) => [part, was - edgeOf(part)]));
     const timing = {
       id: KEYBOARD_GLIDE,
       duration: motionMs(),
-      easing: MOTION_EASE_CSS,
+      easing: ride ? 'linear' : MOTION_EASE_CSS,
     };
+    runs = [];
     for (const [part, way] of ways) {
       const around = part.parentElement?.closest<HTMLElement>(`[${WITH_KEYBOARD}]`);
       const own = way - ((around && ways.get(around)) ?? 0);
       if (Math.abs(own) < 1) continue;
-      part.animate(
-        part.getAttribute(WITH_KEYBOARD) === 'height'
-          ? { height: [`${stood.get(part)}px`, `${edgeOf(part)}px`] }
-          : { transform: [`translateY(${own}px)`, 'none'] },
-        timing,
+      runs.push(
+        part.animate(
+          part.getAttribute(WITH_KEYBOARD) === 'height'
+            ? { height: [`${stood.get(part)}px`, `${edgeOf(part)}px`] }
+            : { transform: [`translateY(${own}px)`, 'none'] },
+          timing,
+        ),
       );
+    }
+    if (ride) {
+      most = Math.max(...[...ways.values()].map(Math.abs));
+      for (const run of runs) run.pause();
+      return follow();
     }
     const field = document.activeElement;
     const box = field?.closest<HTMLElement>(`[${WITH_KEYBOARD}]`);
@@ -3172,6 +3233,7 @@ export function glideWithKeyboard(change: () => void) {
     if (field instanceof HTMLElement && up >= 1) fieldAhead(field, up, timing);
   });
   heard.observe(document.documentElement);
+  return tell;
 }
 
 const HEAD_GLIDE = 'head-glide';

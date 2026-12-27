@@ -1,4 +1,11 @@
-import { useEffect, useEffectEvent, useState, useSyncExternalStore, type MouseEvent } from 'react';
+import {
+  useEffect,
+  useEffectEvent,
+  useState,
+  useSyncExternalStore,
+  type MouseEvent,
+  type RefObject,
+} from 'react';
 import { glideLeft, glideWithKeyboard, holdForKeyboard } from '@/components/motion';
 import { scrollerOf } from '@/lib/press';
 import { readJson, writeJson } from '@/lib/storage';
@@ -45,6 +52,12 @@ let expectedTimer = 0;
 /** The height of what stands in the keyboard's place (`useInKeyboardPlace`), and who gives way to it. */
 let instead = 0;
 let giveWay = () => {};
+/** How far (px) that is down as the page goes along with it, and what tells the page. */
+let downBy = 0;
+let goAlong: ((px: number | null) => void) | null = null;
+/** How the page makes or gives back that room: gliding, along with what stands there, or at once. */
+let by: 'glide' | 'ride' | 'once' = 'glide';
+let slideFrame = 0;
 
 /** The page looks again how much of it is covered. */
 const lookAgain = () => window.visualViewport?.dispatchEvent(new Event('resize'));
@@ -124,12 +137,49 @@ function scrollRowOverKeyboard(field: Element, seen: number) {
 const SHARE = 0.42;
 const MOST = 0.6;
 
+/** The room for what stands in the keyboard's place, made (its `height`) or given back (0). */
+function makeRoomInstead(height: number, how: typeof by) {
+  goAlong?.(how === 'once' ? null : downBy);
+  goAlong = null;
+  by = how;
+  instead = height;
+  lookAgain();
+  by = 'glide';
+}
+
+/** Every frame of a panel sliding in (`to` 0) or out (1) by itself: the page goes along with it. */
+function followSlide(panel: HTMLElement, height: number, to: 0 | 1, there: () => void) {
+  const step = () => {
+    const out = panel.isConnected
+      ? Number(getComputedStyle(panel).getPropertyValue('--panel-out'))
+      : to;
+    downBy = out * height;
+    goAlong?.(downBy);
+    if (out !== to) {
+      slideFrame = requestAnimationFrame(step);
+      return;
+    }
+    goAlong?.(null);
+    goAlong = null;
+    downBy = 0;
+    there();
+  };
+  cancelAnimationFrame(slideFrame);
+  step();
+}
+
 /**
- * Something of the page's own in the keyboard's place while it is `there` (a chat's camera): the page
- * makes the same room as for it, by the same way – as high as the last keyboard, so nothing moves as
- * one takes the other's place. `leave`: the keyboard comes, or the window turned. Its height (px).
+ * Something of the page's own in the keyboard's place while it is `there` (a chat's camera, a panel from
+ * below): the page makes the same room as for it – as high as the last keyboard, so nothing moves as
+ * one takes the other's place – and goes up and down right on it, as one movement, under a finger too
+ * (`onPull` for its `usePanelSwipe`). `leave`: the keyboard comes, or the window turned. `arrived`: it
+ * has slid in; what is heavy waits for that.
  */
-export function useInKeyboardPlace(there: boolean, leave: () => void): number {
+export function useInKeyboardPlace(
+  ref: RefObject<HTMLElement | null>,
+  there: boolean,
+  leave: () => void,
+) {
   const [{ width, height }] = useState(() => {
     const { innerWidth, innerHeight } = window;
     const known = last.width === innerWidth ? last.height : 0;
@@ -138,25 +188,43 @@ export function useInKeyboardPlace(there: boolean, leave: () => void): number {
       height: Math.round(Math.min(known || innerHeight * SHARE, innerHeight * MOST)),
     };
   });
+  const [arrived, setArrived] = useState(false);
   const left = useEffectEvent(leave);
   useEffect(() => {
-    if (!there) return;
+    const panel = ref.current;
+    if (!there || !panel) return;
     const view = window.visualViewport;
     const look = () => {
       if (keyboardHeight() > KEYBOARD_MIN || window.innerWidth !== width) left();
     };
     giveWay = () => left();
-    instead = height;
-    lookAgain();
+    // Opened again on its way out: the page turns back by itself.
+    const anew = downBy === 0;
+    if (anew) downBy = height;
+    makeRoomInstead(height, anew ? 'ride' : 'glide');
+    followSlide(panel, height, 0, () => setArrived(true));
     view?.addEventListener('resize', look);
     return () => {
       view?.removeEventListener('resize', look);
       giveWay = () => {};
-      instead = 0;
-      lookAgain();
+      // Pulled down, the page has given the room back already; else it goes along from where it is.
+      if (instead) {
+        const how = downBy === 0 && panel.isConnected ? 'ride' : 'glide';
+        makeRoomInstead(0, downBy === height ? 'once' : how);
+      }
+      followSlide(panel, height, 1, () => {});
     };
-  }, [there, height, width]);
-  return height;
+  }, [ref, there, height, width]);
+  const onPull = (out: number) => {
+    cancelAnimationFrame(slideFrame);
+    downBy = out * height;
+    if (!out) {
+      makeRoomInstead(height, 'once');
+      setArrived(true);
+    } else if (goAlong) goAlong(downBy);
+    else makeRoomInstead(0, 'ride');
+  };
+  return { height, arrived, onPull };
 }
 
 /**
@@ -192,21 +260,30 @@ export function useRoomOverKeyboard() {
       root.style.removeProperty('--keyboard');
       delete root.dataset.keyboard;
     };
+    const change = (to: () => void, over: number, up: boolean) => {
+      goAlong = null;
+      if (by === 'once') to();
+      // A keyboard coming as that goes: the page is the keyboard's.
+      else if (by === 'ride' && up === instead > 0)
+        goAlong = glideWithKeyboard(to, { over, px: downBy, up });
+      else glideWithKeyboard(to);
+    };
     const fit = () => {
       // It has come: from here on only its own height counts, so closed at once the room goes with it.
       if (keyboardHeight() > KEYBOARD_MIN) expected = 0;
       if (!covered()) {
-        if (room > 0) glideWithKeyboard(clear);
+        if (room > 0) change(clear, room, false);
         return;
       }
       const height = coveredHeight();
       if (height !== room) {
-        glideWithKeyboard(() => {
+        const make = () => {
           room = height;
           root.style.setProperty('--keyboard', `${height}px`);
           root.style.setProperty('--app-foot', 'calc(var(--keyboard) + var(--bottom-nav-field))');
           root.dataset.keyboard = '';
-        });
+        };
+        change(make, height, true);
         // A keyboard's only, not that of what stands in its place.
         const real = keyboardHeight();
         if (real > KEYBOARD_MIN && (last.height !== real || last.width !== window.innerWidth)) {
