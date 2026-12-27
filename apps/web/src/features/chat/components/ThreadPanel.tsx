@@ -83,6 +83,7 @@ function ThreadBody({ thread, onClose }: { thread: ChatThread; onClose: () => vo
       <MessageList
         conversationId={root.id}
         threadOf={root.id}
+        twoOnly={channel?.kind === 'direct'}
         focusId={found}
         messages={messages}
         // No „Neu“ line: what is new here is said in the conversation.

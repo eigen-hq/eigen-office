@@ -154,7 +154,7 @@ async function plant(demo: Demo, place: string | null, parentId?: string) {
       areaId: place,
       status: demo.status,
       priority: demo.priority,
-      assigneeId: demo.assignee ?? (place ? null : undefined),
+      assigneeIds: demo.assignee ? [demo.assignee] : place ? [] : undefined,
       startOn: demo.start !== undefined ? day(demo.start) : undefined,
       dueOn: demo.due !== undefined ? day(demo.due) : undefined,
       parentId,

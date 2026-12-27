@@ -104,7 +104,9 @@ function taskOf(
     ...(todo.startOn && { start: todo.startOn }),
     ...(todo.dueOn && { due: todo.dueOn }),
     ...(todo.priority && { priority: TODO_TO_TASK_PRIORITY[todo.priority] }),
-    ...(todo.assignee && { assignees: [{ name: todo.assignee.name }] }),
+    ...(todo.assignees.length > 0 && {
+      assignees: todo.assignees.map((each) => ({ name: each.name })),
+    }),
     list: todo.areaId
       ? { id: `${todo.workspaceId}:${todo.areaId}`, name: areaName(todo.areaId) ?? 'Bereich' }
       : { id: `${todo.workspaceId}:${OWN}`, name: 'Meine Aufgaben' },

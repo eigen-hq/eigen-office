@@ -549,12 +549,17 @@ Card Generated` and the two moderated ones end a task. Our own 502s show to the 
   still as the to-do had it, `followsParent`, no column says which – the user, 2026-12-26; in the
   list they stand folded under it, `useOpenSubtasks`, while searched each hit alone), „Eingang“ (`todos.triage`: made by an agent or
   for another person, not by an app over MCP for oneself – a sub-task takes its to-do's state, and
-  goes with it when that one is taken in or declined). One's own only (`waitsFor`: given to one or to
-  no one; another's stands by its status, its mark violet). The user, 2026-12-24: taken in it goes to the
+  goes with it when that one is taken in or declined). One's own only (`waitsFor`: given to one – alone
+  or with others – or to no one; another's stands by its status, its mark violet). The user, 2026-12-24: taken in it goes to the
   backlog (`TAKEN_IN`); declined (`POST /todos/:id/decline`, `declinedTo`) what a person wrote goes back
   into their „Eingang“ with a reason (event `returned`, the reason the comment after it), what an
   agent wrote or is one's own is „Verworfen“ (undone: `PATCH {triage:true}`). Web: `useTodoTriage` for
-  the swipe (`SwipeRow`, by touch), the menu, the panel, several picked;
+  the swipe (`SwipeRow`, by touch), the menu, the panel, several picked. Several people do a to-do
+  (the user, 2026-12-27; migration 0245, `todos.assignee_ids`, a jsonb list in the order they came;
+  `assigneeIds` is always the whole list, apps' `assignees` too; `saysSame` compares in any order): made for
+  others it waits unless its maker does it too, taken in by one it is so for all, declined by one it stays the
+  others' (`staysWithOthers`, no reason asked), the last one's goes back as ever. The history has a line for each
+  who came or went (`assigneeSteps`); in the picker and for several picked a press adds one or takes them away;
   comments (`todo_comments`, body sealed, anyone who sees the to-do writes, own deleted) and history
   (`todo_events`, written in `updateTodo`: field + from/to as status, priority number, day or the
   id of a person/project/area/parent – named when read, never words of the to-do). Web: the
@@ -2637,7 +2642,7 @@ allow-popups-to-escape-sandbox">`: no scripts ever run; same origin only so the 
   goes. Unsent ones are swept after 7 days. Web: `useAttachments` + `AttachButton`,
   `AttachmentChips`, `SentAttachments` – paste (`onPaste`) and the paper clip in every field.
 - On a phone a chat's and an agent's own page have the camera in the bar beside the folded one (`CameraAction`). It opens live
-  under the field, as Claude's app has it (the user, 2026-12-25): `CameraTray`, pressed a photo, held a video – slid left onto the
+  under the field, as Claude's app has it (the user, 2026-12-25): `CameraTray`, pressed a photo, held a video – slid right onto the
   lock it films on till pressed again (the user, 2026-12-27) –, both on the message at once. By the browser itself (`useCamera`: `getUserMedia`, `MediaRecorder`; no library has more for it), the microphone asked for
   by the first video only. It stands in the keyboard's place, as high as the last one: `useInKeyboardPlace` says so to
   `useRoomOverKeyboard`, so page, head and bar do all they do for a keyboard. Tapped into the field the keyboard takes over; iOS pushes

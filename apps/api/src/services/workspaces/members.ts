@@ -1,4 +1,4 @@
-import { and, asc, count, eq, inArray, isNull, notExists, or } from 'drizzle-orm';
+import { and, asc, count, eq, inArray, isNull, notExists, or, sql } from 'drizzle-orm';
 import type { Attachment, WorkspaceMember, WorkspacePerson, WorkspaceRole } from '@slider/shared';
 import type { Executor } from '../../db/client';
 import {
@@ -394,8 +394,13 @@ export async function removeMember(
         );
     await tx
       .update(todos)
-      .set({ assigneeId: null })
-      .where(and(eq(todos.workspaceId, workspaceId), eq(todos.assigneeId, targetId)));
+      .set({ assigneeIds: sql`${todos.assigneeIds} - ${targetId}::text` })
+      .where(
+        and(
+          eq(todos.workspaceId, workspaceId),
+          sql`${todos.assigneeIds} @> ${JSON.stringify([targetId])}::jsonb`,
+        ),
+      );
     // What they wrote here and did not send, and what they pinned here, goes too – kept for a
     // workspace they no longer read, nobody could see or delete it (mail pins go with the mail).
     await tx

@@ -45,6 +45,8 @@ export const MAX_MILESTONE_NAME = 120;
 export const MAX_PROJECT_NAME = 120;
 /** As many as one to-do waits on – a plan's worth. */
 export const MAX_BLOCKED_BY = 50;
+/** As many as do one to-do together. */
+export const MAX_ASSIGNEES = 50;
 
 /**
  * An area's to-dos stand in projects: the area's own one – „Standard“, every to-do without a
@@ -136,7 +138,8 @@ export interface Todo {
   attachments?: Attachment[];
   status: TodoStatus;
   priority: TodoPriority;
-  assignee: Author | null;
+  /** Who does it, in the order they were put on it; none: nobody. */
+  assignees: Author[];
   /** An agent given it: once sent, it works on it as the one who sent it may (running: the agents' list). */
   assigneeAgent: { id: string; title: string } | null;
   /** `YYYY-MM-DD`: when work on it begins – its bar's start on the timeline. */
@@ -178,7 +181,8 @@ const todoFields = {
   projectId: z.string().min(1).max(100).nullable(),
   status: z.enum(TODO_STATUSES),
   priority: z.union([z.literal(0), z.literal(1), z.literal(2), z.literal(3), z.literal(4)]),
-  assigneeId: z.string().min(1).max(100).nullable(),
+  /** Who does it, as it should stand; empty: nobody. */
+  assigneeIds: z.array(z.string().min(1).max(100)).max(MAX_ASSIGNEES),
   /** Gives it to that agent – it starts nothing. */
   assigneeAgentId: z.string().min(1).max(100).nullable(),
   startOn: day,
@@ -237,31 +241,51 @@ export type TodoChange = z.infer<typeof todoChangeSchema>;
 /** Taken in: planned, not begun (the user, 2026-12-24). */
 export const TAKEN_IN = { triage: false, status: 'backlog' } as const satisfies TodoChange;
 
-/** Whose „Eingang“ it waits in: the one's it is given to, else everyone's who sees it. */
-export const waitsFor = (todo: Pick<Todo, 'triage' | 'assignee'>, userId: string) =>
-  todo.triage && (!todo.assignee || todo.assignee.id === userId);
+const isAssigned = (todo: Pick<Todo, 'assignees'>, userId: string) =>
+  todo.assignees.some((each) => each.id === userId);
+
+/**
+ * Whose „Eingang“ it waits in: theirs it is given to, else everyone's who sees it. Taken in by one
+ * of several, it is for all of them.
+ */
+export const waitsFor = (todo: Pick<Todo, 'triage' | 'assignees'>, userId: string) =>
+  todo.triage && (todo.assignees.length === 0 || isAssigned(todo, userId));
+
+/** Declined by one of several, it stays the others': only that one no longer does it. */
+export const staysWithOthers = (todo: Pick<Todo, 'assignees'>, userId: string) =>
+  todo.assignees.length > 1 && isAssigned(todo, userId);
 
 /** How many wait in one's „Eingang“ – „Aufgaben“'s count. */
 export const waitingTodos = (
-  todos: readonly Pick<Todo, 'triage' | 'assignee'>[],
+  todos: readonly Pick<Todo, 'triage' | 'assignees'>[],
   userId: string,
 ): number => todos.filter((todo) => waitsFor(todo, userId)).length;
 
 /**
  * Whom a to-do declined by `userId` goes back to: the person who wrote it, into their „Eingang“
  * with the reason (the user, 2026-12-24). `null` – an agent wrote it, it is one's own or with its
- * writer already –: it is dropped („Verworfen“).
+ * writer already –: it is dropped („Verworfen“), unless others do it too (`staysWithOthers`).
  */
 export const declinedTo = (
-  todo: Pick<Todo, 'agent' | 'createdBy' | 'assignee'>,
+  todo: Pick<Todo, 'agent' | 'createdBy' | 'assignees'>,
   userId: string,
 ): Author | null =>
   !todo.agent &&
   todo.createdBy &&
   todo.createdBy.id !== userId &&
-  todo.createdBy.id !== todo.assignee?.id
+  !isAssigned(todo, todo.createdBy.id) &&
+  !staysWithOthers(todo, userId)
     ? todo.createdBy
     : null;
+
+/** What a to-do's field says: a value, or who does it (ids). */
+type Said = string | number | readonly string[] | null | undefined;
+
+/** Whether two values of a field say the same – people in whatever order. */
+export const saysSame = (a: Said, b: Said): boolean =>
+  typeof a === 'object' && typeof b === 'object' && a && b
+    ? a.length === b.length && a.every((id) => b.includes(id))
+    : a === b;
 
 /**
  * Whether a sub-task's field goes along as its to-do's changes (the user, 2026-12-26): nothing set
@@ -269,10 +293,8 @@ export const declinedTo = (
  * So who does it, priority, start, due day, project and milestone; where it stands always does.
  * Status, words, files, what it waits on and its agent (given by who may) are its own.
  */
-export const followsParent = (
-  own: string | number | null | undefined,
-  before: string | number | null | undefined,
-): boolean => !own || own === before;
+export const followsParent = (own: Said, before: Said): boolean =>
+  !own || (typeof own === 'object' && own.length === 0) || saysSame(own, before);
 
 /** Declined: why – needed where it goes back to who wrote it. */
 export const todoDeclineSchema = z.object({

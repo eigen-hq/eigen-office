@@ -60,7 +60,6 @@ import { SwipeRow } from '@/components/ui/swipe-row';
 import { Toggle } from '@/components/ui/toggle';
 import { Item, ItemFooter, ItemHeader, ItemTitle } from '@/components/ui/item';
 import { Empty as UiEmpty } from '@/components/ui/empty';
-import { UserAvatar } from '@/components/user-avatar';
 import {
   useCloudPeople,
   useCreateTodo,
@@ -112,6 +111,8 @@ import {
   NewTodoRow,
   PickerLook,
   PlacePicker,
+  AssigneeFaces,
+  assigneeNames,
   ProjectNameField,
   ProjectPicker,
   StatusPicker,
@@ -160,7 +161,7 @@ function todoColumnText(
   if (name === 'text') return todo.description;
   if (name === 'place') return placeName(todo);
   if (name === 'project') return todo.project?.name ?? '';
-  return todo.assignee?.name ?? todo.assigneeAgent?.title ?? '';
+  return assigneeNames(todo) || (todo.assigneeAgent?.title ?? '');
 }
 /** Shown until the filter says otherwise: the open ones. */
 const OPEN: readonly TodoStatus[] = TODO_STATUSES.filter((status) => isOpenTodo(status));
@@ -295,7 +296,9 @@ function usePlaced(area: CloudArea | null) {
               todo.areaId === placeIdOf(target) &&
               (!projectPlace || allProjects || (todo.project?.id ?? null) === projectId),
           );
-  const shown = assignedOnly ? placed?.filter((todo) => todo.assignee?.id === ui.userId) : placed;
+  const shown = assignedOnly
+    ? placed?.filter((todo) => todo.assignees.some((each) => each.id === ui.userId))
+    : placed;
   const canAdd = !lost && (!target || cloudAccessAtLeast(target.access, 'edit'));
   return { todos: shown, target, assignedOnly, projectId, milestones, everywhere, canAdd };
 }
@@ -597,7 +600,7 @@ interface NewTodoStart {
   status: TodoStatus;
   areaId: string | null;
   projectId: string | null;
-  assigneeId: string | null;
+  assigneeIds: string[];
 }
 
 /**
@@ -633,7 +636,7 @@ function NewTodoFields({
     description: '',
     status: fields.status,
     priority: 0,
-    assignee: people.find((person) => person.id === fields.assigneeId) ?? null,
+    assignees: fields.assigneeIds.flatMap((id) => people.find((person) => person.id === id) ?? []),
     assigneeAgent: null,
     startOn: null,
     dueOn: null,
@@ -661,7 +664,7 @@ function NewTodoFields({
           : next.areaId !== undefined && next.areaId !== was.areaId
             ? null
             : was.projectId,
-      assigneeId: next.assigneeId !== undefined ? next.assigneeId : was.assigneeId,
+      assigneeIds: next.assigneeIds ?? was.assigneeIds,
     }));
   return (
     <NewTodoRow
@@ -769,7 +772,7 @@ export function TodoInbox({
       areaId?: string | null;
       projectId?: string | null;
       milestoneId?: string | null;
-      assigneeId?: string | null;
+      assigneeIds?: string[];
     } = {},
   ) =>
     create.mutate(
@@ -779,7 +782,7 @@ export function TodoInbox({
         areaId: placeIdOf(target),
         projectId,
         milestoneId: null,
-        ...(assignedOnly ? { assigneeId: ui.userId } : {}),
+        ...(assignedOnly ? { assigneeIds: [ui.userId] } : {}),
         ...fields,
       },
       { onError: (error) => ui.notify(error.message, 'danger') },
@@ -792,7 +795,7 @@ export function TodoInbox({
           status: FIRST,
           areaId: placeIdOf(target),
           projectId,
-          assigneeId: assignedOnly ? ui.userId : null,
+          assigneeIds: assignedOnly ? [ui.userId] : [],
         }}
         placeFixed={!!area}
         onClose={() => inbox.setAdding(false)}
@@ -1212,8 +1215,8 @@ function BoardCard({ todo }: { todo: Todo }) {
                 : ui.ownFiles.name}
             </span>
           </span>
-          {todo.assignee ? (
-            <UserAvatar author={todo.assignee} size="sm" className="shrink-0" />
+          {todo.assignees.length > 0 ? (
+            <AssigneeFaces todo={todo} />
           ) : (
             todo.assigneeAgent && <RobotIcon className="size-4 shrink-0" />
           )}
@@ -1289,10 +1292,10 @@ function TodoInboxRow({
       </span>
       <span className={cn('truncate text-sm', quiet, COLUMNS.project)}>{todo.project?.name}</span>
       <span className={cn('flex items-center gap-1.5 text-sm', quiet, COLUMNS.who)}>
-        {todo.assignee ? (
+        {todo.assignees.length > 0 ? (
           <>
-            <UserAvatar author={todo.assignee} size="sm" />
-            <span className="truncate">{todo.assignee.name}</span>
+            <AssigneeFaces todo={todo} />
+            <span className="truncate">{assigneeNames(todo)}</span>
           </>
         ) : (
           todo.assigneeAgent && (

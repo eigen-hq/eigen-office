@@ -53,7 +53,7 @@ import { useKeptWidth } from '../AgentAside';
 import { AgentAvatar } from '../AgentAvatar';
 import { TodoActions } from './TodoActions';
 import { LIST_FOOT_ROOM } from '../CloudPage';
-import { StatusPicker, useChange } from './TodoList';
+import { ASSIGNEE_FACES, AssigneeFaces, assigneeNames, StatusPicker, useChange } from './TodoList';
 import { StatusMark } from './TodoMarks';
 import { SubtaskProgress } from './TodoSubtasks';
 import {
@@ -73,7 +73,6 @@ import { ConfirmDialog } from '@/components/confirm-dialog';
 import { ActionMenu } from '@/components/action-menu';
 import { PageAction } from '@/components/page-action';
 import { PageTools } from '@/features/workspaces';
-import { UserAvatar } from '@/components/user-avatar';
 import {
   CalendarBlankIcon,
   CalendarDotIcon,
@@ -101,6 +100,8 @@ const BAR_INSET = 6;
 /** Room a bar's words need beside them in it: its padding, and the avatar at its start (px). */
 const BAR_PAD = 20;
 const BAR_AVATAR = 22;
+/** One face more over the first (px): shadcn's avatar group, 24px faces 8px over each other. */
+const BAR_AVATAR_MORE = 16;
 /**
  * A line from what one waits on to it: a band, chevrons cut out of it the way it runs – its width,
  * its corners' radius, a chevron's depth and stroke, the room between two (px). Its ends meet the
@@ -1065,11 +1066,15 @@ export function TodoTimeline({
                             const barWidth = span
                               ? (between(at(span[0]), at(span[1])) + 1) * DAY - 4
                               : 0;
-                            const fits = wordsWidth(todo.title) + BAR_PAD + BAR_AVATAR <= barWidth;
+                            // Several do it: their faces after each other, then the words.
+                            const faces =
+                              Math.max(0, Math.min(todo.assignees.length, ASSIGNEE_FACES + 1) - 1) *
+                              BAR_AVATAR_MORE;
+                            const fits =
+                              wordsWidth(todo.title) + BAR_PAD + BAR_AVATAR + faces <= barWidth;
                             const who =
-                              todo.assignee?.name ??
-                              todo.assigneeAgent?.title ??
-                              'Niemand zuständig';
+                              assigneeNames(todo) ||
+                              (todo.assigneeAgent?.title ?? 'Niemand zuständig');
                             return (
                               <div
                                 key={todo.id}
@@ -1167,6 +1172,7 @@ export function TodoTimeline({
                                       </span>
                                       {/* Its title: whole in the bar, or whole beside it. */}
                                       <span
+                                        style={fits && faces ? { marginLeft: faces } : undefined}
                                         className={cn(
                                           'flex items-center gap-1.5',
                                           isOpenTodo(todo.status)
@@ -1246,10 +1252,10 @@ function Weekends({ className }: { className?: string }) {
 
 /**
  * Who does it, always at the bar's start, on its first day – a single day's too (the user,
- * 2026-12-22): the person, else the agent, else a grey person on the bar's own colour.
+ * 2026-12-22): the people, else the agent, else a grey person on the bar's own colour.
  */
 function BarFace({ todo }: { todo: Todo }) {
-  if (todo.assignee) return <UserAvatar author={todo.assignee} size="sm" />;
+  if (todo.assignees.length > 0) return <AssigneeFaces todo={todo} />;
   if (todo.assigneeAgent) return <AgentAvatar id={todo.assigneeAgent.id} />;
   return (
     <span className="flex size-6 shrink-0 items-center justify-center text-muted-foreground">
