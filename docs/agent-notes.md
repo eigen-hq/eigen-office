@@ -1121,7 +1121,7 @@ the sizes in index.css.
   along with it. Another kind of panel opened for it (to-do → event) takes its place without a slide
   (`usePanelStay`); while that one loads (`<PanelPresence loading>`), the old one stays.
 - Swiped sideways (trackpad, finger) a `SidePanel` follows to and fro (`usePanelSwipe`, 2026-12-22), the
-  head's buttons with it: both read one number (`--panel-out` on the panel, `--panel-away` on the body),
+  head's buttons with it: both read one number (`--panel-out` on the panel, `--panel-away` on each part that gives way),
   `--panel-ms: 0ms` holds their transitions meanwhile. All the way out it stays mounted
   till the swipe is over – a trackpad runs on for up to a second: counted from arriving out, the time was
   up before one could swipe back – and `oneFaster(ms)` more (150 ms at the default 300). Till then any

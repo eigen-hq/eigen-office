@@ -62,6 +62,8 @@ and „Bewegung reduzieren“ are settled there:
   Peeking out of the folder's tile it now lies in, it comes there the other way round: `usePeekCame`.
 - **Gleiten** – a row to its new place in the list's order: `MovingGridListItem` (`appear`, `leave`,
   `slide`), `useSlide` for a line among such rows, `useCameIn` for the rows that came.
+- **Ruhen** – not a movement, but what keeps them all smooth: a row or card of a list that is not virtual and may
+  be long has `restingRowClass` – out of sight it costs nothing. It needs a height of its own.
 - **An seine Stelle** – a question asked from a menu („Löschen“) stands in the menu's place at once, not faded in
   (the user, 2026-12-25): `IN_ITS_PLACE`, in `ConfirmDialog` alone.
 - **Umbrechen** – rows turning from one line to two or back (Post on a tablet): each row, its height and its
@@ -69,7 +71,9 @@ and „Bewegung reduzieren“ are settled there:
 - **Tab wechseln** – under every row of tabs (the user, 2026-12-24: „immer so ein seitliches Wischen“): the last
   tab's page goes out to one side as the next one's comes in from the other, by where the tabs stand. A
   page's tabs: `CloudPage`'s `tab` (`of`: which row of tabs, `at`: the place in it, a row within it after
-  that, `waits`: still fetched); a part of a page: `TabSlide` around it. Nothing unfolds or wipes besides.
+  that, `waits`: still fetched); a part of a page: `TabSlide` around it; a side panel's: `TabSlide fill` around
+  its `PanelBody`. On a phone what a view keeps in the head (`UnderHead`: its column names) goes along by
+  itself. Nothing unfolds or wipes besides.
 - **Seiten schieben** – phones only: the page opened comes over from the right, back it goes off to the
   right, „Neu“ comes up from below; tabs and the bar's places change at once. Nothing to do at a place:
   `app/page-moves.ts` decides for every navigation, index.css moves. A button that leads back calls
