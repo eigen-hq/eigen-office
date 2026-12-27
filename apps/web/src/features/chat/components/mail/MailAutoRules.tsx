@@ -384,7 +384,7 @@ function AutoRuleDetails({
   const [to, setTo] = useState(rule.to);
   const [againDays, setAgainDays] = useState(rule.againDays);
   const fail = (error: Error) => ui.notify(error.message, 'danger');
-  // Refused: which mails back as they were, the toast says why.
+  // Refused: all of it back as it was, the toast says why.
   const keep = (patch: Omit<Parameters<typeof update.mutate>[0], 'id'>) =>
     update.mutate(
       { id: rule.id, ...patch },
@@ -392,6 +392,8 @@ function AutoRuleDetails({
         onError: (error) => {
           setMatch(rule.match);
           setValue(rule.value);
+          setOn(rule.on);
+          setAgainDays(rule.againDays);
           fail(error);
         },
       },
