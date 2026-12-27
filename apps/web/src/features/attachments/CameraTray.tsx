@@ -126,7 +126,7 @@ export function CameraTray({
             onPhoto={photo}
             onHold={film}
             onLetGo={cut}
-            className="absolute bottom-[calc(var(--bottom-nav-gap)+1rem)] left-1/2 -translate-x-1/2"
+            className="absolute bottom-[calc(var(--bottom-nav-gap)+0.5rem)] left-1/2 -translate-x-1/2"
           />
         )}
       </div>

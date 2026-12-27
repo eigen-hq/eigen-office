@@ -6,7 +6,8 @@ import { cn } from '@/lib/utils';
 const HOLD_MS = 400;
 
 /*
- * shadcn has no camera's shutter: React Aria's Button in the look every phone's camera has. Pressed it
+ * shadcn has no camera's shutter: React Aria's Button, a white circle without a ring around it (the
+ * user, 2026-12-27) – the finger has a little more room than is seen. Pressed it
  * takes a photo, held it films till the finger lifts – wherever that is by then.
  */
 function ShutterButton({
@@ -55,13 +56,13 @@ function ShutterButton({
       }}
       className={cn(
         // `touch-none`: the finger neither scrolls nor pulls the sheet down while it films.
-        'group/shutter-button flex size-18 shrink-0 touch-none items-center justify-center rounded-full bg-white/25 ring-ring/50 outline-none select-none [-webkit-touch-callout:none] focus-visible:ring-[3px] disabled:opacity-50',
+        'group/shutter-button flex size-18 shrink-0 touch-none items-center justify-center rounded-full ring-ring/50 outline-none select-none [-webkit-touch-callout:none] focus-visible:ring-[3px] disabled:opacity-50',
         className,
       )}
     >
       <span
         data-filming={isFilming || undefined}
-        className="size-14 rounded-full bg-white transition-[scale,background-color,border-radius] group-data-pressed/shutter-button:scale-90 data-filming:scale-50 data-filming:rounded-xl data-filming:bg-red-500"
+        className="size-14 rounded-full bg-white transition-[scale,background-color] group-data-pressed/shutter-button:scale-90 data-filming:bg-red-500"
       />
     </ButtonPrimitive>
   );
