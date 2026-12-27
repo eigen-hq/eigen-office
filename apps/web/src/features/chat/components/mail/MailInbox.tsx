@@ -308,6 +308,9 @@ function MailItem({
   const Item = fold ? MotionGridListItem : GridListItem;
   return (
     <Item
+      // Grown in, a row like the others: Motion keeps the „from no height“ it began with, and scrolled
+      // away and back the Virtualizer drew it there again – gone till the next click.
+      key={appear ? 'grows' : 'stands'}
       {...fold?.({ appear, leave })}
       id={id}
       textValue={textValue}
