@@ -464,6 +464,16 @@ export function CoverPicture({
 const COVER_INK = '[--head-ink:var(--foreground)]';
 
 /**
+ * A phone's head measured as its tab changes, before anything in it reads where it stands (drawn before
+ * the head, its effect runs first): the next tab's column names may be higher, and the line under the
+ * tabs went to its new place from as far above or below.
+ */
+function HeadMeasured({ at, measure }: { at: string; measure: () => void }) {
+  useLayoutEffect(measure, [at, measure]);
+  return null;
+}
+
+/**
  * One page of Cloud: its header, and around its list everything lists share – picking several
  * (⌘/Shift-click, ⌘A, a dragged box) with their actions in a bar floating at the foot (the user,
  * 2026-12-25), ⌫ to delete, a right click on empty space, and files dragged in from the desktop.
@@ -730,12 +740,13 @@ export function CloudPage({
   const { pathname } = useLocation();
   const headStays = pathname.startsWith(routes.cloudArea(ui.workspace.id, ''));
   const rides = overBar && !headStays;
+  const headAt = [pathname, tab?.of, ...(tab?.at ?? [])].join('|');
   const {
     page: pageRef,
     home: headHome,
     host: headHost,
     measure: measureHead,
-  } = useHeadRide(rides, [pathname, tab?.of, ...(tab?.at ?? [])].join('|'));
+  } = useHeadRide(rides, headAt);
   // What the page keeps between its head and its list (`UnderHead`): in the head, it sticks with it.
   const [underHead] = useState(() => {
     const element = document.createElement('div');
@@ -1067,6 +1078,7 @@ export function CloudPage({
               >
                 {rides ? (
                   <>
+                    <HeadMeasured at={headAt} measure={measureHead} />
                     <div ref={headHome} className="flex h-(--head-height) flex-col justify-end" />
                     <div
                       ref={headButtonsRef}
