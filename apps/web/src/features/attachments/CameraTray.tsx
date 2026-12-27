@@ -52,6 +52,8 @@ export function CameraTray({
   const filming = filmedMs !== null;
   const lock = useRef<HTMLSpanElement>(null);
   const [locked, setLocked] = useState(false);
+  /** The shutter is on the lock: no arrow needs to say where that is. */
+  const [reached, setReached] = useState(false);
   return (
     <aside
       ref={tray}
@@ -130,7 +132,7 @@ export function CameraTray({
         {/* No button: the shutter is slid onto it. */}
         {filming && !locked && (
           <div className="absolute right-4 bottom-[calc(var(--bottom-nav-gap)+1.5rem)] left-[calc(50%+2.25rem)] flex items-center gap-2">
-            <WayHint className="flex-1">
+            <WayHint className={cn('flex-1', reached && 'invisible')}>
               {/* White, on a white picture seen by its shadow alone. */}
               <ArrowRightIcon className="drop-shadow-[0_0_2px_rgb(0_0_0/0.8)]" />
             </WayHint>
@@ -154,8 +156,10 @@ export function CameraTray({
             isLocked={locked}
             lock={lock}
             onLock={() => setLocked(true)}
+            onReach={setReached}
             onHold={() => {
               setLocked(false);
+              setReached(false);
               film();
             }}
             onLetGo={cut}
