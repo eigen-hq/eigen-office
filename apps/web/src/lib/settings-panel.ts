@@ -20,7 +20,7 @@ export const PREFERENCE_TABS = [
   { id: 'profil', title: 'Profil', icon: UserIcon },
   { id: 'workspace', title: 'Workspace', icon: BuildingsIcon },
   { id: 'darstellung', title: 'Darstellung', icon: PaletteIcon },
-  { id: 'mitteilungen', title: 'Mitteilungen', icon: BellIcon },
+  { id: 'mitteilungen', title: 'Benachrichtigungen', icon: BellIcon },
   { id: 'post', title: 'Post', icon: MailboxIcon },
   { id: 'dateien', title: 'Dateien', icon: FoldersIcon },
 ] as const;

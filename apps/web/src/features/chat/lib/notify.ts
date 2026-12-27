@@ -2,11 +2,13 @@ import {
   AI_NAME,
   mentionsAll,
   mentionsIn,
+  messageRings,
   messageLine,
   type AccountAuthor,
   type AgentAvatarStyle,
   type ChatChannel,
   type ChatMessage,
+  type NotifyAbout,
 } from '@slider/shared';
 import { agentIcon, personIcon } from '@/lib/notification-icon';
 import { mayNotify } from '@/lib/notify-prefs';
@@ -19,16 +21,20 @@ export function showBadge(count: number): void {
 
 /**
  * Whether a message is worth a notification: to oneself, in a group, or naming one – in a muted
- * conversation only what names one.
+ * conversation only what names one –, as far as one wants to be told (`useNotifyAbout`).
  */
 export function worthTelling(
   channel: ChatChannel,
   message: ChatMessage,
   me: AccountAuthor,
+  about: NotifyAbout,
 ): boolean {
   if (message.deleted || (!message.agent && message.author?.id === me.id)) return false;
-  if (!channel.muted && (channel.kind === 'direct' || channel.kind === 'group')) return true;
-  return mentionsIn(message.text, [me]).length > 0 || mentionsAll(message.text);
+  return messageRings(
+    about,
+    !channel.muted && (channel.kind === 'direct' || channel.kind === 'group'),
+    mentionsIn(message.text, [me]).length > 0 || mentionsAll(message.text),
+  );
 }
 
 /** The notification's title: who wrote, and where if not to oneself alone. */

@@ -94,6 +94,7 @@ import { requireRole } from './workspaces/roles';
 import { mailboxSignature, signaturesOf, takeOverOldSignatures } from './mail-signatures';
 import { headerPairs, keptLabelOf, labelOf } from './mail-label';
 import { NEWS_WITHIN_MS, runMailAutoRules } from './mail-auto';
+import { notifyAboutOf } from './notify-about';
 import { pushTo } from './web-push';
 import { senderLabelOf, senderLabels } from './mail-sender-labels';
 import { ruleDomain } from './mail-domains';
@@ -1292,18 +1293,23 @@ interface MailNews {
   label: string | null;
 }
 
-/** „News“ and „Werbung“: newsletters ring nobody, the icon's count has them (the user, 2026-12-27). */
-const SILENT_LABELS: ReadonlySet<string> = new Set(['news', 'promotion']);
+/** „News“ and „Werbung“: they ring only who wants them to (the user, 2026-12-27). */
+const NEWSLETTER_LABELS: ReadonlySet<string> = new Set(['news', 'promotion']);
 
 /**
  * Web Push for what came to a mailbox in one round (the user, 2026-12-27) – one notification,
- * however many: a computer back from a weekend rings once –, newsletters left out. Told with a tab open too: no page does.
+ * however many: a computer back from a weekend rings once –, as far as one wants to be told
+ * (newsletters not, unless turned on). Told with a tab open too: no page does.
  */
 async function pushNews(deps: AppDeps, row: MailAccountRow, came: readonly MailNews[]) {
   if (came.length === 0) return;
+  const about = (await notifyAboutOf(deps.db, [row.userId]))(row.userId);
+  if (!about.mails) return;
   const bySender = await senderLabels(deps, row.userId);
   const news = came.filter(
-    (one) => !SILENT_LABELS.has(senderLabelOf(bySender, one.from.address) ?? one.label ?? ''),
+    (one) =>
+      about.newsletters ||
+      !NEWSLETTER_LABELS.has(senderLabelOf(bySender, one.from.address) ?? one.label ?? ''),
   );
   const [first] = news;
   if (!first) return;

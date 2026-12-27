@@ -4637,6 +4637,28 @@ describe('Chat – the workspace’s messages', () => {
     await readMails(ctx.deps, pushBox.id);
     await vi.waitFor(() => expect(pushed).toHaveLength(7));
     expect(readPush(6)).toMatchObject({ title: 'Shop', body: 'Sale zum Dritten' });
+    // „Einstellungen“ › „Benachrichtigungen“: each kind for itself, on every device – what is turned
+    // off never went out by the time what is left on is here.
+    const tellOf = (value: object, cookie?: string) =>
+      ok(send('PUT', '/me/kept/notify-about', { value }, cookie));
+    await tellOf({ mails: false });
+    inbox.push(pushMail('Lena Neu <lena@neu.example>', 'Vierte Frage'));
+    await readMails(ctx.deps, pushBox.id);
+    await tellOf({ newsletters: true });
+    inbox.push(pushMail('Mode <sale@mode.example>', 'Alles muss raus', bulk));
+    await readMails(ctx.deps, pushBox.id);
+    await vi.waitFor(() => expect(pushed).toHaveLength(8));
+    expect(readPush(7)).toMatchObject({ title: 'Mode', body: 'Alles muss raus' });
+    await tellOf({ messages: false, todos: false }, ben.cookie);
+    await pushTodo('Still zugewiesen', ben.user.id);
+    await write(pushChat.id, 'Ohne Namen', anna.cookie);
+    await write(pushChat.id, '@Ben schau mal', anna.cookie);
+    await vi.waitFor(() => expect(pushed).toHaveLength(9));
+    expect(readPush(8)).toMatchObject({ body: '@Ben schau mal' });
+    await tellOf({ mentions: false }, ben.cookie);
+    await write(pushChat.id, 'Wieder ohne Namen', anna.cookie);
+    await vi.waitFor(() => expect(pushed).toHaveLength(10));
+    await tellOf({}, ben.cookie);
     await ok(send('DELETE', '/push/subscription', { endpoint: `${pushSub.endpoint}-r` }), 204);
     pushed.splice(1);
     // Muted: nothing – unless one is named; a gone address is dropped.

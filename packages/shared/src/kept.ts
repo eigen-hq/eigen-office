@@ -55,6 +55,51 @@ export function installationOrigin(text: string): string | null {
 export const KEPT_MAIL_SENDER_LABELS = 'mail-sender-labels';
 export const MAX_KEPT_MAIL_SENDER_LABELS = 2000;
 
+/**
+ * What one is told of („Einstellungen“ › „Benachrichtigungen“, the user, 2026-12-27): only what one
+ * turned, the rest is `NOTIFY_DEFAULTS`. Whether a device tells at all is the device's own switch;
+ * the count on the app's icon has everything either way.
+ */
+export const KEPT_NOTIFY_ABOUT = 'notify-about';
+
+const NOTIFY_DEFAULTS = {
+  /** Written to oneself or in a group. */
+  messages: true,
+  /** Named anywhere, also in a muted conversation. */
+  mentions: true,
+  calls: true,
+  mails: true,
+  /** Mails labelled „News“ or „Werbung“ – only beside `mails`. */
+  newsletters: false,
+  /** A to-do newly in one's „Eingang“. */
+  todos: true,
+};
+export type NotifyAbout = typeof NOTIFY_DEFAULTS;
+export type KeptNotifyAbout = z.infer<typeof keptNotifyAboutSchema>;
+
+const on = z.boolean().optional();
+export const keptNotifyAboutSchema = z.object({
+  messages: on,
+  mentions: on,
+  calls: on,
+  mails: on,
+  newsletters: on,
+  todos: on,
+});
+
+/** What one is told of, from what the account keeps (`null`, or no longer readable: the defaults). */
+export function notifyAbout(kept: unknown): NotifyAbout {
+  const read = keptNotifyAboutSchema.safeParse(kept);
+  return { ...NOTIFY_DEFAULTS, ...(read.success ? read.data : {}) };
+}
+
+/**
+ * Whether a message in a chat rings: `mine` – to oneself or in a group, not muted – as a message,
+ * `named` as a mention. One rule for the page and for Web Push.
+ */
+export const messageRings = (about: NotifyAbout, mine: boolean, named: boolean): boolean =>
+  (about.messages && mine) || (about.mentions && named);
+
 /** Keys one account keeps at most – one per workspace's calendar, so a loop of made-up ones stops. */
 export const MAX_KEPT_KEYS = 100;
 
@@ -98,6 +143,7 @@ export function keptSchema(key: string): z.ZodType | null {
   if (key === KEPT_SIDE_BAR_PLACES) return keptSideBarPlacesSchema;
   if (key === KEPT_SIDE_BAR_PROFILES) return keptSideBarProfilesSchema;
   if (key === KEPT_INSTALLATIONS) return keptInstallationsSchema;
+  if (key === KEPT_NOTIFY_ABOUT) return keptNotifyAboutSchema;
   return null;
 }
 
