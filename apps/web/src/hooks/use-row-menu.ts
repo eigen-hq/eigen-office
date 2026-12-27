@@ -262,7 +262,7 @@ export function useRowMenu({ lift = true, instead, unless }: RowMenuOptions = {}
   };
   const startPress = (
     event: ReactPointerEvent<HTMLElement>,
-    { endTheirs = false, mouse = false, ground = false } = {},
+    { mouse = false, ground = false } = {},
   ) => {
     // Held in a field (a name typed anew): its words are picked, no menu.
     if (fromElsewhere(event) || isTextTarget(event.target)) return;
@@ -280,6 +280,8 @@ export function useRowMenu({ lift = true, instead, unless }: RowMenuOptions = {}
     // What ends it is heard at the window: a row in a list that scrolls does not hear all of it.
     const pending = new AbortController();
     const touching = new AbortController();
+    // A React Aria part's own press, on it or in it: gone on after the menu opened, it misses the click,
+    // takes the focus back – which closes the menu – and clicks itself.
     let endingTheirs = false;
     const endTheirPress = () => {
       endingTheirs = true;
@@ -295,7 +297,7 @@ export function useRowMenu({ lift = true, instead, unless }: RowMenuOptions = {}
         window.clearTimeout(timer);
         window.clearTimeout(theirs);
         pending.abort();
-        if (endTheirs) endTheirPress();
+        endTheirPress();
         dropClick();
         tick();
         // Another's menu: this row has nothing to wait for.
@@ -317,7 +319,7 @@ export function useRowMenu({ lift = true, instead, unless }: RowMenuOptions = {}
     const timer = window.setTimeout(current.open, hold);
     // Ours takes longer: theirs would pick the row meanwhile.
     const theirs =
-      endTheirs && hold > THEIR_LONG_PRESS_MS
+      hold > THEIR_LONG_PRESS_MS
         ? window.setTimeout(endTheirPress, THEIR_LONG_PRESS_MS)
         : undefined;
     press.current = current;
@@ -386,22 +388,19 @@ export function useRowMenu({ lift = true, instead, unless }: RowMenuOptions = {}
   };
   /**
    * The same on a box around a React Aria link or button (a tree's row): they stop the pointer on
-   * its way up, so the long press is taken on its way down. Theirs ends as the menu opens
-   * (`pointercancel`, as React Aria's own `useLongPress`): else they miss the click, take the focus
-   * back from the menu and click themselves.
+   * its way up, so the long press is taken on its way down.
    */
   const captureProps = {
     'aria-keyshortcuts': props['aria-keyshortcuts'],
     onContextMenu: props.onContextMenu,
     onKeyDown: props.onKeyDown,
-    onPointerDownCapture: (event: ReactPointerEvent<HTMLElement>) =>
-      startPress(event, { endTheirs: true }),
+    onPointerDownCapture: (event: ReactPointerEvent<HTMLElement>) => startPress(event),
   };
   /** The same, held with the mouse too: for what is never dragged (the side bar's app name). */
   const holdProps = {
     ...captureProps,
     onPointerDownCapture: (event: ReactPointerEvent<HTMLElement>) =>
-      startPress(event, { endTheirs: true, mouse: true }),
+      startPress(event, { mouse: true }),
   };
   /**
    * An empty ground, not a thing (a page's, the side bar's), or a line far wider than the window: the
@@ -410,7 +409,7 @@ export function useRowMenu({ lift = true, instead, unless }: RowMenuOptions = {}
   const groundProps = {
     onContextMenu: props.onContextMenu,
     onPointerDownCapture: (event: ReactPointerEvent<HTMLElement>) =>
-      startPress(event, { endTheirs: true, ground: true }),
+      startPress(event, { ground: true }),
   };
   /**
    * The right click alone, where a finger held marks words (a mail's): only around a part that has

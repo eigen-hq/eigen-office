@@ -118,8 +118,12 @@ it('opens the menu of a row held still, never while or as a finger scrolls the l
     const ground = getByRole('main');
     open(getByRole('textbox'));
     expect(ground.dataset.open).toBe('nein');
+    const ended = vi.fn();
+    getByText('Eine von mehreren').addEventListener('pointercancel', ended);
     open(getByText('Eine von mehreren'));
     expect(shared).toHaveBeenCalledOnce();
+    // Held, a React Aria row's own press is over: let go, it would take the focus from the menu.
+    expect(ended).toHaveBeenCalledTimes(open === ways.held ? 1 : 0);
     expect(getByText('Eine von mehreren')).toBeTruthy();
     open(getByText('Eine Zeile'));
     expect(getByText('Menü')).toBeTruthy();
