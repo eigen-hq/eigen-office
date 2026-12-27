@@ -611,7 +611,9 @@ function Overview({
         place && !inTrash && <NewRow label="Neue Notiz" icon={NotePencilIcon} onAction={onNew} />
       }
     >
-      <TabSlide tab={{ of: 'notizen', at: [inTrash ? 1 : 0] }}>{list(selection)}</TabSlide>
+      <TabSlide tab={{ of: 'notizen', at: [inTrash ? 1 : 0], waits: listing.isPending }}>
+        {list(selection)}
+      </TabSlide>
     </ColumnFrame>
   );
 
