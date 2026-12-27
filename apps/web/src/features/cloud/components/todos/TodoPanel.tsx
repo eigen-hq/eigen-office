@@ -101,6 +101,8 @@ export function TodoPanel() {
   const shown = useShownTodo();
   const todos = useTodos(ui.workspace.id, null, shown.id !== null);
   const todo = todos.data?.find((each) => each.id === shown.id) ?? null;
+  // It slides in with it, as a file with its details: nothing pops in on the way.
+  const activity = useTodoActivity(ui.workspace.id, todo?.id ?? null);
   const change = useChange(todo);
   // Kept from one to-do to the next, as a file's.
   const [tab, setTab] = useState<Tab>('details');
@@ -111,7 +113,8 @@ export function TodoPanel() {
     // eslint-disable-next-line react-hooks/exhaustive-deps -- once it is gone
   }, [missing]);
   useEscapeToClose(!!shown.id, () => shown.close(null));
-  if (!shown.id || !todo) return <PanelPresence loading={!!shown.id && todos.isPending} />;
+  if (!shown.id || !todo || activity.isLoading)
+    return <PanelPresence loading={!!shown.id && (todos.isPending || activity.isLoading)} />;
   return (
     <PanelPresence>
       <SidePanel aria-label={`Aufgabe #${todo.number}`} onClose={() => shown.close(null)}>

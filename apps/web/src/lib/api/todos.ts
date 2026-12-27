@@ -231,10 +231,11 @@ const activityKeys = {
   one: (workspaceId: string, todoId: string) => ['todo-activity', workspaceId, todoId] as const,
 };
 
-export function useTodoActivity(workspaceId: string, todoId: string) {
+export function useTodoActivity(workspaceId: string, todoId: string | null) {
   return useQuery({
-    queryKey: activityKeys.one(workspaceId, todoId),
+    queryKey: activityKeys.one(workspaceId, todoId ?? ''),
     queryFn: () => api.get<TodoActivity[]>(`/todos/${todoId}/activity`),
+    enabled: todoId !== null,
   });
 }
 
