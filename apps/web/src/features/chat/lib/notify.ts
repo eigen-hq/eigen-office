@@ -6,30 +6,10 @@ import {
   type AccountAuthor,
   type AgentAvatarStyle,
   type ChatChannel,
-  type ChatHome,
   type ChatMessage,
 } from '@slider/shared';
 import { agentIcon, personIcon } from '@/lib/notification-icon';
 import { mayNotify } from '@/lib/notify-prefs';
-
-/**
- * What counts on the app's icon: what was written to one in a group or directly, a channel
- * where one was named, an agent's answers – as Slack does, not every channel's chatter. A muted
- * conversation („Stummschalten“) counts only where one was named. What waits in „Post“ and
- * „Aufgaben“ comes on top (`AppBadge`).
- */
-export function badgeCount(home: ChatHome | undefined): number {
-  if (!home) return 0;
-  const channels = home.areas.flatMap((area) => area.channels);
-  return (
-    [...home.groups, ...home.direct].reduce(
-      (sum, each) => sum + (each.muted ? Number(each.mentioned) : each.unread),
-      0,
-    ) +
-    channels.filter((each) => each.mentioned).length +
-    home.agents.reduce((sum, each) => sum + each.unread, 0)
-  );
-}
 
 /** The count on the installed web app's icon; an iPhone shows it only with notifications allowed. */
 export function showBadge(count: number): void {

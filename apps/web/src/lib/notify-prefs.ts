@@ -13,7 +13,8 @@ function notifyState(): NotifyState {
 }
 
 /** What notifications bring – said where they are offered and in the settings. */
-export const NOTIFY_ABOUT = 'Wenn dir jemand schreibt, dich erwähnt oder anruft.';
+export const NOTIFY_ABOUT =
+  'Wenn dir jemand schreibt, dich erwähnt, anruft oder eine Aufgabe gibt, und bei neuen Mails.';
 
 /** Allowed in the browser, but silenced here („Einstellungen“ › Mitteilungen). */
 const mutedStore = createStoredStore({
@@ -59,7 +60,7 @@ export async function askToNotify(): Promise<NotifyState> {
 /** Shows one, to see how they come and whether the computer lets them through. */
 export function tryNotify() {
   const sample = new Notification(`So meldet sich ${BRAND_NAME}`, {
-    body: 'Neue Nachrichten, Erwähnungen und Anrufe kommen hier an.',
+    body: 'Neue Nachrichten, Mails, Aufgaben und Anrufe kommen hier an.',
     tag: 'chat:sample',
   });
   sample.onclick = () => {

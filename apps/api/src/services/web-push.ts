@@ -12,6 +12,7 @@ import type { PushSubscriptionInput } from '@slider/shared';
 import { pushSubscriptions } from '../db/schema';
 import type { AppDeps } from '../deps';
 import { badRequest } from '../http/errors';
+import { waitingCount } from './waiting';
 
 /*
  * Web Push (RFC 8030): the app tells a browser while no tab of it is open – the service worker
@@ -163,13 +164,18 @@ export async function unsubscribePush(deps: Deps, userId: string, endpoint: stri
     .where(and(eq(pushSubscriptions.userId, userId), eq(pushSubscriptions.endpoint, endpoint)));
 }
 
+/** A notification shows no more, and a push takes 4 KB at most. */
+const short = (text: string) => (text.length > 180 ? `${text.slice(0, 179)}…` : text);
+
 /**
  * Tells these people on every browser they let – in the background: a push service slow or down
  * holds nothing up. Addresses the service says are gone are dropped. `iconOf`: a link to the avatar
- * of who wrote, asked for only where a browser is told; without one the app's mark shows.
+ * of who wrote, asked for only where a browser is told; without one the app's mark shows. With it
+ * goes the count on the app's icon, each person's own.
  */
 export function pushTo(
-  deps: Deps,
+  deps: AppDeps,
+  workspaceId: string,
   userIds: readonly string[],
   notice: PushNotice,
   iconOf?: () => Promise<string | null>,
@@ -187,9 +193,23 @@ export function pushTo(
       deps.log.warn(`Picture for a Web Push: ${String(error)}`);
       return null;
     });
-    const plain = Buffer.from(JSON.stringify({ ...notice, ...(icon && { icon }) }));
+    const counts = new Map(
+      await Promise.all(
+        [...new Set(rows.map((row) => row.userId))].map(async (userId) => {
+          const count = await waitingCount(deps, userId, workspaceId).catch((error: unknown) => {
+            deps.log.warn(`Count for a Web Push: ${String(error)}`);
+            return undefined;
+          });
+          return [userId, count] as const;
+        }),
+      ),
+    );
+    const said = { ...notice, title: short(notice.title), body: short(notice.body) };
     await Promise.all(
       rows.map(async (row) => {
+        const plain = Buffer.from(
+          JSON.stringify({ ...said, count: counts.get(row.userId), ...(icon && { icon }) }),
+        );
         try {
           const res = await fetch(row.endpoint, {
             method: 'POST',

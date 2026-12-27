@@ -14,6 +14,7 @@ import {
   type ChatChannel,
   type ChatHome,
   type Workspace,
+  badgeCount,
 } from '@slider/shared';
 import { useNavigate } from 'react-router';
 import { useWaiting } from '@/hooks/use-waiting';
@@ -22,7 +23,7 @@ import { useDraftSync } from '@/lib/drafts';
 import { useNotifyPrefs } from '@/lib/notify-prefs';
 import { syncPush } from '@/lib/push';
 import { routes } from '@/lib/routes';
-import { badgeCount, showBadge, tell, worthTelling } from '../lib/notify';
+import { showBadge, tell, worthTelling } from '../lib/notify';
 import { showToast, type ShowToast } from '@/lib/toast';
 
 /** How long „X schreibt …“ stays after the last sign. */
@@ -72,9 +73,8 @@ export const allChannels = (home: ChatHome | undefined): ChatChannel[] =>
   home ? [...home.areas.flatMap((area) => area.channels), ...home.groups, ...home.direct] : [];
 
 /**
- * The count on the app's icon: the chats', and what waits in „Post“ and „Aufgaben“ as the bars
- * count it (the user, 2026-12-27) – not one's own drafts, they would never let it go. Until all
- * are known the last one stays.
+ * The count on the app's icon (`badgeCount`) while the app is open; closed, a push brings it
+ * (`public/sw.js`). Until all of it is known the last one stays.
  */
 function AppBadge({
   workspaceId,
@@ -87,9 +87,7 @@ function AppBadge({
 }) {
   const { mails, todos } = useWaiting(workspaceId, userId);
   const count =
-    home && mails !== undefined && todos !== undefined
-      ? badgeCount(home) + mails + todos
-      : undefined;
+    home && mails !== undefined && todos !== undefined ? badgeCount(home, mails, todos) : undefined;
   useEffect(() => {
     if (count !== undefined) showBadge(count);
   }, [count]);

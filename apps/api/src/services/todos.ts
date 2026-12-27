@@ -46,7 +46,8 @@ import { plainLinksAfter } from './plain-links';
 import { placeAgents } from './agent-place';
 import { agentFor, createIdleCloudAgent, seesAgent } from './cloud-agents';
 import { makeProjectPage, projectPages, renameProjectPage, trashProjectPage } from './project-page';
-import { areaAudience, chatLive } from './chat';
+import { areaAudience, chatLive, pushIcon } from './chat';
+import { pushTo } from './web-push';
 import { stillMembers } from './workspaces/roles';
 
 /*
@@ -313,6 +314,43 @@ async function tellTodos(deps: AppDeps, row: Pick<TodoRow, 'workspaceId' | 'area
   chatLive.publish(row.workspaceId, audience, { type: 'todos' });
 }
 
+/** Whose „Eingang“ it waits in by itself: none's for a sub-task, that waits with its to-do. */
+const waiterOf = (row: Pick<TodoRow, 'triage' | 'parentId' | 'assigneeId' | 'ownerId'>) =>
+  row.triage && !row.parentId ? (row.assigneeId ?? row.ownerId) : null;
+
+/**
+ * Web Push to the one whose „Eingang“ it newly waits in (`before`: as it was) – not for what one
+ * put there oneself, but for what an AI did as one (the user, 2026-12-27). An area's without
+ * anyone named waits for all who see it: nobody is rung. Told with a tab open too: no page does.
+ */
+async function pushWaiting(
+  deps: AppDeps,
+  userId: string,
+  row: TodoRow,
+  { before, by, back = false }: { before?: TodoRow; by?: By; back?: boolean } = {},
+) {
+  const waiter = waiterOf(row);
+  if (!waiter || (before && waiterOf(before) === waiter)) return;
+  if (waiter === userId && !by?.ai) return;
+  const author = (await authorsOf(deps.db, [userId])).get(userId) ?? null;
+  const who = author?.name ?? 'Jemand';
+  pushTo(
+    deps,
+    row.workspaceId,
+    [waiter],
+    {
+      title:
+        waiter === userId
+          ? 'Neue Aufgabe im Eingang'
+          : `${who} gibt dir eine Aufgabe${back ? ' zurück' : ''}`,
+      body: row.title,
+      tag: `todo:${row.id}`,
+      url: `/w/${row.workspaceId}/dateien/aufgaben?aufgabe=${encodeURIComponent(row.id)}`,
+    },
+    waiter === userId ? undefined : () => pushIcon(deps, { author }),
+  );
+}
+
 export async function createTodo(
   deps: AppDeps,
   userId: string,
@@ -393,6 +431,7 @@ export async function createTodo(
         return made!;
       });
       await tellTodos(deps, row);
+      await pushWaiting(deps, userId, row, { by });
       const [todo] = await toTodos(deps, ctx, [row]);
       return todo!;
     } catch (error) {
@@ -703,6 +742,7 @@ export async function updateTodo(
   await deleteAttachments(deps, gone);
   await tellTodos(deps, row);
   if (moved) await tellTodos(deps, updated!);
+  await pushWaiting(deps, userId, updated!, { before: row, by });
   const [todo] = await toTodos(deps, ctx, [updated!]);
   return todo!;
 }
@@ -774,6 +814,7 @@ export async function declineTodo(
     return one;
   });
   await tellTodos(deps, updated);
+  await pushWaiting(deps, userId, updated, { before: row, back: true });
   const [returned] = await toTodos(deps, ctx, [updated]);
   return returned!;
 }

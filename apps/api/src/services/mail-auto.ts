@@ -205,7 +205,7 @@ interface AutoIncoming {
 /** A mail sent this long before its rule went on: from before it, not touched. */
 const BEFORE_SLACK_MS = 10 * 60_000;
 /** Older than this, a mail newly read is no news (a folder read anew, a late delivery). */
-const NEWS_WITHIN_MS = 2 * 86_400_000;
+export const NEWS_WITHIN_MS = 2 * 86_400_000;
 /** At most this many mails a mailbox sends by itself an hour – a loop between two stops there. */
 const MAX_AN_HOUR = 30;
 /** Our own mark on what a rule sent: never acted on again, here or in another mailbox. */

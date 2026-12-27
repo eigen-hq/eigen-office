@@ -186,8 +186,9 @@ async function checkOwner(me) {
 
 /*
  * Web Push (`services/web-push.ts`): the app tells while no tab of it is open – as the page's own
- * notification (`features/chat/lib/notify.ts`): one per conversation, a click opens it. The
- * server pushes only to who has no tab of the workspace open.
+ * notification (`features/chat/lib/notify.ts`): one per conversation, a click opens it. A message
+ * is pushed only to who has no tab of the workspace open; a new mail or to-do always, no page
+ * tells those.
  */
 self.addEventListener('push', (event) => {
   let notice = null;
@@ -197,15 +198,24 @@ self.addEventListener('push', (event) => {
     // Not ours.
   }
   if (!notice?.title) return;
+  // The count on the app's icon, as the open app sets it. None sent: the last one stays.
+  const { count } = notice;
+  const icon =
+    typeof count === 'number' && 'setAppBadge' in navigator
+      ? (count > 0 ? navigator.setAppBadge(count) : navigator.clearAppBadge()).catch(() => {})
+      : null;
   event.waitUntil(
-    self.registration.showNotification(notice.title, {
-      body: notice.body ?? '',
-      // The avatar of who wrote.
-      icon: notice.icon ?? '/icon-192.png?v=3',
-      badge: '/icon-192.png?v=3',
-      tag: notice.tag,
-      data: { url: notice.url ?? '/' },
-    }),
+    Promise.all([
+      icon,
+      self.registration.showNotification(notice.title, {
+        body: notice.body ?? '',
+        // The avatar of who wrote.
+        icon: notice.icon ?? '/icon-192.png?v=3',
+        badge: '/icon-192.png?v=3',
+        tag: notice.tag,
+        data: { url: notice.url ?? '/' },
+      }),
+    ]),
   );
 });
 
