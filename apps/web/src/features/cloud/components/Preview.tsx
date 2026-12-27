@@ -5,7 +5,7 @@ import { useCloudNode, useCloudPeople } from '@/lib/api';
 import { formatDateTime, formatFileSize, formatRelativeTime, pluralize } from '@/lib/format';
 import { pageRowsClass } from '@/lib/page-row';
 import { CLOUD_FILE_PARAM } from '@/lib/routes';
-import { PanelPresence } from '@/components/motion';
+import { PanelPresence, TabSlide } from '@/components/motion';
 import {
   PanelBody,
   PanelFact,
@@ -308,24 +308,29 @@ export function Preview() {
           />
         )}
         {/* Another tab or file starts at its top. */}
-        <PanelBody key={`${asked}-${shownTab}`}>
-          {area ? (
-            <AreaDetails area={area} />
-          ) : areaId !== null ? (
-            <PanelNote>Diesen Bereich gibt es nicht (mehr).</PanelNote>
-          ) : !data || !node ? (
-            <PanelNote>{detail.error?.message ?? 'Diese Datei gibt es nicht (mehr).'}</PanelNote>
-          ) : shownTab === 'details' ? (
-            <Details detail={data} />
-          ) : shownTab === 'activity' ? (
-            <ActivityFeed
-              events={data.events}
-              empty={`Mit ${folder ? 'diesem Ordner' : 'dieser Datei'} ist noch nichts passiert.`}
-            />
-          ) : (
-            <Versions detail={data} />
-          )}
-        </PanelBody>
+        <TabSlide
+          fill
+          tab={{ of: `file-${asked}`, at: [TABS.findIndex((each) => each.value === shownTab)] }}
+        >
+          <PanelBody key={`${asked}-${shownTab}`}>
+            {area ? (
+              <AreaDetails area={area} />
+            ) : areaId !== null ? (
+              <PanelNote>Diesen Bereich gibt es nicht (mehr).</PanelNote>
+            ) : !data || !node ? (
+              <PanelNote>{detail.error?.message ?? 'Diese Datei gibt es nicht (mehr).'}</PanelNote>
+            ) : shownTab === 'details' ? (
+              <Details detail={data} />
+            ) : shownTab === 'activity' ? (
+              <ActivityFeed
+                events={data.events}
+                empty={`Mit ${folder ? 'diesem Ordner' : 'dieser Datei'} ist noch nichts passiert.`}
+              />
+            ) : (
+              <Versions detail={data} />
+            )}
+          </PanelBody>
+        </TabSlide>
         {node && hasPagePreview(node) && (
           <div className="shrink-0 px-3 pb-3">
             <PagePreview

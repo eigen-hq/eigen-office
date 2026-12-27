@@ -40,7 +40,7 @@ import { CLOUD_TODO_PARAM, routes } from '@/lib/routes';
 import { cn } from '@/lib/utils';
 import { useEscapeToClose } from '@/hooks/use-escape-to-close';
 import { ConfirmDialog } from '@/components/confirm-dialog';
-import { PanelPresence } from '@/components/motion';
+import { PanelPresence, TabSlide } from '@/components/motion';
 import {
   PanelBody,
   PanelFact,
@@ -213,42 +213,44 @@ function TodoDetail({
         value={tab}
         onChange={onTab}
       />
-      {tab === 'details' ? (
-        <PanelBody>
-          <TriageQuestion todo={todo} />
-          <Facts todo={todo} onChange={onChange} />
-          <PanelSection title="Beschreibung">
-            <WebTextarea
-              value={words}
-              readOnly={!todo.canEdit}
-              onChange={(event) => setWords(event.target.value)}
-              onBlur={() => {
-                if (words !== todo.description) onChange({ description: words });
-              }}
-              onPaste={attach.onPaste}
-              placeholder={todo.canEdit ? 'Beschreibung hinzufügen …' : 'Keine Beschreibung'}
-              aria-label="Beschreibung"
-              // Markdown (agents write it so) shown formatted; a click shows it as written to type in.
-              shown={(text) => (
-                <AiWords ai={Boolean(todo.agent || todo.plainLinks)}>
-                  <RichText
-                    rich={markdownToRich(text)}
-                    className="flex flex-col gap-2 [&_li+li]:mt-1"
-                  />
-                </AiWords>
-              )}
-            />
-            <SentAttachments
-              attachments={todo.attachments}
-              onDelete={todo.canEdit ? setDeletingFile : undefined}
-            />
-            <AttachmentChips files={attach} />
-          </PanelSection>
-          <Subtasks todo={todo} />
-        </PanelBody>
-      ) : (
-        <TodoThread todo={todo} onClose={onClose} />
-      )}
+      <TabSlide fill tab={{ of: 'todo', at: [tab === 'details' ? 0 : 1] }}>
+        {tab === 'details' ? (
+          <PanelBody>
+            <TriageQuestion todo={todo} />
+            <Facts todo={todo} onChange={onChange} />
+            <PanelSection title="Beschreibung">
+              <WebTextarea
+                value={words}
+                readOnly={!todo.canEdit}
+                onChange={(event) => setWords(event.target.value)}
+                onBlur={() => {
+                  if (words !== todo.description) onChange({ description: words });
+                }}
+                onPaste={attach.onPaste}
+                placeholder={todo.canEdit ? 'Beschreibung hinzufügen …' : 'Keine Beschreibung'}
+                aria-label="Beschreibung"
+                // Markdown (agents write it so) shown formatted; a click shows it as written to type in.
+                shown={(text) => (
+                  <AiWords ai={Boolean(todo.agent || todo.plainLinks)}>
+                    <RichText
+                      rich={markdownToRich(text)}
+                      className="flex flex-col gap-2 [&_li+li]:mt-1"
+                    />
+                  </AiWords>
+                )}
+              />
+              <SentAttachments
+                attachments={todo.attachments}
+                onDelete={todo.canEdit ? setDeletingFile : undefined}
+              />
+              <AttachmentChips files={attach} />
+            </PanelSection>
+            <Subtasks todo={todo} />
+          </PanelBody>
+        ) : (
+          <TodoThread todo={todo} onClose={onClose} />
+        )}
+      </TabSlide>
       {(todo.canEdit || jumps.length > 0) && (
         <PanelFoot>
           {/* The clip puts files to its words: not under the field of a comment. */}

@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { useLocation, useSearchParams } from 'react-router';
 import { useCallRecord } from '@/lib/api';
 import { CLOUD_CALL_PARAM, routes, SIDE_PANEL_PARAMS } from '@/lib/routes';
-import { PanelPresence } from '@/components/motion';
+import { PanelPresence, TabSlide } from '@/components/motion';
 import { PanelBody, PanelHead, PanelNote, PanelSection, PanelTabs } from '@/components/panel';
 import { SidePanel } from '@/components/side-panel';
 import { useCloud } from '../hooks/useCloud';
@@ -69,30 +69,35 @@ export function CallPanel() {
         />
         {tabs && <PanelTabs label="Zum Anruf" segments={TABS} value={shownTab} onChange={setTab} />}
         {/* Another tab or call starts at its top. */}
-        <PanelBody key={`${shown.id}-${shownTab}`}>
-          {!call ? (
-            <PanelNote>{record.error?.message ?? 'Diesen Anruf gibt es nicht.'}</PanelNote>
-          ) : shownTab === 'lines' ? (
-            <Transcript record={call} agentId={call.agentId} />
-          ) : (
-            <>
-              <CallFacts record={call} />
-              {call.notes ? (
-                <Notes
-                  notes={call.notes}
-                  workspaceId={ui.workspace.id}
-                  agentHref={(agentId) => routes.cloudAgent(ui.workspace.id, agentId)}
-                />
-              ) : said ? (
-                <PanelSection title="Gesagt">
-                  <Transcript record={call} agentId={call.agentId} />
-                </PanelSection>
-              ) : (
-                <PanelNote>Von diesem Anruf wurde nichts mitgeschrieben.</PanelNote>
-              )}
-            </>
-          )}
-        </PanelBody>
+        <TabSlide
+          fill
+          tab={{ of: `call-${shown.id}`, at: [TABS.findIndex((each) => each.value === shownTab)] }}
+        >
+          <PanelBody key={`${shown.id}-${shownTab}`}>
+            {!call ? (
+              <PanelNote>{record.error?.message ?? 'Diesen Anruf gibt es nicht.'}</PanelNote>
+            ) : shownTab === 'lines' ? (
+              <Transcript record={call} agentId={call.agentId} />
+            ) : (
+              <>
+                <CallFacts record={call} />
+                {call.notes ? (
+                  <Notes
+                    notes={call.notes}
+                    workspaceId={ui.workspace.id}
+                    agentHref={(agentId) => routes.cloudAgent(ui.workspace.id, agentId)}
+                  />
+                ) : said ? (
+                  <PanelSection title="Gesagt">
+                    <Transcript record={call} agentId={call.agentId} />
+                  </PanelSection>
+                ) : (
+                  <PanelNote>Von diesem Anruf wurde nichts mitgeschrieben.</PanelNote>
+                )}
+              </>
+            )}
+          </PanelBody>
+        </TabSlide>
       </SidePanel>
     </PanelPresence>
   );
