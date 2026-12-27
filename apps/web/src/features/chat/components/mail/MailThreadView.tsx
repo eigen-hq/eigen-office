@@ -1025,25 +1025,36 @@ export function MailThreadView({ threadId }: { threadId: string }) {
   const split = !!pane;
   // R or „Antworten“: its draft in a box over the mails (the user, 2026-12-20).
   const [replyingHere, setReplyingHere] = useState(false);
-  const replying = pane ? pane.replying : replyingHere;
   const setReplying = pane ? pane.setReplying : setReplyingHere;
-  const phone = useMediaQuery(PHONE_QUERY);
-  // On a phone: the draft open or still folding away – and whether it came after the page did.
-  const [draftThere, setDraftThere] = useState(replying);
-  const [draftAsked, setDraftAsked] = useState(false);
-  if (replying && !draftThere) {
-    setDraftThere(true);
-    setDraftAsked(true);
-  }
-  // Opened by R or „Antworten“: its field takes the focus as it comes (one opened by a kept
-  // draft leaves it in the list).
-  const [focusDraft, setFocusDraft] = useState(false);
   // The list's mailbox and folder (`?postfach=&ordner=`), kept when it closes.
   const { search } = useLocation();
   const workspaceId = ui.workspace.id;
   const queryClient = useQueryClient();
   const query = useMailThread(workspaceId, threadId);
   const thread = query.data;
+  // Opened with a reply begun (words, files, its own subject or people kept): its draft open (a
+  // mail, not a colleagues' chat – its field stays under it) – there with the mails, not unfolding
+  // over them a moment later. `null` till they are there, `false` once it is `replying`.
+  const [opensBegun, setOpensBegun] = useState<boolean | null>(null);
+  if (thread && opensBegun === null) {
+    const kept = draftFor(draftKeys.mail(threadId));
+    setOpensBegun(
+      mailThreadKind(thread.people) !== 'group' &&
+        (hasWords(kept) || (kept?.target?.kind === 'mail' && !!kept.target.uploads?.length)),
+    );
+  }
+  const replying = !!opensBegun || (pane ? pane.replying : replyingHere);
+  const phone = useMediaQuery(PHONE_QUERY);
+  // On a phone: the draft open or still folding away – and whether it came after the page did.
+  const [draftThere, setDraftThere] = useState(replying);
+  const [draftAsked, setDraftAsked] = useState(false);
+  if (replying && !draftThere) {
+    setDraftThere(true);
+    setDraftAsked(!opensBegun);
+  }
+  // Opened by R or „Antworten“: its field takes the focus as it comes (one opened by a kept
+  // draft leaves it in the list).
+  const [focusDraft, setFocusDraft] = useState(false);
   const read = useReadMailThread(workspaceId);
   const spam = useMailSpam(workspaceId);
   const unreadAgain = useUnreadMailThread(workspaceId);
@@ -1077,6 +1088,13 @@ export function MailThreadView({ threadId }: { threadId: string }) {
     // Only as the view changes.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [asChat]);
+  // After it: back from the chat, the reply begun stands open.
+  useEffect(() => {
+    if (!opensBegun) return;
+    setReplying(true);
+    // eslint-disable-next-line react-hooks/set-state-in-effect -- the pane beside the list holds it from here on
+    setOpensBegun(false);
+  }, [opensBegun, setReplying]);
   // The cards' „all open or closed“, worked from the head's button.
   const [allControl, setAllControl] = useState(0);
   const [allOpen, setAllOpen] = useState(false);
@@ -1200,16 +1218,6 @@ export function MailThreadView({ threadId }: { threadId: string }) {
     window.addEventListener('keydown', onKeyDown);
     return () => window.removeEventListener('keydown', onKeyDown);
   }, [navigate, closeHref]);
-  // Opened with a reply begun (words, files, its own subject or people kept): its draft open (a
-  // mail, not a colleagues' chat – its field stays under it).
-  const loaded = !!thread;
-  useEffect(() => {
-    if (!thread || mailThreadKind(thread.people) === 'group') return;
-    if (hasWords(draftFor(replyKey)) || uploads.length > 0) setReplying(true);
-    // Only as the mail opens.
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [threadId, loaded]);
-
   const count = thread?.messages.length ?? 0;
   const { mutate: markRead } = read;
   const allRead = look.threads === 'open';
