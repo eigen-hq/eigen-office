@@ -68,10 +68,11 @@ export function SwipeRow({
     const most = height < TALL_PX ? 0 : height / 2 - WORD_ROOM;
     setAside(Math.max(-most, Math.min(most, clientY - top - height / 2)));
   };
-  const select = (side: SwipeSide, action: SwipeAction, from: Element | null) => {
+  const select = (side: SwipeSide, action: SwipeAction, from: Element | null, speed = 0) => {
     const { left = 0, bottom = 0 } = from?.getBoundingClientRect() ?? {};
-    if (action.leaves) swipe.goOut(side);
-    else swipe.close();
+    // Flicked, it flies on at that speed.
+    if (action.leaves) swipe.goOut(side, speed);
+    else swipe.close(speed);
     action.onSelect({ x: left, y: bottom });
   };
   const swipe = useRowSwipe(box, {
@@ -80,9 +81,9 @@ export function SwipeRow({
       of[side].length *
       ACTION_REM[lines] *
       (parseFloat(getComputedStyle(document.documentElement).fontSize) || 16),
-    onFar: (side) => {
+    onFar: (side, speed) => {
       const first = of[side][0];
-      if (first) select(side, first, box.current);
+      if (first) select(side, first, box.current, speed);
     },
   });
   const { side } = swipe;

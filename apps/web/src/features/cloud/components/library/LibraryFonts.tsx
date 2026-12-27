@@ -119,7 +119,8 @@ function FontSample({ path }: { path: string }) {
     );
     return () => {
       gone = true;
-      document.fonts.delete(face);
+      // Its page's picture still slides out with it (`TabSlide`), two of the longest movements at most.
+      window.setTimeout(() => document.fonts.delete(face), 2000);
     };
   }, [family, path]);
   return (

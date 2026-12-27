@@ -60,8 +60,8 @@ import { useMediaQuery } from '@/hooks/use-media-query';
  *   round (`usePeekCame`).
  * - Gleiten (slide): a row goes to its new place in the list's order – `MovingGridListItem`,
  *   `useSlide` for what moves among such rows.
- * - Post's rows stand in a virtualizer (`MailInbox`): its layout places them, so they fold and
- *   slide through Motion's own props there – with this timing (`useMotionTiming`), the same look.
+ * - Post's rows stand in a virtualizer (`MailInbox`): its layout places them, so they fold through
+ *   Motion's own props there (`useRowFoldProps`) – with this timing, the same look. They do not slide.
  * - Umbrechen: rows turning from one line to two or back – each goes to its new place and height,
  *   the parts in it (`data-part`) to theirs, what only one of the two has fades (`useReflow`).
  * - Tab wechseln: what stands under a row of tabs goes out to one side as the next tab's comes in
@@ -741,10 +741,13 @@ export function dissolve(ids: readonly string[], letGo: () => void) {
   const ms = motionMs();
   const easing = MOTION_EASE_CSS;
   const asked = performance.now();
+  const seen = ({ top, bottom }: DOMRect) => bottom > 0 && top < window.innerHeight;
 
   const moveUp = (going: HTMLElement[], runs: Animation[]) => {
-    const lists = new Set(going.flatMap((item) => item.closest('[role="grid"]') ?? []));
+    const lists = new Set(going.flatMap((item) => item.closest<HTMLElement>('[role="grid"]') ?? []));
     const stood = standingItems(lists);
+    const emptied = stood.size === going.length;
+    if (emptied) for (const list of lists) list.dataset.dissolved = '';
     letGo();
     const said = performance.now();
     const step = () => {
@@ -755,10 +758,12 @@ export function dissolve(ids: readonly string[], letGo: () => void) {
         return;
       }
       // Still there after all: seen again.
-      if (listed) for (const run of runs) run.cancel();
+      if (listed) {
+        for (const run of runs) run.cancel();
+        for (const list of lists) delete list.dataset.dissolved;
+      }
       for (const { element } of standingItems(lists).values())
         for (const run of element.getAnimations()) if (run.id === MOVES_UP) run.cancel();
-      const seen = ({ top, bottom }: DOMRect) => bottom > 0 && top < window.innerHeight;
       for (const [key, { element, box }] of standingItems(lists)) {
         const was = stood.get(key)?.box;
         if (!was || (!seen(was) && !seen(box))) continue;
@@ -775,7 +780,9 @@ export function dissolve(ids: readonly string[], letGo: () => void) {
 
   const go = () => {
     const going = find();
-    const runs = going.map((item) =>
+    // Those out of sight just go: hundreds of them blurring cost the ones one sees their frames.
+    const shown = going.filter((item) => seen(item.getBoundingClientRect()));
+    const runs = shown.map((item) =>
       item.animate(
         [
           { opacity: 1, filter: 'blur(0)', scale: '1', transformOrigin: DISSOLVES_TO },
@@ -840,7 +847,10 @@ export function usePeekCame(files: readonly string[]) {
       back.current?.after(sheet);
       const gone = () => sheet.remove();
       sheet
-        .animate([{}, { ...DISSOLVED, transformOrigin: '50% 100%' }], timing)
+        .animate(
+          [{ transformOrigin: '50% 100%' }, { ...DISSOLVED, transformOrigin: '50% 100%' }],
+          timing,
+        )
         .finished.then(gone, gone);
     }
     stood.current = now;
@@ -862,19 +872,37 @@ function boxOf(element: HTMLElement | null): HTMLElement | null {
 
 /** Gleiten of the row it stands in: from where it stood to its new place in the list's order. */
 function SlideMark() {
-  const { still, transition } = useMotionTiming();
-  const mark = useRef<HTMLSpanElement>(null);
-  const top = useRef<number | null>(null);
-  useLayoutEffect(() => {
-    const row = mark.current?.closest<HTMLElement>('[role="row"]');
-    if (!row) return;
-    const now = row.offsetTop;
-    const was = top.current;
-    top.current = now;
-    if (still || was === null || was === now) return;
-    animate(row, { y: [was - now, 0] }, transition);
-  });
-  return <span ref={mark} hidden />;
+  return <SlidingMark {...useMotionTiming()} />;
+}
+
+/**
+ * A class for `getSnapshotBeforeUpdate`: where the row stands is read just before React moves it.
+ * Kept from its last render, it was wrong as soon as a row over it had grown in since: it jumped up
+ * by that and slid back at the next letter typed.
+ */
+class SlidingMark extends Component<ReturnType<typeof useMotionTiming>> {
+  private readonly mark = createRef<HTMLSpanElement>();
+  private get row() {
+    return this.mark.current?.closest<HTMLElement>('[role="row"]') ?? null;
+  }
+
+  override getSnapshotBeforeUpdate() {
+    return this.row?.offsetTop ?? null;
+  }
+
+  override componentDidUpdate(_before: unknown, _state: unknown, was: number | null) {
+    const { row } = this;
+    const { still, transition } = this.props;
+    if (still || !row || was === null || was === row.offsetTop) return;
+    // Still sliding: on from where it is drawn.
+    const { transform } = getComputedStyle(row);
+    const drawn = transform === 'none' ? 0 : new DOMMatrixReadOnly(transform).m42;
+    animate(row, { y: [was + drawn - row.offsetTop, 0] }, transition);
+  }
+
+  override render() {
+    return <span ref={this.mark} hidden />;
+  }
 }
 
 /**
@@ -1230,6 +1258,8 @@ function ListSide({ comes, children }: { comes: ListComes; children: ReactNode }
       box.style.visibility = state !== 'out' || box.querySelector('[data-wipe]') ? '' : 'hidden';
   }, [state]);
   useEffect(() => {
+    // Its last files have dissolved: there is nothing left to be seen folding.
+    if (state === 'fold' && side.current?.querySelector('[data-dissolved]')) remove?.();
     if (state === 'rest' || state === 'fold') return;
     let turned = false;
     // A frame later: React Aria has drawn the rows by then. Nothing in it wipes: done at once.
@@ -1804,6 +1834,8 @@ export function GlideInBar({ folded, children }: { folded: boolean; children: Re
 class GlidingInBar extends Component<{ folded: boolean; ms: number; children: ReactNode }> {
   private readonly part = createRef<HTMLSpanElement>();
   private run: Animation | null = null;
+  /** The part of its whole way it is on: turned round on the way, less than all of it. */
+  private share = 1;
 
   override getSnapshotBeforeUpdate(before: { folded: boolean }) {
     if (before.folded === this.props.folded) return null;
@@ -1813,16 +1845,21 @@ class GlidingInBar extends Component<{ folded: boolean; ms: number; children: Re
   override componentDidUpdate(_before: unknown, _state: unknown, was: DOMRect | null) {
     const part = this.part.current;
     if (!was || !part) return;
-    // Turned round on the way: back in the time it was under way, as the bar's transition.
-    const underWay = this.run?.playState === 'running' ? Number(this.run.currentTime) : null;
+    // Turned round on the way: back in the time the bar's transition takes (CSS's „reversing
+    // shortening factor“).
+    const { ms } = this.props;
+    const done =
+      this.run?.playState === 'running'
+        ? Number(this.run.currentTime) / Number(this.run.effect?.getTiming().duration)
+        : 1;
+    this.share = done < 1 ? done * this.share + 1 - this.share : 1;
     this.run?.cancel();
     this.run = null;
-    const { ms } = this.props;
     if (ms === 0) return;
     const now = part.getBoundingClientRect();
     this.run = part.animate(
       { transform: [`translate(${was.left - now.left}px, ${was.top - now.top}px)`, 'none'] },
-      { duration: underWay ?? ms, easing: 'linear' },
+      { duration: ms * this.share, easing: 'linear' },
     );
   }
 
@@ -1860,7 +1897,8 @@ export function useGlideOpen(open: boolean, width: number) {
       'w-(--glide-width) shrink-0',
       gliding && cn(GLIDE_CLASS, 'overflow-x-clip starting:w-0'),
     ),
-    style: { ...style, '--glide-width': `${open ? width : 0}px` } as CSSProperties,
+    // Its time only as it glides: at rest any new width (a handle pulls it) went there in that time.
+    style: { ...(gliding && style), '--glide-width': `${open ? width : 0}px` } as CSSProperties,
   };
 }
 
@@ -1972,7 +2010,10 @@ export function usePanelStay(ref: RefObject<HTMLElement | null>): boolean {
   const there = present || awaited;
   useLayoutEffect(() => {
     const panel = ref.current;
-    if (panel && there && panelsBeside(panel).length)
+    // One already on its way out leaves the place empty: the new one slides in.
+    const stands = (each: Element) =>
+      !(Number(getComputedStyle(each).getPropertyValue('--panel-out')) > 0);
+    if (panel && there && panelsBeside(panel).some(stands))
       panel.getAnimations?.().forEach((run) => run.finish());
   }, [there, ref]);
   // Not in a layout effect: `AnimatePresence` notes only in its own, after this one, who is leaving.
@@ -2624,7 +2665,8 @@ export function useRowSwipe(
       window.clearTimeout(timer.current);
       spring.current?.stop();
       outThen.current = null;
-      others.set(1);
+      // Not `set`: the last swipe's way there would run on.
+      others.jump(1);
       wide.set(room(to));
       at.side = to;
       at.from = x.get() - offset.x;
@@ -2675,6 +2717,8 @@ export function useRowSwipe(
 const HOLD_SHOWN_AFTER = 100;
 /** How long (ms) its ground takes to come. */
 const HOLD_GROUND_MS = 150;
+/** What a held part has for a shadow without its ground, until that is gone. */
+const ownShadow = new WeakMap<Element, string>();
 /** How far (px) its longer side draws in, and the least of its size that is left. */
 const HOLD_DEPTH = 14;
 const HOLD_LEAST = 0.94;
@@ -2697,7 +2741,9 @@ export function holdDown(part: HTMLElement, ms: number) {
   const inside = part.querySelector<HTMLElement>('[data-hold-ground]');
   const under = inside?.dataset.holdGround === 'false' ? null : (inside ?? part);
   const still = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-  const boxShadow = under && getComputedStyle(under).boxShadow;
+  // Pressed again while its ground still goes: its own shadow, not that with the ground.
+  const boxShadow = under && (ownShadow.get(under) ?? getComputedStyle(under).boxShadow);
+  if (under && boxShadow) ownShadow.set(under, boxShadow);
   const own = boxShadow && boxShadow !== 'none' ? `, ${boxShadow}` : '';
   const ground = (ink: string) => `inset 0 0 0 100vmax ${ink}${own}`;
   const easing = MOTION_EASE_CSS;
@@ -2723,10 +2769,14 @@ export function holdDown(part: HTMLElement, ms: number) {
   const back = (movement: Animation | undefined) => {
     if (!movement || movement.playbackRate < 0) return;
     const way = Number(movement.currentTime ?? 0) - HOLD_SHOWN_AFTER;
-    if (way <= 0) return movement.cancel();
+    const gone = () => {
+      movement.cancel();
+      if (under && movement === lit) ownShadow.delete(under);
+    };
+    if (way <= 0) return gone();
     movement.playbackRate = -Math.max(way / oneFaster(motionMs()), 1);
     movement.play();
-    movement.onfinish = () => movement.cancel();
+    movement.onfinish = gone;
   };
   let drop: (() => void) | undefined;
   return {
@@ -3060,6 +3110,8 @@ export function glideWithKeyboard(change: () => void) {
   heard.observe(document.documentElement);
 }
 
+const HEAD_GLIDE = 'head-glide';
+
 /**
  * A phone's head stands `by` px higher at once, as another tab's list is scrolled so much further
  * (`useHeadRide`): it glides there, over the scrolling that holds it (that is its `translate`).
@@ -3070,9 +3122,25 @@ export function glideHead(page: HTMLElement, by: number) {
   for (const part of page.querySelectorAll<HTMLElement>('[data-head-host] > *, .head-ride')) {
     if (part.closest('[inert]')) continue;
     // The head by its place: Safari 27 paints none of it while a `transform` moves it.
-    if (part.matches('.head-ride'))
-      part.animate({ transform: [`translateY(${by}px)`, 'none'] }, timing);
-    else part.animate({ bottom: [`${-by}px`, '0px'] }, timing);
+    const byPlace = !part.matches('.head-ride');
+    // Where it rests now: in a list `useHeadRide` says it.
+    const rest = byPlace ? parseFloat(part.style.bottom) || 0 : 0;
+    // Still gliding for the last tab: on from where it is.
+    const last = part.getAnimations().find((run) => run.id === HEAD_GLIDE);
+    let left = 0;
+    if (last) {
+      const { bottom, transform } = getComputedStyle(part);
+      const to = (last.effect as KeyframeEffect).getKeyframes().at(-1)?.bottom;
+      if (byPlace) left = parseFloat(bottom) - (parseFloat(String(to)) || 0);
+      else if (transform !== 'none') left = new DOMMatrixReadOnly(transform).m42;
+      last.cancel();
+    }
+    part.animate(
+      byPlace
+        ? { bottom: [`${rest - by + left}px`, `${rest}px`] }
+        : { transform: [`translateY(${by + left}px)`, 'none'] },
+      { ...timing, id: HEAD_GLIDE },
+    );
   }
 }
 
@@ -3592,7 +3660,11 @@ class TabStage extends Component<TabSlideProps & { ms: number; still: boolean }>
     const left = leftTab;
     leftTab = null;
     this.stopWaiting();
-    if (this.held) for (const picture of picturesOf(this.held)) picture.remove();
+    if (this.held) {
+      for (const picture of picturesOf(this.held)) picture.remove();
+      // Back before the next one was seen: nothing slides, what this one had made ready goes.
+      comingTab = null;
+    }
     this.held = null;
     for (const picture of this.going) picture.remove();
     this.going = [];
@@ -3601,6 +3673,7 @@ class TabStage extends Component<TabSlideProps & { ms: number; still: boolean }>
     for (const part of this.parts()) part.style.opacity = '';
     this.openGround(false);
     const frame = page.parentElement;
+    frame?.style.removeProperty('overflow-x');
     if (!left || !frame || still || performance.now() - left.at > TAB_LEFT_MS) return;
     if (tabWay(left.tab, tab) === 0) return;
     this.hang(left, frame);
