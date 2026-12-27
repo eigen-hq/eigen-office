@@ -530,7 +530,10 @@ function Place({
               areaHref={areaHref}
               into={target}
               turn={{
-                at: instead ? null : `${list}:${across ? 'all' : (folderId ?? areaId ?? 'own')}`,
+                // By the address on „Dateien“: which area one's own is comes later than its files.
+                at: instead
+                  ? null
+                  : `${list}:${across ? 'all' : (folderId ?? overview?.place ?? areaId ?? 'own')}`,
                 loading: pending,
                 instead,
                 none: noHits,
