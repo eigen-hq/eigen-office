@@ -380,7 +380,9 @@ export function InkPalette({
           />
         </GroupFold>
         <GroupFold open={tool === 'lasso'}>
-          {colorShown && <ToolbarSeparator />}
+          <GroupFold open={colorShown}>
+            <ToolbarSeparator />
+          </GroupFold>
           <Button
             size="icon"
             aria-label="Löschen"
@@ -419,7 +421,9 @@ export function InkPalette({
         </GroupFold>
         {/* Right of the sizes, with every tool in hand; a line only where something stands before it –
             nothing does in „Ansehen“ (the user, 2026-12-26). */}
-        {tool !== 'view' && <ToolbarSeparator />}
+        <GroupFold open={tool !== 'view'}>
+          <ToolbarSeparator />
+        </GroupFold>
         <ActionMenu label="Hintergrund" actions={grounds} triggerIcon={GROUND_ICONS[background]} />
       </div>
     </Toolbar>

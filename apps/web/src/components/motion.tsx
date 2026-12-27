@@ -19,6 +19,8 @@ import {
 import {
   AnimatePresence,
   animate,
+  cancelFrame,
+  frame as motionFrame,
   motion,
   useMotionValue,
   useIsPresent,
@@ -363,7 +365,8 @@ function FoldingGroup({ children }: { children: ReactNode }) {
   return (
     <motion.div
       inert={!isPresent}
-      className="shrink-0"
+      // As high as its row: a line in it is.
+      className="shrink-0 self-stretch"
       initial={closed}
       // Cut only as it moves: a focus ring reaches past its edge.
       animate={{
@@ -375,7 +378,7 @@ function FoldingGroup({ children }: { children: ReactNode }) {
       exit={closed}
       transition={transition}
     >
-      <div className="flex w-max items-center gap-1">{children}</div>
+      <div className="flex h-full w-max items-center gap-1">{children}</div>
     </motion.div>
   );
 }
@@ -2614,7 +2617,8 @@ export function useRowSwipe(
     setOpen(false);
     outThen.current = then;
     settle(SIGN[to] * (box.current?.offsetWidth ?? 0), speed);
-    timer.current = window.setTimeout(() => settle(0), 1000 + ms);
+    // Longer than the spring takes to rest.
+    timer.current = window.setTimeout(() => settle(0), 1000 + 2 * ms);
   };
   // Gone before it was out (another tab): done all the same.
   const ended = useEffectEvent(() => {
@@ -2908,11 +2912,10 @@ function liftOut(thing: HTMLElement, part: HTMLElement, still: boolean) {
     look.borderBottomLeftRadius,
   ].map((corner) => parseFloat(corner) || 0);
   const corners = own.some((corner) => corner > 0) ? own : own.map(() => LIFT_CORNER);
-  let next = 0;
   let last = '';
   const seen = seenOf(thing);
+  // After Motion has written the frame's places: before it, the picture was one frame behind.
   const follow = () => {
-    next = requestAnimationFrame(follow);
     const { left, top, width, height } = seen();
     const { x, y, ...full } = atRest(thing);
     const now = [left, top, width, height, x, y].join();
@@ -2938,6 +2941,7 @@ function liftOut(thing: HTMLElement, part: HTMLElement, still: boolean) {
     copy.style.setProperty('top', `${y - top + over}px`, 'important');
   };
   follow();
+  motionFrame.postRender(follow, true);
   document.body.append(...parts);
   // A row gets the menu's own ground, picked too (the user, 2026-12-25: white, no grey) – but a
   // message's bubble keeps its colour, and what is open its black one with light words. A card larger
@@ -2976,7 +2980,7 @@ function liftOut(thing: HTMLElement, part: HTMLElement, still: boolean) {
     if (!card || still) thing.style.opacity = opacity;
     const gone = () => {
       thing.style.opacity = opacity;
-      cancelAnimationFrame(next);
+      cancelFrame(follow);
       for (const each of parts) each.remove();
     };
     if (still) return gone();
@@ -3015,6 +3019,9 @@ export function makeRoom(list: HTMLElement, px: number) {
   const box = document.createElement('div');
   box.ariaHidden = 'true';
   box.className = 'pointer-events-none h-0 w-px shrink-0';
+  const { display, rowGap } = getComputedStyle(list);
+  // Nor the gap between two rows, before it.
+  if (/flex|grid/.test(display)) box.style.marginTop = `${-(parseFloat(rowGap) || 0)}px`;
   const room = document.createElement('div');
   // From the end of what is in it, over the list's own padding.
   room.style.height = `${px + (parseFloat(getComputedStyle(list).paddingBottom) || 0)}px`;
