@@ -552,6 +552,7 @@ export function Conversation({
         ) : (
           <>
             <PinnedLines
+              key={`pins:${channelId}`}
               pins={page?.pins ?? []}
               onShow={(message) => {
                 setSearch('');
@@ -562,6 +563,7 @@ export function Conversation({
               }
             />
             <NewThreadLines
+              key={`threads:${channelId}`}
               threads={page?.newThreads ?? []}
               onShow={(message) => thread.open(message.id)}
               onSeen={(message) => seenThread(channelId, message.id)}

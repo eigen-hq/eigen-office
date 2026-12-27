@@ -38,6 +38,10 @@ function MessageLines({
 }) {
   const [open, setOpen] = useState(false);
   const [first, ...others] = messages;
+  // The last of the others gone, they fold away as they were – and the next ones begin folded.
+  const [kept, setKept] = useState(messages);
+  if (others.length > 0 && kept !== messages) setKept(messages);
+  if (others.length === 0 && open) setOpen(false);
   if (!first) return null;
   const line = (message: ChatMessage, toggle = false) => {
     const what = message.deleted
@@ -91,7 +95,7 @@ function MessageLines({
       <section aria-label={label}>
         <ul>{line(first, others.length > 0)}</ul>
         <Fold open={open && others.length > 0}>
-          <ul>{others.map((each) => line(each))}</ul>
+          <ul>{(others.length > 0 ? others : kept.slice(1)).map((each) => line(each))}</ul>
         </Fold>
       </section>
     </UnderHead>
