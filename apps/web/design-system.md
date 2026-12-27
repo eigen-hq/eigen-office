@@ -128,6 +128,8 @@ and „Bewegung reduzieren“ are settled there:
   (`makeRoom`). In every `useRowMenu` too; `lift: false` where no menu but something else opens.
 - **Blättern** – pages side by side (the calendar's) gliding on to the next, at the speed a swipe
   had: `useStripGlide`, in `CalendarStrip`.
+- **Weg zeigen** – an arrow going twice the way a finger can take, as that becomes possible (a video being
+  held for: to its lock): `WayHint`.
 - **Ausweichen** – the buttons of a page's head moving clear of a side panel: `useStepAside`.
 - **Überblenden** – one look fading into another (a banner's light and dark, a message dimming):
   `useFade`; one page's banner for the next one's, once that has loaded, or for none: `FadeSwitch`.

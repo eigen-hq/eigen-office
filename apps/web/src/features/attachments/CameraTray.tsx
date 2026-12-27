@@ -1,6 +1,12 @@
 import { useRef, useState } from 'react';
-import { CameraRotateIcon, ImageIcon, LockSimpleIcon, XIcon } from '@phosphor-icons/react';
-import { usePanelSlide, usePanelStay, usePanelSwipe } from '@/components/motion';
+import {
+  ArrowRightIcon,
+  CameraRotateIcon,
+  ImageIcon,
+  LockSimpleIcon,
+  XIcon,
+} from '@phosphor-icons/react';
+import { usePanelSlide, usePanelStay, usePanelSwipe, WayHint } from '@/components/motion';
 import { Badge } from '@/components/ui/badge';
 import { Button, buttonVariants } from '@/components/ui/button';
 import { DrawerHandle } from '@/components/ui/drawer-handle';
@@ -123,16 +129,22 @@ export function CameraTray({
         )}
         {/* No button: the shutter is slid onto it. */}
         {filming && !locked && (
-          <span
-            ref={lock}
-            aria-hidden
-            className={cn(
-              buttonVariants({ variant: 'secondary', size: 'icon-lg' }),
-              'absolute right-4 bottom-[calc(var(--bottom-nav-gap)+1.5rem)] rounded-full',
-            )}
-          >
-            <LockSimpleIcon />
-          </span>
+          <div className="absolute right-4 bottom-[calc(var(--bottom-nav-gap)+1.5rem)] left-[calc(50%+2.25rem)] flex items-center gap-2">
+            <WayHint className="flex-1">
+              {/* White, on a white picture seen by its shadow alone. */}
+              <ArrowRightIcon className="drop-shadow-[0_0_2px_rgb(0_0_0/0.8)]" />
+            </WayHint>
+            <span
+              ref={lock}
+              aria-hidden
+              className={cn(
+                buttonVariants({ variant: 'secondary', size: 'icon-lg' }),
+                'rounded-full',
+              )}
+            >
+              <LockSimpleIcon />
+            </span>
+          </div>
         )}
         {refused === null && (
           <ShutterButton

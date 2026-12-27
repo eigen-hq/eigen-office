@@ -209,6 +209,8 @@ export function AgentChat({
         <MessageList
           show={goingTo}
           conversationId={chatId}
+          // Shared, several write in it: there it says who.
+          twoOnly={agent.shared ? undefined : 'agent'}
           messages={messages}
           readSeq={readSeq}
           me={ui.me}

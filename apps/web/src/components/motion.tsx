@@ -103,6 +103,7 @@ import { useMediaQuery } from '@/hooks/use-media-query';
  *   back as that closes (`makeRoom`).
  * - Blättern: pages side by side – the calendar's – glide on to the next from where a swipe let go,
  *   at the speed it had, or a whole page for a button or a key (`useStripGlide`).
+ * - Weg zeigen: a sign goes twice the way a finger can take, as that becomes possible (`WayHint`).
  * - Ausweichen: a page's head moves its buttons beside a side panel as that slides in (`useStepAside`).
  * - Überblenden: one look fading into another – a banner's light and dark picture (`useFade`), one
  *   page's banner for the next one's (`FadeSwitch`).
@@ -3317,6 +3318,37 @@ export function useSwipeWord(
  */
 export function useStepAside() {
   return { className: `${GIVES_WAY} transition-[margin-right,width]`, style: usePanelTiming() };
+}
+
+/** One of its two ways is so many times as long as a movement: it is to be read. */
+const HINT_LONG = 3;
+
+/**
+ * Weg zeigen: `children` (an arrow, 20px) goes from the left end of its box to the right one, twice, and
+ * is gone – what a finger can do there, said as it begins (the user, 2026-12-27: a video locked by
+ * sliding). Without movement it lights up twice in the middle.
+ */
+export function WayHint({ className, children }: { className?: string; children: ReactNode }) {
+  const { ms, still } = useMotionTiming();
+  const time = { duration: (ms * HINT_LONG) / 1000, repeat: 1 };
+  return (
+    <div aria-hidden className={cn('pointer-events-none pr-5', className)}>
+      <motion.div
+        className="*:size-5"
+        initial={{ opacity: 0 }}
+        animate={{
+          opacity: [0, 1, 1, 0],
+          transform: still ? 'translateX(50%)' : ['translateX(0%)', 'translateX(100%)'],
+        }}
+        transition={{
+          opacity: { ...time, times: [0, 0.25, 0.75, 1], ease: 'linear' },
+          transform: still ? { duration: 0 } : { ...time, ease: MOTION_EASE },
+        }}
+      >
+        {children}
+      </motion.div>
+    </div>
+  );
 }
 
 /**
