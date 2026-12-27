@@ -1,4 +1,4 @@
-import { useEffect, useLayoutEffect, useRef, useState, type RefObject } from 'react';
+import { useEffect, useLayoutEffect, useMemo, useRef, useState, type RefObject } from 'react';
 import { useNavigate, useOutlet } from 'react-router';
 import { useQueryClient } from '@tanstack/react-query';
 import { ALL_MAILBOXES, MAIL_OUTBOX, type MailAccount, type MailFolderRole } from '@slider/shared';
@@ -531,8 +531,11 @@ export function MailBody({ view }: { view: MailViewState }) {
   const half = useListToMiddle(columnRef, open && listWidth === null, LIST_MIN);
   // Pulled down at its top by touch, the list fetches what is new, as a phone's mail (no wheel).
   const pull = usePullToRefresh(listRef, fetching.fetch, fetching.can);
-  const pane: MailOutlet = { replying, setReplying };
+  // Kept while the column's width is pulled, the open mail and the list: both take it as they stand,
+  // drawing neither anew.
+  const pane = useMemo<MailOutlet>(() => ({ replying, setReplying }), [replying, setReplying]);
   const outlet = useOutlet(pane);
+  const inbox = useMemo(() => <MailInbox view={view} headSlot={headSlot} />, [view, headSlot]);
   return (
     <div className="head-wide relative flex min-h-0 flex-1 overflow-x-clip">
       <div
@@ -568,7 +571,7 @@ export function MailBody({ view }: { view: MailViewState }) {
           )}
         >
           {fetching.can && <PullSign pull={pull} busy={fetching.busy} />}
-          <MailInbox view={view} headSlot={headSlot} />
+          {inbox}
         </div>
         {open && <SelectionBarPlace />}
       </div>
