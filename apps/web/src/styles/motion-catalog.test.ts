@@ -26,6 +26,8 @@ const LOOSE_MOTION = [
   /\.animate\(/,
   /\btransition:\s*[`'"{]/,
   /\.style\.transition\b/,
+  // The browser's own gliding: its own time, not the one set.
+  /\bbehavior:\s*['"]smooth/,
 ];
 
 /** Where motion or hover stands outside the catalog, and why. Nothing else may. */
