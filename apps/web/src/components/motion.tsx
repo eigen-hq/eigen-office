@@ -2950,8 +2950,13 @@ function liftOut(thing: HTMLElement, part: HTMLElement, still: boolean) {
     if (scale && scale !== 'none')
       for (const each of [shade, frame]) each.animate({ scale: [scale, '1'] }, soon);
     if (aside) frame.animate({ translate: [`${-aside}px`, '0px'] }, soon);
-    const { boxShadow } = look;
-    copy.animate({ boxShadow: [boxShadow, getComputedStyle(copy).boxShadow] }, soon);
+    // The ink lies on the thing itself, or on the ground in it (a message's bubble).
+    const inked = thing.querySelector('[data-hold-ground]') ?? thing;
+    const inkedCopy = inked === thing ? copy : copy.querySelector('[data-hold-ground]');
+    inkedCopy?.animate(
+      { boxShadow: [getComputedStyle(inked).boxShadow, getComputedStyle(inkedCopy).boxShadow] },
+      soon,
+    );
   }
   thing.style.opacity = '0';
   return () => {
@@ -3053,6 +3058,8 @@ function fieldAhead(field: HTMLElement, px: number, timing: KeyframeAnimationOpt
     height: `${field.offsetHeight}px`,
   });
   field.after(copy);
+  // A long message scrolled down: not copied along.
+  copy.scrollTop = field.scrollTop;
   const ahead = field.animate(
     { transform: [`translateY(${-px}px)`, 'none'], opacity: [0, 0] },
     timing,
