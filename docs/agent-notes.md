@@ -632,6 +632,9 @@ Card Generated` and the two moderated ones end a task. Our own 502s show to the 
   `transcribe` splits terms into words.
 - A new value in `.env` (e.g. `MISTRAL_API_KEY`) replaces the instance key the environment named
   before, active where it was; the `live` key taken over from it follows (`importEnvKeys`).
+- Safari has no `autoGainControl` (iOS 27.3: not in `getSupportedConstraints`): with `echoCancellation: false` it
+  hands over the bare microphone (WebKit takes `RemoteIO` for `VoiceProcessingIO`), far too quiet – memos and the live
+  meter with it. `voiceConstraints` turns the echo filter off only where the browser levels by itself.
 - Fake mic in scratch e2e: Chrome `--use-file-for-fake-audio-capture=<wav>`; make it with
   `say -v Anna … [[slnc 2000]]` → `afconvert -f WAVE -d LEI16@48000`.
 - Media with sound plays in e2e only with `--disable-audio-output` (null sink): on the speakers a
@@ -1387,6 +1390,7 @@ the sizes in index.css.
   menu actions themselves, so „Löschen“ asks there too. `touch-action: pan-y` leaves scrolling to the browser, which then
   does not end React Aria's press: `cancelPress` (`lib/press.ts`) does, or letting go opened the mail. A
   Virtualizer's row is what `fixed` in it counts from: a menu's point goes into `body` (`ActionContextMenu`).
+- Between two, several messages in one minute: only the last says when (`timeBelow` in `MessageList`; the user, 2026-12-28).
 - A chat's messages the same (`SWIPES` in `MessageList`; the user, 2026-12-25): to the right „Antworten“ and „Thread“, to
   the left „Löschen“ (one's own, or who manages) and „Weiterleiten“ – what its menu has not, is not there. What scrolls or is dragged
   sideways in a row (code; a voice message's line, only read) keeps the finger (`takesSwipe`). A message stands in `SwipeRow`,
@@ -2170,11 +2174,14 @@ list is asked anew each time „Zuletzt“ opens.
   touch screen too: the tap into the empty field leaves the mic (the user, 2026-12-27) –,
   with one line both a row high; over a phone's bar (`float`) the field in a round box on the bar's ground, as the page's
   search, the button a circle of its own beside it (`pill`; the user, 2026-12-25)
-  (`ONE_ROW`), as the memo's bar in its place and the side bar's last row –, and the tools („+“ with
-  file, @, formatting; emoji, camera, the AI) float over it, outside it, on a menu's ground (the user,
+  (`ONE_ROW`), as the memo's bar in its place and the side bar's last row –, „+“ at the field's left for good
+  (file, video, @, formatting) – on a phone the clip in the field instead, at its last row's end (both the user, 2026-12-28) –,
+  and the tools (the emoji before the format bar; a phone's camera) float over it, outside it, on a menu's ground (the user,
   2026-12-24): faded in while one is in the field, gone as a finger or a wheel scrolls what it stands in, back as the
   field is tapped or typed in (`useToolsOnFocus`). In a conversation their room is always kept, so nothing moves as
-  they come; at a page's top (`top`) and in a column (`inline`) they stand under the field, with room only then. `leading` (whom it goes to) stays in the field.
+  they come; at a page's top (`top`) and in a column (`inline`) they stand under the field, with room only then. Pictures and videos on the message stand at that row's start,
+  a row high, there without the focus too; a press shows one large (`AttachmentPictures`; the user, 2026-12-28), other files
+  are chips in the field. `leading` (whom it goes to) stays in the field.
   `MessageList foot` has no ground of its own: what stands in it brings one (`bg-background`); a message's menu (`MessageBox` in `MessageList.tsx`:
   right click, long press, „Mehr“) – the browser's own menu stays on marked words, links and
   pictures; any emoji as a reaction (`chat_reactions.kind` is the emoji itself since 0222,

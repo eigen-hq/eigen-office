@@ -5,12 +5,13 @@ import {
   AUDIO_CONSTRAINTS,
   canRecord,
   downsamplePeaks,
+  meterHeight,
   pickRecorderFormat,
   RECORDER_BITRATES,
   SCREEN_BITRATES,
   SCREEN_CONSTRAINTS,
   VIDEO_CONSTRAINTS,
-  VOICE_CONSTRAINTS,
+  voiceConstraints,
   type VideoSource,
 } from './lib/recording';
 import { holdReload } from '@/lib/app-version';
@@ -135,7 +136,7 @@ export function useRecorder(
     if (!canRecord()) return Promise.resolve(null);
     pendingRef.current = navigator.mediaDevices
       .getUserMedia({
-        audio: kind === 'audio' ? VOICE_CONSTRAINTS : AUDIO_CONSTRAINTS,
+        audio: kind === 'audio' ? voiceConstraints() : AUDIO_CONSTRAINTS,
         video: kind === 'video' && source !== 'screen' ? VIDEO_CONSTRAINTS : false,
       })
       .then(
@@ -221,6 +222,7 @@ export function useRecorder(
       audioContext.createMediaStreamSource(media).connect(analyser);
       const samples = new Float32Array(analyser.fftSize);
       const allLevels: number[] = [];
+      const bars: number[] = [];
       const startedAt = performance.now();
       // Time spent paused does not count – neither towards the length nor the limit.
       let pausedMs = 0;
@@ -241,9 +243,10 @@ export function useRecorder(
         analyser.getFloatTimeDomainData(samples);
         let sum = 0;
         for (const sample of samples) sum += sample * sample;
-        const level = Math.min(1, Math.sqrt(sum / samples.length) * 4);
+        const level = Math.sqrt(sum / samples.length);
         allLevels.push(level);
-        setLevels(allLevels.slice(-LIVE_BARS));
+        bars.push(meterHeight(level));
+        setLevels(bars.slice(-LIVE_BARS));
         const elapsed = elapsedNow();
         setElapsedMs(elapsed);
         if (elapsed >= MAX_MEDIA_DURATION_MS) stopRecording();
