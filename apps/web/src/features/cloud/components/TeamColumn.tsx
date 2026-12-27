@@ -1,4 +1,4 @@
-import { useState, type Ref } from 'react';
+import { useState } from 'react';
 import { useNavigate } from 'react-router';
 import { searchFold, type ChatChannel } from '@slider/shared';
 import { Unread } from '@/features/chat';
@@ -12,7 +12,7 @@ import { cn } from '@/lib/utils';
 import { CheckIcon, PlusIcon, XIcon } from '@phosphor-icons/react';
 import { useTeam } from '../hooks/useTeam';
 import { ChatLines, chatName, chatRowClass, useChatActions, useChatPath } from './ChatActions';
-import { ColumnFrame, NewRow, NoHits } from './ColumnFrame';
+import { COLUMN_WIDTH, ColumnFrame, NewRow, NoHits } from './ColumnFrame';
 import { ColumnSearch } from './ColumnSearch';
 import { GroupDraftList, useGroupDraft } from './GroupDraft';
 import { PeopleWithoutChat, personRowId, useChatWithPerson } from './PeopleWithoutChat';
@@ -47,12 +47,8 @@ function ChatItem({ chat, open, appear }: { chat: ChatChannel; open: boolean; ap
 
 /** „Team“'s column: the chats with people and groups, under a line everyone else. */
 export function TeamColumn({
-  ref,
-  width,
   chatId,
 }: {
-  ref?: Ref<HTMLElement>;
-  width: number;
   /** The chat open beside it. */
   chatId: string | null;
 }) {
@@ -72,9 +68,8 @@ export function TeamColumn({
   ]);
   return (
     <ColumnFrame
-      ref={ref}
       title="Team"
-      width={width}
+      width={COLUMN_WIDTH}
       // While a group is drafted its own field to find people stands there (`GroupDraftList`).
       search={
         !draft && (

@@ -1,5 +1,13 @@
-import { useSyncExternalStore } from 'react';
-import { BRAND_NAME } from '@slider/shared';
+import { useMemo, useSyncExternalStore } from 'react';
+import {
+  BRAND_NAME,
+  KEPT_NOTIFY_ABOUT,
+  keptNotifyAboutSchema,
+  notifyAbout,
+  type KeptNotifyAbout,
+  type NotifyAbout,
+} from '@slider/shared';
+import { useKept } from './api';
 import { createStoredStore } from './storage';
 
 /** Whether this browser shows notifications, and whether it was allowed. */
@@ -12,10 +20,7 @@ function notifyState(): NotifyState {
   return 'ask';
 }
 
-/** What notifications bring – said where they are offered and in the settings. */
-export const NOTIFY_ABOUT = 'Bei Nachrichten, Erwähnungen und Anrufen, neuen Mails und Aufgaben.';
-
-/** Allowed in the browser, but silenced here („Einstellungen“ › Mitteilungen). */
+/** Allowed in the browser, but silenced here („Einstellungen“ › Benachrichtigungen). */
 const mutedStore = createStoredStore({
   key: 'sender:notify-muted',
   parse: (value) => value === true,
@@ -76,4 +81,18 @@ export function useNotifyPrefs() {
   const state = useSyncExternalStore(subscribePermission, () => permission);
   const muted = useSyncExternalStore(mutedStore.subscribe, mutedStore.getSnapshot);
   return { state, muted, setMuted: mutedStore.set };
+}
+
+const NOTHING_TURNED: KeptNotifyAbout = {};
+
+/** What one is told of, the same on each of one's devices – the server asks it for Web Push too. */
+export function useNotifyAbout(): [NotifyAbout, (turned: KeptNotifyAbout) => void] {
+  const [kept, keep] = useKept(
+    KEPT_NOTIFY_ABOUT,
+    'eigen.notify-about',
+    (value) => keptNotifyAboutSchema.parse(value),
+    NOTHING_TURNED,
+  );
+  const about = useMemo(() => notifyAbout(kept), [kept]);
+  return [about, (turned) => void keep((now) => ({ ...now, ...turned }))];
 }

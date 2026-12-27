@@ -20,7 +20,7 @@ import { useNavigate } from 'react-router';
 import { useWaiting } from '@/hooks/use-waiting';
 import { useMe, useChatHome, useChatLive } from '@/lib/api';
 import { useDraftSync } from '@/lib/drafts';
-import { useNotifyPrefs } from '@/lib/notify-prefs';
+import { useNotifyAbout, useNotifyPrefs } from '@/lib/notify-prefs';
 import { syncPush } from '@/lib/push';
 import { routes } from '@/lib/routes';
 import { showBadge, tell, worthTelling } from '../lib/notify';
@@ -112,9 +112,10 @@ export function ChatProvider({
   const open = useRef<string | null>(null);
   const navigate = useNavigate();
   // Read when an event comes: the newest, not the first render's.
-  const latest = useRef({ me, home: home.data, navigate, pathOf });
+  const [about] = useNotifyAbout();
+  const latest = useRef({ me, home: home.data, navigate, pathOf, about });
   useEffect(() => {
-    latest.current = { me, home: home.data, navigate, pathOf };
+    latest.current = { me, home: home.data, navigate, pathOf, about };
   });
   const [typing, setTyping] = useState<Map<string, Map<string, { author: Author; until: number }>>>(
     () => new Map(),
@@ -127,7 +128,7 @@ export function ChatProvider({
       const channel = allChannels(data).find((each) => each.id === channelId);
       // Looked at right now: nothing to tell.
       if (!self || !channel || (shown && document.hasFocus())) return;
-      if (!worthTelling(channel, message, self)) return;
+      if (!worthTelling(channel, message, self, latest.current.about)) return;
       void tell(
         channel,
         message,

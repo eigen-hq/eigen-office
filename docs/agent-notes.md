@@ -1085,7 +1085,7 @@ the sizes in index.css.
   edge. A mail's „Löschen“ asks: Post's „Papierkorb“ is the mail server's folder, ours is gone for good.
   Settings are one side panel only (the user, 2026-12-22: „Einstellungen Fullscreen … komplett gelöscht“),
   „Einstellungen“ (`shell/PreferencesPanel.tsx`; tabs Profil – one's account, signing out, the version –, Workspace – all of it
-  in one tab, no panel of its own any more (`useWorkspaceTab`) –, Darstellung, Mitteilungen, Post, Dateien; the user, 2026-12-27).
+  in one tab, no panel of its own any more (`useWorkspaceTab`) –, Darstellung, Benachrichtigungen, Post, Dateien; the user, 2026-12-27).
   The workspace's logo in the side bar's foot says which one is open and leads to its tab. `/einstellungen`, `/konto`,
   `/w/:id/einstellungen` are gone; the one page of settings is Post's (`/mail/postfaecher`). From anywhere:
   `openSettings(tab?)` (`lib/settings-panel.ts`), never an address; without a tab, and by the gear, it opens on Profil.
@@ -2103,9 +2103,12 @@ list is asked anew each time „Zuletzt“ opens.
   library; VAPID keys come from `OFFICE_SECRET` (HKDF), nothing to configure. `pushNew` in
   `chat.ts` pushes only to who has no `chatLive` stream in the workspace (an open tab tells by
   itself), same rule as `worthTelling`. New mails (`pushNews` in `mail.ts`: one notification per round of a mailbox, unread, not
-  older than two days, not on its first read) and to-dos newly in someone's „Eingang“ (`pushWaiting` in `todos.ts`: not one's own,
+  older than two days, not on its first read, „News“ and „Werbung“ only for who turned them on) and to-dos newly in someone's „Eingang“ (`pushWaiting` in `todos.ts`: not one's own,
   not sub-tasks, nobody rung for an area's without a name) go to every browser, a tab open or not: no page tells those (the
-  user, 2026-12-27). The worker registers only in builds, so pushes never show
+  user, 2026-12-27). What one is told of is the
+  account's (`KEPT_NOTIFY_ABOUT`, `notifyAbout` in `@slider/shared`: only what one turned, the rest defaults), asked by every
+  teller – `notifyAboutOf` on the server, `useNotifyAbout` in the page (chats, calls); a new kind of notification gets its
+  switch there. Whether a device tells at all is the device's (`mutedStore`). The worker registers only in builds, so pushes never show
   under Vite; `createApp` copies deps, so tests stub global `fetch` to catch them.
 - A notification's picture is the avatar of who writes or calls (the user, 2026-12-22;
   `lib/notification-icon.ts`; generated ones drawn as PNG, a notification shows no SVG), else
@@ -2155,8 +2158,8 @@ list is asked anew each time „Zuletzt“ opens.
   wait ~100 ms.
 - Like other messengers (2026-12-22, the user): the words have the field's whole
   width and grow by whole rows, four at most (`fitRows`; the user, 2026-12-24); beside it one
-  button (the user, 2026-12-25): the mic, and „Senden“ in its place once one writes – on a touch screen with the tap
-  into the field, with a mouse (the caret stands there from the start) with the first letter or file (`micShown`) –,
+  button (the user, 2026-12-25): the mic, and „Senden“ in its place with the first letter or file (`micShown`), on a
+  touch screen too: the tap into the empty field leaves the mic (the user, 2026-12-27) –,
   with one line both a row high; over a phone's bar (`float`) the field in a round box on the bar's ground, as the page's
   search, the button a circle of its own beside it (`pill`; the user, 2026-12-25)
   (`ONE_ROW`), as the memo's bar in its place and the side bar's last row –, and the tools („+“ with

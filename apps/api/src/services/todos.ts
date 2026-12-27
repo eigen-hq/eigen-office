@@ -49,6 +49,7 @@ import { placeAgents } from './agent-place';
 import { agentFor, createIdleCloudAgent, seesAgent } from './cloud-agents';
 import { makeProjectPage, projectPages, renameProjectPage, trashProjectPage } from './project-page';
 import { areaAudience, chatLive, pushIcon } from './chat';
+import { notifyAboutOf } from './notify-about';
 import { pushTo } from './web-push';
 import { stillMembers } from './workspaces/roles';
 
@@ -347,7 +348,7 @@ const waitersOf = (
 /**
  * Web Push to those whose „Eingang“ it newly waits in (`before`: as it was) – not for what one
  * put there oneself, but for what an AI did as one (the user, 2026-12-27). An area's without
- * anyone named waits for all who see it: nobody is rung. Told with a tab open too: no page does.
+ * anyone named waits for all who see it: nobody is rung; nor who does not want to be. Told with a tab open too: no page does.
  * In the background: the to-do is kept, whatever becomes of it.
  */
 function pushWaiting(
@@ -362,9 +363,12 @@ function pushWaiting(
   );
   if (waiters.length === 0) return;
   void (async () => {
+    const about = await notifyAboutOf(deps.db, waiters);
+    const told = waiters.filter((id) => about(id).todos);
+    if (told.length === 0) return;
     const author = (await authorsOf(deps.db, [userId])).get(userId) ?? null;
     const who = author?.name ?? 'Jemand';
-    for (const waiter of waiters)
+    for (const waiter of told)
       pushTo(
         deps,
         row.workspaceId,

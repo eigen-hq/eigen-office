@@ -25,7 +25,7 @@ import {
   takeHandOver,
 } from '@/lib/call-handover';
 import { personIcon } from '@/lib/notification-icon';
-import { mayNotify } from '@/lib/notify-prefs';
+import { mayNotify, useNotifyAbout } from '@/lib/notify-prefs';
 import { CallDock } from './components/CallDock';
 import { CallAudio } from './components/CallTile';
 import { FloatingCall } from './components/FloatingCall';
@@ -188,13 +188,14 @@ export function CallProvider({
   useEffect(() => (waiting ? ringBack() : undefined), [waiting]);
 
   // Not looked at: the system says who calls (once per call, if allowed already).
+  const [{ calls: callsRing }] = useNotifyAbout();
   const told = useRef(new Set<string>());
   useEffect(() => {
     for (const call of incoming) {
       if (told.current.has(call.id)) continue;
       told.current.add(call.id);
       if (document.hasFocus() || typeof Notification === 'undefined') continue;
-      if (!mayNotify()) continue;
+      if (!callsRing || !mayNotify()) continue;
       void personIcon(call.startedBy).then((icon) => {
         const note = new Notification(`${call.startedBy.name} ruft an`, {
           body:
@@ -213,7 +214,7 @@ export function CallProvider({
         });
       });
     }
-  }, [incoming, snap.me]);
+  }, [incoming, snap.me, callsRing]);
 
   // The call's own parts broke: hung up and said – never a call going on unseen, never one ringing
   // where it cannot be answered (declined, so its caller is not left waiting).

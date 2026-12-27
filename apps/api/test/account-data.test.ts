@@ -247,6 +247,10 @@ describe('data export (BER-145)', () => {
     expect(await (await kept('side-bar-places:cloud')).json()).toEqual({ value: places });
     expect((await kept('side-bar-places:cloud', [{ id: 'mail' }])).status).toBe(400);
     expect((await kept('side-bar-places:mail', places)).status).toBe(404);
+    // What one is told of („Benachrichtigungen“): only what one turned.
+    expect((await kept('notify-about', { mails: false })).status).toBe(200);
+    expect(await (await kept('notify-about')).json()).toEqual({ value: { mails: false } });
+    expect((await kept('notify-about', { mails: 'nein' })).status).toBe(400);
     // Its profiles beside the first („Schnellwechsel“): two at most, each named.
     const profile = (id: string, name = 'Fokus') => ({ id, name, places });
     const profiles = { first: 'Alles', more: [profile('a'), profile('b')] };

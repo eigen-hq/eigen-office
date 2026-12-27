@@ -1,12 +1,11 @@
-import { useEffect, useRef, type ReactNode, type Ref } from 'react';
+import { useEffect, type ReactNode } from 'react';
 import { Outlet, useLocation } from 'react-router';
 import { CallPagePlace, useCallsOrNull } from '@/features/calls';
 import { useMediaQuery } from '@/hooks/use-media-query';
-import { BarHandle } from '@/shell/BarHandle';
 import { cn } from '@/lib/utils';
 import { AreaContextMenu } from './components/AreaSettings';
 import { AreasColumn, useAreaMenu } from './components/AreasColumn';
-import { COLUMN_MAX, COLUMN_MIN, useColumnWidth } from './components/ColumnFrame';
+import { COLUMN_WIDTH } from './components/ColumnFrame';
 import { useCommunityFloat } from './components/CommunityFloat';
 import { GroupDraftPage, GroupDraftProvider, useGroupDraft } from './components/GroupDraft';
 import { TeamColumn } from './components/TeamColumn';
@@ -41,7 +40,6 @@ function Community() {
   const list = wide ? open.list : null;
   const shown = !!list;
   const beside = shown && !floats;
-  const [width, setWidth] = useColumnWidth();
   const menu = useAreaMenu();
   const callLarge = useLargeCall();
   const { setOn, setBeside } = useCommunityFloat();
@@ -57,19 +55,12 @@ function Community() {
     <>
       <div className={cn(shown && 'flex')}>
         {shown && (
-          <ColumnBeside open={beside} width={width} onWidth={setWidth}>
-            {(column) =>
-              list === 'team' ? (
-                <TeamColumn {...column} width={width} chatId={open.chatId} />
-              ) : (
-                <AreasColumn
-                  {...column}
-                  width={width}
-                  areaId={open.areaId}
-                  menuProps={menu.propsFor}
-                />
-              )
-            }
+          <ColumnBeside open={beside}>
+            {list === 'team' ? (
+              <TeamColumn chatId={open.chatId} />
+            ) : (
+              <AreasColumn areaId={open.areaId} menuProps={menu.propsFor} />
+            )}
           </ColumnBeside>
         )}
         <div className={cn('relative', shown && 'min-w-0 flex-1')}>
@@ -94,39 +85,23 @@ function useLargeCall(): boolean {
   return !!calls?.expanded;
 }
 
-/** The room `BarHandle` takes after the column (`even`), in px. */
-const HANDLE_ROOM = 16;
+/** Between the column and the page, as between the side bar and the page, in px. */
+const COLUMN_GAP = 16;
 
-/** The column beside the page with its handle, gliding away as an area takes the whole page. */
+/** The column beside the page, gliding away as an area takes the whole page. */
 function ColumnBeside({
   open,
-  width,
-  onWidth,
   children,
 }: {
   open: boolean;
-  width: number;
-  onWidth: (width: number | null) => void;
   /** The column: „Bereiche“'s or „Team“'s. */
-  children: (column: { ref: Ref<HTMLElement> }) => ReactNode;
+  children: ReactNode;
 }) {
-  const columnRef = useRef<HTMLElement>(null);
-  const glide = useGlideOpen(open, width + HANDLE_ROOM);
+  const glide = useGlideOpen(open, COLUMN_WIDTH + COLUMN_GAP);
   if (!glide.there) return null;
   return (
     <div inert={!open} className={cn('flex', glide.className)} style={glide.style}>
-      {children({ ref: columnRef })}
-      {/* Between the names and the page, as between Post's list and a mail. */}
-      <BarHandle
-        before
-        even
-        label="Breite der Liste"
-        target={columnRef}
-        min={COLUMN_MIN}
-        max={() => COLUMN_MAX}
-        onSize={onWidth}
-        onReset={() => onWidth(null)}
-      />
+      {children}
     </div>
   );
 }

@@ -94,6 +94,7 @@ import { requireRole } from './workspaces/roles';
 import { mailboxSignature, signaturesOf, takeOverOldSignatures } from './mail-signatures';
 import { headerPairs, keptLabelOf, labelOf } from './mail-label';
 import { NEWS_WITHIN_MS, runMailAutoRules } from './mail-auto';
+import { notifyAboutOf } from './notify-about';
 import { pushTo } from './web-push';
 import { senderLabelOf, senderLabels } from './mail-sender-labels';
 import { ruleDomain } from './mail-domains';
@@ -778,7 +779,9 @@ export async function syncMailAccount(deps: AppDeps, accountId: string): Promise
       tell(row, null);
     for (const threadId of touched) tell(row, threadId);
     for (const threadId of flagged) if (!touched.has(threadId)) tell(row, threadId);
-    pushNews(deps, row, news);
+    void pushNews(deps, row, news).catch((error: unknown) =>
+      deps.log.warn('Mail: news could not be told', { accountId, error }),
+    );
   } finally {
     working.delete(accountId);
   }
@@ -1287,13 +1290,27 @@ interface MailNews {
   threadId: string;
   from: MailPerson;
   subject: string;
+  label: string | null;
 }
+
+/** „News“ and „Werbung“: they ring only who wants them to (the user, 2026-12-27). */
+const NEWSLETTER_LABELS: ReadonlySet<string> = new Set(['news', 'promotion']);
 
 /**
  * Web Push for what came to a mailbox in one round (the user, 2026-12-27) – one notification,
- * however many: a computer back from a weekend rings once. Told with a tab open too: no page does.
+ * however many: a computer back from a weekend rings once –, as far as one wants to be told
+ * (newsletters not, unless turned on). Told with a tab open too: no page does.
  */
-function pushNews(deps: AppDeps, row: MailAccountRow, news: readonly MailNews[]) {
+async function pushNews(deps: AppDeps, row: MailAccountRow, came: readonly MailNews[]) {
+  if (came.length === 0) return;
+  const about = (await notifyAboutOf(deps.db, [row.userId]))(row.userId);
+  if (!about.mails) return;
+  const bySender = await senderLabels(deps, row.userId);
+  const news = came.filter(
+    (one) =>
+      about.newsletters ||
+      !NEWSLETTER_LABELS.has(senderLabelOf(bySender, one.from.address) ?? one.label ?? ''),
+  );
   const [first] = news;
   if (!first) return;
   const by = (one: MailNews) => one.from.name || one.from.address || 'Unbekannt';
@@ -1798,7 +1815,7 @@ export async function ingestMail(
     // (`mail-auto`) – in the background, the round goes on.
     if (added && !older && !outgoing && !spam && mail.folder === 'inbox' && account.lastSyncAt) {
       if (!mail.seen && deps.clock.now().getTime() - sentAt.getTime() <= NEWS_WITHIN_MS)
-        onNews?.({ threadId, from, subject });
+        onNews?.({ threadId, from, subject, label: row.label });
       later(deps, () =>
         runMailAutoRules(deps, account, {
           headers: new Map(

@@ -75,7 +75,7 @@ import { dropAgentChats } from './agent-chats';
 import { placeAgent, placeAgents, type PlacedAgent } from './agent-place';
 import { keepSentFiles } from './sent-files';
 import { ownerAuthor } from '../authors';
-import { AI_NAME, cloudAccessAtLeast, conversationAgentName } from '@slider/shared';
+import { AI_NAME, cloudAccessAtLeast, conversationAgentName, messageRings } from '@slider/shared';
 import {
   areaAccessIn,
   areasWithPeople,
@@ -97,6 +97,7 @@ import {
 import { pinnedAtOf } from './chat-pins';
 import { personAvatarUrl } from './drawn-avatars';
 import { pictureUrl } from './user-pictures';
+import { notifyAboutOf } from './notify-about';
 import { pushTo } from './web-push';
 
 type Deps = Pick<AppDeps, 'db' | 'clock' | 'log' | 'config'>;
@@ -1382,7 +1383,7 @@ const conversationPath = (row: ChatChannelRow): string => {
 /**
  * Web Push for a new message to who has no tab of the workspace open (an open one tells by itself,
  * `features/chat/lib/notify.ts`), by the same rule: what is written in a group or directly – not
- * where one muted it – and wherever one is named.
+ * where one muted it – and wherever one is named, each as far as one wants to be told.
  */
 async function pushNew(
   deps: AppDeps,
@@ -1399,7 +1400,10 @@ async function pushNew(
   );
   if (candidates.length === 0) return;
   const muted = inArea(row) ? new Set<string>() : await mutedBy(deps.db, row.id, candidates);
-  const told = candidates.filter((id) => named.has(id) || !muted.has(id));
+  const about = await notifyAboutOf(deps.db, candidates);
+  const told = candidates.filter((id) =>
+    messageRings(about(id), !inArea(row) && !muted.has(id), named.has(id)),
+  );
   const who = message.author?.name ?? 'Jemand';
   let where = row.name || 'Gruppe';
   if (row.kind === 'channel') where = `#${row.name}`;
