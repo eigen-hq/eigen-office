@@ -1,4 +1,5 @@
 import {
+  memo,
   useEffect,
   useRef,
   useState,
@@ -6,7 +7,7 @@ import {
   type CSSProperties,
   type ReactNode,
 } from 'react';
-import { useQueryClient } from '@tanstack/react-query';
+import { replaceEqualDeep, useQueryClient } from '@tanstack/react-query';
 import { useNavigate, useSearchParams } from 'react-router';
 import { cloudAccessAtLeast, cloudExtension, type CloudArea, type CloudNode } from '@slider/shared';
 import { formatDateTime, formatFileSize, formatRelativeTime, pluralize } from '@/lib/format';
@@ -815,63 +816,88 @@ function NameCell({
   );
 }
 
-function FileRow({
-  node,
-  index,
-  mode,
-  selection,
-}: {
+interface FileItemProps {
   node: CloudNode;
   index: number;
-  mode: BrowserMode;
   selection: CloudItems;
-}) {
-  const { selected, props, menu, pick } = useItem(node, selection);
-  const when = shownAt(node);
-  return (
-    <GridListItem
-      {...props}
-      className={cn(
-        pageRowClass,
-        'grid gap-x-3',
-        ROW_MENU_CLASS,
-        ROW_GRID[mode],
-        selected && selectedRowClass,
-        'data-drop-target:bg-accent data-drop-target:ring-1 data-drop-target:ring-ring/50',
-      )}
-    >
-      <WipeRow index={index}>
-        <NameCell mark={<RowIcon node={node} />} after={<Marks node={node} />}>
-          <NodeName node={node} className="text-sm text-foreground" onNamed={pick} />
-        </NameCell>
-        <Cell
-          className="min-w-0 text-sm text-muted-foreground @max-4xl:text-right @max-xl:hidden"
-          inner="block truncate"
-          title={formatDateTime(when)}
-        >
-          {formatRelativeTime(when)}
-        </Cell>
-        <span className="min-w-0 @max-4xl:hidden">
-          {saysWhere(mode) ? <Where node={node} /> : <Person node={node} />}
-        </span>
-        <Cell
-          className={cn(!node.deleted && '@max-4xl:hidden')}
-          inner="flex items-center justify-end gap-2"
-        >
-          <ItemControls node={node} />
-          <span className="text-sm whitespace-nowrap text-muted-foreground tabular-nums @max-4xl:hidden">
-            {node.deleted
-              ? pluralize(node.deleted.daysLeft, 'Tag', 'Tage')
-              : node.kind === 'folder' && node.sizeBytes === 0
-                ? pluralize(node.fileCount ?? 0, 'Datei', 'Dateien')
-                : formatFileSize(node.sizeBytes)}
-          </span>
-        </Cell>
-      </WipeRow>
-      {menu}
-    </GridListItem>
-  );
 }
+
+/** How it is picked: not, as the only one, or among several (`usePickedItem`). */
+const pickOf = ({ node, selection: { selected } }: FileItemProps) =>
+  selected.has(node.id) && (selected.size === 1 ? 'alone' : 'several');
+
+/**
+ * Whether a file's row or tile stays as drawn: only its own change draws it again, not each file a
+ * selection box touches or another one deleted. Not its `index`: that only says which rows wipe
+ * (`WipeRow`), and all after one deleted have a new one.
+ */
+const sameItem = (was: FileItemProps, now: FileItemProps) =>
+  // The list makes each after one deleted anew, though nothing about it changed (TanStack Query
+  // keeps the objects of a list by their place in it).
+  replaceEqualDeep(was.node, now.node) === was.node &&
+  pickOf(was) === pickOf(now) &&
+  was.selection.pickOne === now.selection.pickOne &&
+  was.selection.onSelectionMenu === now.selection.onSelectionMenu;
+
+const FileRow = memo(
+  function FileRow({
+    node,
+    index,
+    mode,
+    selection,
+    when,
+  }: FileItemProps & {
+    mode: BrowserMode;
+    /** When it changed, in words: they change with the time, not with the file. */
+    when: string;
+  }) {
+    const { selected, props, menu, pick } = useItem(node, selection);
+    return (
+      <GridListItem
+        {...props}
+        className={cn(
+          pageRowClass,
+          'grid gap-x-3',
+          ROW_MENU_CLASS,
+          ROW_GRID[mode],
+          selected && selectedRowClass,
+          'data-drop-target:bg-accent data-drop-target:ring-1 data-drop-target:ring-ring/50',
+        )}
+      >
+        <WipeRow index={index}>
+          <NameCell mark={<RowIcon node={node} />} after={<Marks node={node} />}>
+            <NodeName node={node} className="text-sm text-foreground" onNamed={pick} />
+          </NameCell>
+          <Cell
+            className="min-w-0 text-sm text-muted-foreground @max-4xl:text-right @max-xl:hidden"
+            inner="block truncate"
+            title={formatDateTime(shownAt(node))}
+          >
+            {when}
+          </Cell>
+          <span className="min-w-0 @max-4xl:hidden">
+            {saysWhere(mode) ? <Where node={node} /> : <Person node={node} />}
+          </span>
+          <Cell
+            className={cn(!node.deleted && '@max-4xl:hidden')}
+            inner="flex items-center justify-end gap-2"
+          >
+            <ItemControls node={node} />
+            <span className="text-sm whitespace-nowrap text-muted-foreground tabular-nums @max-4xl:hidden">
+              {node.deleted
+                ? pluralize(node.deleted.daysLeft, 'Tag', 'Tage')
+                : node.kind === 'folder' && node.sizeBytes === 0
+                  ? pluralize(node.fileCount ?? 0, 'Datei', 'Dateien')
+                  : formatFileSize(node.sizeBytes)}
+            </span>
+          </Cell>
+        </WipeRow>
+        {menu}
+      </GridListItem>
+    );
+  },
+  (was, now) => was.mode === now.mode && was.when === now.when && sameItem(was, now),
+);
 
 /**
  * Over the rows: what each column is (`ListHeader`) – its name searches in it, the button beside
@@ -1313,15 +1339,7 @@ export function FolderTile({
   );
 }
 
-function FileTile({
-  node,
-  index,
-  selection,
-}: {
-  node: CloudNode;
-  index: number;
-  selection: CloudItems;
-}) {
+const FileTile = memo(function FileTile({ node, index, selection }: FileItemProps) {
   const item = useItem(node, selection);
   const { ui, pick } = item;
   const tint = useFolderTint(node);
@@ -1366,7 +1384,7 @@ function FileTile({
       caption={<div className={TILE_CAPTION}>{name}</div>}
     />
   );
-}
+}, sameItem);
 
 // ── Areas among the files ───────────────────────────────────────────────────
 
@@ -1531,6 +1549,7 @@ export function FileBrowser({
             index={areas.length + index}
             mode={mode}
             selection={selection}
+            when={formatRelativeTime(shownAt(node))}
           />
         ),
       )}
