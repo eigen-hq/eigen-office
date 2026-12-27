@@ -132,6 +132,7 @@ import { safeSvg, sweepMailLogos, type SenderLogoNetwork } from '../src/services
 import { keptMailHtml, MAX_MAIL_HTML } from '../src/services/mail-html';
 import { wakeSnoozedMail } from '../src/services/mail-snooze';
 import { chatLive } from '../src/services/chat';
+import { waitingCount } from '../src/services/waiting';
 import { sendDueScheduled } from '../src/services/chat-scheduled';
 import { sweepAttachments } from '../src/services/attachments';
 import { EICAR, startFakeScanner } from './fake-scanner';
@@ -4472,47 +4473,138 @@ describe('Chat – the workspace’s messages', () => {
       new RegExp(`^vapid t=[\\w-]+\\.[\\w-]+\\.[\\w-]+, k=${pushKey.publicKey}$`),
     );
     // As the browser reads it (RFC 8291).
-    const pushBody = pushed[0]!.body;
-    const pushSalt = pushBody.subarray(0, 16);
-    const pushServer = pushBody.subarray(21, 21 + pushBody[20]!);
-    const pushIkm = hkdfSync(
-      'sha256',
-      pushBrowser.computeSecret(pushServer),
-      pushAuth,
-      Buffer.concat([
-        Buffer.from('WebPush: info\0'),
-        Buffer.from(pushSub.keys.p256dh, 'base64url'),
-        pushServer,
-      ]),
-      32,
-    );
-    const pushDecipher = createDecipheriv(
-      'aes-128-gcm',
-      Buffer.from(hkdfSync('sha256', pushIkm, pushSalt, 'Content-Encoding: aes128gcm\0', 16)),
-      Buffer.from(hkdfSync('sha256', pushIkm, pushSalt, 'Content-Encoding: nonce\0', 12)),
-    );
-    const pushSealed = pushBody.subarray(21 + pushBody[20]!);
-    pushDecipher.setAuthTag(pushSealed.subarray(-16));
-    const pushPlain = Buffer.concat([
-      pushDecipher.update(pushSealed.subarray(0, -16)),
-      pushDecipher.final(),
-    ]);
-    expect(pushPlain.at(-1)).toBe(2);
-    expect(JSON.parse(pushPlain.subarray(0, -1).toString())).toEqual({
+    const readPush = (at: number) => {
+      const pushBody = pushed[at]!.body;
+      const pushSalt = pushBody.subarray(0, 16);
+      const pushServer = pushBody.subarray(21, 21 + pushBody[20]!);
+      const pushIkm = hkdfSync(
+        'sha256',
+        pushBrowser.computeSecret(pushServer),
+        pushAuth,
+        Buffer.concat([
+          Buffer.from('WebPush: info\0'),
+          Buffer.from(pushSub.keys.p256dh, 'base64url'),
+          pushServer,
+        ]),
+        32,
+      );
+      const pushDecipher = createDecipheriv(
+        'aes-128-gcm',
+        Buffer.from(hkdfSync('sha256', pushIkm, pushSalt, 'Content-Encoding: aes128gcm\0', 16)),
+        Buffer.from(hkdfSync('sha256', pushIkm, pushSalt, 'Content-Encoding: nonce\0', 12)),
+      );
+      const pushSealed = pushBody.subarray(21 + pushBody[20]!);
+      pushDecipher.setAuthTag(pushSealed.subarray(-16));
+      const pushPlain = Buffer.concat([
+        pushDecipher.update(pushSealed.subarray(0, -16)),
+        pushDecipher.final(),
+      ]);
+      expect(pushPlain.at(-1)).toBe(2);
+      return JSON.parse(pushPlain.subarray(0, -1).toString()) as Record<string, unknown>;
+    };
+    const firstPush = readPush(0);
+    expect(firstPush).toEqual({
       title: 'Anna Lenz in Push',
       body: 'Bist du da?',
       tag: `chat:${pushChat.id}`,
       url: `/w/${ctx.workspaceId}/dateien/chat/${pushChat.id}`,
+      // On the app's icon: all that waits for Ben, this one with it.
+      count: await waitingCount(ctx.deps, ben.user.id, ctx.workspaceId),
       icon: expect.stringMatching(/^\/files\/avatars\/[\da-f]{64}\.png\?exp=\d+&sig=/),
     });
     // The avatar of who wrote, seeded by the name and drawn once. What Skia does not read
     // (`forSkia`) would leave the ground alone.
-    const pushFace = (JSON.parse(pushPlain.subarray(0, -1).toString()) as { icon: string }).icon;
+    const pushFace = firstPush.icon as string;
     expect(await personAvatarUrl(ctx.deps, 'Anna Lenz')).toBe(pushFace);
     const drawn = await ctx.request(pushFace);
     expect(drawn.headers.get('content-type')).toBe('image/png');
     expect((await drawn.arrayBuffer()).byteLength).toBeGreaterThan(1500);
     expect(forSkia(personAvatar('Anna Lenz').toString())).not.toMatch(/ href="|"#[\da-f]{8}"/i);
+    // A to-do for him, in his „Eingang“: told, counted – with a tab open too; his own is not.
+    const leaveTab = chatLive.join(ctx.workspaceId, ben.user.id, () => {});
+    const pushTodo = (title: string, assigneeId: string, cookie?: string) =>
+      ok<{ id: string }>(
+        send(
+          'POST',
+          `/workspaces/${ctx.workspaceId}/todos`,
+          { title, areaId: pushArea, assigneeId },
+          cookie,
+        ),
+        201,
+      );
+    const pushArea = (await home(ben.cookie)).areas.find((each) => !each.root)!.id;
+    await pushTodo('Für mich selbst', ben.user.id, ben.cookie);
+    const given = await pushTodo('Angebot prüfen', ben.user.id);
+    await vi.waitFor(() => expect(pushed).toHaveLength(2));
+    expect(readPush(1)).toMatchObject({
+      title: expect.stringMatching(/ gibt dir eine Aufgabe$/),
+      body: 'Angebot prüfen',
+      tag: `todo:${given.id}`,
+      url: `/w/${ctx.workspaceId}/dateien/aufgaben?aufgabe=${given.id}`,
+      count: (firstPush.count as number) + 1,
+    });
+    leaveTab();
+    // Declined, it goes back to its writer: told there as given back, no more on Ben's icon.
+    await ok(
+      send('PUT', '/push/subscription', { ...pushSub, endpoint: `${pushSub.endpoint}-r` }),
+      204,
+    );
+    await ok(send('POST', `/todos/${given.id}/decline`, { reason: 'Keine Zeit' }, ben.cookie));
+    await vi.waitFor(() => expect(pushed).toHaveLength(3));
+    expect(readPush(2)).toMatchObject({
+      title: expect.stringMatching(/ gibt dir eine Aufgabe zurück$/),
+      body: 'Angebot prüfen',
+    });
+    expect(await waitingCount(ctx.deps, ben.user.id, ctx.workspaceId)).toBe(firstPush.count);
+    // Mails of one round: one notification – alone by its sender, several by their number; one
+    // read on the server already, or old, is no news.
+    const pushMail = (from: string, subject: string, ago = 0, read = false): FetchedMail => ({
+      folder: 'inbox',
+      uid: 9000 + inbox.length,
+      ...(read && { seen: true }),
+      raw: new TextEncoder().encode(
+        [
+          `From: ${from}`,
+          'To: robert@firma.de',
+          `Subject: ${subject}`,
+          `Message-ID: <push-${subject.replace(/\W/g, '')}@neu.example>`,
+          `Date: ${new Date(ctx.deps.clock.now().getTime() - ago).toUTCString()}`,
+          '',
+          'Hallo',
+        ].join('\r\n'),
+      ),
+    });
+    const { syncMailAccount: readMails } = await import('../src/services/mail');
+    // A mailbox read for the first time tells nothing: what lies there is no news.
+    inbox.push(pushMail('Eva <eva@neu.example>', 'Lag schon da'));
+    const pushBox = await ok<MailAccount>(
+      send('POST', `/workspaces/${ctx.workspaceId}/mail/accounts`, { ...box, password: 'richtig' }),
+      201,
+    );
+    await ctx.deps.background?.idle();
+    const mailsBefore = await waitingCount(ctx.deps, ctx.ownerId, ctx.workspaceId);
+    inbox.push(
+      pushMail('Lena Neu <lena@neu.example>', 'Erste Frage'),
+      pushMail('Alt <alt@neu.example>', 'Vor einer Woche', 7 * 86_400_000),
+      pushMail('Tom <tom@neu.example>', 'Schon gelesen', 0, true),
+    );
+    await readMails(ctx.deps, pushBox.id);
+    await vi.waitFor(() => expect(pushed).toHaveLength(4));
+    expect(readPush(3)).toMatchObject({
+      title: 'Lena Neu',
+      body: 'Erste Frage',
+      tag: expect.stringMatching(/^mail:/),
+      count: mailsBefore + 3,
+    });
+    inbox.push(
+      pushMail('Lena Neu <lena@neu.example>', 'Zweite Frage'),
+      pushMail('Jo <jo@neu.example>', 'Rechnung'),
+    );
+    await readMails(ctx.deps, pushBox.id);
+    await vi.waitFor(() => expect(pushed).toHaveLength(5));
+    expect(readPush(4)).toMatchObject({ title: '2 neue Mails', body: 'Lena Neu, Jo' });
+    await ok(send('DELETE', '/push/subscription', { endpoint: `${pushSub.endpoint}-r` }), 204);
+    pushed.splice(1);
     // Muted: nothing – unless one is named; a gone address is dropped.
     await ok(send('PUT', `/chat/channels/${pushChat.id}/muted`, { muted: true }, ben.cookie));
     await write(pushChat.id, 'Still?', anna.cookie);

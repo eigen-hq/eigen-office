@@ -572,6 +572,7 @@ export function Conversation({
               <MessageList
                 show={missing ? null : goingTo}
                 conversationId={channelId}
+                twoOnly={channel.kind === 'direct'}
                 messages={messages}
                 readSeq={readAt?.id === channelId ? readAt.seq : (page?.readSeq ?? 0)}
                 me={ui.me}

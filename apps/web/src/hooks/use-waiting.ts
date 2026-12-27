@@ -1,4 +1,4 @@
-import { ALL_MAILBOXES, waitsFor } from '@slider/shared';
+import { ALL_MAILBOXES, waitingTodos } from '@slider/shared';
 import { useMailInboxCount, useTodos } from '@/lib/api';
 
 /**
@@ -13,6 +13,6 @@ export function useWaiting(workspaceId: string, userId: string | undefined, with
   return {
     mails: inbox?.count,
     unreadMails: inbox?.unread,
-    todos: userId ? todos?.filter((todo) => waitsFor(todo, userId)).length : undefined,
+    todos: userId && todos ? waitingTodos(todos, userId) : undefined,
   };
 }

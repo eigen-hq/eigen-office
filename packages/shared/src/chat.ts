@@ -209,6 +209,27 @@ export interface ChatHome {
   people: AccountAuthor[];
 }
 
+/**
+ * What counts on the app's icon: what was written to one in a group or directly, a channel
+ * where one was named, an agent's answers – as Slack does, not every channel's chatter. A muted
+ * conversation („Stummschalten“) counts only where one was named. On top what waits in „Post“
+ * (`mails`) and „Aufgaben“ (`todos`), as the side bar counts it (the user, 2026-12-27) – not
+ * one's own drafts, they would never let it go.
+ */
+export function badgeCount(home: ChatHome, mails: number, todos: number): number {
+  const channels = home.areas.flatMap((area) => area.channels);
+  return (
+    [...home.groups, ...home.direct].reduce(
+      (sum, each) => sum + (each.muted ? Number(each.mentioned) : each.unread),
+      0,
+    ) +
+    channels.filter((each) => each.mentioned).length +
+    home.agents.reduce((sum, each) => sum + each.unread, 0) +
+    mails +
+    todos
+  );
+}
+
 /** Someone's emoji on a message. */
 export interface ChatReaction {
   /** The emoji itself ({@link isEmoji}), or one of the workspace's own as `:name:`. */

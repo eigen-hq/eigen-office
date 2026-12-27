@@ -2099,7 +2099,10 @@ list is asked anew each time „Zuletzt“ opens.
 - Web Push (`services/web-push.ts`, `push_subscriptions` 0176): own RFC 8291/8292 code, no
   library; VAPID keys come from `OFFICE_SECRET` (HKDF), nothing to configure. `pushNew` in
   `chat.ts` pushes only to who has no `chatLive` stream in the workspace (an open tab tells by
-  itself), same rule as `worthTelling`. The worker registers only in builds, so pushes never show
+  itself), same rule as `worthTelling`. New mails (`pushNews` in `mail.ts`: one notification per round of a mailbox, unread, not
+  older than two days, not on its first read) and to-dos newly in someone's „Eingang“ (`pushWaiting` in `todos.ts`: not one's own,
+  not sub-tasks, nobody rung for an area's without a name) go to every browser, a tab open or not: no page tells those (the
+  user, 2026-12-27). The worker registers only in builds, so pushes never show
   under Vite; `createApp` copies deps, so tests stub global `fetch` to catch them.
 - A notification's picture is the avatar of who writes or calls (the user, 2026-12-22;
   `lib/notification-icon.ts`; generated ones drawn as PNG, a notification shows no SVG), else
@@ -2295,9 +2298,11 @@ list is asked anew each time „Zuletzt“ opens.
   when that conversation is open and the window focused. One per conversation (`tag`), a click
   opens it. Permission is asked only at a click, in „Einstellungen“ (`NotifyPreferences`; no card
   „Nichts verpassen“ in the account panel any more – the user, 2026-12-22). The icon's count (`badgeCount`: direct +
-  groups + mentioned channels + agents, and on top what waits in „Post“ and „Aufgaben“ as the bars count it, `useWaiting`;
-  the user, 2026-12-27) goes to `navigator.setAppBadge` (installed web app). An iPhone shows it only with notifications
-  allowed, and only the open app sets it: closed, the last one stays.
+  groups + mentioned channels + agents + what waits in „Post“ and „Aufgaben“ as the bars count it; one function in
+  `@slider/shared`, the user, 2026-12-27) goes to `navigator.setAppBadge` (installed web app): open, the page sets it (`AppBadge`);
+  closed, every push brings it (`waitingCount`, `count` in the notice) and the worker sets it. An iPhone shows it only with
+  notifications allowed. It cannot fall while the app is closed (read on the computer): a push must show a notification
+  (`userVisibleOnly`), so none goes out for the number alone.
 - Drafts (`lib/drafts.ts`, the user's calls 2026-11-20: „alles gebündelt in einem“, „über
   Geräte verteilt“): one store for every field one writes to, kept for the account on the server
   (`chat_drafts`, migration 0148, `services/drafts.ts`, `routes/drafts.ts`: text and target
@@ -2634,8 +2639,8 @@ allow-popups-to-escape-sandbox">`: no scripts ever run; same origin only so the 
   goes. Unsent ones are swept after 7 days. Web: `useAttachments` + `AttachButton`,
   `AttachmentChips`, `SentAttachments` – paste (`onPaste`) and the paper clip in every field.
 - On a phone a chat's and an agent's own page have the camera in the bar beside the folded one (`CameraAction`). It opens live
-  under the field, as Claude's app has it (the user, 2026-12-25): `CameraTray`, pressed a photo, held a video, both on the message
-  at once. By the browser itself (`useCamera`: `getUserMedia`, `MediaRecorder`; no library has more for it), the microphone asked for
+  under the field, as Claude's app has it (the user, 2026-12-25): `CameraTray`, pressed a photo, held a video – slid right onto the
+  lock it films on till pressed again (the user, 2026-12-27) –, both on the message at once. By the browser itself (`useCamera`: `getUserMedia`, `MediaRecorder`; no library has more for it), the microphone asked for
   by the first video only. It stands in the keyboard's place, as high as the last one: `useInKeyboardPlace` says so to
   `useRoomOverKeyboard`, so page, head and bar do all they do for a keyboard. Tapped into the field the keyboard takes over; iOS pushes
   the page up then although nothing moves, unless the field is unseen for that moment (`holdForKeyboard`).

@@ -1,8 +1,8 @@
-import { useRef } from 'react';
-import { CameraRotateIcon, ImageIcon, XIcon } from '@phosphor-icons/react';
+import { useRef, useState } from 'react';
+import { CameraRotateIcon, ImageIcon, LockSimpleIcon, XIcon } from '@phosphor-icons/react';
 import { usePanelSlide, usePanelStay, usePanelSwipe } from '@/components/motion';
 import { Badge } from '@/components/ui/badge';
-import { Button } from '@/components/ui/button';
+import { Button, buttonVariants } from '@/components/ui/button';
 import { DrawerHandle } from '@/components/ui/drawer-handle';
 import { FileTrigger } from '@/components/ui/file-trigger';
 import { ShutterButton } from '@/components/ui/shutter-button';
@@ -44,6 +44,8 @@ export function CameraTray({
     },
   );
   const filming = filmedMs !== null;
+  const lock = useRef<HTMLSpanElement>(null);
+  const [locked, setLocked] = useState(false);
   return (
     <aside
       ref={tray}
@@ -119,14 +121,33 @@ export function CameraTray({
             </FileTrigger>
           </>
         )}
+        {/* No button: the shutter is slid onto it. */}
+        {filming && !locked && (
+          <span
+            ref={lock}
+            aria-hidden
+            className={cn(
+              buttonVariants({ variant: 'secondary', size: 'icon-lg' }),
+              'absolute right-4 bottom-[calc(var(--bottom-nav-gap)+1.5rem)] rounded-full',
+            )}
+          >
+            <LockSimpleIcon />
+          </span>
+        )}
         {refused === null && (
           <ShutterButton
             isDisabled={!ready}
             isFilming={filming}
             onPhoto={photo}
-            onHold={film}
+            isLocked={locked}
+            lock={lock}
+            onLock={() => setLocked(true)}
+            onHold={() => {
+              setLocked(false);
+              film();
+            }}
             onLetGo={cut}
-            className="absolute bottom-[calc(var(--bottom-nav-gap)+1rem)] left-1/2 -translate-x-1/2"
+            className="absolute bottom-[calc(var(--bottom-nav-gap)+0.5rem)] left-1/2 -translate-x-1/2"
           />
         )}
       </div>

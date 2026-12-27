@@ -1,17 +1,35 @@
+import type { ReactNode } from 'react';
 import type { ReactionState } from './reaction-state';
 import { EmojiMark } from '@/components/own-emoji';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
+import { cn } from '@/lib/utils';
 
 /**
  * A message's reactions, a row of their own in its box under the words (the user, 2026-12-26): each
- * emoji with how many chose it, a press adds one's own.
+ * emoji with how many chose it, a press adds one's own. Between two people the message's `time` ends
+ * that row, there without a reaction too (the user, 2026-12-27).
  */
-export function ReactionChips({ state }: { state: ReactionState }) {
-  const { mine, canReact, toggle, groups } = state;
-  if (groups.length === 0) return null;
+export function ReactionChips({ state, time }: { state?: ReactionState; time?: ReactNode }) {
+  const chips = state && state.groups.length > 0 && <Chips state={state} />;
+  if (!time) return chips ? <div className="pt-1.5">{chips}</div> : null;
   return (
-    <div role="group" aria-label="Reaktionen" className="flex flex-wrap gap-1 pt-1.5">
+    <div
+      className={cn(
+        'flex items-center gap-2 text-xs text-muted-foreground',
+        chips ? 'pt-1.5' : 'pt-0.5',
+      )}
+    >
+      {chips}
+      {time}
+    </div>
+  );
+}
+
+function Chips({ state }: { state: ReactionState }) {
+  const { mine, canReact, toggle, groups } = state;
+  return (
+    <div role="group" aria-label="Reaktionen" className="flex min-w-0 flex-wrap gap-1">
       {groups.map(({ emoji, authors }) => {
         const title = `${emoji} ${authors.map((author) => author.name).join(', ')}`;
         const ariaLabel = `${emoji} (${authors.length})`;

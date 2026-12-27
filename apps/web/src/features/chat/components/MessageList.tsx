@@ -448,6 +448,7 @@ export function MessageList({
   copyOf,
   className,
   bubbles = false,
+  twoOnly = false,
   after,
   foot,
   focusId,
@@ -522,6 +523,11 @@ export function MessageList({
    * contrast (primary), the others' muted – pictures in them ringed in their bubble's ground.
    */
   bubbles?: boolean;
+  /**
+   * Between two people: who wrote is seen by the side it stands on – no faces, no names, the time in
+   * the message, its last row (the user, 2026-12-27). An agent's words among them say whose they are.
+   */
+  twoOnly?: boolean;
   /** Under the last message (who is writing, what an agent noticed where it watches). */
   after?: ReactNode;
   /**
@@ -723,11 +729,12 @@ export function MessageList({
       <time
         dateTime={message.createdAt}
         title={stampOf(message.createdAt)}
-        className="shrink-0 tabular-nums"
+        className={cn('shrink-0 tabular-nums', twoOnly && own && 'ml-auto')}
       >
         {timeOf(message.createdAt)}
       </time>
     );
+    const bare = twoOnly && !message.agent && !message.ai;
     const words = copyOf?.(message) ?? message.text;
     const answers = reactable && onReply ? () => onReply(message) : undefined;
     const touchable = !message.deleted && settled && editing !== message.id;
@@ -873,6 +880,7 @@ export function MessageList({
             )}
           >
             {head &&
+              !bare &&
               (own ? (
                 <div className="relative flex min-h-6 items-center gap-1.5 text-xs text-muted-foreground">
                   {time}
@@ -893,7 +901,7 @@ export function MessageList({
               )}
             >
               <div
-                title={head ? undefined : stampOf(message.createdAt)}
+                title={head || bare ? undefined : stampOf(message.createdAt)}
                 // Held (`holdDown`): the bubble is lit, not the box with name and time around it.
                 data-hold-ground={bubbles || (own && !jumbo)}
                 className={cn(
@@ -1000,7 +1008,11 @@ export function MessageList({
                   </>
                 )}
                 {below?.(message)}
-                {reaction && <ReactionChips state={reaction} />}
+                <ReactionChips
+                  state={reaction}
+                  // A call's entry says when it was itself.
+                  time={bare && !message.call && editing !== message.id && time}
+                />
               </div>
               {touchable && <Tools own={own} reaction={canReact} onReply={answers} more={more} />}
             </div>
