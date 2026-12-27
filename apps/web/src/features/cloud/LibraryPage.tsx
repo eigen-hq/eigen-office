@@ -1,4 +1,4 @@
-import { useState, type ReactNode } from 'react';
+import { startTransition, useEffect, useState, type ReactNode } from 'react';
 import { cloudExtensionsOf, CLOUD_SLIDE_TEMPLATES, searchFold } from '@slider/shared';
 import { atLeast, EMOJI_PICTURES, NewEmoji, ViewSearch } from '@/features/workspaces';
 import { useColumnSearch } from '@/hooks/use-column-search';
@@ -90,10 +90,8 @@ export function Component() {
   // What is being added: its form stands in the page, over the tiles.
   const [mixing, setMixing] = useState(false);
   const [emoji, setEmoji] = useState<{ picture: File; preview: string } | null>(null);
-  const closeEmoji = () => {
-    if (emoji) URL.revokeObjectURL(emoji.preview);
-    setEmoji(null);
-  };
+  // Let go of once its form is gone: the page sliding out still shows it.
+  useEffect(() => () => void (emoji && URL.revokeObjectURL(emoji.preview)), [emoji]);
   const mayAdd = atLeast(ui.workspace.role, 'member');
 
   const all = (files && listing.data?.nodes) || [];
@@ -146,8 +144,7 @@ export function Component() {
         <FileTrigger
           accept={EMOJI_PICTURES}
           onFiles={([picture]) => {
-            closeEmoji();
-            if (!picture) return;
+            if (!picture) return setEmoji(null);
             setQuery('');
             setEmoji({ picture, preview: URL.createObjectURL(picture) });
           }}
@@ -192,11 +189,15 @@ export function Component() {
               label="Bibliothek zeigen"
               segments={TABS}
               value={tab.value}
-              onChange={(next) => {
-                setMixing(false);
-                closeEmoji();
-                ask(next === TABS[0].value ? null : next);
-              }}
+              // The form goes with its tab's page, not before it: the address changes as a
+              // transition (React Router), so this does.
+              onChange={(next) =>
+                startTransition(() => {
+                  setMixing(false);
+                  setEmoji(null);
+                  ask(next === TABS[0].value ? null : next);
+                })
+              }
             />
           }
           search={
@@ -239,7 +240,7 @@ export function Component() {
                 key={emoji.preview}
                 workspaceId={ui.workspace.id}
                 {...emoji}
-                onClose={closeEmoji}
+                onClose={() => setEmoji(null)}
                 onNotify={ui.notify}
               />
             )}
