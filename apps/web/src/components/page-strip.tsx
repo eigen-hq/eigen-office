@@ -87,6 +87,13 @@ export function PageStrip({
         tabIndex={0}
         // The ways there is a page to go to: there a swipe is the strip's (`takesSwipe`).
         data-pages={cn(current > 0 && 'before', current < count - 1 && 'after')}
+        // In place of shadcn's, which takes ⌘/Alt/Strg + arrow too: those stay the browser's.
+        onKeyDownCapture={(event) => {
+          const turn = { ArrowLeft: api?.scrollPrev, ArrowRight: api?.scrollNext }[event.key];
+          if (!turn || event.metaKey || event.altKey || event.ctrlKey) return;
+          event.preventDefault();
+          turn();
+        }}
         aria-roledescription="Seiten"
         aria-label={`Seite ${current + 1} von ${count}`}
         className="group overflow-hidden"
@@ -107,11 +114,13 @@ export function PageStrip({
         {count > 1 && (
           <>
             <CarouselPrevious
+              excludeFromTabOrder
               aria-label="Vorige Seite"
               title="Vorige Seite"
               className={cn(STEP, 'left-2')}
             />
             <CarouselNext
+              excludeFromTabOrder
               aria-label="Nächste Seite"
               title="Nächste Seite"
               className={cn(STEP, 'right-2')}
