@@ -26,7 +26,7 @@ export interface FieldAttachment {
   size: number;
   /** 0–1 while it goes up; `null` once up. */
   progress: number | null;
-  /** A picture's preview from the file itself (`blob:`), shown at once. */
+  /** A picture's or video's preview from the file itself (`blob:`), shown at once. */
   preview: string | null;
   /** Up: what is sent along. */
   attachment: Attachment | null;
@@ -170,7 +170,11 @@ export function useAttachments({
           type,
           size: file.size,
           progress: 0,
-          preview: isPictureAttachment(type) ? URL.createObjectURL(file) : null,
+          // An iPhone's film shows once it is up, as the MP4: not every browser plays the original.
+          preview:
+            isPictureAttachment(type) || (isVideoAttachment(type) && !film)
+              ? URL.createObjectURL(file)
+              : null,
           attachment: null,
         };
         update([...current.current, item]);

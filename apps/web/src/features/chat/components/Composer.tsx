@@ -21,6 +21,8 @@ import {
 } from '@slider/shared';
 import {
   AttachmentChips,
+  AttachmentPictures,
+  hasPicture,
   canRecord,
   RecorderPanel,
   recordingFile,
@@ -545,14 +547,11 @@ export function Composer({
     caretAfter.current = caret + emoji.length;
   };
 
-  // The tools float at the field, outside it (the user, 2026-12-24): „+“ with what one puts into the
-  // words, emoji and camera – only while one is in the field (`useToolsOnFocus`);
-  // beside it stands the mic or „Senden“. Too narrow for them, they go into „+“ too. Not while a memo
-  // or a video is taken: those keep their own buttons.
+  // At the field, outside it: „+“ and the mic or „Senden“ for good, over it the format bar and the emoji
+  // only while one is in the field (`useToolsOnFocus`; the user, 2026-12-24). Not while a memo or a
+  // video is taken: those keep their own buttons.
   const recording = voice || filming;
-  const attachRef = useRef<HTMLInputElement>(null);
   const canMemo = !!attach?.enabled && canFilm;
-  const [narrow, setNarrow] = useState(false);
   const touch = useMediaQuery('(pointer: coarse)');
   // One button beside the field (the user, 2026-12-25): the mic, and once one writes „Senden“ in its
   // place – with the first letter or file, on a touch screen too: a tap into the empty field
@@ -570,24 +569,18 @@ export function Composer({
     pill && cn('rounded-full border-0', groundClass, 'bg-primary text-primary-foreground');
   // The row holds the tools and the format bar side by side.
   const [roomy, setRoomy] = useState(false);
-  const beside = 1 + (canMemo ? 1 : 0);
   useLayoutEffect(() => {
     const form = formRef.current;
     if (!form) return;
-    // 36px a button (shadcn's 28 and the group's gap), „+“ too.
-    const room = (beside + 1) * 36;
-    // The format bar: twelve buttons and three lines; „+“ and the emoji beside it.
-    const both = (beside + 1 + 12) * 36;
-    const measure = () => {
-      setNarrow(beside > 1 && form.offsetWidth < room);
-      setRoomy((boxRef.current?.offsetWidth ?? 0) >= both);
-    };
+    // 36px a button (shadcn's 28 and the group's gap): the format bar's twelve and three lines, the
+    // emoji (on a phone the camera) beside it.
+    const both = 14 * 36;
+    const measure = () => setRoomy((boxRef.current?.offsetWidth ?? 0) >= both);
     measure();
     const watch = new ResizeObserver(measure);
     watch.observe(form);
     return () => watch.disconnect();
-  }, [beside]);
-  const crowded = narrow && !recording;
+  }, []);
   // With a mouse, where there is room, the format bar stands in the tools' row as they do (the user,
   // 2026-12-25); elsewhere it comes there with words picked, or under the words („Formatieren“).
   const formatStands = rich && !touch && roomy;
@@ -595,17 +588,11 @@ export function Composer({
   // Picked in the menu: the page under it takes the focus only once it is closed.
   const afterMenu = (run: () => void) =>
     void requestAnimationFrame(() => requestAnimationFrame(run));
+  const canMention = agents.length > 0 || people.length > 0;
+  // Files are put on by the clip in the head (`headTools`), in the field on a phone, else in „+“.
+  const putFiles = attach?.enabled ? attach.add : headTools ? undefined : onFiles;
   const tools: MenuAction[] = [
-    ...(attach?.enabled
-      ? [
-          {
-            label: 'Datei anhängen',
-            icon: <PaperclipIcon />,
-            onSelect: () => attachRef.current?.click(),
-          },
-        ]
-      : []),
-    ...(onFiles
+    ...(putFiles
       ? [
           {
             label: 'Datei anhängen',
@@ -614,16 +601,16 @@ export function Composer({
           },
         ]
       : []),
-    ...(canMemo && crowded
+    ...(canMemo
       ? [
           {
-            label: 'Videonachricht aufnehmen',
+            label: filming ? closeFilm : 'Videonachricht aufnehmen',
             icon: <VideoCameraIcon />,
-            onSelect: () => setFilming(true),
+            onSelect: () => setFilming(!filming),
           },
         ]
       : []),
-    ...(agents.length > 0 || people.length > 0
+    ...(canMention
       ? [{ label: 'Jemanden erwähnen', icon: <AtIcon />, onSelect: () => afterMenu(atSign) }]
       : []),
     ...(rich && !formatStands
@@ -675,7 +662,7 @@ export function Composer({
   };
   /** Its clip where it stands in a column's head (`headTools`). */
   const headButtons = onFiles && !voice && (
-    <FileTrigger ref={pickerRef} multiple onFiles={onFiles}>
+    <FileTrigger multiple onFiles={onFiles}>
       <Button
         aria-label="Datei anhängen"
         size="icon"
@@ -687,25 +674,48 @@ export function Composer({
       </Button>
     </FileTrigger>
   );
-  // Whether „+“ holds anything (`tools`).
+  // On a phone it stands in the field for good, at its last row's end (the user, 2026-12-28).
+  const clip = phone && putFiles && !voice && (
+    <div className="flex h-[calc(var(--row-height)-2px)] shrink-0 items-center self-end pr-1">
+      <FileTrigger multiple onFiles={putFiles}>
+        <Button
+          aria-label="Datei anhängen"
+          size="icon-sm"
+          onPointerDown={(event) => event.preventDefault()}
+          variant="ghost"
+          title="Dateien anhängen – oder direkt ins Textfeld einfügen"
+        >
+          <PaperclipIcon />
+        </Button>
+      </FileTrigger>
+    </div>
+  );
+  // Pictures and videos show in the tools' row, other files as chips under the words.
+  const pictures = !headTools && !!attach && attach.items.some(hasPicture);
+  const chips =
+    !!attach && (!!attach.error || attach.items.some((one) => !pictures || !hasPicture(one)));
   const hasTools = Boolean(attach?.enabled || onFiles || rich || agents.length || people.length);
-  const plus = hasTools && !voice && (
-    <>
-      {attach?.enabled && <FileTrigger ref={attachRef} multiple onFiles={attach.add} />}
-      {onFiles && !headTools && <FileTrigger ref={pickerRef} multiple onFiles={onFiles} />}
-      {/* A flex box: its button's own height, no line's under it. */}
+  // „+“ beside the field for good, at its left (the user, 2026-12-28). None on a phone, where the clip is
+  // all one looks for: „@“ is typed there, the format bar comes with words picked.
+  const more = !!putFiles || canMention || canMemo || (rich && !formatStands);
+  const plus = more && !phone && !headTools && (
+    // Its room kept while a memo is taken: the field's start stays where it is.
+    <div className={cn('col-start-1 mr-2 flex shrink-0 self-end', voice && 'invisible')}>
+      {putFiles && <FileTrigger ref={pickerRef} multiple onFiles={putFiles} />}
       <ActionMenu
         label="Hinzufügen"
         actions={tools}
         triggerIcon={PlusIcon}
-        triggerSize="icon-sm"
+        triggerSize="icon"
+        align="start"
         className="flex"
       />
-    </>
+    </div>
   );
-  const besidePlus = (
+  const besideFormat = (
     <>
-      {canMemo && !voice && !crowded && (
+      {/* Without „+“ (a phone) here, else in it. */}
+      {phone && canMemo && !voice && (
         <Button
           aria-label={filming ? closeFilm : 'Videonachricht aufnehmen'}
           size="icon-sm"
@@ -723,7 +733,7 @@ export function Composer({
         </Button>
       )}
       {/* A phone's keyboard has its own. */}
-      {!voice && !filming && !crowded && (
+      {!voice && !filming && (
         <PopoverTrigger>
           <Button
             aria-label="Emoji"
@@ -749,48 +759,65 @@ export function Composer({
   const toolsShown = (atField.shown || recording) && !voice;
   const toolbar = !headTools && (
     <div
-      inert={!toolsShown}
-      style={toolsFade.style}
       className={cn(
         // A row high whichever stands in it: the tools make way for the format bar, whose buttons are
         // lower, and the messages over it stay where they are.
-        'group/tools col-start-1 flex h-(--row-height) min-w-0 shrink-0 gap-1 starting:opacity-0',
-        toolsFade.className,
+        'col-start-2 flex h-(--row-height) min-w-0 shrink-0 gap-1',
         // On a phone, without the emoji, there may be none.
-        !hasTools && 'pointer-coarse:hidden',
+        !hasTools && !pictures && 'pointer-coarse:hidden',
         // Over a conversation's field, their room kept from the start: the messages stay where they
         // are as the tools come and go (the user, 2026-12-24). Elsewhere under the field, there
         // only while one is in it, so neither the field moves away under the finger nor words are
         // covered.
-        variant === 'float' ? 'order-first' : !(atField.focused || recording) && 'hidden',
-        !toolsShown && 'opacity-0',
+        variant === 'float'
+          ? 'order-first'
+          : !(atField.focused || recording || pictures) && 'hidden',
       )}
     >
-      {/* The format bar at the row's start; narrower than it, it scrolls – a link's address does
+      {/* What goes along, there without the focus too; many scroll and leave the tools their room (5rem). */}
+      {pictures && (
+        <AttachmentPictures
+          files={attach}
+          className="max-w-[calc(100%-5rem)] shrink-0 overflow-x-auto"
+        />
+      )}
+      <div
+        inert={!toolsShown}
+        style={toolsFade.style}
+        className={cn(
+          'group/tools flex min-w-0 flex-1 gap-1 starting:opacity-0',
+          toolsFade.className,
+          !toolsShown && 'opacity-0',
+        )}
+      >
+        {/* No bar around them: plain ghost buttons on the page's ground (the user, 2026-12-24). The
+            emoji at the row's start, before the format bar (the user, 2026-12-28); a phone's camera at its end. */}
+        <Toolbar
+          bare
+          aria-label="Werkzeuge"
+          // Too narrow for both: they make way for the format bar while words are picked.
+          className={cn(
+            phone && 'order-last',
+            !roomy && 'group-has-data-[slot=format-bar]/tools:hidden',
+          )}
+          // A press between the tools leaves the caret in the words.
+          onMouseDown={(event) => event.preventDefault()}
+        >
+          {besideFormat}
+        </Toolbar>
+        {/* The format bar; narrower than it, it scrolls – a link's address does
           not, its focus ring would be cut. It takes the room, so the tools end where the field
           does (the user, 2026-12-26). */}
-      <div
-        ref={setPickedRow}
-        className="flex min-w-0 flex-1 items-center has-[[role=toolbar]]:overflow-x-auto"
-      />
-      {/* No bar around them: plain ghost buttons on the page's ground (the user, 2026-12-24). */}
-      <Toolbar
-        bare
-        aria-label="Werkzeuge"
-        // Too narrow for both: they make way for the format bar while words are picked.
-        className={cn(!roomy && 'group-has-data-[slot=format-bar]/tools:hidden')}
-        // A press between the tools leaves the caret in the words.
-        onMouseDown={(event) => event.preventDefault()}
-      >
-        {/* „+“ last, at the field's end (the user, 2026-12-26). */}
-        {besidePlus}
-        {plus}
-      </Toolbar>
+        <div
+          ref={setPickedRow}
+          className="flex min-w-0 flex-1 items-center has-[[role=toolbar]]:overflow-x-auto"
+        />
+      </div>
     </div>
   );
   // The gap to the field is theirs: without any of them the field has the whole width.
   const sending = !headTools && (
-    <div className="col-start-2 ml-2 flex shrink-0 items-end empty:hidden">
+    <div className="col-start-3 ml-2 flex shrink-0 items-end empty:hidden">
       {/* One button for both, so its icon changes in place. The memo's bar takes the focus and has
             its own „Löschen“ and „Senden“ while it records – a video's recorder always. */}
       {(micShown || sendShown) && (
@@ -865,14 +892,15 @@ export function Composer({
           'relative gap-y-1',
           variant === 'page'
             ? 'flex min-h-0 flex-1 flex-col'
-            : 'grid shrink-0 grid-cols-[minmax(0,1fr)_auto] content-start items-end',
+            : 'grid shrink-0 grid-cols-[auto_minmax(0,1fr)_auto] content-start items-end',
         )}
       >
         <div className={variant === 'page' ? 'flex min-h-0 min-w-0 flex-1 items-end' : 'contents'}>
+          {plus}
           <div
             ref={boxRef}
             className={cn(
-              'col-start-1 flex min-w-0 flex-1',
+              'col-start-2 flex min-w-0 flex-1',
               // Its own ground: no message rolling on under it runs through the words.
               variant === 'page'
                 ? 'self-stretch'
@@ -944,163 +972,166 @@ export function Composer({
                   </div>
                 </Popover>
               )}
-              <div className="flex w-full min-w-0 flex-1 flex-col">
-                {voice && (
-                  // In the words' place, a row high as they are: the chat stays where it is as one
-                  // records (the user, 2026-12-24).
-                  <div className="grid min-h-[calc(var(--row-height)-2px)] items-center px-2.5">
-                    <VoiceMemoBar
-                      onChange={setMemo}
-                      onRecordingChange={setMemoRunning}
-                      onDiscard={() => {
-                        closeVoice();
-                        focusField();
-                      }}
-                      onSend={send}
-                      onSendNow={() => {
-                        sendWhenRecorded.current = true;
-                      }}
-                    />
-                  </div>
-                )}
-                {/* Kept, not shown, while the memo stands in its place: the words come back after. */}
-                <div
-                  className={voice ? 'hidden' : 'contents'}
-                  // The rest of the last row, under the words: a press there is one in the field.
-                  onMouseDown={(event) => {
-                    const words = elementRef.current;
-                    if (pill && touch && words && tapOverKeyboard(event, words)) return;
-                    if (variant === 'page' || !(event.target instanceof Element)) return;
-                    if (words?.contains(event.target) || !event.target.contains(words)) return;
-                    event.preventDefault();
-                    focusField();
-                  }}
-                >
-                  <Autocomplete>
-                    {/* The people and agents to name: React Aria's ListBox in the Autocomplete
+              <div className="flex w-full min-w-0 flex-1">
+                <div className="flex min-w-0 flex-1 flex-col">
+                  {voice && (
+                    // In the words' place, a row high as they are: the chat stays where it is as one
+                    // records (the user, 2026-12-24).
+                    <div className="grid min-h-[calc(var(--row-height)-2px)] items-center px-2.5">
+                      <VoiceMemoBar
+                        onChange={setMemo}
+                        onRecordingChange={setMemoRunning}
+                        onDiscard={() => {
+                          closeVoice();
+                          focusField();
+                        }}
+                        onSend={send}
+                        onSendNow={() => {
+                          sendWhenRecorded.current = true;
+                        }}
+                      />
+                    </div>
+                  )}
+                  {/* Kept, not shown, while the memo stands in its place: the words come back after. */}
+                  <div
+                    className={voice ? 'hidden' : 'contents'}
+                    // The rest of the last row, under the words: a press there is one in the field.
+                    onMouseDown={(event) => {
+                      const words = elementRef.current;
+                      if (pill && touch && words && tapOverKeyboard(event, words)) return;
+                      if (variant === 'page' || !(event.target instanceof Element)) return;
+                      if (words?.contains(event.target) || !event.target.contains(words)) return;
+                      event.preventDefault();
+                      focusField();
+                    }}
+                  >
+                    <Autocomplete>
+                      {/* The people and agents to name: React Aria's ListBox in the Autocomplete
                     around the field – ↑ ↓ move the pick (the focus stays in the field), ↵ or ⇥
                     takes it, the first until then; anew with each letter typed. */}
-                    {/* shadcn's popover over the field, as a combobox's (the focus stays in the field). */}
-                    <Popover triggerRef={formRef} isOpen={open} isNonModal placement="top start">
-                      <ListBox
-                        key={mention?.query}
-                        ref={listRef}
-                        aria-label="Personen und Agenten"
-                        autoFocus="first"
-                        shouldFocusWrap
-                        onAction={(key) => {
-                          const named = suggestions.find((one) => keyOf(one) === key);
-                          if (named) pick(named);
-                        }}
-                        className="max-h-[min(28rem,60vh)] overflow-y-auto"
+                      {/* shadcn's popover over the field, as a combobox's (the focus stays in the field). */}
+                      <Popover triggerRef={formRef} isOpen={open} isNonModal placement="top start">
+                        <ListBox
+                          key={mention?.query}
+                          ref={listRef}
+                          aria-label="Personen und Agenten"
+                          autoFocus="first"
+                          shouldFocusWrap
+                          onAction={(key) => {
+                            const named = suggestions.find((one) => keyOf(one) === key);
+                            if (named) pick(named);
+                          }}
+                          className="max-h-[min(28rem,60vh)] overflow-y-auto"
+                        >
+                          {suggestions.map((named, index) => (
+                            <Fragment key={keyOf(named)}>
+                              {/* The line between the agents and the people. */}
+                              {index === agentRows.length && index > 0 && <ListBoxSeparator />}
+                              <ListBoxItem id={keyOf(named)} textValue={nameOf(named)}>
+                                {named.kind === 'person' ? (
+                                  <UserAvatar author={named.person} size="sm" />
+                                ) : named.kind === 'everyone' ? (
+                                  <Avatar size="sm" aria-hidden className={SQUARE_AVATAR}>
+                                    <AvatarFallback>
+                                      <UsersIcon />
+                                    </AvatarFallback>
+                                  </Avatar>
+                                ) : (
+                                  <AgentAvatar id={named.id} />
+                                )}
+                                <span className="truncate">{nameOf(named)}</span>
+                                {named.kind === 'everyone' && (
+                                  <span className="ml-auto shrink-0 text-xs text-muted-foreground">
+                                    Alle hier
+                                  </span>
+                                )}
+                                {named.kind === 'agent' && named.name !== 'Agent' && (
+                                  <span className="ml-auto shrink-0 text-xs text-muted-foreground">
+                                    Agent
+                                  </span>
+                                )}
+                              </ListBoxItem>
+                            </Fragment>
+                          ))}
+                        </ListBox>
+                      </Popover>
+                      <AutocompleteEditor
+                        open={open}
+                        list={listRef}
+                        onEscape={() => setMention(null)}
                       >
-                        {suggestions.map((named, index) => (
-                          <Fragment key={keyOf(named)}>
-                            {/* The line between the agents and the people. */}
-                            {index === agentRows.length && index > 0 && <ListBoxSeparator />}
-                            <ListBoxItem id={keyOf(named)} textValue={nameOf(named)}>
-                              {named.kind === 'person' ? (
-                                <UserAvatar author={named.person} size="sm" />
-                              ) : named.kind === 'everyone' ? (
-                                <Avatar size="sm" aria-hidden className={SQUARE_AVATAR}>
-                                  <AvatarFallback>
-                                    <UsersIcon />
-                                  </AvatarFallback>
-                                </Avatar>
-                              ) : (
-                                <AgentAvatar id={named.id} />
-                              )}
-                              <span className="truncate">{nameOf(named)}</span>
-                              {named.kind === 'everyone' && (
-                                <span className="ml-auto shrink-0 text-xs text-muted-foreground">
-                                  Alle hier
-                                </span>
-                              )}
-                              {named.kind === 'agent' && named.name !== 'Agent' && (
-                                <span className="ml-auto shrink-0 text-xs text-muted-foreground">
-                                  Agent
-                                </span>
-                              )}
-                            </ListBoxItem>
-                          </Fragment>
-                        ))}
-                      </ListBox>
-                    </Popover>
-                    <AutocompleteEditor
-                      open={open}
-                      list={listRef}
-                      onEscape={() => setMention(null)}
-                    >
-                      {(suggest) =>
-                        rich ? (
-                          <RichField
-                            ref={richRef}
-                            fieldRef={richElementRef}
-                            label="Nachricht"
-                            placeholder={placeholder}
-                            value={body}
-                            html={html}
-                            styled={styled}
-                            onChange={(text, written) => {
-                              change(text, written);
-                              if (text.trim()) onTyping?.();
-                            }}
-                            onMention={(query) => setMention(query === null ? null : { query })}
-                            combobox={{
-                              ref: suggest.ref,
-                              expanded: suggest.aria['aria-expanded'],
-                              controls: suggest.aria['aria-controls'],
-                              activeDescendant: suggest.aria['aria-activedescendant'],
-                            }}
-                            maxLength={maxLength}
-                            maxHeight={maxHeight}
-                            pickedTarget={pickedRow}
-                            pickedStands={formatStands && !voice}
-                            barOpen={formatUnder || variant === 'page'}
-                            barTarget={formatBar ?? barRow}
-                            fill={variant === 'page'}
-                            // A page's field starts three rows high (3 × 36px, the page's row grid) –
-                            // room to write before it grows (the user, 2026-12-21).
-                            className={variant === 'page' ? 'min-h-27' : ONE_ROW}
-                            onKeyDownCapture={(event) => {
-                              suggest.onKeyDownCapture(event);
-                              if (event.isPropagationStopped()) return;
-                              fieldKeys(event);
-                              // Taken here: not the editor's too.
-                              if (event.defaultPrevented) event.stopPropagation();
-                            }}
-                            onKeyDown={pageKeys}
-                            onPasteCapture={paste}
-                            // The list's own moves of the focus (React Aria's virtual focus) keep it open.
-                            onBlur={(event) => event.nativeEvent.isTrusted && setMention(null)}
-                          />
-                        ) : (
-                          <InputGroupTextarea
-                            rows={1}
-                            className={ONE_ROW}
-                            style={{
-                              maxHeight: `calc(${FOUR_ROWS} - 1lh + var(--row-height) - 2px)`,
-                            }}
-                            ref={fieldRef}
-                            aria-label="Nachricht"
-                            placeholder={placeholder}
-                            maxLength={maxLength}
-                            value={body}
-                            onChange={(event) => {
-                              change(event.target.value);
-                              if (event.target.value.trim()) onTyping?.();
-                            }}
-                            onPaste={paste}
-                            onKeyDown={(event) => {
-                              pageKeys(event);
-                              fieldKeys(event);
-                            }}
-                          />
-                        )
-                      }
-                    </AutocompleteEditor>
-                  </Autocomplete>
+                        {(suggest) =>
+                          rich ? (
+                            <RichField
+                              ref={richRef}
+                              fieldRef={richElementRef}
+                              label="Nachricht"
+                              placeholder={placeholder}
+                              value={body}
+                              html={html}
+                              styled={styled}
+                              onChange={(text, written) => {
+                                change(text, written);
+                                if (text.trim()) onTyping?.();
+                              }}
+                              onMention={(query) => setMention(query === null ? null : { query })}
+                              combobox={{
+                                ref: suggest.ref,
+                                expanded: suggest.aria['aria-expanded'],
+                                controls: suggest.aria['aria-controls'],
+                                activeDescendant: suggest.aria['aria-activedescendant'],
+                              }}
+                              maxLength={maxLength}
+                              maxHeight={maxHeight}
+                              pickedTarget={pickedRow}
+                              pickedStands={formatStands && !voice}
+                              barOpen={formatUnder || variant === 'page'}
+                              barTarget={formatBar ?? barRow}
+                              fill={variant === 'page'}
+                              // A page's field starts three rows high (3 × 36px, the page's row grid) –
+                              // room to write before it grows (the user, 2026-12-21).
+                              className={variant === 'page' ? 'min-h-27' : ONE_ROW}
+                              onKeyDownCapture={(event) => {
+                                suggest.onKeyDownCapture(event);
+                                if (event.isPropagationStopped()) return;
+                                fieldKeys(event);
+                                // Taken here: not the editor's too.
+                                if (event.defaultPrevented) event.stopPropagation();
+                              }}
+                              onKeyDown={pageKeys}
+                              onPasteCapture={paste}
+                              // The list's own moves of the focus (React Aria's virtual focus) keep it open.
+                              onBlur={(event) => event.nativeEvent.isTrusted && setMention(null)}
+                            />
+                          ) : (
+                            <InputGroupTextarea
+                              rows={1}
+                              className={ONE_ROW}
+                              style={{
+                                maxHeight: `calc(${FOUR_ROWS} - 1lh + var(--row-height) - 2px)`,
+                              }}
+                              ref={fieldRef}
+                              aria-label="Nachricht"
+                              placeholder={placeholder}
+                              maxLength={maxLength}
+                              value={body}
+                              onChange={(event) => {
+                                change(event.target.value);
+                                if (event.target.value.trim()) onTyping?.();
+                              }}
+                              onPaste={paste}
+                              onKeyDown={(event) => {
+                                pageKeys(event);
+                                fieldKeys(event);
+                              }}
+                            />
+                          )
+                        }
+                      </AutocompleteEditor>
+                    </Autocomplete>
+                  </div>
                 </div>
+                {clip}
               </div>
               {(signature || signatureChoice) && body.trim() && (
                 // Empty (no signature to choose or show): not there – its room pushed the field down
@@ -1114,9 +1145,9 @@ export function Composer({
                   )}
                 </InputGroupAddon>
               )}
-              {attach && (attach.items.length > 0 || attach.error) && (
+              {chips && (
                 <InputGroupAddon align="block-end">
-                  <AttachmentChips files={attach} />
+                  <AttachmentChips files={attach} pictures={!pictures} />
                 </InputGroupAddon>
               )}
               {/* The format bar, its line over it, as wide as the field. */}
