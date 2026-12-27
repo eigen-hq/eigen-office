@@ -186,6 +186,14 @@
   initial-value: 0;
 }
 
+/* How far a swipe has taken that panel out, on each part that gives way to it (`usePanelSwipe`): not
+   handed down, so only those parts are styled anew. */
+@property --panel-away {
+  syntax: '<number>';
+  inherits: false;
+  initial-value: 0;
+}
+
 /* Beside a side panel at the right, from `lg` – from the moment it slides in to the moment it starts
    out (it drops `data-cloud-panel` then), so what gives way moves with it (`useStepAside`). */
 @custom-variant beside-panel {

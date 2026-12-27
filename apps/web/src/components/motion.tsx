@@ -878,6 +878,14 @@ function SlideMark() {
 }
 
 /**
+ * On a row of a long list: out of sight it is neither laid out, styled nor painted – a list of 200
+ * rows cost every movement on its page most of its frames. Its height must be set. Not where a finger
+ * holds and swipes it, nor with the keyboard on a button in it: its ring may reach past the row's edge.
+ */
+export const restingRowClass =
+  'pointer-fine:not-has-data-focus-visible:[content-visibility:auto]';
+
+/**
  * shadcn's grid list row that moves (not in a virtualizer): grows in as it comes (`appear`),
  * shrinks away as it goes (`leave` – the list keeps it until then), and slides to a new place in
  * the list's order (`slide`; off where rows only fold, the flow moving them).
@@ -1988,6 +1996,9 @@ export function usePanelStay(ref: RefObject<HTMLElement | null>): boolean {
   return there;
 }
 
+/** On each part that gives way to a panel (`useStepAside`): a swiped one tells them how far it is. */
+const GIVES_WAY = 'gives-way';
+
 /** Apple's spring without a bounce (critically damped), as quick as `pace`. */
 const noBounce = (pace: number) =>
   ({ type: 'spring', stiffness: pace ** 2, damping: 2 * pace, mass: 1 }) as const;
@@ -2027,6 +2038,9 @@ function takesSwipe(
       if (at.scrollTop > 0 && (overflowY === 'auto' || overflowY === 'scroll')) return true;
       continue;
     }
+    // Pages moved by script, not scrolled (`PageStrip`): where there is one that way.
+    if (at instanceof HTMLElement && at.dataset.pages?.includes(by < 0 ? 'before' : 'after'))
+      return true;
     const room = at.scrollWidth - at.clientWidth;
     if (room <= 1 || (overflowX !== 'auto' && overflowX !== 'scroll')) continue;
     if (by < 0 ? at.scrollLeft > 0 : at.scrollLeft < room - 1) return true;
@@ -2091,7 +2105,12 @@ export function usePanelSwipe(
   useLayoutEffect(() => {
     const panel = ref.current;
     if (!panel || !there) return;
-    const body = document.body.style;
+    /** What gives way to it. Told one by one: told by the page, all of it was styled at every step. */
+    const aside = () => document.querySelectorAll<HTMLElement>(`.${GIVES_WAY}`);
+    /** They follow the swipe at once, no transition on the way. */
+    const atOnce = () => {
+      for (const part of [panel, ...aside()]) part.style.setProperty('--panel-ms', '0ms');
+    };
     /** A sheet from below: it goes out down. */
     const down = () => side === 'bottom' || !window.matchMedia('(width >= 48rem)').matches;
     /** How far it goes to be out. */
@@ -2118,8 +2137,8 @@ export function usePanelSwipe(
       out = to;
       panel.style.setProperty('--panel-out', `${to}`);
       panel.toggleAttribute('data-out', to === 1);
-      // From below nothing gives way to it: told of it anyway, the whole page is styled at every step.
-      if (side === 'sheet' && !down()) body.setProperty('--panel-away', `${to}`);
+      if (side !== 'sheet' || down()) return;
+      for (const part of aside()) part.style.setProperty('--panel-away', `${to}`);
     };
     const reset = () => {
       window.clearTimeout(timer);
@@ -2131,8 +2150,10 @@ export function usePanelSwipe(
       out = 0;
       panel.style.removeProperty('--panel-out');
       panel.removeAttribute('data-out');
-      body.removeProperty('--panel-away');
-      body.removeProperty('--panel-ms');
+      for (const part of [panel, ...aside()]) {
+        part.style.removeProperty('--panel-away');
+        part.style.removeProperty('--panel-ms');
+      }
       window.removeEventListener('wheel', onWheel, true);
       window.removeEventListener('pointerdown', onPress, true);
     };
@@ -2172,7 +2193,7 @@ export function usePanelSwipe(
       phase = 'settle';
       window.clearTimeout(timer);
       spring?.stop();
-      body.setProperty('--panel-ms', '0ms');
+      atOnce();
       const arrive = () => {
         spring?.stop();
         spring = null;
@@ -2252,7 +2273,7 @@ export function usePanelSwipe(
       spring?.stop();
       spring = null;
       phase = 'follow';
-      body.setProperty('--panel-ms', '0ms');
+      atOnce();
       put(next);
       if (next < 1) return;
       phase = 'out';
@@ -2306,10 +2327,16 @@ export function usePanelSwipe(
       if (event.pointerType === 'mouse' && phase === 'out') close(true);
     }
     const onTouchStart = (event: TouchEvent) => {
+      const swiping = finger !== null;
       dropFinger?.();
       const target = event.target;
       const touch = event.touches[0];
-      if (event.touches.length !== 1 || !touch || !(target instanceof Element)) return;
+      if (event.touches.length !== 1 || !touch || !(target instanceof Element)) {
+        // A second finger: the first one's swipe ends here, as if it was lifted.
+        if (swiping && phase === 'out') leave();
+        else if (swiping) letGo();
+        return;
+      }
       // On its way sideways the swipe is the panel's wherever the finger is, a sheet's only on it.
       if ((phase === 'rest' || down()) && !panel.contains(target)) return;
       const along = down() ? 'y' : 'x';
@@ -3095,7 +3122,7 @@ export function useSwipeWord(
  * scrolled past one, by its width – as the panel slides (`usePanelSlide`).
  */
 export function useStepAside() {
-  return { className: 'transition-[margin-right,width]', style: usePanelTiming() };
+  return { className: `${GIVES_WAY} transition-[margin-right,width]`, style: usePanelTiming() };
 }
 
 /**
