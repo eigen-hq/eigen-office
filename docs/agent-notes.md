@@ -1100,8 +1100,8 @@ the sizes in index.css.
   floats at the sheet's foot in the look of the pages' (`MenuPanel` › `panel-search`, a `SearchRowProvider`; the user,
   2026-12-27) – over the keyboard as that comes, gone while another field is typed in.
   The side bar's state is both apps' („Darstellung“).
-  Made for who sets them (the user, 2026-12-22): a choice shows what it does – the look by small pictures of
-  the app (`AppPicture` in `ui/picture-group`), else a sample beside it (`MotionSample`, a file's name with or without
+  Made for who sets them (the user, 2026-12-22): a choice shows what it does – an icon before its
+  name (`ValueChoice`), else a sample beside it (`MotionSample`, a file's name with or without
   its ending, „Ausprobieren“ → `tryNotify`, „Anhören“); a single voice is said, not offered in a select.
   Profil and workspace open with who it is (`SettingHero`: picture, name, one line, its buttons), each fact said
   once; a text is kept as its field is left (no „Speichern“); a role is picked in the member's row; the storage's

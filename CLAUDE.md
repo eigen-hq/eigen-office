@@ -96,8 +96,8 @@ its interface, never built again here.
   have one always picked with its panel shown.
 - Rows of choices come in two kinds (the user, 2026-12-22), each one look everywhere:
   what switches the view (views, filters, folders, sections, grid/list) is `SegmentedControl` – shadcn's
-  line tabs; what sets a value (a setting, a form's choice) is `ValueChoice` – tabs that
-  look like shadcn's buttons, the picked one filled (`variant="button"`).
+  line tabs; what sets a value (a setting, a form's choice) is `ValueChoice` –
+  shadcn's tabs in their default look (the user, 2026-12-28), in the settings an icon before each name.
   On/off is a `Switch`.
 - Movements (folding open/closed, rows sliding, the list changing folder) come only from
   `components/motion.tsx` – `Fold`, `FoldMark`, `MovingGridListItem`, `useMotionTiming`; never an own

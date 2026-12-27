@@ -158,12 +158,11 @@ A to-do's pickers in it: `PickerLook` `value`.
 
 **The picked tab's mark glides** (the user, 2026-12-19): `tabs` looks as shadcn ships it, only its ground
 (default) and underline (line) are React Aria's `SelectionIndicator`. Re-adding `tabs` with
-`npx shadcn add` undoes it, and takes our third variant out (`button`, below).
+`npx shadcn add` undoes it.
 
 **Setting a value is not switching the view** (the user, 2026-12-22): settings and choices in forms are
-`ValueChoice` (`components/value-choice.tsx`: `tabs`, variant `button` of ours: the picked one
-filled as shadcn's `default` button, the others only text, no ground under the row – neither a toggle group nor the
-default look pleased), views, filters, folders and sections `SegmentedControl` (`tabs`, `line`). Still line tabs:
+`ValueChoice` (`components/value-choice.tsx`: `tabs` in shadcn's default look, all on one ground, the picked one
+raised – the user, 2026-12-28; until then they looked like buttons), views, filters, folders and sections `SegmentedControl` (`tabs`, `line`). Still line tabs:
 the page's link bar (`WebLinkBar`) and the recorder's picture source. The page's tools (`InkPalette`) too: underlined as every page's tabs, not filled – filled
 they looked unlike all other pages (the user, 2026-12-25) –, in a quiet line without a pill (`Toolbar bare`) that is a `.page-head` for its
 buttons; only the picked one shows its word (`pickedWord`), sizes only their dots (`iconOnly`). The tools at the left, what belongs to the one in hand
@@ -184,11 +183,12 @@ from the left as a page's (`PanelTabs`, every side panel's), its parts in
 Buttons?“): `DialogFooter` and `AlertDialogFooter` (`ui/dialog`, `ui/alert-dialog`) without shadcn's line and ground.
 Re-adding one with `npx shadcn add` brings them back.
 
-**A look is picked by its picture** (the user, 2026-12-22: the settings made for who sets them): light or
-dark, the side bar, rows or tiles – `PictureGroup` (`ui/picture-group`, React Aria's radio group; shadcn has
-none) with the app in small (`AppPicture`), drawn as the other settings stand. In „Einstellungen“ the
-setting's name stands left, picture and small name right of it, two rows in all (`PictureGroupItem size="sm"`), on a phone
-under the name; the agents' faces keep the large ones, two rows of picture, each one's name under it. What shows only as it happens has a sample beside its choice (`MotionSample`, „Anhören“, „Ausprobieren“).
+**„Darstellung“ is one row per setting** (the user, 2026-12-28: small pictures of the app were too much picture):
+one's colour, light or dark, the side bar, rows or tiles, their size – `ValueChoice` with an icon before each name, the
+colour's a small square of it (`AppearanceChoices`). On a phone under the setting's name; wider than the phone the row
+scrolls. Only the agents' faces are picked by pictures (`PictureGroup`, `ui/picture-group`, React Aria's radio group;
+shadcn has none), two rows high, each one's name under it. An area's or folder's colour is a flat bar lower than its row
+(`AreaColorPicker`), not a circle. What shows only as it happens has a sample beside its choice (`MotionSample`, „Anhören“, „Ausprobieren“).
 
 **Counts are Geist Mono** (the user, 2026-12-19): a badge's number, an avatar group's „+2“, a
 tab's count – `shadcn.css` sets shadcn's count parts (`sidebar-menu-badge`, `avatar-group-count`) in
