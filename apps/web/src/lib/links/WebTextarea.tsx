@@ -77,7 +77,7 @@ export function WebTextarea({
           FIELD_FOCUSED,
           FIELD_IN_PANEL,
           TEXTAREA_IN_PANEL,
-          'field-sizing-content min-h-16 w-full rounded-lg border px-2.5 py-2 text-base transition-colors outline-none md:text-sm',
+          'field-sizing-content min-h-16 w-full rounded-lg border px-2.5 py-2 text-base outline-none md:text-sm',
           'block break-words',
           !shown && 'whitespace-pre-wrap',
           !readOnly && 'cursor-text',

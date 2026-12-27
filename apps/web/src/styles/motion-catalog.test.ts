@@ -53,10 +53,18 @@ const HOVER_CATALOG: RegExp[] = [
 ];
 /** The shared rows' own hovers, each once in its one place – the user's calls, 2026-12-19 to 22. */
 const OWN_HOVER = new Set([
+  'lib/field-ground.ts', // a field's ground, a step stronger under the pointer (2026-12-27)
   'lib/page-row.ts', // a list's row as the ghost button, its buttons a step past it
   'lib/selection-classes.ts', // the buttons on the open row's black ground
   'shell/SideBar.tsx', // the picked place keeps its ground
   'shell/SideBarHead.tsx', // the head shows no ground
+]);
+
+/** One form in one file, no other there – the user's calls of 2026-12-26. */
+const OWN_HOVER_AT = new Set([
+  'features/chat/components/mail/MailInbox.tsx group-hover:ring-muted', // the unread dot's ring in the row's ground
+  'features/cloud/components/todos/TodoInbox.tsx hover:bg-muted', // the board's card, opaque as a list's row
+  'features/cloud/components/todos/TodoTimeline.tsx hover:bg-transparent!', // the name on the open row's black
 ]);
 
 /** The code without its comments – a comment may name what it does not do. */
@@ -82,7 +90,10 @@ describe('motion catalog', () => {
           }
           if (OWN_HOVER.has(name)) return;
           for (const [, token] of line.matchAll(HOVER))
-            if (!HOVER_CATALOG.some((form) => form.test(token!)))
+            if (
+              !HOVER_CATALOG.some((form) => form.test(token!)) &&
+              !OWN_HOVER_AT.has(`${name} ${token}`)
+            )
               hovers.push(`${name}:${index + 1} ${token}`);
         });
     }
