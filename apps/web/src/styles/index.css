@@ -464,15 +464,14 @@ html[data-page-move]::view-transition-new(root) {
 }
 /* The bar's places stand over both pages; where only one of them has it, it goes along with that one.
    Named only while they move: Safari cuts what has a name off from the page under it. Not under an open
-   sheet: named, they stood over it. */
-html[data-page-move]:not([data-page-move='none']):active-view-transition
-  body:not(:has([data-cloud-panel]))
+   sheet (`data-under-sheet`, set as the page moves: asked for by `:has`, every sheet that opens styled
+   the whole page anew): named, they stood over it. */
+html[data-page-move]:not([data-page-move='none'], [data-under-sheet]):active-view-transition
   [data-slot='bottom-nav'] {
   view-transition-name: places;
 }
 /* The row floating over it is its page's: always along with that one. */
-html[data-page-move]:not([data-page-move='none']):active-view-transition
-  body:not(:has([data-cloud-panel]))
+html[data-page-move]:not([data-page-move='none'], [data-under-sheet]):active-view-transition
   [data-slot='bottom-nav-over'] {
   view-transition-name: page-field;
 }

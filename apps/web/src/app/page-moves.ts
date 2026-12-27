@@ -220,6 +220,7 @@ export function installPageMoves(router: typeof appRouter) {
     // area without a chat) goes nowhere: the movement to it runs just then, and without its direction
     // it stood still until its time was over.
     if (next || historyAction !== 'REPLACE') root.dataset.pageMove = next ?? 'none';
+    root.toggleAttribute('data-under-sheet', !!document.querySelector('[data-cloud-panel]'));
     root.style.setProperty('--page-move-ms', `${motionMs()}ms`);
     arrival = {
       state,
