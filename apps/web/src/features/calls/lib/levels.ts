@@ -53,6 +53,9 @@ export class Levels {
     this.timer = 0;
     for (const source of this.sources.values()) source.node.disconnect();
     this.sources.clear();
+    // The next call begins with nobody speaking: whoever is loud at once is told.
+    this.loudAt.clear();
+    this.speaking = new Set();
   }
 
   private read() {
