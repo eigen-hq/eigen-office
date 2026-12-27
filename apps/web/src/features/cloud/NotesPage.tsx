@@ -479,6 +479,27 @@ export function Component() {
   );
 }
 
+/** The list beside a note, as wide as one pulls it: by itself, so what is in it is not drawn anew. */
+function PulledColumn(props: ComponentProps<typeof ColumnFrame>) {
+  const [width, setWidth] = useColumnWidth();
+  const ref = useRef<HTMLElement>(null);
+  return (
+    <div className="flex">
+      <ColumnFrame {...props} ref={ref} width={width} />
+      <BarHandle
+        before
+        even
+        label="Breite der Liste"
+        target={ref}
+        min={COLUMN_MIN}
+        max={() => COLUMN_MAX}
+        onSize={setWidth}
+        onReset={() => setWidth(null)}
+      />
+    </div>
+  );
+}
+
 /** The notes at the left, under the place's head – `note`, the open one, beside them. */
 function Overview({
   all,
@@ -520,8 +541,6 @@ function Overview({
     // The „Papierkorb“ as it comes: the last deleted first.
     return inTrash ? [...found] : sortNodes(found, sort, 'as-is');
   }, [notes, query, sort, inTrash]);
-  const [width, setWidth] = useColumnWidth();
-  const columnRef = useRef<HTMLElement>(null);
   const off = !ownFiles && at.scope === OWN_SCOPE;
   // Beside the list: the open note, or what the „Papierkorb“ is – nothing opens from it.
   const beside =
@@ -585,12 +604,11 @@ function Overview({
       segments={NOTE_TABS}
     />
   );
+  const Frame = beside ? PulledColumn : ColumnFrame;
   const column = (selection: CloudSelection) => (
-    <ColumnFrame
-      ref={columnRef}
+    <Frame
       title="Notizen"
       inPage
-      width={beside ? width : undefined}
       head={beside && <div className="flex shrink-0">{tabs}</div>}
       action={
         <>
@@ -614,7 +632,7 @@ function Overview({
       <TabSlide tab={{ of: 'notizen', at: [inTrash ? 1 : 0], waits: listing.isPending }}>
         {list(selection)}
       </TabSlide>
-    </ColumnFrame>
+    </Frame>
   );
 
   return (
@@ -640,25 +658,7 @@ function Overview({
           tabs
         )
       }
-      column={
-        beside
-          ? (selection) => (
-              <div className="flex">
-                {column(selection)}
-                <BarHandle
-                  before
-                  even
-                  label="Breite der Liste"
-                  target={columnRef}
-                  min={COLUMN_MIN}
-                  max={() => COLUMN_MAX}
-                  onSize={setWidth}
-                  onReset={() => setWidth(null)}
-                />
-              </div>
-            )
-          : undefined
-      }
+      column={beside ? column : undefined}
     >
       {(selection) =>
         beside ? (
