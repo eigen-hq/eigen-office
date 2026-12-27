@@ -697,12 +697,14 @@ export function MessageList({
   let previous: ChatMessage | undefined;
   let before: string | undefined;
   let underRoot = false;
-  for (const message of messages) {
-    // Deleted: gone, nothing left in its place (the user, 2026-12-21) – but where a thread hangs
-    // on it: there it says so, the answers stay within reach.
-    if (message.deleted && !message.thread) continue;
-    if (searching && !chatMatches(`${message.mail?.subject ?? ''}\n${message.text}`, query))
-      continue;
+  const listed = messages.filter(
+    (message) =>
+      // Deleted: gone, nothing left in its place (the user, 2026-12-21) – but where a thread hangs
+      // on it: there it says so, the answers stay within reach.
+      (!message.deleted || message.thread) &&
+      (!searching || chatMatches(`${message.mail?.subject ?? ''}\n${message.text}`, query)),
+  );
+  for (const [index, message] of listed.entries()) {
     const newDay = before === undefined || before !== dayKey(message.createdAt);
     before = dayKey(message.createdAt);
     const isFirstNew = !searching && message === firstNew;
@@ -738,6 +740,14 @@ export function MessageList({
     );
     const byAgent = Boolean(message.agent || message.ai);
     const bare = twoOnly !== undefined && (own || byAgent === (twoOnly === 'agent'));
+    // Several in the same minute: the last one says when (the user, 2026-12-28).
+    const next = listed[index + 1];
+    const timeBelow =
+      bare &&
+      !!next &&
+      !next.call &&
+      editing !== next.id &&
+      stampOf(next.createdAt) === stampOf(message.createdAt);
     const words = copyOf?.(message) ?? message.text;
     const answers = reactable && onReply ? () => onReply(message) : undefined;
     const touchable = !message.deleted && settled && editing !== message.id;
@@ -842,12 +852,13 @@ export function MessageList({
             ref={newRef}
             role="separator"
             aria-label="Neu"
-            className="flex items-center gap-2 py-1"
+            className="flex items-center gap-3 py-3"
           >
             <span className="h-px flex-1" style={{ backgroundColor: accentColor(me.color) }} />
             <span className="text-xs font-semibold" style={{ color: accentColor(me.color) }}>
               Neu
             </span>
+            <span className="h-px flex-1" style={{ backgroundColor: accentColor(me.color) }} />
           </div>
         )}
         <MessageBox
@@ -904,7 +915,7 @@ export function MessageList({
               )}
             >
               <div
-                title={head || bare ? undefined : stampOf(message.createdAt)}
+                title={(bare ? !timeBelow : head) ? undefined : stampOf(message.createdAt)}
                 // Held (`holdDown`): the bubble is lit, not the box with name and time around it.
                 data-hold-ground={bubbles || (own && !jumbo)}
                 className={cn(
@@ -1014,7 +1025,7 @@ export function MessageList({
                 <ReactionChips
                   state={reaction}
                   // A call's entry says when it was itself.
-                  time={bare && !message.call && editing !== message.id && time}
+                  time={bare && !timeBelow && !message.call && editing !== message.id && time}
                 />
               </div>
               {touchable && <Tools own={own} reaction={canReact} onReply={answers} more={more} />}

@@ -43,11 +43,29 @@ export const AUDIO_CONSTRAINTS: MediaTrackConstraints = {
   autoGainControl: true,
 };
 
-/** A voice message: nothing plays that could echo, and the browser's echo filter dulls the voice. */
-export const VOICE_CONSTRAINTS: MediaTrackConstraints = {
+/**
+ * A voice message: nothing plays that could echo, and the browser's echo filter dulls the voice – off
+ * where the browser levels the voice by itself. Safari has no `autoGainControl`: there the
+ * echo filter is what makes the voice loud, without it one gets the bare, far too quiet microphone.
+ */
+export const voiceConstraints = (): MediaTrackConstraints => ({
   ...AUDIO_CONSTRAINTS,
-  echoCancellation: false,
-};
+  echoCancellation: !navigator.mediaDevices.getSupportedConstraints().autoGainControl,
+});
+
+/** The quietest a voice shows in the live meter, and how loud fills it (dB under full scale). */
+const METER_FROM_DB = -60;
+const METER_TO_DB = -12;
+
+/**
+ * How high a bar of the live meter stands (0–1) for a level (RMS of the samples): in decibels, as one
+ * hears – speech is 1 to 10 % of full scale, a line that hardly moves.
+ */
+export const meterHeight = (rms: number): number =>
+  Math.min(
+    1,
+    Math.max(0, (20 * Math.log10(rms || 1e-6) - METER_FROM_DB) / (METER_TO_DB - METER_FROM_DB)),
+  );
 
 /** A face in a message: 720p at 30 fps looks sharp without huge files. */
 export const VIDEO_CONSTRAINTS: MediaTrackConstraints = {

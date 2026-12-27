@@ -1,4 +1,11 @@
-export { AttachButton, AttachmentChips, FileDropHint, SentAttachments } from './AttachmentParts';
+export {
+  AttachButton,
+  AttachmentChips,
+  AttachmentPictures,
+  FileDropHint,
+  hasPicture,
+  SentAttachments,
+} from './AttachmentParts';
 export { CameraAction } from './CameraAction';
 export { referenceRoute, useFileDrop } from './useFileDrop';
 export { useAttachments, type Attachments } from './useAttachments';
