@@ -8,6 +8,7 @@ import {
 } from '@slider/shared';
 import {
   Fragment,
+  useCallback,
   useEffect,
   useId,
   useLayoutEffect,
@@ -214,7 +215,12 @@ export function TodoTimeline({
   const dayAt = (x: number) => iso(plus(from, Math.floor(x / DAY)));
   const scroller = useRef<HTMLDivElement>(null);
   const box = useRef<HTMLElement>(null);
-  const daysHead = useRef<HTMLDivElement>(null);
+  const daysHead = useRef<HTMLDivElement | null>(null);
+  // Mounted anew as a phone is turned (`UnderHead`): at the days shown, not at the first.
+  const mountHead = useCallback((part: HTMLDivElement | null) => {
+    daysHead.current = part;
+    if (part && scroller.current) part.scrollLeft = scroller.current.scrollLeft;
+  }, []);
   const namesColumn = useRef<HTMLDivElement>(null);
   // The line under the pointer: lit in both panes.
   const [hovered, setHovered] = useState<string | null>(null);
@@ -692,7 +698,7 @@ export function TodoTimeline({
             under it. Two rows and the gap between them high, the weekends on through the gap
             under it to the top (the user, 2026-12-22). */}
         <div
-          ref={daysHead}
+          ref={mountHead}
           className="isolate h-18 pointer-coarse:h-20 min-w-0 flex-1 overflow-hidden pb-1 select-none"
         >
           <div className="relative h-full" style={{ width }}>
