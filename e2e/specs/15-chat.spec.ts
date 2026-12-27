@@ -19,6 +19,12 @@ test('Messages: a message is formatted, answered with its quote, found from the 
   await page.goto(`/w/${workspace!.id}/dateien/bereich/${root.id}/chat`);
   // The field shows the formatting as it is typed (`RichField`); Markdown put in goes out as it is.
   const field = page.getByRole('combobox', { name: 'Nachricht' });
+  // By the keys, as a person does: `fill('')` deletes before the editor has seen its selection – on a
+  // slow machine the words stayed.
+  const empty = async () => {
+    await field.press('ControlOrMeta+a');
+    await field.press('Backspace');
+  };
   await expect(field).toHaveAttribute('aria-placeholder', `Nachricht an ${chat.name}`);
   await field.fill('Aufbau **Montag** um `8 Uhr`\n- Banner\n- Kabel');
   await field.press('Enter');
@@ -75,7 +81,7 @@ test('Messages: a message is formatted, answered with its quote, found from the 
   await page.keyboard.press('Enter');
   await expect(field.locator('a')).toHaveText('Plan');
   expect(await page.locator('[data-message]').count()).toBe(count);
-  await field.fill('');
+  await empty();
   await field.blur();
   await expect(fieldTools.locator('xpath=ancestor::*[@inert]')).toHaveCount(1);
   expect(await where()).toEqual(withTools);
@@ -88,7 +94,7 @@ test('Messages: a message is formatted, answered with its quote, found from the 
   await expect(micButton).toHaveCount(0);
   const send = await sendButton.boundingBox();
   expect(send).toEqual(mic);
-  await field.fill('');
+  await empty();
   // All of it one row: the field, its buttons and the side bar's last one.
   const row = await page.locator('form [data-slot=input-group]').last().boundingBox();
   const fold = await page.getByRole('button', { name: 'Seitenleiste einklappen' }).boundingBox();
@@ -101,7 +107,7 @@ test('Messages: a message is formatted, answered with its quote, found from the 
   await page.getByRole('button', { name: 'Sprachmemo löschen' }).click();
   // It grows by whole rows, four at most; „Senden“ stays at its foot.
   const grown = async (words: string) => {
-    await field.fill(words);
+    await (words ? field.fill(words) : empty());
     const box = await page.locator('form [data-slot=input-group]').last().boundingBox();
     return [box!.height, box!.y + box!.height];
   };
@@ -194,7 +200,7 @@ test('Messages: a message is formatted, answered with its quote, found from the 
   await planned.getByRole('button', { name: 'Bearbeiten' }).click();
   await expect(field).toHaveText('Erinnerung an die Kabel');
   await expect(planned).toBeHidden();
-  await field.fill('');
+  await empty();
 
   // Files from the computer dropped anywhere on the conversation – or right on the field – go on
   // the message, each once; the hint shows while they hover.
@@ -241,7 +247,7 @@ test('Messages: a message is formatted, answered with its quote, found from the 
   await draft.dblclick();
   await expect(field).toHaveText('Noch nicht fertig');
   await expect(drafts).toHaveText('Entwürfe');
-  await field.fill('');
+  await empty();
 
   // The workspace's own address leads to „Bereiche“ (the user, 2026-12-25), wide on to an area;
   // every place is on at first, in this order. An area's views are tabs under its name.
