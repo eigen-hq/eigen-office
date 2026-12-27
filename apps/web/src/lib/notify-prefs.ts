@@ -13,8 +13,7 @@ function notifyState(): NotifyState {
 }
 
 /** What notifications bring – said where they are offered and in the settings. */
-export const NOTIFY_ABOUT =
-  'Wenn dir jemand schreibt, dich erwähnt, anruft oder eine Aufgabe gibt, und bei neuen Mails.';
+export const NOTIFY_ABOUT = 'Bei Nachrichten, Erwähnungen und Anrufen, neuen Mails und Aufgaben.';
 
 /** Allowed in the browser, but silenced here („Einstellungen“ › Mitteilungen). */
 const mutedStore = createStoredStore({
