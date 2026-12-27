@@ -178,10 +178,11 @@ export function DestinationDialog({
       );
     }
     const open = trail[depth];
+    const inside = trail[depth - 1];
     const Choice = view === 'tiles' ? PlaceTile : PlaceRow;
     return (
       <GridList
-        aria-label={depth === 0 ? FILES_NAME : name}
+        aria-label={inside ? thingAt(inside).name : FILES_NAME}
         layout={view === 'tiles' ? 'grid' : 'stack'}
         className={view === 'tiles' ? TILE_GRID : pageRowsClass}
       >
