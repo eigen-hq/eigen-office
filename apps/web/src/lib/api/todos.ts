@@ -2,8 +2,12 @@ import { deleteEach } from './delete-each';
 import {
   declinedTo,
   followsParent,
+  saysSame,
+  staysWithOthers,
   type Attachment,
+  type Author,
   type CloudNode,
+  type CloudPerson,
   type MilestoneChange,
   type MilestoneInput,
   type ProjectChange,
@@ -53,9 +57,14 @@ const updateLists = updates<Todo>(todoKeys.all);
 /** What a sub-task shows once its to-do changed (`was` → `now`), as the server sets it (`followed`). */
 function following(child: Todo, was: Todo, now: Todo): Todo {
   const said = (value: Todo[Followed]) =>
-    value !== null && typeof value === 'object' ? value.id : value;
+    value === null || typeof value !== 'object'
+      ? value
+      : 'id' in value
+        ? value.id
+        : value.map((each) => each.id);
   const take = (field: Followed) =>
-    said(now[field]) !== said(was[field]) && followsParent(said(child[field]), said(was[field]))
+    !saysSame(said(now[field]), said(was[field])) &&
+    followsParent(said(child[field]), said(was[field]))
       ? { [field]: now[field] }
       : {};
   const moved = now.areaId !== was.areaId;
@@ -63,7 +72,7 @@ function following(child: Todo, was: Todo, now: Todo): Todo {
   const placedAnew = 'project' in project;
   return {
     ...child,
-    ...take('assignee'),
+    ...take('assignees'),
     ...take('priority'),
     ...take('startOn'),
     ...take('dueOn'),
@@ -76,7 +85,7 @@ function following(child: Todo, was: Todo, now: Todo): Todo {
         : {}),
   };
 }
-type Followed = 'assignee' | 'priority' | 'startOn' | 'dueOn' | 'project' | 'milestone';
+type Followed = 'assignees' | 'priority' | 'startOn' | 'dueOn' | 'project' | 'milestone';
 
 /** A list with a to-do as it is now, its sub-tasks gone along. */
 function withChanged(list: Todo[], now: Todo): Todo[] {
@@ -122,7 +131,7 @@ export function useUpdateTodo(workspaceId: string) {
       updateLists(queryClient, workspaceId, (list) => {
         const each = list.find((one) => one.id === id);
         if (!each) return list;
-        const { assigneeId, assigneeAgentId, milestoneId, projectId, attachments, ...rest } =
+        const { assigneeIds, assigneeAgentId, milestoneId, projectId, attachments, ...rest } =
           change;
         // Another area or project: its project and milestone as the server will set them.
         const moved = rest.areaId !== undefined && rest.areaId !== each.areaId;
@@ -143,7 +152,9 @@ export function useUpdateTodo(workspaceId: string) {
           // A place's to-dos wait on each other alone: another place, its links go.
           ...(replaced && rest.blockedBy === undefined ? { blockedBy: [] } : {}),
           ...(attachments && files ? { attachments: files } : {}),
-          ...(assigneeId === null ? { assignee: null } : {}),
+          ...(assigneeIds
+            ? { assignees: peopleOf(queryClient, workspaceId, assigneeIds, each.assignees) }
+            : {}),
           ...(assigneeAgentId === null ? { assigneeAgent: null } : {}),
           // Into another milestone (or place) without a place among its lines: last there.
           ...(rest.position === undefined &&
@@ -164,7 +175,21 @@ export function useUpdateTodo(workspaceId: string) {
   });
 }
 
-/** Declined out of the „Eingang“ (`declinedTo`): with who wrote it, or dropped, at once. */
+/** Who does it now, as the lists show it: those on it already, the others from the workspace's people. */
+function peopleOf(
+  queryClient: QueryClient,
+  workspaceId: string,
+  ids: readonly string[],
+  before: readonly Author[],
+): Author[] {
+  const people = queryClient.getQueryData<CloudPerson[]>(cloudKeys.people(workspaceId)) ?? [];
+  return ids.flatMap((id) => [...before, ...people].find((one) => one.id === id) ?? []);
+}
+
+/**
+ * Declined out of the „Eingang“ (`declinedTo`): with the others who do it, with who wrote it, or
+ * dropped, at once.
+ */
 export function useDeclineTodo(workspaceId: string) {
   const queryClient = useQueryClient();
   return useMutation({
@@ -174,9 +199,11 @@ export function useDeclineTodo(workspaceId: string) {
       updateLists(queryClient, workspaceId, (list) =>
         list.map((each) => {
           if (each.id !== id) return each;
+          if (staysWithOthers(each, userId))
+            return { ...each, assignees: each.assignees.filter((one) => one.id !== userId) };
           const writer = declinedTo(each, userId);
           return writer
-            ? { ...each, assignee: writer }
+            ? { ...each, assignees: [writer] }
             : { ...each, triage: false, status: 'canceled' as const };
         }),
       ),

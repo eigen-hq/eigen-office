@@ -15,6 +15,7 @@ import {
   MAX_MILESTONE_NAME,
   MAX_PROJECT_NAME,
   MAX_TODO_DESCRIPTION,
+  MAX_ASSIGNEES,
   MAX_ATTACHMENTS,
   MAX_BLOCKED_BY,
   MAX_TODO_TITLE,
@@ -244,7 +245,7 @@ const todoInput = {
   description: z.string().max(MAX_TODO_DESCRIPTION).optional(),
   status: z.enum(TODO_STATUSES).optional(),
   priority: z.number().int().min(0).max(4).optional(),
-  assignee: z.string().trim().min(1).max(200).nullable().optional(),
+  assignees: z.array(z.string().trim().min(1).max(200)).max(MAX_ASSIGNEES).optional(),
   agent: z.string().trim().min(1).max(200).nullable().optional(),
   start: dayInput,
   due: dayInput,
@@ -265,10 +266,11 @@ const todoProperties = {
       'Its column: backlog „Backlog“ (planned, not yet up), todo „Zu tun“, in_progress „In Arbeit“, done „Erledigt“, canceled „Verworfen“. On update it moves there, from any to any.',
   },
   priority: { type: 'integer', description: '0 none, 1 urgent, 2 high, 3 medium, 4 low.' },
-  assignee: {
-    type: ['string', 'null'],
+  assignees: {
+    type: 'array',
+    items: { type: 'string' },
     description:
-      'Who does it: a person of the workspace by name, e-mail address or id – on one’s own to-do only the person; null: nobody.',
+      'Who does it: people of the workspace by name, e-mail address or id – on one’s own to-do only the person. On update the whole list as it should stand – one left out no longer does it; []: nobody.',
   },
   agent: {
     type: ['string', 'null'],
@@ -1329,8 +1331,9 @@ async function runTodoTool(call: Call, name: TodoToolName, raw: unknown): Promis
   const ctx = await cloudContext(deps.db, workspaceId, userId);
   const line = (todo: Parameters<typeof todoLine>[0], around?: Parameters<typeof todoLine>[2]) =>
     todoLine(todo, (areaId) => ctx.areas.get(areaId)?.row.name, around);
-  const who = async (assignee: string | null | undefined) =>
-    assignee ? (await personNamed(call, workspaceId, assignee)).id : assignee;
+  const who = async (assignees: readonly string[] | undefined) =>
+    assignees &&
+    Promise.all(assignees.map(async (each) => (await personNamed(call, workspaceId, each)).id));
   const whichAgent = async (agent: string | null | undefined) => {
     if (!agent) return agent;
     const all = await listCloudAgents(deps, userId, workspaceId);
@@ -1398,7 +1401,7 @@ async function runTodoTool(call: Call, name: TodoToolName, raw: unknown): Promis
           // Planned, not begun, unless it is said (the user, 2026-12-24).
           status: input.status ?? 'backlog',
           priority: input.priority as TodoPriority | undefined,
-          assigneeId: await who(input.assignee),
+          assigneeIds: await who(input.assignees),
           assigneeAgentId: await whichAgent(input.agent),
           startOn: input.start,
           dueOn: input.due,
@@ -1438,7 +1441,7 @@ async function runTodoTool(call: Call, name: TodoToolName, raw: unknown): Promis
           // Declining says what becomes of it: back in its writer's „Eingang“, or dropped.
           status: input.inbox === 'decline' ? undefined : input.status,
           priority: input.priority as TodoPriority | undefined,
-          assigneeId: await who(input.assignee),
+          assigneeIds: await who(input.assignees),
           assigneeAgentId: await whichAgent(input.agent),
           startOn: input.start,
           dueOn: input.due,

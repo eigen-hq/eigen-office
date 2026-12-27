@@ -6,6 +6,7 @@ import { NARROW_QUERY } from '@/lib/narrow-query';
 import { pressedBack } from '@/lib/next-move';
 import { PHONE_QUERY, useBarBack } from '@/lib/path-end';
 import { usePlaces } from '../hooks/usePlaces';
+import { NEW_PAGE_PARAM } from '../lib/pages';
 import { SCOPE_PARAM } from '../lib/scopes';
 import type { Crumb } from './CloudPage';
 
@@ -47,16 +48,19 @@ export function PageBack({
 }) {
   const { placeShown } = usePlaces();
   const { pathname, search } = useLocation();
-  // A note not written yet stands on „Notizen“ itself, an area's tab is where its area leads: the
+  // A place without any note shows an empty one itself, an area's tab is where its area leads: the
   // path leads where one is. An area in „Dateien“ has the address of „Dateien“ too, at another
-  // place (`?von=`).
+  // place (`?von=`), and „Neue Notiz“ (`?neu`) that of „Notizen“, whose list is a step back.
   const place = (query: string | undefined) => new URLSearchParams(query).get(SCOPE_PARAM);
+  const unwritten = new URLSearchParams(search).has(NEW_PAGE_PARAM);
   const above = crumbs
     ?.slice(0, -1)
     .findLast(
       ({ to }) =>
         to &&
-        (parsePath(to).pathname !== pathname || place(parsePath(to).search) !== place(search)),
+        (unwritten ||
+          parsePath(to).pathname !== pathname ||
+          place(parsePath(to).search) !== place(search)),
     )?.to;
   const to = above ?? placeShown;
   const elsewhere = !!to && (!!above || parsePath(to).pathname !== pathname);

@@ -1120,8 +1120,13 @@ export function CloudPage({
                 // row is level with the side bar's „Aktuell“; under one 4px, its first row level with the
                 // bar's next (as „Agenten“ under „Aktuell“).
                 // Beside a side panel it goes sideways too (`useRoomBesidePanel`), also from over what
-                // scrolls in it.
+                // scrolls in it – gone sideways it ends at the page's left edge: in that room to the
+                // left its cards lay over the side bar (the user, 2026-12-27).
+                onScroll={({ currentTarget }) =>
+                  currentTarget.toggleAttribute('data-aside', currentTarget.scrollLeft > 0)
+                }
                 className={cn(
+                  'data-aside:[clip-path:inset(0_0_0_1.5rem)]',
                   // Up behind a phone's head (`head-room`): it cuts off what scrolls in it, too.
                   'mt-[calc(-1.25rem-var(--head-room))] pt-[calc(0.25rem+var(--head-room))]',
                   !fill && 'head-list',

@@ -30,6 +30,7 @@ export function Component() {
       docTitle="Entwürfe"
       title="Entwürfe"
       cover={PAGE_COVERS.drafts}
+      searchRow
       crumbs={[{ label: 'Entwürfe' }]}
       nodes={[]}
       tab={{ of: 'entwuerfe', at: [DRAFT_KINDS.findIndex((each) => each.value === kind)] }}

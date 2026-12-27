@@ -118,6 +118,9 @@ export function Component() {
     ? sorted
     : columnSearch.within(sorted, (node, name) => fileColumnText(node, name, ui.userId));
 
+  /** A file picker as one thing in the phone's dock, which counts its buttons: it brings its hidden input along. */
+  const whole = (picker: ReactNode) => <div className="flex min-w-0 shrink-0">{picker}</div>;
+
   /** The tab's one action: in the toolbar, and where the tab is still empty. */
   // In the head as every page's (`HeadButton`), in an empty list large.
   const action = (tight: boolean, size?: 'lg'): ReactNode => {
@@ -134,7 +137,8 @@ export function Component() {
     };
     if (accept)
       return (
-        target && (
+        target &&
+        whole(
           <FileTrigger
             accept={accept.map((extension) => `.${extension}`)}
             multiple
@@ -146,7 +150,7 @@ export function Component() {
             }
           >
             {button('Hochladen', UploadSimpleIcon, () => {})}
-          </FileTrigger>
+          </FileTrigger>,
         )
       );
     if (!mayAdd) return null;
@@ -157,7 +161,7 @@ export function Component() {
         setMixing(true);
       });
     if (tab.value === 'emojis')
-      return (
+      return whole(
         <FileTrigger
           accept={EMOJI_PICTURES}
           onFiles={([picture]) => {
@@ -167,7 +171,7 @@ export function Component() {
           }}
         >
           {button('Hochladen', UploadSimpleIcon, () => {})}
-        </FileTrigger>
+        </FileTrigger>,
       );
     return null;
   };
@@ -190,6 +194,7 @@ export function Component() {
       docTitle={`Bibliothek | ${tab.label}`}
       title="Bibliothek"
       cover={PAGE_COVERS.library}
+      searchRow
       crumbs={[{ label: 'Bibliothek' }]}
       nodes={visible}
       tab={{

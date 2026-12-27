@@ -77,7 +77,7 @@ import { Popover } from '@/components/ui/popover';
 import { usePopover } from '@/hooks/use-popover';
 import { useAreaChoices } from '../../hooks/useAreaChoices';
 import { areaPeople, placeIdOf } from '../../lib/areas';
-import { UserAvatar } from '@/components/user-avatar';
+import { AvatarStack, UserAvatar } from '@/components/user-avatar';
 import { Separator } from '@/components/ui/separator';
 import {
   CaretRightIcon,
@@ -94,13 +94,30 @@ import {
 // The panel beside the page, where its layout looks for it.
 export { TodoPanel } from './TodoPanel';
 
+/** Who does it, by name: „Anna Becker, Max Kern“; nobody: empty. */
+export const assigneeNames = (todo: Pick<Todo, 'assignees'>) =>
+  todo.assignees.map((each) => each.name).join(', ');
+
+/** The faces of who does it: one's own, or several over each other with a „+n“ (`AvatarStack`). */
+export function AssigneeFaces({ todo }: { todo: Pick<Todo, 'assignees'> }) {
+  const [first, ...others] = todo.assignees;
+  if (!first) return null;
+  return others.length > 0 ? (
+    <AvatarStack authors={todo.assignees} max={ASSIGNEE_FACES} className="shrink-0" />
+  ) : (
+    <UserAvatar author={first} size="sm" className="shrink-0" />
+  );
+}
+/** As many faces before the „+n“. */
+export const ASSIGNEE_FACES = 2;
+
 /** The to-dos a page's search finds: every word in the title, the description or whose it is. */
 export function todosSaying(todos: readonly Todo[], query: string) {
   const words = searchFold(query.trim()).split(/\s+/).filter(Boolean);
   if (words.length === 0) return todos;
   return todos.filter((todo) => {
     const hay = searchFold(
-      `${todo.title} ${todo.description} ${todo.assignee?.name ?? ''} ${todo.assigneeAgent?.title ?? ''}`,
+      `${todo.title} ${todo.description} ${assigneeNames(todo)} ${todo.assigneeAgent?.title ?? ''}`,
     );
     return words.every((word) => hay.includes(word));
   });
@@ -724,7 +741,10 @@ const NOBODY = ':niemand';
 const NEW_AGENT = ':neuer-agent';
 const NO_AGENT = ':kein-agent';
 
-/** The one doing it: `part` a person, or an agent given it. */
+/**
+ * Who does it: `part` the people – picked one by one, a pick adds one or takes them away and
+ * closes, as every picker –, or the agent given it.
+ */
 export function WhoPicker({
   todo,
   onChange,
@@ -742,7 +762,8 @@ export function WhoPicker({
   const makes = canUseAgents(ui.workspace);
   // In a panel's row its name stands before it: „Niemand“ rather than what it is, and no empty face.
   const named = useContext(PickerLook) === 'value';
-  const label = part === 'agent' ? todo.assigneeAgent?.title : todo.assignee?.name;
+  const label = part === 'agent' ? todo.assigneeAgent?.title : assigneeNames(todo);
+  const assigned = todo.assignees.map((each) => each.id);
   const candidates = peopleFor(todo, people, area, ui.home?.areas ?? [], ui.userId);
   const sendable = agentsFor(todo, agents);
   return (
@@ -756,7 +777,7 @@ export function WhoPicker({
         <>
           {part === 'agent'
             ? todo.assigneeAgent && <AgentAvatar id={todo.assigneeAgent.id} />
-            : todo.assignee && <UserAvatar author={todo.assignee} size="sm" />}
+            : label && <AssigneeFaces todo={todo} />}
           {!label && !named && (
             <span className="flex size-5 items-center justify-center rounded-full border border-dashed border-muted-foreground text-muted-foreground">
               <UserIcon className="size-3 shrink-0" />
@@ -772,10 +793,16 @@ export function WhoPicker({
         part === 'person' ? (
           <PickList
             label="Zuständig"
-            picked={[todo.assignee?.id ?? NOBODY]}
-            onPick={pickOne(close, todo.assignee?.id ?? NOBODY, (id) =>
-              onChange({ assigneeId: id === NOBODY ? null : id }),
-            )}
+            multiple
+            picked={assigned.length ? assigned : [NOBODY]}
+            onPick={(id, wasPicked) => {
+              close();
+              if (id !== NOBODY)
+                onChange({
+                  assigneeIds: wasPicked ? assigned.filter((one) => one !== id) : [...assigned, id],
+                });
+              else if (!wasPicked) onChange({ assigneeIds: [] });
+            }}
           >
             <PickItem id={NOBODY} label="Niemand" icon={<UserMinusIcon />} />
             {candidates.map((person) => (
