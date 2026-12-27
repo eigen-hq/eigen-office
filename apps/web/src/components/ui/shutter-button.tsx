@@ -10,7 +10,8 @@ const HOLD_MS = 400;
  * shadcn has no camera's shutter: React Aria's Button, a white circle without a ring around it (the
  * user, 2026-12-27) – the finger has a little more room than is seen. Pressed it takes a photo, held it
  * films till the finger lifts, wherever that is by then. Slid to the right meanwhile, onto the `lock` its
- * place shows there, it locks (the user, 2026-12-27): it films on till it is pressed again.
+ * place shows there, it locks (the user, 2026-12-27): it films on till it is pressed again. Its shadow
+ * alone shows it on a white picture (a sheet of paper).
  */
 function ShutterButton({
   className,
@@ -112,7 +113,7 @@ function ShutterButton({
         data-filming={(isFilming && !isLocked) || undefined}
         style={{ translate: follows ? `${slid}px` : undefined }}
         className={cn(
-          'relative flex size-14 items-center justify-center rounded-full bg-white group-data-pressed/shutter-button:scale-90 data-filming:bg-red-500',
+          'relative flex size-14 items-center justify-center rounded-full bg-white shadow-[0_0_6px_rgb(0_0_0/0.4)] group-data-pressed/shutter-button:scale-90 data-filming:bg-red-500',
           // Under the finger at once; locked or let go, it slides back.
           follows
             ? 'transition-[scale,background-color]'
