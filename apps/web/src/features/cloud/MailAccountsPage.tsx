@@ -19,6 +19,7 @@ import {
   useMailView,
 } from '@/features/chat';
 import { SegmentedControl } from '@/components/segmented-control';
+import { useCalendars, useMailAutoRules, useMailSignatures } from '@/lib/api';
 import { PAGE_COVERS } from '@/lib/page-covers';
 import { routes } from '@/lib/routes';
 import { CloudPage } from './components/CloudPage';
@@ -48,6 +49,16 @@ export function Component() {
   const [params, setParams] = useSearchParams();
   const asked = params.get(TAB_PARAM);
   const tab: Tab = TABS.find((each) => each.value === asked)?.value ?? 'postfaecher';
+  // Slid in once its rows are there: what each tab reads itself, asked for as the page opens.
+  const signatures = useMailSignatures(ui.workspace.id);
+  const rules = useMailAutoRules(ui.workspace.id);
+  const calendars = useCalendars(ui.workspace.id);
+  const waits = {
+    postfaecher: false,
+    kalender: calendars.isPending,
+    signaturen: signatures.isPending,
+    automatisch: rules.isPending,
+  }[tab];
   // Automatisch on one mailbox or all (`?postfach=`, as Post's head): from two on.
   const oneOrAll = tab === 'automatisch' && (view.accounts?.length ?? 0) > 1;
   // Another tab: what was open in the last one closes.
@@ -116,7 +127,7 @@ export function Component() {
         </div>
       }
       nodes={[]}
-      tab={{ of: 'post-einstellungen', at: [TABS.findIndex((each) => each.value === tab)] }}
+      tab={{ of: 'post-einstellungen', at: [TABS.findIndex((each) => each.value === tab)], waits }}
       // The list and the open one scroll in themselves, as Post's.
       fill
     >
