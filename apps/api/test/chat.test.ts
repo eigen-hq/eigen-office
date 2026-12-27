@@ -4655,11 +4655,13 @@ describe('Chat – the workspace’s messages', () => {
     await write(pushChat.id, '@Ben schau mal', anna.cookie);
     await vi.waitFor(() => expect(pushed).toHaveLength(9));
     expect(readPush(8)).toMatchObject({ body: '@Ben schau mal' });
-    await tellOf({ mentions: false }, ben.cookie);
-    await write(pushChat.id, 'Wieder ohne Namen', anna.cookie);
-    await vi.waitFor(() => expect(pushed).toHaveLength(10));
+    await tellOf({ messages: false, mentions: false }, ben.cookie);
+    await write(pushChat.id, '@Ben auch so nicht', anna.cookie);
+    await new Promise((resolve) => setTimeout(resolve, 50));
     await tellOf({}, ben.cookie);
-    await ok(send('DELETE', '/push/subscription', { endpoint: `${pushSub.endpoint}-r` }), 204);
+    await write(pushChat.id, 'Wieder alles', anna.cookie);
+    await vi.waitFor(() => expect(pushed).toHaveLength(10));
+    expect(readPush(9)).toMatchObject({ body: 'Wieder alles' });
     pushed.splice(1);
     // Muted: nothing – unless one is named; a gone address is dropped.
     await ok(send('PUT', `/chat/channels/${pushChat.id}/muted`, { muted: true }, ben.cookie));
