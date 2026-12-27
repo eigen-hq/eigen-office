@@ -430,6 +430,8 @@ function Place({
           <FileIcon kind="folder" type={null} />
         ) : null
       }
+      // A folder is deeper than the place: its bar is never open.
+      searchRow={!!overview}
       crumbs={crumbs}
       barRow={barRow}
       subtitle={atAreaTop && head.subtitle ? head.subtitle : subtitle}

@@ -1041,5 +1041,22 @@ test('a page opens in Ansehen, Schreiben writes back only what changed; areas op
   await expect(words.getByRole('button', { name: 'Fett' })).toBeInViewport({ ratio: 1 });
   await expect(words.getByRole('button', { name: 'Überschrift' })).toBeInViewport({ ratio: 1 });
   await shot(phone, 'page-phone');
+  // „Notizen“ there (the user, 2026-12-27): its search, „Neu“ and filter in the dock, no row of the column's.
+  await phone.goto(`/w/${workspace!.id}/dateien/notizen`);
+  const dock = phone.getByRole('group', { name: 'Aktionen' });
+  await expect(dock.getByRole('button', { name: 'Nach Bereich filtern' })).toBeVisible();
+  await expect(phone.getByRole('row', { name: 'Neue Notiz', exact: true })).toHaveCount(0);
+  const listed = phone.getByRole('grid', { name: 'Notizen' }).getByRole('row');
+  await expect(listed.first()).toBeVisible();
+  await phone.getByRole('searchbox', { name: 'Notizen durchsuchen' }).fill('gibt es nicht');
+  await expect(phone.getByText('Keine Treffer')).toBeVisible();
+  await phone.getByRole('button', { name: 'Suche leeren' }).tap();
+  await expect(listed.first()).toBeVisible();
+  await phone.getByRole('heading', { name: 'Notizen' }).tap();
+  // A new one, and back to the list by the dock's button.
+  await dock.getByRole('button', { name: 'Neue Notiz' }).tap();
+  await expect(phone.locator('.page-body')).toHaveAttribute('contenteditable', 'true');
+  await phone.getByRole('link', { name: 'Zurück' }).tap();
+  await expect(listed.first()).toBeVisible();
   await pocket.close();
 });

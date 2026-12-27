@@ -15,6 +15,7 @@ export function Component() {
       docTitle="Kontakte"
       title="Kontakte"
       cover={PAGE_COVERS.contacts}
+      searchRow
       crumbs={[{ label: 'Kontakte' }]}
       nodes={[]}
       tab={tab}

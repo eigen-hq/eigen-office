@@ -20,7 +20,10 @@ import { cloudListQuery, useCloudList, useMoveCloudNodes, useProjects } from '@/
 import { fetchDocument, writerKeys } from '@/lib/api/writer';
 import { CLOUD_LIST_PARAM, routes } from '@/lib/routes';
 import { SPLIT_QUERY } from '@/features/chat';
+import { PageTools, ViewSearch } from '@/features/workspaces';
 import { useMediaQuery } from '@/hooks/use-media-query';
+import { BarMake } from '@/components/bar-actions';
+import { HeadButton } from '@/components/head-button';
 import { TabSlide } from '@/components/motion';
 import { SegmentedControl } from '@/components/segmented-control';
 import { TitleChoice } from '@/components/title-choice';
@@ -30,7 +33,6 @@ import {
   COLUMN_MAX,
   COLUMN_MIN,
   ColumnFrame,
-  ColumnSort,
   NewRow,
   useColumnWidth,
 } from './components/ColumnFrame';
@@ -38,12 +40,14 @@ import { ColumnSearch } from './components/ColumnSearch';
 import { Empty, LoadFailed } from './components/Empty';
 import { FileBrowserSkeleton } from './components/FileBrowser';
 import { PageScreen } from './components/PageScreen';
+import { SortMenu } from './components/ListToolbar';
 import { NoteList } from './components/NoteList';
 import { PlaceFilter } from './components/PlaceTitle';
 import { useAreaChoices } from './hooks/useAreaChoices';
 import { OpensHere, useCloud } from './hooks/useCloud';
 import { useScopeCover } from './hooks/useScopeCover';
 import { useStoredChoice } from './hooks/useStoredChoice';
+import { PHONE_QUERY } from '@/lib/path-end';
 import { cn } from '@/lib/utils';
 import { EMPTY_LIST, FILE_LISTS } from './lib/file-lists';
 import { sortNodes } from './lib/kinds';
@@ -79,7 +83,8 @@ import { NotepadIcon, NotePencilIcon } from '@phosphor-icons/react';
  * (typed or written by hand; the user, 2026-12-25), empty „Neue Notiz“ – until it is renamed in the
  * list: then it keeps that name (`namedByHand`) –, and it lies in the place
  * open – from „Alle“ in one's own „Notizen“. A click on a note opens it. In a narrow
- * window the list, the tabs under its head, and a note take turns (`/notizen/:pageId`). They are pages (`app: 'pages'`). An
+ * window the list, the tabs under its head, and a note take turns (`/notizen/:pageId`) – on a phone the search,
+ * „Neue Notiz“ and the filter at the lower edge as Post's, the order in the head (the user, 2026-12-27). They are pages (`app: 'pages'`). An
  * area's pages stay in the area, under its Startseite.
  */
 
@@ -211,6 +216,7 @@ type CloudSelection = Parameters<ComponentProps<typeof CloudPage>['children']>[0
 
 /** What a note is called while nothing stands on it. */
 const UNNAMED = 'Neue Notiz';
+const SEARCH = 'Notizen durchsuchen';
 /** How much of a long line its title takes. */
 const MAX_TITLE = 120;
 
@@ -530,6 +536,8 @@ function Overview({
 }) {
   const ui = useCloud();
   const navigate = useNavigate();
+  // The column's search, filter, order and last row stand at the lower edge and in the head there.
+  const phone = useMediaQuery(PHONE_QUERY);
   const { ownFiles, place, at } = all;
   const deleted = useDeletedNotes(at, inTrash);
   const { listing, notes } = inTrash ? deleted : all;
@@ -604,6 +612,10 @@ function Overview({
       segments={NOTE_TABS}
     />
   );
+  // In the „Papierkorb“ another place's shows its own.
+  const filter = <PlaceFilter tabs={at.tabs} current={at.current} {...(!inTrash && { home })} />;
+  const order = !inTrash && <SortMenu sorts={NOTE_SORTS} sort={sort} onSort={setSort} />;
+  const canMake = place && !inTrash;
   const Frame = beside ? PulledColumn : ColumnFrame;
   const column = (selection: CloudSelection) => (
     <Frame
@@ -612,22 +624,21 @@ function Overview({
       head={beside && <div className="flex shrink-0">{tabs}</div>}
       action={
         <>
-          {/* In the „Papierkorb“ another place's shows its own. */}
-          <PlaceFilter tabs={at.tabs} current={at.current} {...(!inTrash && { home })} />
-          {!inTrash && <ColumnSort sorts={NOTE_SORTS} sort={sort} onSort={setSort} />}
+          {filter}
+          {order}
         </>
       }
       search={
-        <ColumnSearch
-          value={query}
-          onChange={setQuery}
-          label="Notizen durchsuchen"
-          placeholder="Notizen durchsuchen …"
-        />
+        !phone && (
+          <ColumnSearch
+            value={query}
+            onChange={setQuery}
+            label={SEARCH}
+            placeholder={`${SEARCH} …`}
+          />
+        )
       }
-      foot={
-        place && !inTrash && <NewRow label="Neue Notiz" icon={NotePencilIcon} onAction={onNew} />
-      }
+      foot={!phone && canMake && <NewRow label={UNNAMED} icon={NotePencilIcon} onAction={onNew} />}
     >
       <TabSlide tab={{ of: 'notizen', at: [inTrash ? 1 : 0], waits: listing.isPending }}>
         {list(selection)}
@@ -640,6 +651,7 @@ function Overview({
       docTitle={inTrash ? TRASH.label : title}
       title={heading}
       cover={cover}
+      searchRow
       crumbs={[{ label: 'Notizen' }]}
       barRow={home}
       nodes={shown}
@@ -655,7 +667,19 @@ function Overview({
             className="flex min-h-(--row-height) min-w-0"
           />
         ) : (
-          tabs
+          <div className="flex min-w-0 shrink-0 items-center gap-2">
+            {tabs}
+            {phone && (
+              <PageTools>
+                <ViewSearch label={SEARCH} value={query} onChange={setQuery} fill />
+                {order}
+                <BarMake>
+                  {canMake && <HeadButton label={UNNAMED} icon={NotePencilIcon} onPress={onNew} />}
+                  {filter}
+                </BarMake>
+              </PageTools>
+            )}
+          </div>
         )
       }
       column={beside ? column : undefined}

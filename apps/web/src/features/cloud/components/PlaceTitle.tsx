@@ -2,6 +2,7 @@ import { useNavigate, useSearchParams } from 'react-router';
 import { FunnelIcon } from '@phosphor-icons/react';
 import { ChoiceGroup } from '@/components/choice-group';
 import { PageAction } from '@/components/page-action';
+import { useBarMenu } from '@/lib/path-end';
 import { DropdownMenu, DropdownMenuTrigger } from '@/components/ui/dropdown-menu';
 import { AllMark, TitleChoice } from '@/components/title-choice';
 import { useCloud } from '../hooks/useCloud';
@@ -84,6 +85,7 @@ export function PlaceTitle(choice: PlaceChoice) {
  */
 export function PlaceFilter(choice: PlaceChoice) {
   const { options, current, onPick } = usePlaceChoice(choice);
+  const barMenu = useBarMenu();
   const picked =
     current === ALL_SCOPE ? undefined : options.find((each) => each.key === current)?.label;
   return (
@@ -95,7 +97,7 @@ export function PlaceFilter(choice: PlaceChoice) {
         on={picked !== undefined}
         className="shrink-0"
       />
-      <DropdownMenu placement="bottom end" className="w-auto">
+      <DropdownMenu placement="bottom end" className="w-auto" {...barMenu}>
         <ChoiceGroup label="Bereiche" options={options} current={current} onPick={onPick} />
       </DropdownMenu>
     </DropdownMenuTrigger>

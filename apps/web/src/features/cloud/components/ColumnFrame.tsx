@@ -1,17 +1,14 @@
 import type { ReactNode, Ref } from 'react';
 import { GridList, GridListItem } from '@/components/ui/grid-list';
-import { Button } from '@/components/ui/button';
-import { DropdownMenu, DropdownMenuTrigger } from '@/components/ui/dropdown-menu';
 import { SelectionBarPlace } from '@/components/selection-bar';
 import { CallPlace } from '@/features/calls';
 import { pageRowClass, pageRowsClass, rowMarkClass, rowHeightClass } from '@/lib/page-row';
 import { UnderHead } from '@/lib/head-row';
 import { cn } from '@/lib/utils';
-import { SortAscendingIcon, type Icon as PhosphorIcon } from '@phosphor-icons/react';
+import { type Icon as PhosphorIcon } from '@phosphor-icons/react';
 import { useCloud } from '../hooks/useCloud';
 import { useKeptWidth } from './AgentAside';
 import { LIST_AT_FOOT, LIST_FOOT_ROOM } from './CloudPage';
-import { SortGroup } from './ListToolbar';
 
 /** The column's width as one pulls it, kept in this browser. */
 const COLUMN_WIDTH_KEY = 'slider.community.columnWidth';
@@ -79,7 +76,7 @@ export function ColumnFrame({
         width === undefined ? 'min-w-0 flex-1' : 'relative z-10 shrink-0',
         inPage
           ? width === undefined
-            ? cn('relative min-h-0', LIST_AT_FOOT, LIST_FOOT_ROOM)
+            ? cn('relative min-h-0', LIST_AT_FOOT, foot && LIST_FOOT_ROOM)
             : 'pb-[calc(0.5rem+var(--picked-foot,0px))]'
           : 'pb-2',
         !inPage && (floating ? 'h-full' : 'h-[calc(100dvh-var(--app-foot)-var(--page-top))]'),
@@ -92,7 +89,13 @@ export function ColumnFrame({
           {action}
         </UnderHead>
       )}
-      <div className="head-list head-room -mx-1 min-h-0 flex-1 overflow-y-auto px-1">
+      <div
+        className={cn(
+          'head-list head-room -mx-1 min-h-0 flex-1 overflow-y-auto px-1',
+          // Nothing under it: it goes on down to the window's edge, under a phone's bar.
+          inPage && width === undefined && !foot && LIST_FOOT_ROOM,
+        )}
+      >
         {ui.home && children}
       </div>
       {/* The call one is in, over what makes a new one (the user, 2026-12-22). */}
@@ -100,28 +103,6 @@ export function ColumnFrame({
       {foot}
       {inPage && width !== undefined && <SelectionBarPlace />}
     </aside>
-  );
-}
-
-/** The button at the search's end: the list's order. */
-export function ColumnSort<Sort extends string>({
-  sorts,
-  sort,
-  onSort,
-}: {
-  sorts: readonly { value: Sort; label: string }[];
-  sort: Sort;
-  onSort: (sort: Sort) => void;
-}) {
-  return (
-    <DropdownMenuTrigger>
-      <Button variant="ghost" size="icon" aria-label="Sortieren" title="Sortieren">
-        <SortAscendingIcon />
-      </Button>
-      <DropdownMenu placement="bottom end" className="w-auto">
-        <SortGroup sort={sort} sorts={sorts} onSortChange={onSort} />
-      </DropdownMenu>
-    </DropdownMenuTrigger>
   );
 }
 

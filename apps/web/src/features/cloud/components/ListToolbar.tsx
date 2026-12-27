@@ -1,4 +1,5 @@
 import type { ReactNode } from 'react';
+import { BarMake } from '@/components/bar-actions';
 import { SegmentedControl } from '@/components/segmented-control';
 import { ChoiceGroup } from '@/components/choice-group';
 import { PageAction } from '@/components/page-action';
@@ -10,11 +11,11 @@ import { useMediaQuery } from '@/hooks/use-media-query';
 import { useTightRow } from '@/hooks/use-tight-row';
 import { PHONE_QUERY, useBarMenu } from '@/lib/path-end';
 import {
-  ArrowsDownUpIcon,
   CaretDownIcon,
   ColumnsIcon,
   FunnelIcon,
   ListBulletsIcon,
+  SortAscendingIcon,
   SquaresFourIcon,
   type Icon as PhosphorIcon,
 } from '@phosphor-icons/react';
@@ -51,7 +52,7 @@ const ROOM_FOR_NAME = 800;
 
 /**
  * The row under the title, as „Aufgaben“'s (`TodoToolbar`) and Post's: on the left the page's tabs
- * (`lead`), on the right the search, a page's own filter (`ListMenu`), the page's one action and,
+ * (`lead`), on the right the search, a page's own filter (`FilterMenu`), the page's one action and,
  * always last (the user, 2026-12-24), how the list is drawn – on a phone one button in the bar that
  * goes on to the next with every tap (the user, 2026-12-27), or without tabs in their place.
  * Without room – a file's details beside, a phone – the tabs keep their names and scroll sideways
@@ -63,7 +64,7 @@ export function ListToolbar<Filter extends string = string, Sort extends string 
   search,
   filter,
   filters,
-  filterLabel,
+  filterLabel = '',
   onFilterChange,
   sort,
   sorts = SORT_OPTIONS as unknown as readonly { value: Sort; label: string }[],
@@ -93,7 +94,6 @@ export function ListToolbar<Filter extends string = string, Sort extends string 
   /** At the right end: „Hinzufügen“. */
   action?: (tight: boolean) => ReactNode;
 }) {
-  // The order in the menu with the filter: up in the path's row is no room for its field.
   const phone = useMediaQuery(PHONE_QUERY);
   const { row, tight } = useTightRow(ROOM_FOR_NAME);
   const segments = useViewSegments(columns);
@@ -126,19 +126,29 @@ export function ListToolbar<Filter extends string = string, Sort extends string 
             </DropdownMenu>
           </DropdownMenuTrigger>
         )}
-        {((filter && onFilterChange) || (phone && sort && onSortChange)) && (
-          <ListMenu
-            {...(filter && onFilterChange && { filter, filters, filterLabel, onFilterChange })}
-            {...(phone && sort && onSortChange && { sort, sorts, onSortChange })}
-          />
-        )}
-        {/* Right of the order, which only tiles have: it stays under the thumb. */}
-        {phone && lead && shownAs && onViewChange && (
-          <ViewTurn views={segments} view={shownAs} onViewChange={onViewChange} />
-        )}
-        {action?.(tight)}
+        {/* On a phone left of the search in one dock, as what is made on Post or Bereiche. */}
+        <BarMake>
+          {filter && filters && onFilterChange && (
+            <FilterMenu
+              filter={filter}
+              filters={filters}
+              label={filterLabel}
+              onFilterChange={onFilterChange}
+            />
+          )}
+          {phone && lead && shownAs && onViewChange && (
+            <ViewTurn views={segments} view={shownAs} onViewChange={onViewChange} />
+          )}
+          {action?.(tight)}
+        </BarMake>
         {!phone && views && <div className="flex shrink-0">{views}</div>}
       </PageTools>
+      {/* In the head, as every phone page's order (the user, 2026-12-25). */}
+      {phone && sort && onSortChange && (
+        <PageTools inHead>
+          <SortMenu sorts={sorts} sort={sort} onSort={onSortChange} />
+        </PageTools>
+      )}
     </div>
   );
 }
@@ -170,85 +180,88 @@ function ViewTurn({
 
 /**
  * „Filter“ as on „Aufgaben“ (`TodoFilter`) and in Post: its icon, a menu with its choices (`filters`) –
- * one picked, the icon stands on its ground, which one its tooltip says. On a phone the order is in
- * it too – or alone, where nothing filters.
+ * one picked, the icon stands on its ground, which one its tooltip says.
  */
-function ListMenu<Filter extends string, Sort extends string>({
+function FilterMenu<Filter extends string>({
   filter,
-  filters = [],
-  filterLabel = '',
+  filters,
+  label,
   onFilterChange,
-  sort,
-  sorts = [],
-  onSortChange,
 }: {
-  filter?: Filter;
-  filters?: readonly ListFilter<Filter>[];
-  filterLabel?: string;
-  onFilterChange?: (filter: Filter) => void;
-  sort?: Sort;
-  sorts?: readonly { value: Sort; label: string }[];
-  onSortChange?: (sort: Sort) => void;
+  filter: Filter;
+  filters: readonly ListFilter<Filter>[];
+  label: string;
+  onFilterChange: (filter: Filter) => void;
 }) {
   const barMenu = useBarMenu();
-  // Each part under its heading, where there is more than one.
-  const headed = Boolean(filter && onFilterChange && sort && onSortChange);
   const picked = filters.find((each) => each.value === filter);
   const named = !picked || picked === filters[0] ? null : `Filter: ${picked.label}`;
-  const label = named ?? (filter ? `Nach ${filterLabel} filtern` : 'Sortieren nach');
   return (
     <DropdownMenuTrigger>
       <PageAction
-        icon={filter ? <FunnelIcon /> : <ArrowsDownUpIcon />}
-        label={label}
-        word={filter ? 'Filter' : 'Sortieren'}
+        icon={<FunnelIcon />}
+        label={named ?? `Nach ${label} filtern`}
+        word="Filter"
         on={named !== null}
         className="shrink-0"
       />
       <DropdownMenu placement="bottom end" className="w-auto" {...barMenu}>
-        {filter && onFilterChange && (
-          <ChoiceGroup
-            label={filterLabel}
-            {...(headed && { heading: filterLabel })}
-            options={filters.map(({ value, label, icon: Icon, mark, within, pickable }) => ({
-              key: value,
-              label,
-              mark: mark ?? (Icon && <Icon />),
-              within,
-              pickable,
-            }))}
-            current={filter}
-            onPick={(key) => {
-              const next = filters.find((each) => each.value === key);
-              if (next) onFilterChange(next.value);
-            }}
-            leftwards
-          />
-        )}
-        {sort && onSortChange && (
-          <SortGroup sort={sort} sorts={sorts} onSortChange={onSortChange} headed={headed} />
-        )}
+        <ChoiceGroup
+          label={label}
+          options={filters.map(({ value, label, icon: Icon, mark, within, pickable }) => ({
+            key: value,
+            label,
+            mark: mark ?? (Icon && <Icon />),
+            within,
+            pickable,
+          }))}
+          current={filter}
+          onPick={(key) => {
+            const next = filters.find((each) => each.value === key);
+            if (next) onFilterChange(next.value);
+          }}
+          leftwards
+        />
+      </DropdownMenu>
+    </DropdownMenuTrigger>
+  );
+}
+
+/** The list's order as its sign alone: at the end of a column's search, on a phone in the page's head. */
+export function SortMenu<Sort extends string>({
+  sorts,
+  sort,
+  onSort,
+}: {
+  sorts: readonly { value: Sort; label: string }[];
+  sort: Sort;
+  onSort: (sort: Sort) => void;
+}) {
+  return (
+    <DropdownMenuTrigger>
+      <Button variant="ghost" size="icon" aria-label="Sortieren" title="Sortieren">
+        <SortAscendingIcon />
+      </Button>
+      <DropdownMenu placement="bottom end" className="w-auto">
+        <SortGroup sort={sort} sorts={sorts} onSortChange={onSort} />
       </DropdownMenu>
     </DropdownMenuTrigger>
   );
 }
 
 /** What the list is ordered by, one picked. */
-export function SortGroup<Sort extends string>({
+function SortGroup<Sort extends string>({
   sort,
   sorts,
   onSortChange,
-  headed = false,
 }: {
   sort: Sort;
   sorts: readonly { value: Sort; label: string }[];
   onSortChange: (sort: Sort) => void;
-  headed?: boolean;
 }) {
   return (
     <ChoiceGroup
       label="Sortieren nach"
-      {...(headed && { heading: 'Sortieren nach' })}
       options={sorts.map(({ value, label }) => ({ key: value, label }))}
       current={sort}
       onPick={(key) => {

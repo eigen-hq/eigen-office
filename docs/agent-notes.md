@@ -1281,12 +1281,14 @@ the sizes in index.css.
   To measure, build with `NODE_ENV=production`: `e2e:bundle` holds React's development build, whose render is about four times as slow.
 - What stands alone beside that circle is a circle too, at the right, not as wide as what is left (the user, 2026-12-24):
   the search till one taps it (`data-wanted` on `ViewSearch`; the unseen field itself takes the tap, so iOS brings the
-  keyboard), and a single action, its icon alone (Notizen has only „Suchen“).
-  What is made on Post, Team, Bereiche and Agenten stands left of the search's circle, both one dock (`BarMake`,
+  keyboard), and a single action, its icon alone (Entwürfe has only „Suchen“). A file picker (`FileTrigger`) there needs a box around it:
+  its hidden input counts as a second button (`LibraryPage` `whole`).
+  What is made on a place with its search there stands left of the search's circle, both one dock (`BarMake`,
   `useBarMake`; the user, 2026-12-25): the actions' box reaches under that circle, which gives up its shadow. Gone while
   one searches and faded in once the search has its place; with the bar open it is not seen.
   „Suchen“ is the last at the right in every dock (the user, 2026-12-25): `order-last` in `ViewSearch`, nothing else has it there.
-  Post has its filter there, between „Neu“ and „Suchen“ (the user, 2026-12-25); sorting stays in the head.
+  Post and Notizen have their filter there, between „Neu“ and „Suchen“ (the user, 2026-12-25 and 27), Dateien, Kontakte and Bibliothek
+  „Ansicht“ (`ListToolbar`); sorting stays in the head (`SortMenu`).
   A menu opened from the dock stands over all of it, level with its right end, 8px off (`useBarMenu`, spread on `DropdownMenu`;
   the user, 2026-12-25). A menu of one part has no heading; from two parts on each has its own.
   Agenten makes two things there, „Agent“ and „Auftrag“ under their icons – then the magnifier has „Suchen“ under it too
@@ -1385,8 +1387,8 @@ the sizes in index.css.
   page's toolbar – search, filter, „Hinzufügen“ – goes into `PageTools`, which puts it at the end of the
   path's row at the top (`usePathEnd`), so the tabs have their row to themselves and scroll; the search
   is folded there too, and open the row is its alone (X closes it) – but what has its place beside the bar at the lower
-  edge stands only there (the user, 2026-12-25). Post, Team, Bereiche and Agenten – not Aufgaben – (`CloudPage` ›
-  `searchRow`; the user, 2026-12-24) have it at the lower edge instead, always open, floating over the bar in its
+  edge stands only there (the user, 2026-12-25). Every place – not Aufgaben, nor a folder or an area, whose bar never opens – (`CloudPage` ›
+  `searchRow`; the user, 2026-12-24: Post, Team, Bereiche, Agenten, 2026-12-27 the others) has it at the lower edge instead, always open, floating over the bar in its
   look. Never `max-sm:flex-wrap` a toolbar again. No path there and no button back but the bar's
   (`PageBack barOnly`, drawn all the same: it tells the bar where to): to the nearest page over this one in `crumbs`, else to its place
   – so a deeper page needs its `crumbs` right; a place itself has none.
@@ -1808,7 +1810,8 @@ list is asked anew each time „Zuletzt“ opens.
   „Bereiche“ (the user, 2026-12-25): the list a column over the page's whole height (`CloudPage`'s
   `column`, `ColumnFrame inPage`) – the tabs „Notizen“ and „Papierkorb“ (`?liste=papierkorb`: the pages in
   the trash, a click opens nothing) in its first row, search, the places as a filter (`PlaceFilter`, `?von=`; the user, 2026-12-26: as the title „Alle“
-  over an open note said nothing) and order under them, „Neue Notiz“ at its foot –,
+  over an open note said nothing) and order under them, „Neue Notiz“ at its foot; on a phone (`PHONE_QUERY`) search, „Neu“ and filter in the dock,
+  the order in the head (the user, 2026-12-27) –,
   the head beside it: the picture of the place filtered by (`useScopeCover`), the open note's area as title – a click
   moves the note to another (`TitleChoice`, the user, 2026-12-26; an unwritten one is made there;
   a filtered list goes along to the new place; `NotesPage` `putInto`), words alone where one may not –, the

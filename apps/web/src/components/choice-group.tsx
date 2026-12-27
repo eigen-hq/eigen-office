@@ -2,7 +2,6 @@ import type { ReactNode } from 'react';
 import {
   DropdownMenuGroup,
   DropdownMenuItem,
-  DropdownMenuLabel,
   DropdownMenuSub,
   DropdownMenuSubContent,
   DropdownMenuSubTrigger,
@@ -33,15 +32,12 @@ export interface ChoiceOption {
  */
 export function ChoiceGroup({
   label,
-  heading,
   options,
   current,
   onPick,
   leftwards = false,
 }: {
   label: string;
-  /** The label shown over the group. */
-  heading?: string;
   options: readonly ChoiceOption[];
   current: string;
   onPick: (key: string) => void;
@@ -67,7 +63,7 @@ export function ChoiceGroup({
       {words(option)}
     </DropdownMenuItem>
   );
-  const group = (name: string, rows: ReactNode, title?: string) => (
+  const group = (name: string, rows: ReactNode) => (
     <DropdownMenuGroup
       aria-label={name}
       selectionMode="single"
@@ -78,7 +74,6 @@ export function ChoiceGroup({
         if (key !== undefined) onPick(String(key));
       }}
     >
-      {title && <DropdownMenuLabel>{title}</DropdownMenuLabel>}
       {rows}
     </DropdownMenuGroup>
   );
@@ -118,5 +113,5 @@ export function ChoiceGroup({
       </DropdownMenuSub>
     );
   };
-  return group(label, under(null).map(row), heading);
+  return group(label, under(null).map(row));
 }

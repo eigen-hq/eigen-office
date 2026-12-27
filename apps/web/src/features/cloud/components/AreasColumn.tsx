@@ -33,7 +33,8 @@ import { searchFold, type CloudArea } from '@slider/shared';
 import { readJson, writeJson } from '@/lib/storage';
 import { AreaMark } from './AreaMark';
 import { CoverPicture } from './CloudPage';
-import { ColumnFrame, ColumnSort, NewRow, NoHits } from './ColumnFrame';
+import { ColumnFrame, NewRow, NoHits } from './ColumnFrame';
+import { SortMenu } from './ListToolbar';
 import { ColumnSearch } from './ColumnSearch';
 import { CoverRow, CoverRowName } from './CoverRow';
 import { AreaNameInput, NewAreaRowContent } from './NewAreaRow';
@@ -82,7 +83,7 @@ export function AreaSortMenu({
   sort: AreaSort;
   onSort: (sort: AreaSort) => void;
 }) {
-  return <ColumnSort sorts={AREA_SORTS} sort={sort} onSort={onSort} />;
+  return <SortMenu sorts={AREA_SORTS} sort={sort} onSort={onSort} />;
 }
 
 /** The areas in use, and those in „Archiv“ (the user, 2026-12-26). */
