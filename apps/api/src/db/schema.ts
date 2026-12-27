@@ -2685,7 +2685,8 @@ export const todos = pgTable(
     attachments: encryptedJsonList<Attachment>('todos', 'attachments').notNull().default([]),
     status: text('status').$type<TodoStatus>().notNull().default('todo'),
     priority: integer('priority').$type<TodoPriority>().notNull().default(0),
-    assigneeId: text('assignee_id').references(() => users.id, { onDelete: 'set null' }),
+    /** Who does it, in the order they were put on it: people's ids. */
+    assigneeIds: jsonb('assignee_ids').$type<string[]>().notNull().default([]),
     /** An agent it is assigned to: its avatar beside it – that starts nothing. */
     assigneeAgentId: text('assignee_agent_id').references(() => cloudAgents.id, {
       onDelete: 'set null',
@@ -2726,7 +2727,6 @@ export const todos = pgTable(
     index('todos_parent_idx').on(t.parentId),
     index('todos_area_idx').on(t.areaId),
     index('todos_owner_idx').on(t.ownerId),
-    index('todos_assignee_idx').on(t.assigneeId),
     index('todos_milestone_idx').on(t.milestoneId),
     index('todos_project_idx').on(t.projectId),
   ],

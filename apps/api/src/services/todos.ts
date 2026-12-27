@@ -5,6 +5,8 @@ import {
   followsParent,
   isOpenTodo,
   LEGACY_DEFAULT_PROJECT_NAME,
+  saysSame,
+  staysWithOthers,
   TAKEN_IN,
   TODO_STATUSES,
   waitsFor,
@@ -78,7 +80,7 @@ export const viewOnly = () => forbidden('In diesem Bereich darfst du nur ansehen
 async function toTodos(deps: AppDeps, ctx: CloudCtx, rows: TodoRow[]): Promise<Todo[]> {
   const people = await authorsOf(
     deps.db,
-    rows.flatMap((row) => [row.assigneeId, row.createdBy]),
+    rows.flatMap((row) => [...row.assigneeIds, row.createdBy]),
   );
   const agents = await namedAgents(
     deps,
@@ -124,7 +126,7 @@ async function toTodos(deps: AppDeps, ctx: CloudCtx, rows: TodoRow[]): Promise<T
     attachments: row.attachments,
     status: row.status,
     priority: row.priority,
-    assignee: (row.assigneeId && people.get(row.assigneeId)) || null,
+    assignees: row.assigneeIds.flatMap((id) => people.get(id) ?? []),
     assigneeAgent: agents.find((one) => one.id === row.assigneeAgentId) ?? null,
     startOn: row.startOn,
     dueOn: row.dueOn,
@@ -286,23 +288,42 @@ async function placeIn(
   return { ...place, projectId };
 }
 
-/** Who may do it: on one's own, only oneself; in an area, someone of the workspace who sees it. */
-async function checkAssignee(
+/** Who may do it: on one's own, only oneself; in an area, those of the workspace who see it. */
+async function checkAssignees(
   deps: AppDeps,
   ctx: CloudCtx,
   areaId: string | null,
-  assigneeId: string | null | undefined,
+  ids: readonly string[],
 ) {
-  if (!assigneeId) return;
+  if (ids.length === 0) return;
   if (!areaId) {
-    if (assigneeId !== ctx.userId)
+    if (ids.some((id) => id !== ctx.userId))
       throw badRequest('Eigene Aufgaben kannst du nur dir selbst zuweisen.');
     return;
   }
-  const members = await stillMembers(deps.db, ctx.workspaceId, [assigneeId]);
-  if (!members.has(assigneeId)) throw badRequest('Diese Person ist nicht in diesem Workspace.');
+  const members = await stillMembers(deps.db, ctx.workspaceId, [...ids]);
+  if (ids.some((id) => !members.has(id)))
+    throw badRequest('Diese Person ist nicht in diesem Workspace.');
   const seeing = await areaAudience(deps.db, ctx.workspaceId, areaId);
-  if (!seeing.has(assigneeId)) throw badRequest('Diese Person sieht diesen Bereich nicht.');
+  if (ids.some((id) => !seeing.has(id)))
+    throw badRequest('Diese Person sieht diesen Bereich nicht.');
+}
+
+/**
+ * Who came and who went, as its history tells it: one for another in one line, else each of them
+ * on their own.
+ */
+function assigneeSteps(
+  before: readonly string[],
+  after: readonly string[],
+): [from: string | null, to: string | null][] {
+  const gone = before.filter((id) => !after.includes(id));
+  const came = after.filter((id) => !before.includes(id));
+  if (gone.length === 1 && came.length === 1) return [[gone[0]!, came[0]!]];
+  return [
+    ...gone.map((id): [string, null] => [id, null]),
+    ...came.map((id): [null, string] => [null, id]),
+  ];
 }
 
 async function tellTodos(deps: AppDeps, row: Pick<TodoRow, 'workspaceId' | 'areaId' | 'ownerId'>) {
@@ -332,16 +353,16 @@ export async function createTodo(
     input.areaId,
     input.projectId === undefined ? parent?.projectId : input.projectId,
   );
-  await checkAssignee(deps, ctx, place.areaId, input.assigneeId);
+  const assigneeIds = input.assigneeIds && [...new Set(input.assigneeIds)];
+  await checkAssignees(deps, ctx, place.areaId, assigneeIds ?? []);
   if (input.assigneeAgentId) await givable(deps, ctx, place.areaId, input.assigneeAgentId);
   if (input.milestoneId) await milestoneHere(deps, ctx.workspaceId, place, input.milestoneId);
   const above = parent && {
     ...parent,
     milestoneId: place.projectId === parent.projectId ? parent.milestoneId : null,
   };
-  const asked = <K extends 'priority' | 'assigneeId' | 'startOn' | 'dueOn' | 'milestoneId'>(
-    field: K,
-  ) => (input[field] === undefined ? above?.[field] : input[field]);
+  const asked = <K extends 'priority' | 'startOn' | 'dueOn' | 'milestoneId'>(field: K) =>
+    input[field] === undefined ? above?.[field] : input[field];
   // From a mail: one of the writer's own – nobody names another's thread as its source.
   if (input.source) {
     const [own] = await deps.db
@@ -373,7 +394,7 @@ export async function createTodo(
             ...plainLinksAfter(input.description, !!by.ai),
             status,
             priority: asked('priority') ?? 0,
-            assigneeId: asked('assigneeId') ?? null,
+            assigneeIds: assigneeIds ?? above?.assigneeIds ?? [],
             assigneeAgentId: input.assigneeAgentId ?? null,
             startOn: asked('startOn') ?? null,
             dueOn: asked('dueOn') ?? null,
@@ -382,9 +403,9 @@ export async function createTodo(
             attachments: files,
             createdBy: userId,
             parentId: input.parentId ?? null,
-            // Someone made it for another: it waits to be taken in. A sub-task goes with its
-            // to-do: taken in with it, or waiting with it.
-            triage: parent ? parent.triage : !!input.assigneeId && input.assigneeId !== userId,
+            // Someone made it for others, not doing it with them: it waits to be taken in. A
+            // sub-task goes with its to-do: taken in with it, or waiting with it.
+            triage: parent ? parent.triage : !!assigneeIds?.length && !assigneeIds.includes(userId),
             completedAt: isOpenTodo(status) ? null : now,
             createdAt: now,
             updatedAt: now,
@@ -413,13 +434,13 @@ async function leftToParent(
   if (!parent) return {};
   // Moved with it, its old place's project and milestone are none of the new one's.
   const moved = asked.areaId !== undefined && asked.areaId !== row.areaId;
-  const left = <K extends 'priority' | 'assigneeId' | 'startOn' | 'dueOn'>(field: K) =>
-    asked[field] === undefined && !row[field] ? { [field]: parent[field] } : {};
+  const left = <K extends 'priority' | 'assigneeIds' | 'startOn' | 'dueOn'>(field: K) =>
+    asked[field] === undefined && followsParent(row[field], null) ? { [field]: parent[field] } : {};
   const projectId =
     asked.projectId !== undefined ? asked.projectId : (!moved && row.projectId) || parent.projectId;
   return {
     ...left('priority'),
-    ...left('assigneeId'),
+    ...left('assigneeIds'),
     ...left('startOn'),
     ...left('dueOn'),
     projectId,
@@ -437,7 +458,7 @@ type Followed = Partial<
     | 'ownerId'
     | 'projectId'
     | 'milestoneId'
-    | 'assigneeId'
+    | 'assigneeIds'
     | 'assigneeAgentId'
     | 'priority'
     | 'startOn'
@@ -452,10 +473,10 @@ type Followed = Partial<
 function followed(child: TodoRow, was: TodoRow, now: Required<Followed>): Followed {
   const set: Followed = {};
   const take = <K extends keyof Followed & keyof TodoRow>(field: K) => {
-    if (now[field] !== was[field] && followsParent(child[field], was[field]))
+    if (!saysSame(now[field], was[field]) && followsParent(child[field], was[field]))
       (set as Pick<Required<Followed>, K>)[field] = now[field];
   };
-  take('assigneeId');
+  take('assigneeIds');
   take('priority');
   take('startOn');
   take('dueOn');
@@ -497,13 +518,24 @@ export async function updateTodo(
       ? await placeIn(deps, ctx, moved ? change.areaId : row.areaId, projectId, !moved)
       : { areaId: row.areaId, ownerId: row.ownerId, projectId: row.projectId };
   const replaced = moved || place.projectId !== row.projectId;
-  // Moved where the one doing it does not see it: no one does it.
-  let assigneeId = change.assigneeId !== undefined ? change.assigneeId : row.assigneeId;
-  if (moved && change.assigneeId === undefined && assigneeId) {
-    if (!(await may(checkAssignee(deps, ctx, place.areaId, assigneeId)))) assigneeId = null;
-  } else if (asked.assigneeId !== undefined) {
-    await checkAssignee(deps, ctx, place.areaId, assigneeId);
-  }
+  /** Of those doing it, who sees it where it goes. */
+  const seeing = async (ids: readonly string[]) => {
+    const each = await Promise.all(
+      ids.map((id) => may(checkAssignees(deps, ctx, place.areaId, [id]))),
+    );
+    return ids.filter((_, at) => each[at]);
+  };
+  let assigneeIds = change.assigneeIds ? [...new Set(change.assigneeIds)] : row.assigneeIds;
+  // Moved where one doing it does not see it: they do it no longer.
+  if (moved && change.assigneeIds === undefined) assigneeIds = await seeing(assigneeIds);
+  else if (asked.assigneeIds !== undefined)
+    // Those on it already stay as they are.
+    await checkAssignees(
+      deps,
+      ctx,
+      place.areaId,
+      moved ? assigneeIds : assigneeIds.filter((id) => !row.assigneeIds.includes(id)),
+    );
   // An agent stays on it only where it may be given it.
   let assigneeAgentId =
     change.assigneeAgentId !== undefined ? change.assigneeAgentId : row.assigneeAgentId;
@@ -539,7 +571,10 @@ export async function updateTodo(
   note('status', row.status, status);
   if (change.priority !== undefined)
     note('priority', String(row.priority), String(change.priority));
-  note('assignee', row.assigneeId, assigneeId);
+  const noteAssignees = (before: readonly string[], after: readonly string[], todoId?: string) => {
+    for (const [from, to] of assigneeSteps(before, after)) note('assignee', from, to, todoId);
+  };
+  noteAssignees(row.assigneeIds, assigneeIds);
   if (change.dueOn !== undefined) note('due', row.dueOn, change.dueOn);
   if (moved) note('area', row.areaId, place.areaId);
   else note('project', row.projectId, place.projectId);
@@ -548,7 +583,7 @@ export async function updateTodo(
   const after = {
     ...place,
     milestoneId,
-    assigneeId,
+    assigneeIds,
     assigneeAgentId,
     priority: change.priority ?? row.priority,
     startOn: change.startOn !== undefined ? change.startOn : row.startOn,
@@ -557,10 +592,11 @@ export async function updateTodo(
   const below: { child: TodoRow; set: Followed }[] = [];
   for (const child of await deps.db.select().from(todos).where(eq(todos.parentId, row.id))) {
     const set = followed(child, row, after);
-    // Where the one doing it (or its agent) would not see it: no one does.
-    if (moved && set.assigneeId === undefined && child.assigneeId)
-      if (!(await may(checkAssignee(deps, ctx, place.areaId, child.assigneeId))))
-        set.assigneeId = null;
+    // Where one doing it (or its agent) would not see it: they do it no longer.
+    if (moved && set.assigneeIds === undefined) {
+      const still = await seeing(child.assigneeIds);
+      if (still.length < child.assigneeIds.length) set.assigneeIds = still;
+    }
     if (moved && child.assigneeAgentId)
       if (!(await may(givable(deps, ctx, place.areaId, child.assigneeAgentId))))
         set.assigneeAgentId = null;
@@ -568,7 +604,7 @@ export async function updateTodo(
     below.push({ child, set });
     if (set.priority !== undefined)
       note('priority', String(child.priority), String(set.priority), child.id);
-    if (set.assigneeId !== undefined) note('assignee', child.assigneeId, set.assigneeId, child.id);
+    if (set.assigneeIds !== undefined) noteAssignees(child.assigneeIds, set.assigneeIds, child.id);
     if (set.dueOn !== undefined) note('due', child.dueOn, set.dueOn, child.id);
     if (set.areaId !== undefined) note('area', child.areaId, set.areaId, child.id);
     else if (set.projectId !== undefined) note('project', child.projectId, set.projectId, child.id);
@@ -626,7 +662,7 @@ export async function updateTodo(
             ? { position: lastPosition(row.workspaceId) }
             : {}),
         ...(milestoneId !== row.milestoneId && { milestoneId }),
-        ...(assigneeId !== row.assigneeId && { assigneeId }),
+        ...(!saysSame(assigneeIds, row.assigneeIds) && { assigneeIds }),
         ...(assigneeAgentId !== row.assigneeAgentId && { assigneeAgentId }),
         ...(parentId !== row.parentId && { parentId }),
         ...(triage !== row.triage && { triage }),
@@ -710,6 +746,7 @@ export async function updateTodo(
 /**
  * Declined out of the „Eingang“ (`declinedTo`): what a person wrote for another goes back into
  * that person's „Eingang“, the reason said in its thread; anything else is dropped („Verworfen“).
+ * Given to several, it stays in the others' „Eingang“ (`staysWithOthers`).
  */
 export async function declineTodo(
   deps: AppDeps,
@@ -722,6 +759,7 @@ export async function declineTodo(
   const [todo] = await toTodos(deps, ctx, [row]);
   // Given back already it waits in its writer's: declined again, it would be dropped there.
   if (!waitsFor(todo!, userId)) throw badRequest('Diese Aufgabe ist nicht mehr im Eingang.');
+  const others = staysWithOthers(todo!, userId);
   const writer = row.createdByAgent ? null : declinedTo(todo!, userId);
   const words = reason?.trim();
   const now = deps.clock.now();
@@ -743,31 +781,40 @@ export async function declineTodo(
       (theirs) => accessTo(theirs, row) === 'edit',
       refusedAs(() => false),
     ));
-  if (!writer || !back) {
+  if (!others && (!writer || !back)) {
     const dropped = await updateTodo(deps, userId, todoId, { triage: false, status: 'canceled' });
     await say(deps.db);
     return dropped;
   }
-  if (!words) throw badRequest(`Sag ${writer.name} bitte, warum du ablehnst.`);
+  if (writer && !words) throw badRequest(`Sag ${writer.name} bitte, warum du ablehnst.`);
+  const without = (ids: readonly string[]) => ids.filter((id) => id !== userId);
+  const assigneeIds = writer ? [writer.id] : without(row.assigneeIds);
   const updated = await deps.db.transaction(async (tx) => {
     const [one] = await tx
       .update(todos)
-      .set({ assigneeId: writer.id, updatedAt: now })
+      .set({ assigneeIds, updatedAt: now })
       .where(and(eq(todos.id, row.id), eq(todos.triage, true)))
       .returning();
     if (!one) throw badRequest('Diese Aufgabe ist nicht mehr im Eingang.');
-    // Its sub-tasks wait where it does.
-    await tx
-      .update(todos)
-      .set({ assigneeId: writer.id, updatedAt: now })
+    // Its sub-tasks wait where it does; one the others do too stays theirs.
+    const below = await tx
+      .select({ id: todos.id, assigneeIds: todos.assigneeIds })
+      .from(todos)
       .where(and(eq(todos.parentId, row.id), eq(todos.triage, true)));
+    for (const child of below) {
+      const left = writer ? [] : without(child.assigneeIds);
+      await tx
+        .update(todos)
+        .set({ assigneeIds: left.length ? left : assigneeIds, updatedAt: now })
+        .where(eq(todos.id, child.id));
+    }
     await tx.insert(todoEvents).values({
       id: crypto.randomUUID(),
       todoId: row.id,
       actorId: userId,
       field: 'triage',
       fromValue: 'triage',
-      toValue: 'returned',
+      toValue: writer ? 'returned' : 'declined',
       createdAt: now,
     });
     await say(tx);
@@ -1205,7 +1252,7 @@ export function todoLine(
   const place = todo.areaId
     ? `area „${areaName(todo.areaId) ?? 'Bereich'}“ (${todo.areaId}), ${todo.project ? `project „${todo.project.name}“` : 'no project'}`
     : `own${todo.project ? `, project „${todo.project.name}“` : ''}`;
-  return `${todo.id} #${todo.number} [${todo.status}${todo.priority ? `, priority ${todo.priority}` : ''}] ${todo.title} – ${place}${todo.assignee ? `, ${todo.assignee.name} (${todo.assignee.id})` : ''}${todo.assigneeAgent ? `, agent ${todo.assigneeAgent.title}` : ''}${todo.startOn ? `, starts ${todo.startOn}` : ''}${todo.dueOn ? `, due ${todo.dueOn}` : ''}${todo.milestone ? `, milestone „${todo.milestone.name}“${todo.milestone.dueOn ? ` (${todo.milestone.dueOn})` : ''}` : ''}${todo.blockedBy.length ? `, waits on ${todo.blockedBy.map((id) => numberIn(id, around)).join(', ')}` : ''}${todo.parentId ? `, sub-task of ${numberIn(todo.parentId, around)}` : ''}${todo.triage ? ', in triage (not taken in yet)' : ''}`;
+  return `${todo.id} #${todo.number} [${todo.status}${todo.priority ? `, priority ${todo.priority}` : ''}] ${todo.title} – ${place}${todo.assignees.map((each) => `, ${each.name} (${each.id})`).join('')}${todo.assigneeAgent ? `, agent ${todo.assigneeAgent.title}` : ''}${todo.startOn ? `, starts ${todo.startOn}` : ''}${todo.dueOn ? `, due ${todo.dueOn}` : ''}${todo.milestone ? `, milestone „${todo.milestone.name}“${todo.milestone.dueOn ? ` (${todo.milestone.dueOn})` : ''}` : ''}${todo.blockedBy.length ? `, waits on ${todo.blockedBy.map((id) => numberIn(id, around)).join(', ')}` : ''}${todo.parentId ? `, sub-task of ${numberIn(todo.parentId, around)}` : ''}${todo.triage ? ', in triage (not taken in yet)' : ''}`;
 }
 
 /*

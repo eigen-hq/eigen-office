@@ -5,6 +5,7 @@ import {
   markdownToRich,
   waitsFor,
   type Attachment,
+  type Author,
   type Todo,
   type TodoChange,
 } from '@slider/shared';
@@ -414,7 +415,7 @@ function TriageQuestion({ todo }: { todo: Todo }) {
         </span>
         <p className="min-w-0 flex-1 self-center wrap-anywhere whitespace-pre-line">
           {!waiting
-            ? `Wartet im Eingang von ${todo.assignee?.name}.`
+            ? `Wartet im Eingang von ${new Intl.ListFormat('de').format(todo.assignees.map((each) => each.name))}.`
             : (returned ?? `Neu im Eingang${maker ? `, angelegt von ${maker}` : ''}.`)}
         </p>
       </div>
@@ -534,7 +535,7 @@ function SubtaskRow({ todo }: { todo: Todo }) {
 }
 
 /**
- * On to the to-dos' page and to the chat with whoever works on it – the agent given it, the person
+ * On to the to-dos' page and to the chat with whoever works on it – the agent given it, each person
  * (not oneself). The panel stays open where one lands (`?aufgabe=` goes along); a way to where one
  * already is is not offered.
  */
@@ -555,12 +556,15 @@ function useTodoJumps(todo: Todo): { label: string; icon: ReactNode; go: () => v
   ];
   const agent = todo.assigneeAgent;
   const agentPath = agent ? routes.cloudAgent(ui.workspace.id, agent.id) : null;
-  const person = chatUi && todo.assignee && todo.assignee.id !== ui.userId ? todo.assignee : null;
-  const direct = person && chatUi?.home?.direct.find((each) => each.person?.id === person.id);
-  const directPath = direct && chatUi ? chatUi.pathOf(direct) : null;
-  const chatWithPerson = () => {
-    if (!person || !chatUi || openDirect.isPending) return;
-    if (directPath) return go(directPath);
+  const people = chatUi ? todo.assignees.filter((each) => each.id !== ui.userId) : [];
+  const directPath = (person: Author) => {
+    const direct = chatUi?.home?.direct.find((each) => each.person?.id === person.id);
+    return direct && chatUi ? chatUi.pathOf(direct) : null;
+  };
+  const chatWith = (person: Author) => {
+    if (!chatUi || openDirect.isPending) return;
+    const path = directPath(person);
+    if (path) return go(path);
     openDirect.mutate(person.id, {
       onSuccess: (channel) => go(chatUi.pathOf(channel)),
       onError: (error) => ui.notify(error.message, 'danger'),
@@ -585,14 +589,12 @@ function useTodoJumps(todo: Todo): { label: string; icon: ReactNode; go: () => v
           },
         ]
       : []),
-    ...(person && pathname !== directPath
-      ? [
-          {
-            label: `Chat mit ${person.name}`,
-            icon: <UserAvatar author={person} size="sm" />,
-            go: chatWithPerson,
-          },
-        ]
-      : []),
+    ...people
+      .filter((person) => pathname !== directPath(person))
+      .map((person) => ({
+        label: `Chat mit ${person.name}`,
+        icon: <UserAvatar author={person} size="sm" />,
+        go: () => chatWith(person),
+      })),
   ];
 }

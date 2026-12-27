@@ -5,6 +5,7 @@ import {
   TODO_STATUS_LABELS,
   TODO_STATUSES,
   waitsFor,
+  type CloudPerson,
   type Todo,
   type TodoChange,
 } from '@slider/shared';
@@ -162,6 +163,20 @@ export function useTodoPicks(todos: readonly Todo[]): { picks: CloudPicks; dialo
           for (const todo of editable)
             if (!already(todo)) void update.mutateAsync({ id: todo.id, change }).catch(fail);
         };
+        // One more on each of them; on all already, taken away from all (as in the picker).
+        const assign = (person: CloudPerson) => {
+          const has = (todo: Todo) => todo.assignees.some((each) => each.id === person.id);
+          const all = editable.every(has);
+          const onSelect = () => {
+            for (const todo of editable) {
+              if (has(todo) !== all) continue;
+              const ids = todo.assignees.map((each) => each.id);
+              const assigneeIds = all ? ids.filter((id) => id !== person.id) : [...ids, person.id];
+              void update.mutateAsync({ id: todo.id, change: { assigneeIds } }).catch(fail);
+            }
+          };
+          return { checked: all, onSelect };
+        };
         const areas = ui.home?.areas ?? [];
         // Who may do every one of them (on one's own only oneself).
         const candidates = people.filter((person) =>
@@ -234,14 +249,14 @@ export function useTodoPicks(todos: readonly Todo[]): { picks: CloudPicks; dialo
               {
                 label: 'Niemand',
                 icon: <UserIcon />,
-                onSelect: set({ assigneeId: null }, (todo) => todo.assignee === null),
+                onSelect: set({ assigneeIds: [] }, (todo) => todo.assignees.length === 0),
               },
               ...candidates.map((person, at) => ({
                 label: person.id === ui.userId ? `${person.name} (ich)` : person.name,
                 key: person.id,
                 icon: <UserAvatar author={person} size="sm" />,
                 divider: at === 0,
-                onSelect: set({ assigneeId: person.id }, (todo) => todo.assignee?.id === person.id),
+                ...assign(person),
               })),
             ],
           },

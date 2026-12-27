@@ -1716,6 +1716,13 @@
       "when": 1805889600000,
       "tag": "0244_area_archive",
       "breakpoints": true
+    },
+    {
+      "idx": 245,
+      "version": "7",
+      "when": 1805976000000,
+      "tag": "0245_todo_assignees",
+      "breakpoints": true
     }
   ]
 }

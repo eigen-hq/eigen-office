@@ -22,6 +22,7 @@ import {
   readTaskAnswer,
   TASK_SCHEMAS,
   taskToolsOf,
+  waitsFor,
 } from '@slider/shared';
 import { createCanvas } from '@napi-rs/canvas';
 import JSZip from 'jszip';
@@ -95,7 +96,7 @@ describe('To-dos', () => {
       (
         await send('POST', `/workspaces/${ctx.workspaceId}/todos`, {
           title: 'X',
-          assigneeId: anna.user.id,
+          assigneeIds: [anna.user.id],
         })
       ).status,
     ).toBe(400);
@@ -122,10 +123,14 @@ describe('To-dos', () => {
     const offer = await make({
       title: 'Angebot Acme',
       areaId: sales.id,
-      assigneeId: anna.user.id,
+      assigneeIds: [anna.user.id],
       dueOn: '2026-12-01',
     });
-    expect(offer).toMatchObject({ number: 2, assignee: { id: anna.user.id }, dueOn: '2026-12-01' });
+    expect(offer).toMatchObject({
+      number: 2,
+      assignees: [{ id: anna.user.id }],
+      dueOn: '2026-12-01',
+    });
     expect(heard).toEqual([{ type: 'todos' }]);
     await make({ title: 'Geheimplan', areaId: secret.id });
     expect((await list('', anna.cookie)).map((one) => one.title)).toEqual(['Angebot Acme']);
@@ -144,7 +149,7 @@ describe('To-dos', () => {
         await send('POST', `/workspaces/${ctx.workspaceId}/todos`, {
           title: 'Y',
           areaId: secret.id,
-          assigneeId: anna.user.id,
+          assigneeIds: [anna.user.id],
         })
       ).status,
     ).toBe(400);
@@ -183,7 +188,7 @@ describe('To-dos', () => {
     expect((await list(`?area=${sales.id}`)).at(-1)?.title).toBe('Angebot Acme');
     // Moved to one's own, the one doing it goes when they would not see it.
     const moved = await ok<Todo>(send('PATCH', `/todos/${offer.id}`, { areaId: null }));
-    expect(moved).toMatchObject({ areaId: null, assignee: null });
+    expect(moved).toMatchObject({ areaId: null, assignees: [] });
     expect((await send('GET', `/todos/${offer.id}`, undefined, anna.cookie)).status).toBe(404);
 
     // Agents: one's own to-do only to one's own private agent; an area's also to one shared there.
@@ -368,7 +373,7 @@ describe('To-dos', () => {
     const fair = await app('create_todo', {
       title: 'Messe planen',
       area: sales.id,
-      assignee: 'Anna Lenz',
+      assignees: ['Anna Lenz'],
       priority: 3,
     });
     expect(fair.text).toMatch(/^Made: .*Messe planen – area „Vertrieb“.*Anna Lenz/);
@@ -395,7 +400,7 @@ describe('To-dos', () => {
       '[done',
     );
     expect((await app('list_todos', { open_only: true })).text).not.toContain('Messe planen');
-    expect(await app('create_todo', { title: 'Z', assignee: 'Anna Lenz' })).toMatchObject({
+    expect(await app('create_todo', { title: 'Z', assignees: ['Anna Lenz'] })).toMatchObject({
       error: true,
     });
     expect((await app('read_todo', { todo: '#999' })).error).toBe(true);
@@ -1010,7 +1015,11 @@ describe('To-dos', () => {
 
     // Made for another: in the „Eingang“ until taken in (one's own made for oneself is not).
     expect(mine.triage).toBe(false);
-    const forAnna = await make({ title: 'Preisliste', areaId: sales.id, assigneeId: anna.user.id });
+    const forAnna = await make({
+      title: 'Preisliste',
+      areaId: sales.id,
+      assigneeIds: [anna.user.id],
+    });
     expect(forAnna.triage).toBe(true);
     // Sub-tasks: of its very place, one level deep.
     // … waiting with its to-do in the „Eingang“, taken in with it.
@@ -1074,20 +1083,20 @@ describe('To-dos', () => {
       const fair = await make({
         title: 'Messe',
         areaId: sales.id,
-        assigneeId: ctx.ownerId,
+        assigneeIds: [ctx.ownerId],
         dueOn: '2027-03-01',
         priority: 2,
       });
       const under = { areaId: sales.id, parentId: fair.id };
       const plain1 = await make({ title: 'Stand buchen', ...under });
       expect(plain1).toMatchObject({
-        assignee: { id: ctx.ownerId },
+        assignees: [{ id: ctx.ownerId }],
         dueOn: '2027-03-01',
         priority: 2,
         status: 'todo',
       });
-      const ownWay = await make({ title: 'Flug', ...under, assigneeId: null, dueOn: '2027-02-01' });
-      expect(ownWay).toMatchObject({ assignee: null, dueOn: '2027-02-01', priority: 2 });
+      const ownWay = await make({ title: 'Flug', ...under, assigneeIds: [], dueOn: '2027-02-01' });
+      expect(ownWay).toMatchObject({ assignees: [], dueOn: '2027-02-01', priority: 2 });
       const change = (id: string, body: object) => ok<Todo>(send('PATCH', `/todos/${id}`, body));
       const read = (id: string) => ok<Todo>(send('GET', `/todos/${id}`));
       await change(fair.id, { dueOn: '2027-04-01', startOn: '2027-01-10', status: 'in_progress' });
@@ -1097,15 +1106,15 @@ describe('To-dos', () => {
         status: 'todo',
       });
       expect(await read(ownWay.id)).toMatchObject({ dueOn: '2027-02-01', startOn: '2027-01-10' });
-      await change(fair.id, { assigneeId: anna.user.id });
-      expect((await read(plain1.id)).assignee?.id).toBe(anna.user.id);
-      expect((await read(ownWay.id)).assignee?.id).toBe(anna.user.id);
+      await change(fair.id, { assigneeIds: [anna.user.id] });
+      expect((await read(plain1.id)).assignees[0]?.id).toBe(anna.user.id);
+      expect((await read(ownWay.id)).assignees[0]?.id).toBe(anna.user.id);
       // Moved, they move with it – and nobody does what they would not see there.
       await change(fair.id, { areaId: null });
       expect(await read(plain1.id)).toMatchObject({
         areaId: null,
         parentId: fair.id,
-        assignee: null,
+        assignees: [],
       });
       expect((await send('GET', `/todos/${plain1.id}`, undefined, anna.cookie)).status).toBe(404);
       // Its agent it is given by who may give it, never by its to-do.
@@ -1122,7 +1131,7 @@ describe('To-dos', () => {
     }
 
     // An app works the thread as the person: a sub-task, a comment, taking one in.
-    const leaflet = await make({ title: 'Flyer', areaId: sales.id, assigneeId: anna.user.id });
+    const leaflet = await make({ title: 'Flyer', areaId: sales.id, assigneeIds: [anna.user.id] });
     const flyerRef = String(leaflet.number);
     await app('create_todo', { title: 'Druckerei fragen', area: sales.id, parent: flyerRef });
     await app('comment_todo', { todo: flyerRef, text: 'Bis Freitag' });
@@ -1135,9 +1144,82 @@ describe('To-dos', () => {
     expect(flyerText).not.toContain('in triage');
     expect(flyerText).toContain(' made it\n');
 
+    // Several do it together: it waits in the „Eingang“ of each, one's own not among them; declined
+    // by one it stays the others' (no reason needed), the last one's goes back as ever.
+    const ben = await member('Ben Roth', 'member');
+    const shared = await make({
+      title: 'Broschüre',
+      areaId: sales.id,
+      assigneeIds: [anna.user.id, ben.user.id, anna.user.id],
+    });
+    expect(shared.assignees.map((one) => one.name)).toEqual(['Anna Lenz', 'Ben Roth']);
+    expect(shared.triage).toBe(true);
+    expect([anna.user.id, ben.user.id, ctx.ownerId].map((id) => waitsFor(shared, id))).toEqual([
+      true,
+      true,
+      false,
+    ]);
+    const bothStep = await make({ title: 'Fotos', areaId: sales.id, parentId: shared.id });
+    expect(bothStep.assignees).toHaveLength(2);
+    for (const id of [shared.id, bothStep.id]) {
+      if (id === shared.id) await ok(send('POST', `/todos/${id}/decline`, {}, anna.cookie));
+      expect(await ok<Todo>(send('GET', `/todos/${id}`))).toMatchObject({
+        triage: true,
+        status: 'todo',
+        assignees: [{ id: ben.user.id }],
+      });
+    }
+    expect((await send('POST', `/todos/${shared.id}/decline`, {}, ben.cookie)).status).toBe(400);
+    // Its sub-task goes along with everyone on it; the history tells of each on their own; one
+    // who does not see the area is refused, those on it already stay.
+    const people = async (assigneeIds: string[]) =>
+      (await ok<Todo>(send('PATCH', `/todos/${shared.id}`, { assigneeIds }))).assignees.map(
+        (one) => one.name,
+      );
+    expect(await people([ben.user.id, vera.user.id, anna.user.id])).toEqual([
+      'Ben Roth',
+      'Vera Blum',
+      'Anna Lenz',
+    ]);
+    expect((await ok<Todo>(send('GET', `/todos/${bothStep.id}`))).assignees).toHaveLength(3);
+    expect(
+      (await send('PATCH', `/todos/${shared.id}`, { assigneeIds: [ben.user.id, 'niemand'] }))
+        .status,
+    ).toBe(400);
+    const bothLines = (
+      await ok<TodoActivity[]>(send('GET', `/todos/${shared.id}/activity`))
+    ).flatMap((one) => (one.kind === 'event' ? [`${one.field} ${one.from} > ${one.to}`] : []));
+    expect(bothLines.toSorted()).toEqual([
+      'assignee null > Anna Lenz',
+      'assignee null > Vera Blum',
+      'triage triage > declined',
+    ]);
+    expect(
+      (
+        await app('update_todo', {
+          todo: String(shared.number),
+          assignees: ['Ben Roth', 'Anna Lenz'],
+        })
+      ).text,
+    ).toMatch(/Ben Roth .*Anna Lenz/);
+    // Among those it is given to oneself: taken in already. Gone from the workspace, they do none.
+    expect(
+      (
+        await make({
+          title: 'Mit mir',
+          areaId: sales.id,
+          assigneeIds: [ctx.ownerId, ben.user.id],
+        })
+      ).triage,
+    ).toBe(false);
+    await ok(send('DELETE', `/workspaces/${ctx.workspaceId}/members/${ben.user.id}`), 204);
+    expect((await ok<Todo>(send('GET', `/todos/${shared.id}`))).assignees).toMatchObject([
+      { id: anna.user.id },
+    ]);
+
     // Declined, what a person wrote goes back into their „Eingang“ with the reason (none: refused),
     // its sub-tasks with it; declined by them, or written by an agent, it is dropped with them.
-    const back = await make({ title: 'Messestand', areaId: sales.id, assigneeId: anna.user.id });
+    const back = await make({ title: 'Messestand', areaId: sales.id, assigneeIds: [anna.user.id] });
     const backStep = await make({ title: 'Maße', areaId: sales.id, parentId: back.id });
     const decline = (id: string, body: object, cookie?: string) =>
       send('POST', `/todos/${id}/decline`, body, cookie);
@@ -1147,13 +1229,13 @@ describe('To-dos', () => {
     expect(await ok<Todo>(decline(back.id, { reason }, anna.cookie))).toMatchObject({
       triage: true,
       status: 'todo',
-      assignee: { id: back.createdBy!.id },
+      assignees: [{ id: back.createdBy!.id }],
     });
     // Declined again by the same person, it stays with its writer.
     expect((await decline(back.id, { reason }, anna.cookie)).status).toBe(400);
     expect(await ok<Todo>(send('GET', `/todos/${backStep.id}`))).toMatchObject({
       triage: true,
-      assignee: { id: back.createdBy!.id },
+      assignees: [{ id: back.createdBy!.id }],
     });
     expect(
       await ok<TodoActivity[]>(send('GET', `/todos/${back.id}/activity`, undefined, anna.cookie)),
@@ -1187,10 +1269,10 @@ describe('To-dos', () => {
     };
     expect(await byApp({ inbox: 'accept' })).toMatchObject({ triage: false, status: 'todo' });
     // Declined by an app, a status given along does not close it in its writer's „Eingang“.
-    await ok(send('PATCH', `/todos/${back.id}`, { triage: true, assigneeId: anna.user.id }));
+    await ok(send('PATCH', `/todos/${back.id}`, { triage: true, assigneeIds: [anna.user.id] }));
     expect(
       await byApp({ inbox: 'decline', reason, status: 'canceled' }, anna.user.id),
-    ).toMatchObject({ triage: true, status: 'todo', assignee: { id: back.createdBy!.id } });
+    ).toMatchObject({ triage: true, status: 'todo', assignees: [{ id: back.createdBy!.id }] });
     // Dropped by its writer and put back, it is open again.
     expect(await byApp({ inbox: 'decline' })).toMatchObject({ triage: false, status: 'canceled' });
     expect(await byApp({ inbox: 'put_back' })).toMatchObject({
