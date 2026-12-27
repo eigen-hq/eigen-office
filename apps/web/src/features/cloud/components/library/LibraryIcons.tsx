@@ -47,6 +47,7 @@ export function LibraryIcons({
     <LibraryTiles
       label={label}
       items={found}
+      query={query}
       idOf={(icon) => icon.id}
       several={(picked) => [
         {

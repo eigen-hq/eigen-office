@@ -62,6 +62,7 @@ export function LibraryEmoji({
       <LibraryTiles
         label="Emojis"
         items={found}
+        query={query}
         idOf={(emoji) => emoji.name}
         several={(picked) => {
           const mine = deletable(picked);

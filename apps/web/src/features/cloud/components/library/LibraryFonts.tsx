@@ -62,6 +62,7 @@ export function LibraryFonts({ query }: { query: string }) {
     <LibraryTiles
       label="Fonts"
       items={found}
+      query={query}
       idOf={(font) => font.id}
       several={(picked) => {
         const nodes = nodesOf(picked);

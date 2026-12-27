@@ -74,6 +74,7 @@ export function LibraryColors({ query }: { query: string }) {
       <LibraryTiles
         label="Farben"
         items={found}
+        query={query}
         idOf={(each) => each.color}
         several={(picked) => {
           const mine = deletable(picked);

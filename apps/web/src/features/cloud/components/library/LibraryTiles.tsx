@@ -45,14 +45,16 @@ const NONE_TO_REMOVE = () => undefined;
 export function LibraryTiles<T extends object>({
   label,
   items,
+  query,
   idOf,
   tile,
   several,
   remove = NONE_TO_REMOVE,
 }: {
   label: string;
-  /** A new list (another search) starts at the top again. */
   items: readonly T[];
+  /** What is searched for: another search starts at the top again. */
+  query: string;
   /** The `id` of its tile. */
   idOf: (item: T) => string;
   tile: (item: T) => LibraryTile;
@@ -61,8 +63,8 @@ export function LibraryTiles<T extends object>({
   /** ⌫ on what is picked: asks to delete it – unset where it is not one's to delete. */
   remove?: (picked: readonly T[]) => (() => void) | undefined;
 }) {
-  const [shown, setShown] = useState({ items, count: PAGE });
-  const count = shown.items === items ? shown.count : PAGE;
+  const [shown, setShown] = useState({ query, count: PAGE });
+  const count = shown.query === query ? shown.count : PAGE;
   const ids = items.map(idOf);
   const pickedOf = (keys: readonly string[]) => {
     const picked = new Set(keys);
@@ -88,7 +90,7 @@ export function LibraryTiles<T extends object>({
         {(each) => <Tile tile={each} index={each.index} selection={selection} />}
       </Collection>
       {count < items.length && (
-        <GridListLoadMoreItem onLoadMore={() => setShown({ items, count: count + PAGE })} />
+        <GridListLoadMoreItem onLoadMore={() => setShown({ query, count: count + PAGE })} />
       )}
     </GridList>
   );
