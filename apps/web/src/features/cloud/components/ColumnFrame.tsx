@@ -1,4 +1,4 @@
-import type { ReactNode, Ref } from 'react';
+import type { ReactNode } from 'react';
 import { GridList, GridListItem } from '@/components/ui/grid-list';
 import { SelectionBarPlace } from '@/components/selection-bar';
 import { CallPlace } from '@/features/calls';
@@ -7,23 +7,14 @@ import { UnderHead } from '@/lib/head-row';
 import { cn } from '@/lib/utils';
 import { type Icon as PhosphorIcon } from '@phosphor-icons/react';
 import { useCloud } from '../hooks/useCloud';
-import { useKeptWidth } from './AgentAside';
 import { LIST_AT_FOOT, LIST_FOOT_ROOM } from './CloudPage';
 
-/** The column's width as one pulls it, kept in this browser. */
-const COLUMN_WIDTH_KEY = 'slider.community.columnWidth';
-/** Before it is pulled (or double-clicked back). */
-// As wide as the side bar open (`w-64`, shadcn's 16rem – the user, 2026-12-22).
-const COLUMN_WIDTH = 256;
-/** How far the column can be pulled, in px. */
-export const COLUMN_MIN = 192;
-export const COLUMN_MAX = 480;
-
-/** „Bereiche“'s, „Team“'s and „Notizen“'s, beside the page and over it: one width. */
-export function useColumnWidth() {
-  const [width, setWidth] = useKeptWidth(COLUMN_WIDTH_KEY);
-  return [width ?? COLUMN_WIDTH, setWidth] as const;
-}
+/**
+ * „Bereiche“'s, „Team“'s and „Notizen“'s, beside the page and over it: one width in px, not to be
+ * pulled (the user, 2026-12-27) – as wide as the side bar open (`w-64`, shadcn's 16rem – the user,
+ * 2026-12-22).
+ */
+export const COLUMN_WIDTH = 256;
 
 /**
  * The column at the page's left that „Bereiche“, „Team“ and „Notizen“ share: the list's search in its first row
@@ -31,7 +22,6 @@ export function useColumnWidth() {
  * makes a new one.
  */
 export function ColumnFrame({
-  ref,
   title,
   width,
   floating = false,
@@ -42,7 +32,6 @@ export function ColumnFrame({
   foot,
   children,
 }: {
-  ref?: Ref<HTMLElement> | undefined;
   /** Its name, for screen readers. */
   title: string;
   /** None: as wide as there is room (the list alone, narrow). */
@@ -67,7 +56,6 @@ export function ColumnFrame({
   const ui = useCloud();
   return (
     <aside
-      ref={ref}
       aria-label={title}
       style={{ width }}
       className={cn(

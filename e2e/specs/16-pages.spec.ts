@@ -882,7 +882,8 @@ test('a page opens in Ansehen, Schreiben writes back only what changed; areas op
   await expect(column.locator('[role=row][data-selected]')).toContainText('Milch und Brot');
   await expect(page.locator('.page-ink .page-ink-stroke')).toHaveCount(2);
   await expect(over).toHaveCount(1);
-  await expect(page.getByRole('separator', { name: 'Breite der Liste' })).toBeVisible();
+  // Its width is fixed: no handle to pull it by.
+  await expect(page.getByRole('separator', { name: 'Breite der Liste' })).toHaveCount(0);
   await shot(page, 'notes');
   // Which place's are listed is the list's filter, beside its order.
   await column.getByRole('button', { name: 'Nach Bereich filtern' }).click();
