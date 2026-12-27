@@ -1,5 +1,6 @@
 import type { Calendar, Todo } from '@slider/shared';
 import { useEffect, useEffectEvent, useRef, useState } from 'react';
+import { flushSync } from 'react-dom';
 import { useNavigate, useSearchParams } from 'react-router';
 import { useCalendarPage, useCalendars, useTodos } from '@/lib/api';
 import { isTextTarget } from '@/lib/dom';
@@ -126,7 +127,8 @@ export function Component() {
     // A slide cut short by this (a zoom, a day further away) is for nothing any more.
     sliding.current = null;
     const cut = Boolean(stripRef.current?.halt());
-    if (choosing) setChosen(iso(nextDay));
+    // Drawn before the page glides: the glide's clock runs from its start, a busy page would skip it.
+    if (choosing) flushSync(() => setChosen(iso(nextDay)));
     const day = iso(nextDay) === iso(todayNoon()) ? null : iso(nextDay);
     if (nextView === view) {
       const target = pageKey(view, nextDay);
