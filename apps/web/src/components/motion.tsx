@@ -2968,6 +2968,15 @@ function liftOut(thing: HTMLElement, part: HTMLElement, still: boolean) {
         { translate: ['0px', `${-aside}px`] },
         { ...timing, duration: oneFaster(motionMs()) },
       );
+    // The menu's ground goes with its shadow: in the dark theme it is not the page's.
+    if (!keeps && !card) {
+      const ground = getComputedStyle(copy).backgroundColor;
+      copy.style.removeProperty('background-color');
+      copy.animate(
+        { backgroundColor: [ground, getComputedStyle(thing).backgroundColor] },
+        { ...timing, duration: oneFaster(motionMs()) },
+      );
+    }
     for (const each of [veil, shade]) {
       const from = getComputedStyle(each).opacity;
       const going = each.animate(
