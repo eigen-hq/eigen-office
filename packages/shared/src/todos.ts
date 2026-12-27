@@ -241,6 +241,12 @@ export const TAKEN_IN = { triage: false, status: 'backlog' } as const satisfies 
 export const waitsFor = (todo: Pick<Todo, 'triage' | 'assignee'>, userId: string) =>
   todo.triage && (!todo.assignee || todo.assignee.id === userId);
 
+/** How many wait in one's „Eingang“ – „Aufgaben“'s count. */
+export const waitingTodos = (
+  todos: readonly Pick<Todo, 'triage' | 'assignee'>[],
+  userId: string,
+): number => todos.filter((todo) => waitsFor(todo, userId)).length;
+
 /**
  * Whom a to-do declined by `userId` goes back to: the person who wrote it, into their „Eingang“
  * with the reason (the user, 2026-12-24). `null` – an agent wrote it, it is one's own or with its

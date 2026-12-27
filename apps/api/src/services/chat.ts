@@ -100,7 +100,6 @@ import { pictureUrl } from './user-pictures';
 import { pushTo } from './web-push';
 
 type Deps = Pick<AppDeps, 'db' | 'clock' | 'log' | 'config'>;
-type PushDeps = Deps & Pick<AppDeps, 'storage'>;
 
 const channelNotFound = () => notFound('Diesen Kanal gibt es nicht (mehr).');
 const messageNotFound = () => notFound('Diese Nachricht gibt es nicht (mehr).');
@@ -1361,7 +1360,10 @@ async function append(
  * the picture they chose, else the one seeded by their name. `null` – a deleted account – leaves
  * the app's mark.
  */
-async function pushIcon(deps: PushDeps, { author }: ChatMessage): Promise<string | null> {
+export async function pushIcon(
+  deps: AppDeps,
+  { author }: { author: Pick<AccountAuthor, 'id' | 'name'> | null },
+): Promise<string | null> {
   if (!author) return null;
   const [person] = await deps.db
     .select({ picture: users.picture })
@@ -1383,7 +1385,7 @@ const conversationPath = (row: ChatChannelRow): string => {
  * where one muted it – and wherever one is named.
  */
 async function pushNew(
-  deps: PushDeps,
+  deps: AppDeps,
   row: ChatChannelRow,
   message: ChatMessage,
   mentions: readonly string[],
@@ -1408,13 +1410,13 @@ async function pushNew(
       .where(eq(cloudAreas.id, row.areaId));
     where = area?.name ?? where;
   }
-  const text = messageLine(message);
   pushTo(
     deps,
+    row.workspaceId,
     told,
     {
       title: row.kind === 'direct' ? who : `${who} in ${where}`,
-      body: text.length > 180 ? `${text.slice(0, 179)}…` : text,
+      body: messageLine(message),
       tag: `chat:${row.id}`,
       url: conversationPath(row),
     },

@@ -93,7 +93,8 @@ import { assertClean } from './malware-scan';
 import { requireRole } from './workspaces/roles';
 import { mailboxSignature, signaturesOf, takeOverOldSignatures } from './mail-signatures';
 import { headerPairs, keptLabelOf, labelOf } from './mail-label';
-import { runMailAutoRules } from './mail-auto';
+import { NEWS_WITHIN_MS, runMailAutoRules } from './mail-auto';
+import { pushTo } from './web-push';
 import { senderLabelOf, senderLabels } from './mail-sender-labels';
 import { ruleDomain } from './mail-domains';
 import { senderRule } from './mail-rules';
@@ -741,12 +742,15 @@ export async function syncMailAccount(deps: AppDeps, accountId: string): Promise
     const goneIds = goneMessageIds(row.sync);
     const wrote = wroteToOnce(deps, accountId);
     const missed = new Map<string, number[]>();
+    const news: MailNews[] = [];
     for (const mail of fetched.mails) {
       const retry = retryOf(row.sync, fetched.state, mail.folder);
       // Fetched again only for the ones that failed beside it.
       if (retry && mail.uid < retry.upTo && !retry.uids.includes(mail.uid)) continue;
       try {
-        const thread = await ingestMail(deps, row, mail, false, goneIds, wrote);
+        const thread = await ingestMail(deps, row, mail, false, goneIds, wrote, (one) =>
+          news.push(one),
+        );
         if (thread) touched.add(thread);
       } catch (error) {
         deps.log.warn('Mail: a mail could not be read', { accountId, error });
@@ -774,6 +778,7 @@ export async function syncMailAccount(deps: AppDeps, accountId: string): Promise
       tell(row, null);
     for (const threadId of touched) tell(row, threadId);
     for (const threadId of flagged) if (!touched.has(threadId)) tell(row, threadId);
+    pushNews(deps, row, news);
   } finally {
     working.delete(accountId);
   }
@@ -1277,6 +1282,42 @@ export async function syncAllMail(deps: AppDeps): Promise<void> {
   }
 }
 
+/** A mail that came in, as a notification says it. */
+interface MailNews {
+  threadId: string;
+  from: MailPerson;
+  subject: string;
+}
+
+/**
+ * Web Push for what came to a mailbox in one round (the user, 2026-12-27) – one notification,
+ * however many: a computer back from a weekend rings once. Told with a tab open too: no page does.
+ */
+function pushNews(deps: AppDeps, row: MailAccountRow, news: readonly MailNews[]) {
+  const [first] = news;
+  if (!first) return;
+  const by = (one: MailNews) => one.from.name || one.from.address || 'Unbekannt';
+  const list = `/w/${row.workspaceId}/dateien/mail`;
+  pushTo(
+    deps,
+    row.workspaceId,
+    [row.userId],
+    news.length === 1
+      ? {
+          title: by(first),
+          body: first.subject || '(ohne Betreff)',
+          tag: `mail:${first.threadId}`,
+          url: `${list}/${first.threadId}`,
+        }
+      : {
+          title: `${news.length} neue Mails`,
+          body: [...new Set(news.map(by))].join(', '),
+          tag: `mails:${row.id}`,
+          url: list,
+        },
+  );
+}
+
 /** Whoever has the mailbox sees the change at once (their mail list is fetched anew). */
 export function tell(row: Pick<MailAccountRow, 'workspaceId' | 'userId'>, threadId: string | null) {
   if (!chatLive.open(row.workspaceId)) return;
@@ -1517,6 +1558,8 @@ export async function ingestMail(
   gone?: ReadonlySet<string>,
   /** Whom the mailbox has written to (`wroteToOnce`) – a sign of a person for its label. */
   wrote?: () => Promise<ReadonlySet<string>>,
+  /** Hears of it as news: new and unread in the inbox, not on the mailbox's first read. */
+  onNews?: (mail: MailNews) => void,
 ): Promise<string | null> {
   if (mail.raw.byteLength > MAX_RAW_BYTES) return null;
   const parsed = await simpleParser(Buffer.from(mail.raw), { skipImageLinks: true });
@@ -1753,7 +1796,9 @@ export async function ingestMail(
         );
     // New in the inbox, not on the mailbox's first read: its rules answer it, pass it on
     // (`mail-auto`) – in the background, the round goes on.
-    if (added && !older && !outgoing && !spam && mail.folder === 'inbox' && account.lastSyncAt)
+    if (added && !older && !outgoing && !spam && mail.folder === 'inbox' && account.lastSyncAt) {
+      if (!mail.seen && deps.clock.now().getTime() - sentAt.getTime() <= NEWS_WITHIN_MS)
+        onNews?.({ threadId, from, subject });
       later(deps, () =>
         runMailAutoRules(deps, account, {
           headers: new Map(
@@ -1775,6 +1820,7 @@ export async function ingestMail(
           deps.log.warn('Mail: its rules could not run', { accountId: account.id, error }),
         ),
       );
+    }
     return threadId;
   } catch (error) {
     await unkeep();
