@@ -1,5 +1,5 @@
 import { useCallback, useLayoutEffect, useRef, useState } from 'react';
-import { glideHead, TAB_LEAVES } from '@/components/motion';
+import { glideHead, TAB_ARRIVES, TAB_LEAVES } from '@/components/motion';
 
 /** What of the page shows: not a tab's picture going out, nor a calendar's page beside. */
 const shown = (page: HTMLElement, what: string) =>
@@ -35,7 +35,10 @@ function moveTo(place: HTMLElement, part: HTMLElement) {
  * page takes the list along), and over a calendar's pages, which are swiped sideways – there it is moved
  * by the list's `scrollTop`, under a finger by a scroll timeline (`data-head-mark`).
  *
- * `at`: the page's tab – the next one's list may stand elsewhere, the head glides there.
+ * Another tab changes nothing about it (the user, 2026-12-27): up, it stays up, the next list scrolled as
+ * far. Only where that is too short, or stands elsewhere (a day's hours, a chat's end), the head glides there.
+ *
+ * `at`: the page's tab.
  */
 export function useHeadRide(on: boolean, at: string) {
   const page = useRef<HTMLDivElement>(null);
@@ -52,7 +55,8 @@ export function useHeadRide(on: boolean, at: string) {
     if (head instanceof HTMLElement)
       host
         .closest<HTMLElement>('[data-head-rides]')
-        ?.style.setProperty('--head-height', `${head.offsetHeight}px`);
+        // Not `offsetHeight`: rounded, the head stood half a pixel higher or lower from tab to tab.
+        ?.style.setProperty('--head-height', `${head.getBoundingClientRect().height}px`);
   }, [host]);
   // Before anything in the page reads its height.
   const home = useCallback(
@@ -80,6 +84,10 @@ export function useHeadRide(on: boolean, at: string) {
     mark.dataset.headMark = '';
     let list: HTMLElement | undefined;
     let gone = 0;
+    /** How far it was out as the last tab left: the next one's list begins there. */
+    let kept = 0;
+    /** The next one is not seen yet, it may still be fetched. */
+    let waits = false;
     let drawn = false;
     const scrolled = () => {
       // Past its ends (an iPhone's bounce) the list is at them.
@@ -117,6 +125,15 @@ export function useHeadRide(on: boolean, at: string) {
       host.style.marginBottom = gap ? `${-gap}px` : '';
       fit();
     };
+    /** Its names come into the head a moment after it: the browser would scroll it on by their height. */
+    const standStill = (place: HTMLElement) => {
+      place.style.overflowAnchor = 'none';
+      requestAnimationFrame(() =>
+        requestAnimationFrame(() => {
+          place.style.overflowAnchor = '';
+        }),
+      );
+    };
     // Other parts or another list in the page: before it is painted.
     const look = () => {
       const now = shown(root, '.head-list')[0];
@@ -124,8 +141,21 @@ export function useHeadRide(on: boolean, at: string) {
       const other = now !== list || turned.current;
       turned.current = false;
       list = now;
-      if (other) scrolled();
+      // Its names in the head make that another height: before the list is scrolled in the room for it.
+      if (other) measure();
+      const reaches = !!now && now.scrollHeight - now.clientHeight >= kept;
       const slides = !!root.querySelector('[data-tab-left]');
+      if (kept && waits && slides && !reaches) {
+        turned.current = true;
+        goHome();
+        put();
+        return;
+      }
+      if (now && other) standStill(now);
+      // Too short for it: at its start, the head down again.
+      if (now && reaches && now.scrollTop < kept) now.scrollTop = kept;
+      kept = 0;
+      if (other) scrolled();
       const strip = !!now?.closest('[data-strip]');
       if (now && !strip && !slides) goInto(now);
       else goHome();
@@ -142,14 +172,21 @@ export function useHeadRide(on: boolean, at: string) {
     // Its last picture is taken without the head, which stays.
     const onLeave = () => {
       scrolled();
+      kept = gone;
+      waits = true;
       // The next tab may keep the list and not be in `at` (Post's folders).
       turned.current = true;
       goHome();
       mark.remove();
       put();
     };
+    const onArrive = () => {
+      waits = false;
+      // Nothing slides: its rows come right after, and are seen with them.
+      if (kept && root.querySelector('[data-tab-left]')) look();
+    };
     const onScroll = (event: Event) => {
-      if (event.target !== list) return;
+      if (event.target !== list || (kept && waits)) return;
       scrolled();
       put();
     };
@@ -167,12 +204,14 @@ export function useHeadRide(on: boolean, at: string) {
     sized.observe(head);
     sized.observe(rest);
     root.addEventListener(TAB_LEAVES, onLeave);
+    root.addEventListener(TAB_ARRIVES, onArrive);
     root.addEventListener('scroll', onScroll, { capture: true, passive: true });
     return () => {
       cancelAnimationFrame(frame);
       changed.disconnect();
       sized.disconnect();
       root.removeEventListener(TAB_LEAVES, onLeave);
+      root.removeEventListener(TAB_ARRIVES, onArrive);
       root.removeEventListener('scroll', onScroll, { capture: true });
       gone = 0;
       mark.remove();

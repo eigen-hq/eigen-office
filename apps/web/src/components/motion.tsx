@@ -3659,6 +3659,8 @@ const placeNow = () => window.location.pathname.split('/')[4];
 
 /** Said on a tab's page before its picture is taken: what is not its own goes out of it (`useHeadRide`). */
 export const TAB_LEAVES = 'tab-leaves';
+/** Said on the next one's as it is seen: it slides in, or just stands there. */
+export const TAB_ARRIVES = 'tab-arrives';
 
 /** A class: only that is told while the last page still stands as it was, before it changes. */
 class TabStage extends Component<TabSlideProps & { ms: number; still: boolean }> {
@@ -3701,6 +3703,10 @@ class TabStage extends Component<TabSlideProps & { ms: number; still: boolean }>
     window.clearTimeout(this.timer);
   }
 
+  private arrives() {
+    this.page.current?.dispatchEvent(new Event(TAB_ARRIVES, { bubbles: true }));
+  }
+
   private leave(tab: TabPlace) {
     const page = this.page.current;
     page?.dispatchEvent(new Event(TAB_LEAVES, { bubbles: true }));
@@ -3734,8 +3740,16 @@ class TabStage extends Component<TabSlideProps & { ms: number; still: boolean }>
     this.openGround(false);
     const frame = page.parentElement;
     frame?.style.removeProperty('overflow-x');
-    if (!left || !frame || still || performance.now() - left.at > TAB_LEFT_MS) return;
-    if (tabWay(left.tab, tab) === 0) return;
+    if (
+      !left ||
+      !frame ||
+      still ||
+      performance.now() - left.at > TAB_LEFT_MS ||
+      tabWay(left.tab, tab) === 0
+    ) {
+      this.arrives();
+      return;
+    }
     this.hang(left, frame);
     this.held = left;
     comingTab = tab;
@@ -3834,6 +3848,7 @@ class TabStage extends Component<TabSlideProps & { ms: number; still: boolean }>
     const way = tabWay(from, tab) * TAB_WAY;
     const timing = { duration: ms, easing: MOTION_EASE_CSS };
     for (const part of this.parts()) part.style.opacity = '';
+    this.arrives();
     this.coming = this.parts().map((part) =>
       part.animate(
         [
