@@ -2,7 +2,6 @@ import type { ReactNode } from 'react';
 import { useAccount } from '@/features/auth';
 import { useAuthProviders } from '@/lib/api';
 import { SettingGroup, SettingRow, SettingValue } from '@/components/settings';
-import { SettingPanel } from '@/shell/layouts/SettingPanel';
 import { CloudLoginRows } from './AccountSections';
 import { ContactFields } from './ContactFields';
 import { ExportDataRow } from './DataSections';
@@ -10,8 +9,8 @@ import { LinkedAccountsSection } from './LinkedAccountsSection';
 import { ProfilePicture } from './ProfilePicture';
 
 /**
- * All of „Konto“ in the side panel behind one's picture (`AccountPanel`): who one is, how the others
- * reach one, what is linked, how one signs in – and out (`children`).
+ * „Profil“ in „Einstellungen“ (`PreferenceRows`): who one is, how the others reach one, what is
+ * linked, how one signs in – and out (`children`).
  */
 export function AccountRows({
   name,
@@ -21,7 +20,7 @@ export function AccountRows({
 }: {
   name: string;
   detail: string;
-  /** Under the picture: the ways to the other settings, where no button of theirs stands beside. */
+  /** Under the picture: the way to the workspace, where no button of its own stands beside. */
   lead?: ReactNode;
   /** Its last rows, the panel's own: signing out. */
   children?: ReactNode;
@@ -30,9 +29,11 @@ export function AccountRows({
   // The desktop app signs in to its Slider server, not to this local one (BER-201).
   const desktop = useAuthProviders().data?.desktop ?? false;
   return (
-    <SettingPanel label="Konto durchsuchen">
-      <ProfilePicture author={viewer.author} name={name} detail={detail} />
-      {lead}
+    <>
+      <SettingGroup id="profil" title="Profil" named={false}>
+        <ProfilePicture author={viewer.author} name={name} detail={detail} />
+        {lead}
+      </SettingGroup>
       <ContactFields phone={user.phone} birthday={user.birthday} />
       <LinkedAccountsSection />
       <SettingGroup id="anmeldung" title="Anmeldung">
@@ -47,6 +48,6 @@ export function AccountRows({
         <ExportDataRow />
         {children}
       </SettingGroup>
-    </SettingPanel>
+    </>
   );
 }

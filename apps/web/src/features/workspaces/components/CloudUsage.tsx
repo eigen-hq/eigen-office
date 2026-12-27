@@ -1,13 +1,15 @@
+import type { ReactNode } from 'react';
 import type { Workspace } from '@slider/shared';
 import { areaColor } from '@/lib/accent';
 import { formatFileSize, pluralize } from '@/lib/format';
 import { routes } from '@/lib/routes';
 import { useCloudOverview } from '@/lib/api';
-import { FieldError } from '@/components/ui/field';
+import { PanelFact, PanelNote, PanelRow } from '@/components/panel';
 import { Link } from '@/components/ui/link';
-import { SettingGroup, SettingRow, SettingValue } from '@/components/settings';
+import { SettingGroup, SettingValue, useSettingHit } from '@/components/settings';
 import { cn } from '@/lib/utils';
-import { rowHeightClass } from '@/lib/page-row';
+import { PAGE_ROW_INSET, rowHeightClass } from '@/lib/page-row';
+import { GlobeIcon, UsersIcon } from '@phosphor-icons/react';
 
 /**
  * „Speicher“: what the workspace takes, and for admins what of it is what – one bar in its parts –,
@@ -17,10 +19,41 @@ export function CloudUsage({ workspace }: { workspace: Workspace }) {
   if (workspace.role === 'admin') return <Evaluation workspaceId={workspace.id} />;
   return (
     <SettingGroup id="nutzung" title="Speicher" named={false}>
-      <SettingRow label="Belegt">
-        <SettingValue>{formatFileSize(workspace.usage.storageBytes)}</SettingValue>
-      </SettingRow>
+      <Used bytes={workspace.usage.storageBytes} />
     </SettingGroup>
+  );
+}
+
+/** What is taken in all; without `bytes` its number is still on its way. */
+function Used({ bytes }: { bytes?: number }) {
+  if (!useSettingHit('Speicher Belegt')) return null;
+  return (
+    <div data-setting-row="">
+      <PanelFact label="Belegt">{bytes !== undefined && formatFileSize(bytes)}</PanelFact>
+    </div>
+  );
+}
+
+/** One part of it: its mark, its name, at the edge all numbers share its number. */
+function Part({
+  words,
+  mark,
+  value,
+  children = words,
+}: {
+  /** Its name in words, for the search. */
+  words: string;
+  mark: ReactNode;
+  value: ReactNode;
+  children?: ReactNode;
+}) {
+  if (!useSettingHit(words)) return null;
+  return (
+    <div data-setting-row="">
+      <PanelRow mark={mark} more={<SettingValue>{value}</SettingValue>}>
+        {children}
+      </PanelRow>
+    </div>
   );
 }
 
@@ -29,9 +62,9 @@ const SHADES = ['bg-foreground', 'bg-foreground/60', 'bg-foreground/35', 'bg-for
 
 function Evaluation({ workspaceId }: { workspaceId: string }) {
   const overview = useCloudOverview(workspaceId);
-  if (overview.isError) return <FieldError className="px-2">{overview.error.message}</FieldError>;
+  if (overview.isError) return <PanelNote>{overview.error.message}</PanelNote>;
   // The row stands from the start, its number comes into it.
-  if (!overview.data) return <SettingRow label="Belegt" />;
+  if (!overview.data) return <Used />;
   const { storage, totals, byArea } = overview.data;
   const parts = [
     { name: 'Dateien', bytes: storage.fileBytes },
@@ -45,17 +78,12 @@ function Evaluation({ workspaceId }: { workspaceId: string }) {
   return (
     <>
       <SettingGroup id="nutzung" title="Speicher" named={false}>
-        <SettingRow
-          words="Speicher Belegt"
-          label={
-            <span className="text-xl font-semibold">
-              {formatFileSize(storage.usedBytes)}{' '}
-              <span className="text-sm font-normal text-muted-foreground">belegt</span>
-            </span>
-          }
-        />
+        <Used bytes={storage.usedBytes} />
         {parts.length > 0 && (
-          <div aria-hidden className={cn('flex items-center gap-0.5 px-2', rowHeightClass)}>
+          <div
+            aria-hidden
+            className={cn('flex items-center gap-0.5', rowHeightClass, PAGE_ROW_INSET)}
+          >
             {parts.map((part, index) => (
               <span
                 key={part.name}
@@ -69,57 +97,49 @@ function Evaluation({ workspaceId }: { workspaceId: string }) {
           </div>
         )}
         {parts.map((part, index) => (
-          <SettingRow
+          <Part
             key={part.name}
             words={part.name}
-            label={
-              <>
-                <span aria-hidden className={cn('size-2 rounded-full', SHADES[index])} />
-                {part.name}
-              </>
-            }
-          >
-            <SettingValue>{formatFileSize(part.bytes)}</SettingValue>
-          </SettingRow>
+            mark={<span aria-hidden className={cn('size-2 rounded-full', SHADES[index])} />}
+            value={formatFileSize(part.bytes)}
+          />
         ))}
       </SettingGroup>
       {areas.length > 0 && (
         <SettingGroup id="nutzung-bereiche" title="Dateien nach Bereich">
           {areas.map((area) => (
-            <SettingRow
+            <Part
               key={area.areaId ?? 'own'}
               words={area.name}
-              label={
-                <>
-                  <span
-                    aria-hidden
-                    className="size-2 shrink-0 rounded-full bg-foreground/35"
-                    style={area.color ? { background: areaColor(area.color) } : undefined}
-                  />
-                  {area.areaId ? (
-                    <Link href={routes.cloudArea(workspaceId, area.areaId)} className="truncate">
-                      {area.name}
-                    </Link>
-                  ) : (
-                    <span className="truncate">{area.name}</span>
-                  )}
-                </>
+              mark={
+                <span
+                  aria-hidden
+                  className="size-2 rounded-full bg-foreground/35"
+                  style={area.color ? { background: areaColor(area.color) } : undefined}
+                />
               }
+              value={`${pluralize(area.files, 'Datei', 'Dateien')} | ${formatFileSize(area.bytes)}`}
             >
-              <SettingValue>
-                {pluralize(area.files, 'Datei', 'Dateien')} | {formatFileSize(area.bytes)}
-              </SettingValue>
-            </SettingRow>
+              {area.areaId ? (
+                <Link href={routes.cloudArea(workspaceId, area.areaId)}>{area.name}</Link>
+              ) : (
+                area.name
+              )}
+            </Part>
           ))}
         </SettingGroup>
       )}
       <SettingGroup id="nutzung-geteilt" title="Geteilt">
-        <SettingRow label="Links nach außen">
-          <SettingValue>{totals.links || 'Keine'}</SettingValue>
-        </SettingRow>
-        <SettingRow label="Freigaben">
-          <SettingValue>{totals.shares || 'Keine'}</SettingValue>
-        </SettingRow>
+        <Part
+          words="Links nach außen"
+          mark={<GlobeIcon className="size-5 text-muted-foreground" />}
+          value={totals.links || 'Keine'}
+        />
+        <Part
+          words="Freigaben"
+          mark={<UsersIcon className="size-5 text-muted-foreground" />}
+          value={totals.shares || 'Keine'}
+        />
       </SettingGroup>
     </>
   );

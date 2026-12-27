@@ -6,6 +6,7 @@ import {
   type ComponentProps,
   type ReactNode,
 } from 'react';
+import { FIELD_FOCUSED, FIELD_GROUND, FIELD_IN_PANEL, TEXTAREA_IN_PANEL } from '@/lib/field-ground';
 import { cn } from '@/lib/utils';
 import { WebText } from './WebText';
 import { Textarea } from '@/components/ui/textarea';
@@ -72,7 +73,11 @@ export function WebTextarea({
         // Shown as the field it turns into on a click (shadcn's textarea, its classes), so nothing
         // jumps.
         className={cn(
-          'flex field-sizing-content min-h-16 w-full rounded-lg border border-input bg-transparent px-2.5 py-2 text-base outline-none placeholder:text-muted-foreground focus-visible:border-ring md:text-sm dark:bg-input/30',
+          FIELD_GROUND,
+          FIELD_FOCUSED,
+          FIELD_IN_PANEL,
+          TEXTAREA_IN_PANEL,
+          'field-sizing-content min-h-16 w-full rounded-lg border px-2.5 py-2 text-base transition-colors outline-none md:text-sm',
           'block break-words',
           !shown && 'whitespace-pre-wrap',
           !readOnly && 'cursor-text',

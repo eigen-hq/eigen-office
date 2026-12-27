@@ -20,6 +20,10 @@ export const FIELD_FOCUSED_WITHIN = 'focus-within:bg-input dark:focus-within:bg-
 export const FIELD_IN_PANEL =
   'in-data-side-panel:px-1 in-data-side-panel:not-[:hover,:focus-within]:bg-transparent dark:in-data-side-panel:not-[:hover,:focus-within]:bg-transparent';
 
+/** A field of several lines there: a row high, higher with its words. */
+export const TEXTAREA_IN_PANEL =
+  'in-data-side-panel:min-h-(--row-height) in-data-side-panel:resize-none in-data-side-panel:py-[calc((var(--row-height)-1lh)/2-1px)]';
+
 /** A field in a frame or on a line of its own (a mail's lines, a title in a row): no ground at all. */
 export const FIELD_BARE =
   'border-0 bg-transparent hover:bg-transparent focus:bg-transparent focus-within:bg-transparent dark:bg-transparent dark:hover:bg-transparent dark:focus:bg-transparent dark:focus-within:bg-transparent';

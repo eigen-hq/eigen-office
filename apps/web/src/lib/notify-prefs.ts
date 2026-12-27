@@ -13,9 +13,9 @@ function notifyState(): NotifyState {
 }
 
 /** What notifications bring – said where they are offered and in the settings. */
-export const NOTIFY_ABOUT = `${BRAND_NAME} meldet sich, wenn dir jemand schreibt, dich erwähnt oder anruft.`;
+export const NOTIFY_ABOUT = 'Wenn dir jemand schreibt, dich erwähnt oder anruft.';
 
-/** Allowed in the browser, but silenced here („Einstellungen“ › Benachrichtigungen). */
+/** Allowed in the browser, but silenced here („Einstellungen“ › Mitteilungen). */
 const mutedStore = createStoredStore({
   key: 'sender:notify-muted',
   parse: (value) => value === true,

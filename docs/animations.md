@@ -1,7 +1,7 @@
 # Animationen
 
 Was sich in der App bewegt, nach Bereich. Die Dauer unserer eigenen Bewegungen stellt man unter
-Einstellungen → Darstellung → **Animationsdauer** ein (pro Browser, `lib/preferences/motion-ms.ts`):
+Einstellungen → Darstellung → **Animation in ms** ein (hier: Animationsdauer) (pro Browser, `lib/preferences/motion-ms.ts`):
 Kurz 150 ms, Normal 300 ms (Vorgabe), Lang 500 ms, Sehr lang 750 ms; ein Punkt daneben fährt so lange. „Bewegung reduzieren“ des Geräts
 schaltet sie immer ab. Neue eigene Animationen nehmen ihre Dauer von `useMotionMs()` und kommen
 hier in die Liste.
@@ -10,13 +10,13 @@ hier in die Liste.
 
 Alles in `apps/web/src/features/chat/components/mail/MailInbox.tsx`, mit Motion (`motion/react`).
 
-| Was | Wann | Wie | Dauer |
-| --- | --- | --- | --- |
-| Ordner wechseln | jeder Tab: Posteingang, Später, Archiv, Gesendet, Spam, Papierkorb, Geplant | Liste (oder „Keine Mails“) gleitet 64 px zur Seite und blendet ein/aus, Richtung nach der Reihenfolge der Tabs; die neue Liste startet erst, wenn der Browser mit ihrem Aufbau fertig ist (große Ordner wie das Archiv brauchen dafür einen Moment) | halbe Animationsdauer (200 ms bei Normal) |
-| Verlaufsmails erscheinen | Mail mit Verlauf geöffnet: ihre Mails aus Archiv, Gesendet … kommen in die Liste | Zeile wächst von 0 auf ihre Höhe und blendet ein, Abstand wächst mit, die Zeilen darunter rücken | Animationsdauer |
-| Verlaufsmails verschwinden | Mail geschlossen oder eine andere geöffnet | Zeile schrumpft an ihrer Stelle auf 0 und blendet aus, die Zeilen darunter rücken nach; beim Wechsel gleichzeitig mit dem Erscheinen der neuen | Animationsdauer |
-| Zeile geht | Erledigt, Später, Löschen | wie „Verlaufsmails verschwinden“ | Animationsdauer |
-| Zeile kommt | Rückgängig, neue Mail | wie „Verlaufsmails erscheinen“ | Animationsdauer |
+| Was                        | Wann                                                                             | Wie                                                                                                                                                                                                                                                 | Dauer                                     |
+| -------------------------- | -------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------- |
+| Ordner wechseln            | jeder Tab: Posteingang, Später, Archiv, Gesendet, Spam, Papierkorb, Geplant      | Liste (oder „Keine Mails“) gleitet 64 px zur Seite und blendet ein/aus, Richtung nach der Reihenfolge der Tabs; die neue Liste startet erst, wenn der Browser mit ihrem Aufbau fertig ist (große Ordner wie das Archiv brauchen dafür einen Moment) | halbe Animationsdauer (200 ms bei Normal) |
+| Verlaufsmails erscheinen   | Mail mit Verlauf geöffnet: ihre Mails aus Archiv, Gesendet … kommen in die Liste | Zeile wächst von 0 auf ihre Höhe und blendet ein, Abstand wächst mit, die Zeilen darunter rücken                                                                                                                                                    | Animationsdauer                           |
+| Verlaufsmails verschwinden | Mail geschlossen oder eine andere geöffnet                                       | Zeile schrumpft an ihrer Stelle auf 0 und blendet aus, die Zeilen darunter rücken nach; beim Wechsel gleichzeitig mit dem Erscheinen der neuen                                                                                                      | Animationsdauer                           |
+| Zeile geht                 | Erledigt, Später, Löschen                                                        | wie „Verlaufsmails verschwinden“                                                                                                                                                                                                                    | Animationsdauer                           |
+| Zeile kommt                | Rückgängig, neue Mail                                                            | wie „Verlaufsmails erscheinen“                                                                                                                                                                                                                      | Animationsdauer                           |
 
 Die Liste ist virtualisiert (nur Zeilen im Bild stehen in der Seite, React Arias `Virtualizer`):
 eine Zeile wächst und schrumpft samt ihrem Abstand von 4 px, der Virtualizer misst sie dabei jedes

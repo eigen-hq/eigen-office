@@ -25,7 +25,7 @@ import { PAGE_ROW_INSET, pageRowsClass, rowHeightClass, rowMinHeightClass } from
 const SettingSearchContext = createContext('');
 /** The view shown (`SettingView`), where a panel has several. */
 const SettingViewContext = createContext<string | null>(null);
-/** The name of the group a row stands in: searched for it, all its rows show. */
+/** The names of the view and the group a row stands in: searched for one, all its rows show. */
 const SettingGroupContext = createContext('');
 
 export function SettingScope({
@@ -58,7 +58,16 @@ export const SETTING_GROUPS = pageRowsClass;
  * One of a panel's views (its tabs, `SettingPanel`). Searched, all of them show. The others stay
  * there unseen: what one had begun in them is kept.
  */
-export function SettingView({ id, children }: { id: string; children: ReactNode }) {
+export function SettingView({
+  id,
+  title = '',
+  children,
+}: {
+  id: string;
+  /** Its tab's name: searched for it, all that is in it shows. */
+  title?: string;
+  children: ReactNode;
+}) {
   const search = use(SettingSearchContext);
   const shown = use(SettingViewContext);
   return (
@@ -68,7 +77,7 @@ export function SettingView({ id, children }: { id: string; children: ReactNode 
         search === '' ? shown !== id && 'hidden' : 'not-has-data-setting-row:hidden',
       )}
     >
-      {children}
+      <SettingGroupContext value={title}>{children}</SettingGroupContext>
     </div>
   );
 }
@@ -90,6 +99,7 @@ export function SettingGroup({
   children: ReactNode;
 }) {
   const search = use(SettingSearchContext);
+  const view = use(SettingGroupContext);
   return (
     <section
       id={id}
@@ -98,7 +108,7 @@ export function SettingGroup({
     >
       {(named || search !== '') && <PanelSectionLine title={title} />}
       {note && search === '' && <PanelNote>{note}</PanelNote>}
-      <SettingGroupContext value={title}>{children}</SettingGroupContext>
+      <SettingGroupContext value={`${view} ${title}`}>{children}</SettingGroupContext>
     </section>
   );
 }
@@ -182,8 +192,8 @@ export function SettingValue({ children }: { children: ReactNode }) {
   return <span className="text-sm text-muted-foreground tabular-nums">{children}</span>;
 }
 
-/** The value stands at the edge all values share, its caret on it. */
-export const SETTING_EDGE = '-mr-2';
+/** The value stands at the edge all values share, its caret on it: out by a field's own 5px there. */
+export const SETTING_EDGE = '-mr-[5px]';
 
 /** One of several, picked from a list: the value at the row's end. */
 export function SettingSelect<T extends string>({

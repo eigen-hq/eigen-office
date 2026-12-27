@@ -1,10 +1,13 @@
-import { useState, type FormEvent } from 'react';
+import { useState, type FormEvent, type ReactNode } from 'react';
 import { installationHost, useInstallations } from '../hooks/useInstallations';
 import { Button } from '@/components/ui/button';
-import { SidebarMenuAction, SidebarMenuButton } from '@/components/ui/sidebar';
 import { TextField } from '@/components/ui/text-field';
 import { Input } from '@/components/ui/input';
 import { FieldError } from '@/components/ui/field';
+import { PanelTool } from '@/components/panel';
+import { SETTING_ACTION, SettingAction, useSettingHit } from '@/components/settings';
+import { rowMarkClass } from '@/lib/page-row';
+import { cn } from '@/lib/utils';
 import { GlobeIcon, PlusIcon, XIcon } from '@phosphor-icons/react';
 
 /**
@@ -34,32 +37,22 @@ export function InstallationRows({ close }: { close: () => void }) {
 
   return (
     <>
-      {others.map((origin) => {
-        const host = installationHost(origin);
-        const go = () => {
-          close();
-          goTo(origin);
-        };
-        const removeProps = {
-          'aria-label': `${host} entfernen`,
-          title: `${host} entfernen`,
-          onPress: () => remove(origin),
-        };
-        return (
-          // A row with its action at the end (shadcn's menu item).
-          <div key={origin} className="group/menu-item relative">
-            <SidebarMenuButton title={`Zu ${host} wechseln`} onPress={go}>
-              <GlobeIcon />
-              <span>{host}</span>
-            </SidebarMenuButton>
-            <SidebarMenuAction {...removeProps}>
-              <XIcon />
-            </SidebarMenuAction>
-          </div>
-        );
-      })}
+      {others.map((origin) => (
+        <Installation
+          key={origin}
+          host={installationHost(origin)}
+          onGo={() => {
+            close();
+            goTo(origin);
+          }}
+          onRemove={() => remove(origin)}
+        />
+      ))}
       {typing ? (
-        <form onSubmit={submit} className="flex items-start gap-2">
+        <form data-setting-row="" onSubmit={submit} className="flex items-start gap-2 pl-1">
+          <span className={rowMarkClass}>
+            <GlobeIcon className="size-5 text-muted-foreground" />
+          </span>
           <TextField
             aria-label="Adresse"
             value={typed}
@@ -90,11 +83,50 @@ export function InstallationRows({ close }: { close: () => void }) {
           </Button>
         </form>
       ) : (
-        <SidebarMenuButton onPress={() => setTyping(true)}>
-          <PlusIcon />
-          <span>Workspace beitreten …</span>
-        </SidebarMenuButton>
+        <SettingAction words="Workspace beitreten" onPress={() => setTyping(true)}>
+          <RowWords mark={<PlusIcon className="size-5 text-muted-foreground" />}>
+            Workspace beitreten …
+          </RowWords>
+        </SettingAction>
       )}
     </>
+  );
+}
+
+/** One of them: the row goes there, the ✕ at its end takes it off the list. */
+function Installation({
+  host,
+  onGo,
+  onRemove,
+}: {
+  host: string;
+  onGo: () => void;
+  onRemove: () => void;
+}) {
+  if (!useSettingHit(`Workspace ${host}`)) return null;
+  return (
+    <div data-setting-row="" className="flex items-center gap-1">
+      <Button
+        variant="ghost"
+        title={`Zu ${host} wechseln`}
+        className={cn(SETTING_ACTION, 'min-w-0 flex-1')}
+        onPress={onGo}
+      >
+        <RowWords mark={<GlobeIcon className="size-5 text-muted-foreground" />}>{host}</RowWords>
+      </Button>
+      <PanelTool label={`${host} entfernen`} onPress={onRemove}>
+        <XIcon />
+      </PanelTool>
+    </div>
+  );
+}
+
+/** A mark and words where a `PanelRow` has them, in a row one presses. */
+function RowWords({ mark, children }: { mark: ReactNode; children: ReactNode }) {
+  return (
+    <span className="flex min-w-0 flex-1 items-center gap-3 text-left">
+      <span className={rowMarkClass}>{mark}</span>
+      <span className="truncate">{children}</span>
+    </span>
   );
 }

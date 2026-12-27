@@ -1,34 +1,40 @@
-import type { ReactNode } from 'react';
+import { useLocation } from 'react-router';
 import type { AccountAuthor } from '@slider/shared';
 import { usePerson } from '@/lib/api';
 import { generatedAvatar } from '@slider/shared/avatars';
 import { usePersonPicture } from '@/lib/people-pictures';
 import { openSettings } from '@/lib/settings-panel';
-import { AreaMark, AsidePart } from '@/features/cloud';
+import { useCallsOrNull } from '@/features/calls';
+import { AreaMark } from '@/features/cloud';
 import { ROLE_LABELS } from '@/features/workspaces';
+import {
+  PanelBody,
+  PanelFact,
+  PanelFoot,
+  PanelHead,
+  PanelNote,
+  PanelRow,
+  PanelSection,
+  PanelTool,
+} from '@/components/panel';
 import { UserAvatar } from '@/components/user-avatar';
 import { useChat } from '../hooks/useChat';
+import { useOpenPerson } from '../hooks/useOpenPerson';
+import { useWriteMailTo } from '../hooks/useWriteMailTo';
 import { birthdayText, longDay, telHref, todayMonthDay } from '../lib/person';
 import { InlineButton, Link as TextLink } from '@/components/ui/link';
-import { Badge } from '@/components/ui/badge';
-import { Item, ItemContent, ItemDescription, ItemMedia, ItemTitle } from '@/components/ui/item';
-import {
-  CalendarBlankIcon,
-  EnvelopeSimpleIcon,
-  PhoneIcon,
-  UsersFourIcon,
-  UserIcon,
-  type Icon as PhosphorIcon,
-} from '@phosphor-icons/react';
+import { ChatCircleIcon, EnvelopeSimpleIcon, PhoneIcon } from '@phosphor-icons/react';
+
+/** Guests see the others' addresses masked: nothing to write to. */
+const masked = (email: string) => email.includes('…');
 
 /**
- * The other person of a direct chat, at the top of the column beside it (no tab of its own):
- * their picture (shadcn's avatar) and under it role and since when they are in the workspace,
- * their areas (those the caller sees, with what they do there; a click opens the area's chat) and
- * how to reach them – mail, phone, birthday. No name: the chat's title has it. Phone and birthday
- * are the person's own (Konto › Profil); what is not given is left out.
+ * A person's profile in the panel beside the page: their face and name, role and since when they are
+ * in the workspace, how to reach them, their areas (those the caller sees, with what they do there; a
+ * click opens the area's chat). Phone and birthday are the person's own (Einstellungen › Profil);
+ * what is not given is left out.
  */
-export function PersonProfile({ person }: { person: AccountAuthor }) {
+export function PersonProfile({ person, onClose }: { person: AccountAuthor; onClose: () => void }) {
   const ui = useChat();
   const query = usePerson(ui.workspace.id, person.id);
   const own = person.id === ui.me.id;
@@ -38,86 +44,130 @@ export function PersonProfile({ person }: { person: AccountAuthor }) {
   const birthdayToday = !!profile?.birthday && profile.birthday.slice(5) === todayMonthDay();
 
   return (
-    <section aria-label={`Profil von ${person.name}`} className="flex flex-col gap-8">
-      <div className="flex flex-col gap-3">
-        <UserAvatar author={person} size="default" />
+    <section aria-label={`Profil von ${person.name}`} className="flex min-h-0 flex-1 flex-col">
+      <PanelHead
+        title={person.name}
+        mark={<UserAvatar author={person} size="sm" />}
+        closeLabel="Profil schließen (Esc)"
+        onClose={onClose}
+      />
+      <PanelBody>
+        {query.isError && <PanelNote>{query.error.message}</PanelNote>}
         {profile && (
-          <p className="flex flex-wrap items-center gap-x-2 gap-y-1 text-xs text-muted-foreground">
-            <Badge variant="secondary">{ROLE_LABELS[profile.role]}</Badge>
-            <span>
-              Seit {longDay.format(new Date(profile.joinedAt))} in {ui.workspace.name}
-            </span>
-          </p>
-        )}
-        {query.isError && <p className="text-xs text-muted-foreground">{query.error.message}</p>}
-      </div>
-
-      {profile && (
-        <AsidePart label="Bereiche" icon={UsersFourIcon}>
-          {profile.areas.length === 0 ? (
-            <p className="text-xs text-muted-foreground">
-              {own ? 'Du bist in keinem Bereich.' : 'In keinem Bereich, den du siehst.'}
-            </p>
-          ) : (
-            <ul aria-label="Bereiche" className="flex flex-col">
-              {profile.areas.map((area) => {
-                const channel = channelOf(area.id);
-                // shadcn's item – a link to the area's chat where one sees it.
-                return (
-                  <li key={area.id}>
-                    <Item size="xs" {...(channel ? { href: ui.pathOf(channel) } : {})}>
-                      <ItemMedia>
-                        <AreaMark area={area} />
-                      </ItemMedia>
-                      <ItemContent className="min-w-0">
-                        <ItemTitle className="max-w-full truncate">{area.name}</ItemTitle>
-                        {area.title && (
-                          <ItemDescription className="truncate">{area.title}</ItemDescription>
-                        )}
-                      </ItemContent>
-                    </Item>
-                  </li>
-                );
-              })}
-            </ul>
-          )}
-        </AsidePart>
-      )}
-
-      {profile && (
-        <AsidePart label="Kontakt" icon={UserIcon}>
-          <dl className="flex flex-col gap-2.5">
-            <ContactRow icon={EnvelopeSimpleIcon} label="E-Mail">
-              {profile.email.includes('…') ? (
-                <span className="text-foreground">{profile.email}</span>
+          <>
+            <PanelFact label="Rolle">{ROLE_LABELS[profile.role]}</PanelFact>
+            <PanelFact label="Dabei seit">{longDay.format(new Date(profile.joinedAt))}</PanelFact>
+            <PanelFact label="E-Mail">
+              {masked(profile.email) ? (
+                profile.email
               ) : (
                 <TextLink href={`mailto:${profile.email}`}>{profile.email}</TextLink>
               )}
-            </ContactRow>
+            </PanelFact>
             {profile.phone && (
-              <ContactRow icon={PhoneIcon} label="Telefon">
+              <PanelFact label="Telefon">
                 <TextLink href={telHref(profile.phone)}>{profile.phone}</TextLink>
-              </ContactRow>
+              </PanelFact>
             )}
             {profile.birthday && (
-              <ContactRow icon={CalendarBlankIcon} label="Geburtstag">
-                <span className="text-foreground">
-                  {birthdayText(profile.birthday)}
-                  {birthdayToday && <span className="text-muted-foreground"> | heute</span>}
-                </span>
-              </ContactRow>
+              <PanelFact label="Geburtstag">
+                {birthdayText(profile.birthday)}
+                {birthdayToday && ' | heute'}
+              </PanelFact>
             )}
-          </dl>
-          {own && (!profile.phone || !profile.birthday) && (
-            <p className="mt-3 text-xs text-muted-foreground">
-              Telefon und Geburtstag trägst du unter{' '}
-              <InlineButton onPress={() => openSettings('account')}>Konto & Anmeldung</InlineButton>{' '}
-              ein.
-            </p>
-          )}
-        </AsidePart>
-      )}
+            {own && (!profile.phone || !profile.birthday) && (
+              <PanelNote>
+                {/* One child: the note is a flex box, which would swallow the blanks. */}
+                <span>
+                  Telefon und Geburtstag trägst du unter{' '}
+                  <InlineButton onPress={() => openSettings('account')}>
+                    Einstellungen › Profil
+                  </InlineButton>{' '}
+                  ein.
+                </span>
+              </PanelNote>
+            )}
+            <PanelSection title="Bereiche">
+              {profile.areas.length === 0 && (
+                <PanelNote>
+                  {own ? 'Du bist in keinem Bereich.' : 'In keinem Bereich, den du siehst.'}
+                </PanelNote>
+              )}
+              {profile.areas.map((area) => {
+                const channel = channelOf(area.id);
+                return (
+                  <PanelRow key={area.id} mark={<AreaMark area={area} />} more={area.title}>
+                    {channel ? (
+                      // As wide as the row leaves it: more to hit than its words.
+                      <TextLink href={ui.pathOf(channel)} className="block truncate">
+                        {area.name}
+                      </TextLink>
+                    ) : (
+                      area.name
+                    )}
+                  </PanelRow>
+                );
+              })}
+            </PanelSection>
+          </>
+        )}
+      </PanelBody>
+      {!own && profile && <PersonTools userId={person.id} email={profile.email} />}
     </section>
+  );
+}
+
+/**
+ * What one does with a colleague, as on a mail's person and in their chat's head. The mail's sign an
+ * envelope: alone, a pencil says „Umbenennen“ in a panel's foot.
+ */
+function PersonTools({ userId, email }: { userId: string; email: string }) {
+  const ui = useChat();
+  const { pathname } = useLocation();
+  const openPerson = useOpenPerson();
+  const writeMailTo = useWriteMailTo();
+  const calls = useCallsOrNull();
+  const channel = ui.home?.direct.find((each) => each.person?.id === userId);
+  // Beside their chat there is nothing to open.
+  const inChat = !!channel && pathname === ui.pathOf(channel);
+  // A call as `CallButtons` has it: grown, joined or started, in the chat there is.
+  const active = !!channel && calls?.snap.active?.channelId === channel.id;
+  const running =
+    !!channel &&
+    [...(calls?.snap.calls.values() ?? [])].some(
+      (call) => call.channelId === channel.id && call.peers.length > 0,
+    );
+  const canCall = !!calls?.snap.me && !!channel && (active || running || channel.canWrite);
+  if (inChat && !canCall && masked(email)) return null;
+  return (
+    <PanelFoot>
+      {!inChat && (
+        <PanelTool label="Nachricht schreiben" onPress={() => openPerson(userId, false)}>
+          <ChatCircleIcon />
+        </PanelTool>
+      )}
+      {!masked(email) && (
+        <PanelTool
+          label="Mail schreiben"
+          onPress={() => {
+            if (!writeMailTo(email)) window.location.href = `mailto:${email}`;
+          }}
+        >
+          <EnvelopeSimpleIcon />
+        </PanelTool>
+      )}
+      {calls && channel && canCall && (
+        <PanelTool
+          label={active ? 'Im Anruf' : running ? 'Beitreten' : 'Anrufen'}
+          isDisabled={!active && calls.snap.joining !== null}
+          onPress={() =>
+            active ? calls.setExpanded(true) : void calls.client.join(channel.id, { video: false })
+          }
+        >
+          <PhoneIcon />
+        </PanelTool>
+      )}
+    </PanelFoot>
   );
 }
 
@@ -134,26 +184,5 @@ export function Portrait({ person }: { person: AccountAuthor }) {
       draggable={false}
       className="size-full object-cover"
     />
-  );
-}
-
-/** One way to reach them: its sign (its name for screen readers and on hover), the value. */
-function ContactRow({
-  icon: Icon,
-  label,
-  children,
-}: {
-  icon: PhosphorIcon;
-  label: string;
-  children: ReactNode;
-}) {
-  return (
-    <div className="flex items-center gap-3">
-      <dt title={label} className="shrink-0 text-muted-foreground">
-        <Icon className="size-4" />
-        <span className="sr-only">{label}</span>
-      </dt>
-      <dd className="min-w-0 truncate text-sm">{children}</dd>
-    </div>
   );
 }

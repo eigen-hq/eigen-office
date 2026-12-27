@@ -2,7 +2,7 @@ import { useId, type ReactNode } from 'react';
 import { useSettingHit } from '@/components/settings';
 import { FieldTitle } from '@/components/ui/field';
 import { PictureGroup, PictureGroupItem } from '@/components/ui/picture-group';
-import { rowHeightClass } from '@/lib/page-row';
+import { PAGE_ROW_INSET, rowHeightClass } from '@/lib/page-row';
 import { cn } from '@/lib/utils';
 
 interface PictureOption<T extends string> {
@@ -33,7 +33,7 @@ export function PictureRow<T extends string>({
   if (!useSettingHit([label, words, ...options.map((option) => option.label)].join(' ')))
     return null;
   return (
-    <div data-setting-row="" className="flex flex-col gap-1 px-2">
+    <div data-setting-row="" className={cn('flex flex-col gap-1', PAGE_ROW_INSET)}>
       <FieldTitle id={id} className={cn('font-normal', rowHeightClass)}>
         {label}
       </FieldTitle>

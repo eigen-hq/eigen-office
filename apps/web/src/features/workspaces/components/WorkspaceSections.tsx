@@ -117,13 +117,15 @@ export function WorkspaceHero({
           void cut(file);
         }}
       >
-        <Button ref={uploadRef} variant="outline" isPending={uploading}>
-          {uploading ? (
-            <Spinner data-icon="inline-start" />
-          ) : (
-            <UploadSimpleIcon data-icon="inline-start" />
-          )}
-          {workspace.logoUrl ? 'Logo ersetzen' : 'Logo hochladen'}
+        <Button
+          ref={uploadRef}
+          variant="ghost"
+          size="icon"
+          aria-label={workspace.logoUrl ? 'Logo ersetzen' : 'Logo hochladen'}
+          title={workspace.logoUrl ? 'Logo ersetzen' : 'Logo hochladen'}
+          isPending={uploading}
+        >
+          {uploading ? <Spinner /> : <UploadSimpleIcon />}
         </Button>
       </FileTrigger>
       {workspace.logoUrl && (

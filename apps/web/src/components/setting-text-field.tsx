@@ -61,13 +61,14 @@ export function SettingTextField({
       isInvalid={!!problem}
       className={cn(
         'relative',
-        title ? '-ml-2.5 w-fit max-w-full' : cn(SETTING_EDGE, 'w-56 max-sm:w-52'),
+        title ? '-ml-[5px] w-fit max-w-full' : cn(SETTING_EDGE, 'w-56 max-sm:w-52'),
       )}
     >
       <Input
         className={cn(
-          'pr-8',
-          title ? 'field-sizing-content text-xl font-semibold md:text-xl' : 'text-right',
+          // The panel's own padding is `px-1`: without its variant the words ran under the pencil.
+          'in-data-side-panel:pr-7',
+          title ? 'field-sizing-content text-xl font-semibold md:text-xl' : 'text-right text-sm',
         )}
         onBlur={save}
         onKeyDown={(event) => {
@@ -81,7 +82,7 @@ export function SettingTextField({
         {...input}
       />
       {/* Says that it can be changed, where a choice has its caret; a press goes to the field. */}
-      <PencilSimpleIcon className="pointer-events-none absolute top-2 right-2 size-4 text-muted-foreground" />
+      <PencilSimpleIcon className="pointer-events-none absolute top-0 right-[5px] h-(--row-height) w-4 text-muted-foreground" />
       <FieldError>{problem}</FieldError>
     </TextField>
   );

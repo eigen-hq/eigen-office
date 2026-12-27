@@ -1,7 +1,6 @@
 import {
   cloudAccessAtLeast,
   isOpenTodo,
-  markdownToRich,
   MAX_MILESTONE_NAME,
   MAX_PROJECT_NAME,
   searchFold,
@@ -19,7 +18,7 @@ import {
   type TodoPriority,
   type TodoStatus,
 } from '@slider/shared';
-import { Fold, PanelPresence } from '@/components/motion';
+import { Fold } from '@/components/motion';
 import {
   createContext,
   useContext,
@@ -29,13 +28,7 @@ import {
   type ComponentProps,
   type ReactNode,
 } from 'react';
-import { Link, useLocation, useNavigate, useSearchParams } from 'react-router';
-import {
-  AttachButton,
-  AttachmentChips,
-  SentAttachments,
-  useAttachments,
-} from '@/features/attachments';
+import { useSearchParams } from 'react-router';
 import {
   useCloudAgents,
   useCloudPeople,
@@ -46,17 +39,12 @@ import {
   useMilestones,
   useProjects,
   useNewTodoAgent,
-  useOpenChatDirect,
   useTodos,
   useUpdateTodo,
 } from '@/lib/api';
-import { closeOnFieldEscape } from '@/lib/dom';
-import { CLOUD_TODO_PARAM, routes, SIDE_PANEL_PARAMS } from '@/lib/routes';
+import { CLOUD_TODO_PARAM, SIDE_PANEL_PARAMS } from '@/lib/routes';
 import { useContextMenuAt } from '../../hooks/useContextMenuAt';
-import { useChatOrNull } from '@/features/chat';
-import { RichText } from '../chat/rich-text';
 import { canUseAgents } from '@/features/workspaces';
-import { SidePanel, SidePanelClose } from '@/components/side-panel';
 import { Autocomplete } from 'react-aria-components';
 import { SELECT_ID } from '@/components/ui/grid-list';
 import { ListBox, ListBoxItem } from '@/components/ui/list-box';
@@ -75,21 +63,14 @@ import {
 import { AgentAvatar } from '../AgentAvatar';
 import { AreaMark } from '../AreaMark';
 import { DueCalendar } from './DueCalendar';
-import { TodoThread } from './TodoThread';
-import { TodoSubtasks } from './TodoSubtasks';
-import { TodoActions, TodoTriage } from './TodoActions';
 import { PriorityMark, StatusMark } from './TodoMarks';
 import type { CloudItems } from '../FileBrowser';
 import { heldUpBy } from './timeline';
-import { AiWords, WebTextarea } from '@/lib/links';
-import { useEscapeToClose } from '@/hooks/use-escape-to-close';
 import { Button } from '@/components/ui/button';
 import { Collapsible, CollapsibleTrigger } from '@/components/ui/collapsible';
 import { TextField } from '@/components/ui/text-field';
 import { Input } from '@/components/ui/input';
 import { InputGroup, InputGroupAddon, InputGroupInput } from '@/components/ui/input-group';
-import { Textarea } from '@/components/ui/textarea';
-import { ConfirmDialog } from '@/components/confirm-dialog';
 import { ChoiceGroup } from '@/components/choice-group';
 import { DropdownMenu, DropdownMenuTrigger } from '@/components/ui/dropdown-menu';
 import { Popover } from '@/components/ui/popover';
@@ -98,35 +79,20 @@ import { useAreaChoices } from '../../hooks/useAreaChoices';
 import { areaPeople, placeIdOf } from '../../lib/areas';
 import { UserAvatar } from '@/components/user-avatar';
 import { Separator } from '@/components/ui/separator';
-import { Card, CardContent } from '@/components/ui/card';
 import {
-  Item,
-  ItemActions,
-  ItemContent,
-  ItemDescription,
-  ItemMedia,
-  ItemTitle,
-} from '@/components/ui/item';
-import {
-  ArrowRightIcon,
-  ArrowSquareOutIcon,
-  CalendarBlankIcon,
-  CaretDownIcon,
   CaretRightIcon,
-  ClockIcon,
-  EnvelopeSimpleIcon,
   FlagIcon,
   LayoutIcon,
-  LinkSimpleIcon,
-  ListChecksIcon,
   MagnifyingGlassIcon,
   PlusIcon,
   RobotIcon,
-  SparkleIcon,
   UserIcon,
   UserMinusIcon,
   XIcon,
 } from '@phosphor-icons/react';
+
+// The panel beside the page, where its layout looks for it.
+export { TodoPanel } from './TodoPanel';
 
 /** The to-dos a page's search finds: every word in the title, the description or whose it is. */
 export function todosSaying(todos: readonly Todo[], query: string) {
@@ -156,33 +122,6 @@ export function useShownTodo() {
       { replace },
     );
   return { id, toggle: (todoId: string) => set(id === todoId ? null : todoId), close: set };
-}
-
-/**
- * A to-do in the side panel beside the page, as a file's details (`Preview`): its words typed in
- * place, its properties under them. Esc or ✕ closes it; the list stays where it was.
- */
-export function TodoPanel() {
-  const ui = useCloud();
-  const shown = useShownTodo();
-  const todos = useTodos(ui.workspace.id, null, shown.id !== null);
-  const todo = todos.data?.find((each) => each.id === shown.id) ?? null;
-  const change = useChange(todo);
-  const missing = shown.id !== null && todos.data !== undefined && !todo;
-  useEffect(() => {
-    // Deleted (here or by someone else) or never seen: nothing to show.
-    if (missing) shown.close(null, true);
-    // eslint-disable-next-line react-hooks/exhaustive-deps -- once it is gone
-  }, [missing]);
-  useEscapeToClose(!!shown.id, () => shown.close(null));
-  if (!shown.id || !todo) return <PanelPresence loading={!!shown.id && todos.isPending} />;
-  return (
-    <PanelPresence>
-      <SidePanel aria-label={`Aufgabe #${todo.number}`} onClose={() => shown.close(null)}>
-        <TodoDetail key={todo.id} todo={todo} onChange={change} onClose={() => shown.close(null)} />
-      </SidePanel>
-    </PanelPresence>
-  );
 }
 
 /**
@@ -366,6 +305,8 @@ export function NewTodoRow({
           onKeyDown={(event) => {
             if (event.key === 'Escape') {
               event.preventDefault();
+              // It alone: not the panel it may stand in.
+              event.stopPropagation();
               onClose();
             }
             if (event.key !== 'Enter' || event.nativeEvent.isComposing) return;
@@ -391,6 +332,16 @@ export function NewTodoRow({
 const dueFormat = new Intl.DateTimeFormat('de-DE', { day: 'numeric', month: 'short' });
 export const today = () => new Date().toLocaleDateString('sv-SE');
 export const dueLabel = (dueOn: string) => dueFormat.format(new Date(`${dueOn}T12:00:00`));
+
+/** As an event's day in its panel. */
+const dayFormat = new Intl.DateTimeFormat('de-DE', {
+  weekday: 'short',
+  day: 'numeric',
+  month: 'short',
+  year: 'numeric',
+});
+const dayWords = (day: string | null) =>
+  day ? dayFormat.format(new Date(`${day}T12:00:00`)) : 'Kein Datum';
 
 /**
  * What a to-do and an agent share as an item of their list (GridList), picked as a file is: its
@@ -429,42 +380,48 @@ export function useChange(todo: Todo | null) {
 }
 
 /**
- * How pickers look in a to-do's panel: `chip` – a hairline round them (its state under the title);
- * `row` – a line across, its mark in front (its details); `card` – the agent docked at its foot,
- * its panel opening upwards; `value` – beside its name in a panel's row (`PanelFact`), its words level
- * with the other rows'. Elsewhere (`plain`) they sit small in a row of the list.
+ * How pickers look where they stand: `value` – beside their name in a side panel's row (`PanelFact`),
+ * their words level with the other rows'; `chip` – a hairline round them (in front of a new to-do's
+ * title). Elsewhere (`plain`) they sit small in a row of the list.
  */
-type PickerLookKind = 'plain' | 'chip' | 'row' | 'card' | 'value';
+type PickerLookKind = 'plain' | 'chip' | 'value';
 export const PickerLook = createContext<PickerLookKind>('plain');
 
 /** A property's button, in the look of where it stands (`PickerLook`). */
-function PickerButton({
+export function PickerButton({
   label,
-  disabled,
+  disabled = false,
   icon = false,
   className,
+  children,
   ...props
-}: Omit<ComponentProps<typeof Button>, 'className'> & {
+}: Omit<ComponentProps<typeof Button>, 'className' | 'children'> & {
   label: string;
-  disabled: boolean;
+  disabled?: boolean;
   icon?: boolean;
-  className?: string;
+  className?: string | undefined;
+  children: ReactNode;
 }) {
   const look = useContext(PickerLook);
+  // Not one's to change: the value's words as any other row's – a button switched off is hard to read.
+  if (look === 'value' && disabled)
+    return (
+      <span title={label} className={cn('flex min-w-0 items-center gap-1.5 text-sm', className)}>
+        {children}
+      </span>
+    );
   return (
     <Button
       {...props}
       variant={look === 'chip' ? 'outline' : 'ghost'}
-      size={look === 'row' || look === 'value' ? 'default' : icon ? 'icon-sm' : 'sm'}
+      size={look === 'value' ? 'default' : icon ? 'icon-sm' : 'sm'}
       isDisabled={disabled}
       aria-label={label}
       title={label}
-      className={cn(
-        look === 'row' && 'w-full min-w-0 shrink justify-start',
-        look === 'value' && '-ml-[5px] px-1 font-normal',
-        className,
-      )}
-    />
+      className={cn(look === 'value' && '-ml-[5px] min-w-0 shrink px-1 font-normal', className)}
+    >
+      {children}
+    </Button>
   );
 }
 
@@ -499,40 +456,22 @@ export function Picker({
   const { open, close, wrapperRef, triggerProps, popoverProps } = usePopover({
     hasPopup: calendar ? 'dialog' : 'listbox',
   });
-  const look = useContext(PickerLook);
-  const across = look === 'row' || look === 'card';
   return (
-    <div
-      ref={wrapperRef}
-      className={cn('relative flex', across ? 'w-full' : fluid ? 'min-w-0' : 'shrink-0')}
-    >
-      {look === 'card' ? (
-        // The agent docked at the panel's foot: its face and two lines – shadcn's item as a button.
-        <Item
-          {...triggerProps}
-          isDisabled={disabled}
-          aria-label={label}
-          title={label}
-          className={className}
-        >
-          {trigger}
-        </Item>
-      ) : (
-        <PickerButton
-          {...triggerProps}
-          label={label}
-          disabled={disabled}
-          icon={icon}
-          // Narrows with its line, its words cut short; what the value says: none yet, past its day.
-          className={cn(fluid && 'min-w-0 shrink', className)}
-        >
-          {trigger}
-        </PickerButton>
-      )}
+    <div ref={wrapperRef} className={cn('relative flex', fluid ? 'min-w-0' : 'shrink-0')}>
+      <PickerButton
+        {...triggerProps}
+        label={label}
+        disabled={disabled}
+        icon={icon}
+        // Narrows with its line, its words cut short; what the value says: none yet, past its day.
+        className={cn(fluid && 'min-w-0 shrink', className)}
+      >
+        {trigger}
+      </PickerButton>
       {open && (
         <Popover
           {...popoverProps}
-          placement={look === 'card' ? 'top start' : 'bottom start'}
+          placement="bottom start"
           offset={8}
           // A dialog (React Aria's popover), named as its button.
           aria-label={label}
@@ -717,7 +656,7 @@ export function StatusPicker({
   );
 }
 
-function PriorityPicker({
+export function PriorityPicker({
   todo,
   onChange,
 }: {
@@ -775,7 +714,7 @@ export function peopleFor(
  * Which agent may be given it: on one's own, one's own private agent (others would read along in a
  * shared one's chat); on an area's, also one shared in that very area.
  */
-const agentsFor = (todo: Todo, agents: readonly CloudAgentSummary[]) =>
+export const agentsFor = (todo: Todo, agents: readonly CloudAgentSummary[]) =>
   agents.filter((agent) =>
     agent.shared ? todo.areaId !== null && agent.areaId === todo.areaId : agent.mine,
   );
@@ -785,9 +724,7 @@ const NOBODY = ':niemand';
 const NEW_AGENT = ':neuer-agent';
 const NO_AGENT = ':kein-agent';
 
-/**
- * The one doing it: `part` a person, or an agent given it – docked as a card at the panel's foot.
- */
+/** The one doing it: `part` a person, or an agent given it. */
 export function WhoPicker({
   todo,
   onChange,
@@ -803,55 +740,32 @@ export function WhoPicker({
   const area = ui.home?.areas.find((each) => each.id === todo.areaId);
   const newAgent = useNewTodoAgent(ui.workspace.id);
   const makes = canUseAgents(ui.workspace);
+  // In a panel's row its name stands before it: „Niemand“ rather than what it is, and no empty face.
+  const named = useContext(PickerLook) === 'value';
   const label = part === 'agent' ? todo.assigneeAgent?.title : todo.assignee?.name;
   const candidates = peopleFor(todo, people, area, ui.home?.areas ?? [], ui.userId);
   const sendable = agentsFor(todo, agents);
-  const state = todo.assigneeAgent ? 'Zugeteilt' : 'Einen Agenten zuteilen';
   return (
     <Picker
       wide
       fluid
       label={`${part === 'agent' ? 'Agent' : 'Zuständig'}: ${label || (part === 'agent' ? 'kein Agent' : 'niemand')}`}
       disabled={!todo.canEdit}
-      className={!label && part === 'person' ? 'text-muted-foreground' : undefined}
+      className={!label ? 'text-muted-foreground' : undefined}
       trigger={
-        part === 'agent' ? (
-          // The agent's face larger, how it stands under its name.
-          <>
-            <ItemMedia>
-              {todo.assigneeAgent ? (
-                <AgentAvatar id={todo.assigneeAgent.id} size="default" />
-              ) : (
-                <span className="flex size-8 items-center justify-center rounded-full border border-dashed border-muted-foreground text-muted-foreground">
-                  <SparkleIcon className="size-4 shrink-0" />
-                </span>
-              )}
-            </ItemMedia>
-            <ItemContent className="min-w-0">
-              <ItemTitle className={cn(!todo.assigneeAgent && 'text-muted-foreground')}>
-                {todo.assigneeAgent?.title ?? 'Kein Agent'}
-              </ItemTitle>
-              <ItemDescription>{state}</ItemDescription>
-            </ItemContent>
-            {todo.canEdit && (
-              <ItemActions>
-                <CaretDownIcon className="size-4 shrink-0 text-muted-foreground" />
-              </ItemActions>
-            )}
-          </>
-        ) : (
-          <>
-            <span className="flex shrink-0 items-center -space-x-1">
-              {todo.assignee && <UserAvatar author={todo.assignee} size="sm" />}
-              {!label && (
-                <span className="flex size-5 items-center justify-center rounded-full border border-dashed border-muted-foreground text-muted-foreground">
-                  <UserIcon className="size-3 shrink-0" />
-                </span>
-              )}
+        <>
+          {part === 'agent'
+            ? todo.assigneeAgent && <AgentAvatar id={todo.assigneeAgent.id} />
+            : todo.assignee && <UserAvatar author={todo.assignee} size="sm" />}
+          {!label && !named && (
+            <span className="flex size-5 items-center justify-center rounded-full border border-dashed border-muted-foreground text-muted-foreground">
+              <UserIcon className="size-3 shrink-0" />
             </span>
-            <span className="truncate">{label || 'Zuständig'}</span>
-          </>
-        )
+          )}
+          <span className="truncate">
+            {label || (part === 'agent' ? 'Kein Agent' : named ? 'Niemand' : 'Zuständig')}
+          </span>
+        </>
       }
     >
       {(close) =>
@@ -911,24 +825,23 @@ export function WhoPicker({
 }
 
 /** A date picked from the likely days or the calendar (`DueCalendar`); „Kein Datum“ takes it back. */
-function DuePicker({ todo, onChange }: { todo: Todo; onChange: (change: TodoChange) => void }) {
+export function DuePicker({
+  todo,
+  onChange,
+}: {
+  todo: Todo;
+  onChange: (change: TodoChange) => void;
+}) {
   const overdue = todo.dueOn !== null && isOpenTodo(todo.status) && todo.dueOn < today();
   return (
     <Picker
       calendar
-      label={todo.dueOn ? `Fällig am ${dueLabel(todo.dueOn)}` : 'Fällig am'}
+      label={todo.dueOn ? `Fällig am ${dueLabel(todo.dueOn)}` : 'Fällig: kein Datum'}
       disabled={!todo.canEdit}
       className={
         overdue ? 'text-destructive' : todo.dueOn ? 'text-foreground' : 'text-muted-foreground'
       }
-      trigger={
-        <>
-          <span className="flex size-5 shrink-0 items-center justify-center">
-            <ClockIcon className="size-4 shrink-0" />
-          </span>
-          {todo.dueOn ? dueLabel(todo.dueOn) : 'Fällig am'}
-        </>
-      }
+      trigger={dayWords(todo.dueOn)}
     >
       {(close) => (
         <DueCalendar
@@ -944,21 +857,20 @@ function DuePicker({ todo, onChange }: { todo: Todo; onChange: (change: TodoChan
 }
 
 /** When work on it begins – its bar's start on the timeline. */
-function StartPicker({ todo, onChange }: { todo: Todo; onChange: (change: TodoChange) => void }) {
+export function StartPicker({
+  todo,
+  onChange,
+}: {
+  todo: Todo;
+  onChange: (change: TodoChange) => void;
+}) {
   return (
     <Picker
       calendar
-      label={todo.startOn ? `Beginn am ${dueLabel(todo.startOn)}` : 'Beginn'}
+      label={todo.startOn ? `Beginn am ${dueLabel(todo.startOn)}` : 'Beginn: kein Datum'}
       disabled={!todo.canEdit}
       className={todo.startOn ? 'text-foreground' : 'text-muted-foreground'}
-      trigger={
-        <>
-          <span className="flex size-5 shrink-0 items-center justify-center">
-            <CalendarBlankIcon className="size-4 shrink-0" />
-          </span>
-          {todo.startOn ? `Ab ${dueLabel(todo.startOn)}` : 'Beginn'}
-        </>
-      }
+      trigger={dayWords(todo.startOn)}
     >
       {(close) => (
         <DueCalendar
@@ -977,7 +889,7 @@ function StartPicker({ todo, onChange }: { todo: Todo; onChange: (change: TodoCh
  * The milestone it leads to: one of its place's, or a new one typed where it stands at the foot
  * of the choice – made and given at once.
  */
-function MilestonePicker({
+export function MilestonePicker({
   todo,
   onChange,
 }: {
@@ -994,15 +906,13 @@ function MilestonePicker({
   return (
     <Picker
       wide
-      label={todo.milestone ? `Meilenstein: ${todo.milestone.name}` : 'Meilenstein'}
+      fluid
+      label={`Meilenstein: ${todo.milestone?.name ?? 'keiner'}`}
       disabled={!todo.canEdit}
       className={todo.milestone ? 'text-foreground' : 'text-muted-foreground'}
       trigger={
         <>
-          <span className="flex size-5 shrink-0 items-center justify-center">
-            <FlagIcon className="size-4 shrink-0" />
-          </span>
-          <span className="truncate">{todo.milestone?.name ?? 'Meilenstein'}</span>
+          <span className="truncate">{todo.milestone?.name ?? 'Kein Meilenstein'}</span>
           {todo.milestone?.dueOn && (
             <span className="shrink-0 text-xs text-muted-foreground tabular-nums">
               {dueLabel(todo.milestone.dueOn)}
@@ -1082,9 +992,9 @@ function MilestonePicker({
 /**
  * „Wartet auf“: the to-dos of its place it is to start after – picked one by one (a pick adds or
  * takes one away and closes, as every picker); those waiting on it already are not offered (a
- * loop never ends). Under it, which wait on it. The timeline marks red one that starts too early.
+ * loop never ends). The timeline marks red one that starts too early.
  */
-function BlockedByPicker({
+export function BlockedByPicker({
   todo,
   onChange,
 }: {
@@ -1103,7 +1013,6 @@ function BlockedByPicker({
     .flatMap((id) => byId.get(id) ?? [])
     .sort((a, b) => a.number - b.number);
   const waiting = heldUpBy(here, todo.id);
-  const waitingOn = here.filter((each) => each.blockedBy.includes(todo.id));
   const words = searchFold(query.trim()).split(/\s+/).filter(Boolean);
   const offered = here
     .filter(
@@ -1134,80 +1043,61 @@ function BlockedByPicker({
     });
   };
   return (
-    <>
-      <Picker
-        wide
-        label={blockers.length ? `Wartet auf ${names}` : 'Wartet auf'}
-        disabled={!todo.canEdit}
-        className={blockers.length ? 'text-foreground' : 'text-muted-foreground'}
-        trigger={
-          <>
-            <span className="flex size-5 shrink-0 items-center justify-center">
-              <LinkSimpleIcon className="size-4 shrink-0" />
-            </span>
-            <span className="truncate">
-              {blockers.length === 1
-                ? `Wartet auf #${blockers[0]!.number} ${blockers[0]!.title}`
-                : blockers.length
-                  ? `Wartet auf ${names}`
-                  : 'Wartet auf'}
-            </span>
-          </>
-        }
-      >
-        {(close) => (
-          <PickList
-            label="Aufgaben"
-            multiple
-            picked={todo.blockedBy}
-            onPick={(id) => {
-              const each = here.find((one) => one.id === id);
-              if (each) pick(each, close);
-            }}
-            empty={words.length ? 'Keine Treffer' : 'Keine andere offene Aufgabe hier'}
-            filter={
-              here.length > 9
-                ? {
-                    value: query,
-                    onChange: setQuery,
-                    label: 'Aufgabe suchen',
-                    placeholder: 'Aufgabe suchen …',
-                    onEnter: () => {
-                      if (offered[0]) pick(offered[0], close);
-                    },
-                    onEscape: () => {
-                      close();
-                      setQuery('');
-                    },
-                  }
-                : undefined
-            }
-          >
-            {offered.map((each) => (
-              <PickItem
-                key={each.id}
-                id={each.id}
-                label={each.title}
-                trailing={
-                  <span className="text-xs text-muted-foreground tabular-nums">#{each.number}</span>
+    <Picker
+      wide
+      fluid
+      label={`Wartet auf ${blockers.length ? names : 'nichts'}`}
+      disabled={!todo.canEdit}
+      className={blockers.length ? 'text-foreground' : 'text-muted-foreground'}
+      trigger={
+        <span className="truncate">
+          {blockers.length === 1
+            ? `#${blockers[0]!.number} ${blockers[0]!.title}`
+            : names || 'Nichts'}
+        </span>
+      }
+    >
+      {(close) => (
+        <PickList
+          label="Aufgaben"
+          multiple
+          picked={todo.blockedBy}
+          onPick={(id) => {
+            const each = here.find((one) => one.id === id);
+            if (each) pick(each, close);
+          }}
+          empty={words.length ? 'Keine Treffer' : 'Keine andere offene Aufgabe hier'}
+          filter={
+            here.length > 9
+              ? {
+                  value: query,
+                  onChange: setQuery,
+                  label: 'Aufgabe suchen',
+                  placeholder: 'Aufgabe suchen …',
+                  onEnter: () => {
+                    if (offered[0]) pick(offered[0], close);
+                  },
+                  onEscape: () => {
+                    close();
+                    setQuery('');
+                  },
                 }
-              />
-            ))}
-          </PickList>
-        )}
-      </Picker>
-      {waitingOn.length > 0 && (
-        <p className="flex h-9 min-w-0 items-center gap-1.5 px-2.5 text-sm text-muted-foreground">
-          <span className="flex size-5 shrink-0 items-center justify-center">
-            <ArrowRightIcon className="size-4 shrink-0" />
-          </span>
-          <span className="truncate">
-            {waitingOn.map((each) => `#${each.number}`).join(', ')}{' '}
-            {waitingOn.length === 1 ? 'wartet' : 'warten'} darauf
-          </span>
-        </p>
+              : undefined
+          }
+        >
+          {offered.map((each) => (
+            <PickItem
+              key={each.id}
+              id={each.id}
+              label={each.title}
+              trailing={
+                <span className="text-xs text-muted-foreground tabular-nums">#{each.number}</span>
+              }
+            />
+          ))}
+        </PickList>
       )}
-    </>
+    </Picker>
   );
 }
 
@@ -1340,16 +1230,21 @@ export function ProjectPicker({
   const create = useCreateProject(ui.workspace.id);
   const [name, setName] = useState('');
   const label = todo.project?.name ?? NO_PROJECT;
+  const named = useContext(PickerLook) === 'value';
   return (
     <Picker
       wide
+      fluid={named}
       label={`Projekt: ${label}`}
       disabled={!todo.canEdit}
+      className={named && !todo.project ? 'text-muted-foreground' : undefined}
       trigger={
         <>
-          <span className="flex size-5 shrink-0 items-center justify-center">
-            <LayoutIcon className="size-4 shrink-0" />
-          </span>
+          {!named && (
+            <span className="flex size-5 shrink-0 items-center justify-center">
+              <LayoutIcon className="size-4 shrink-0" />
+            </span>
+          )}
           <span className="truncate">{label}</span>
         </>
       }
@@ -1406,32 +1301,6 @@ export function MeAvatar() {
   return me ? <UserAvatar author={me} size="sm" /> : <UserIcon className="size-3.5 shrink-0" />;
 }
 
-/**
- * Who wrote it – in the app, by MCP (the one whose access it came through) or by their agent: a
- * line of its fields like the others, not to be changed.
- */
-function AuthorRow({ todo }: { todo: Todo }) {
-  const ui = useCloud();
-  const author = todo.createdBy;
-  const name = author ? (author.id === ui.userId ? 'Du' : author.name) : 'Unbekannt';
-  return (
-    <div
-      title={`Autor: ${name}`}
-      className="flex h-9 w-full min-w-0 items-center gap-1.5 px-2.5 text-sm text-muted-foreground"
-    >
-      <span className="flex size-5 shrink-0 items-center justify-center">
-        {author ? (
-          <UserAvatar author={author} size="sm" />
-        ) : (
-          <UserIcon className="size-4 shrink-0" />
-        )}
-      </span>
-      <span className="shrink-0">Autor</span>
-      <span className={cn('truncate', author && 'text-foreground')}>{name}</span>
-    </div>
-  );
-}
-
 /** Where it stands: one's own, or an area one may write in. */
 export function PlacePicker({
   todo,
@@ -1444,15 +1313,21 @@ export function PlacePicker({
   const areaChoices = useAreaChoices();
   const here = ui.home?.areas.find((area) => area.id === todo.areaId);
   const ownId = ui.home?.ownArea?.id;
+  const named = useContext(PickerLook) === 'value';
   // Only the one who wrote one's own can move it; an area's, whoever may change it.
+  const button = (
+    <PickerButton label={`Ort: ${here ? here.name : MINE}`} disabled={!todo.canEdit}>
+      <span className="flex size-5 shrink-0 items-center justify-center">
+        {here ? <AreaMark area={here} /> : <MeAvatar />}
+      </span>
+      <span className="truncate">{here ? here.name : MINE}</span>
+    </PickerButton>
+  );
+  // Words alone: no menu waits for a button.
+  if (named && !todo.canEdit) return button;
   return (
     <DropdownMenuTrigger>
-      <PickerButton label={`Ort: ${here ? here.name : MINE}`} disabled={!todo.canEdit}>
-        <span className="flex size-5 shrink-0 items-center justify-center">
-          {here ? <AreaMark area={here} /> : <MeAvatar />}
-        </span>
-        <span className="truncate">{here ? here.name : MINE}</span>
-      </PickerButton>
+      {button}
       <DropdownMenu className="w-max">
         <ChoiceGroup
           label="Ort"
@@ -1473,276 +1348,5 @@ export function PlacePicker({
         />
       </DropdownMenu>
     </DropdownMenuTrigger>
-  );
-}
-
-/**
- * In the panel's head beside ⋯: on to the to-dos' page and to the chat with whoever works on it
- * – the agent given it, the person (not oneself). The panel stays open where one lands
- * (`?aufgabe=` goes along); a way to where one already is is not offered.
- */
-function TodoJumps({ todo }: { todo: Todo }) {
-  const ui = useCloud();
-  const navigate = useNavigate();
-  const { pathname } = useLocation();
-  const chatUi = useChatOrNull();
-  const openDirect = useOpenChatDirect(ui.workspace.id);
-  const go = (path: string) =>
-    void navigate({
-      pathname: path,
-      search: `?${CLOUD_TODO_PARAM}=${encodeURIComponent(todo.id)}`,
-    });
-  const todosPaths = [
-    routes.cloudTodos(ui.workspace.id),
-    todo.areaId ? routes.cloudAreaTodos(ui.workspace.id, todo.areaId) : null,
-  ];
-  const agent = todo.assigneeAgent;
-  const agentPath = agent ? routes.cloudAgent(ui.workspace.id, agent.id) : null;
-  const person = chatUi && todo.assignee && todo.assignee.id !== ui.userId ? todo.assignee : null;
-  const direct = person && chatUi?.home?.direct.find((each) => each.person?.id === person.id);
-  const directPath = direct && chatUi ? chatUi.pathOf(direct) : null;
-  const chatWithPerson = () => {
-    if (!person || !chatUi || openDirect.isPending) return;
-    if (directPath) return go(directPath);
-    openDirect.mutate(person.id, {
-      onSuccess: (channel) => go(chatUi.pathOf(channel)),
-      onError: (error) => ui.notify(error.message, 'danger'),
-    });
-  };
-  return (
-    <>
-      {!todosPaths.includes(pathname) && (
-        <Button
-          aria-label="Zu den Aufgaben"
-          size="icon"
-          onPress={() => go(routes.cloudTodos(ui.workspace.id))}
-          variant="ghost"
-          title="Zu den Aufgaben"
-        >
-          <ListChecksIcon />
-        </Button>
-      )}
-      {agent && agentPath && !pathname.startsWith(agentPath) && (
-        <Button
-          variant="ghost"
-          size="icon"
-          aria-label={`Chat mit ${agent.title}`}
-          title={`Chat mit ${agent.title}`}
-          onPress={() => go(agentPath)}
-        >
-          <AgentAvatar id={agent.id} />
-        </Button>
-      )}
-      {person && pathname !== directPath && (
-        <Button
-          variant="ghost"
-          size="icon"
-          aria-label={`Chat mit ${person.name}`}
-          title={`Chat mit ${person.name}`}
-          onPress={chatWithPerson}
-        >
-          <UserAvatar author={person} size="sm" />
-        </Button>
-      )}
-    </>
-  );
-}
-
-/**
- * In the side panel: its title with how it stands (status, priority) and its words; who does it,
- * when and where as lines under them; the agent docked at its foot, who made it last.
- */
-function TodoDetail({
-  todo,
-  onChange,
-  onClose,
-}: {
-  todo: Todo;
-  onChange: (change: TodoChange, files?: Attachment[]) => void;
-  onClose: () => void;
-}) {
-  const ui = useCloud();
-  const agents = useCloudAgents(ui.workspace.id).data ?? [];
-  // A line for the agent where one may give it one, or one is given it.
-  const agentShown =
-    !!todo.assigneeAgent ||
-    (todo.canEdit && (canUseAgents(ui.workspace) || agentsFor(todo, agents).length > 0));
-  const [title, setTitle] = useState(todo.title);
-  const [words, setWords] = useState(todo.description);
-  // Changed elsewhere (live, an agent): the fields follow.
-  const [seen, setSeen] = useState(todo);
-  if (seen !== todo) {
-    setSeen(todo);
-    if (seen.title !== todo.title) setTitle(todo.title);
-    if (seen.description !== todo.description) setWords(todo.description);
-  }
-  const saveTitle = () => {
-    const text = title.trim();
-    if (!text) setTitle(todo.title);
-    else if (text !== todo.title) onChange({ title: text });
-  };
-  const saveWords = () => {
-    if (words !== todo.description) onChange({ description: words });
-  };
-  // Files pasted into its words or picked with the clip: up, they are on it at once.
-  const [deletingFile, setDeletingFile] = useState<Attachment | null>(null);
-  const attach = useAttachments({
-    workspaceId: todo.canEdit ? ui.workspace.id : null,
-    onError: (message) => ui.notify(message, 'danger'),
-  });
-  const setFiles = (files: Attachment[]) =>
-    onChange({ attachments: files.map((one) => one.id) }, files);
-  const upCount = attach.busy ? 0 : attach.ready.length;
-  useEffect(() => {
-    if (upCount === 0) return;
-    const files = [...(todo.attachments ?? []), ...attach.ready];
-    attach.clear();
-    setFiles(files);
-    // Only once all are up; `todo` is the one shown now.
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [upCount]);
-  return (
-    <>
-      <header className="page-head flex shrink-0 items-center gap-2 border-b border-border py-2.5 pr-3 pl-5">
-        <span className="mr-auto text-sm text-muted-foreground tabular-nums">#{todo.number}</span>
-        <TodoJumps todo={todo} />
-        <TodoActions todo={todo} button />
-        <SidePanelClose label="Aufgabe schließen (Esc)" onPress={onClose} />
-      </header>
-      {/* Scrolls as a whole: nothing in it shrinks (a field would, to nothing, once it is long). */}
-      <div
-        className="flex min-h-0 flex-1 flex-col gap-4 overflow-y-auto p-5 *:shrink-0"
-        onKeyDown={(event) => closeOnFieldEscape(event, onClose)}
-      >
-        {/* A long title wraps, as Linear's; it stays one line of words – Enter puts it in. */}
-        <Textarea
-          rows={1}
-          value={title}
-          readOnly={!todo.canEdit}
-          onChange={(event) => setTitle(event.target.value.replace(/\s*\n\s*/g, ' '))}
-          onBlur={saveTitle}
-          onKeyDown={(event) => {
-            if (event.key !== 'Enter' || event.nativeEvent.isComposing) return;
-            event.preventDefault();
-            event.currentTarget.blur();
-          }}
-          maxLength={300}
-          aria-label="Titel"
-        />
-        {/* New from outside: taken in or declined first. */}
-        <TodoTriage todo={todo} />
-        {/* How it stands, right with its title. */}
-        <PickerLook value="chip">
-          <div className="flex flex-wrap items-center gap-1.5">
-            <StatusPicker todo={todo} onChange={onChange} labelled />
-            <PriorityPicker todo={todo} onChange={onChange} />
-          </div>
-        </PickerLook>
-        <WebTextarea
-          value={words}
-          readOnly={!todo.canEdit}
-          onChange={(event) => setWords(event.target.value)}
-          onBlur={saveWords}
-          onPaste={attach.onPaste}
-          placeholder={todo.canEdit ? 'Beschreibung hinzufügen …' : 'Keine Beschreibung'}
-          aria-label="Beschreibung"
-          // Markdown (agents write it so) shown formatted; a click shows it as written to type in.
-          shown={(text) => (
-            <AiWords ai={Boolean(todo.agent || todo.plainLinks)}>
-              <RichText
-                rich={markdownToRich(text)}
-                className="flex flex-col gap-2 [&_li+li]:mt-1"
-              />
-            </AiWords>
-          )}
-        />
-        {(todo.attachments?.length || attach.items.length > 0 || attach.enabled) && (
-          <div className="flex flex-col gap-1.5">
-            <SentAttachments
-              attachments={todo.attachments}
-              onDelete={todo.canEdit ? setDeletingFile : undefined}
-            />
-            <AttachmentChips files={attach} />
-            {attach.enabled && (
-              <div className="flex">
-                <AttachButton files={attach} />
-              </div>
-            )}
-          </div>
-        )}
-        {deletingFile && (
-          <ConfirmDialog
-            title={`„${deletingFile.name}“ löschen?`}
-            description="Die Datei geht von der Aufgabe und wird gelöscht."
-            confirmLabel="Löschen"
-            onClose={() => setDeletingFile(null)}
-            onConfirm={() => {
-              const gone = deletingFile;
-              setDeletingFile(null);
-              setFiles((todo.attachments ?? []).filter((one) => one.id !== gone.id));
-            }}
-          />
-        )}
-        {/* Its sub-tasks (or the one it is a sub-task of), as Linear's under the words. */}
-        <TodoSubtasks todo={todo} />
-        {/* Who else does it, when, where: lines across, each with its mark in front. */}
-        <PickerLook value="row">
-          <div className="border-t border-border pt-3">
-            {/* Each line a ghost button (size lg, px-2.5): its mark level with the words above. */}
-            <div className="-mx-2.5 flex flex-col">
-              <WhoPicker todo={todo} onChange={onChange} part="person" />
-              <StartPicker todo={todo} onChange={onChange} />
-              <DuePicker todo={todo} onChange={onChange} />
-              <MilestonePicker todo={todo} onChange={onChange} />
-              <BlockedByPicker todo={todo} onChange={onChange} />
-              <PlacePicker todo={todo} onChange={onChange} />
-              <ProjectPicker todo={todo} onChange={onChange} />
-              <AuthorRow todo={todo} />
-            </div>
-          </div>
-        </PickerLook>
-        {/* What changed and what was said, the field to say something under it. */}
-        <TodoThread todo={todo} onClose={onClose} />
-        {/* At its foot, whatever the words' length: the agent given it, who made it. */}
-        <div className="mt-auto flex flex-col gap-3 pt-6">
-          {agentShown && (
-            <Card size="sm" role="region" aria-label="Agent">
-              <CardContent className="flex flex-col gap-(--card-spacing)">
-                <PickerLook value="card">
-                  <WhoPicker todo={todo} onChange={onChange} part="agent" />
-                </PickerLook>
-              </CardContent>
-            </Card>
-          )}
-          <p className="flex flex-wrap items-center gap-x-3 border-t border-border pt-3 text-xs text-muted-foreground">
-            <span>
-              {/* Who wrote it stands in its fields („Autor“); an agent that did it for them here. */}
-              {todo.agent ? `Angelegt von ${todo.agent.title}` : 'Angelegt'} am{' '}
-              {new Date(todo.createdAt).toLocaleDateString('de-DE')}
-            </span>
-            {todo.source?.kind === 'mail' && (
-              <Link
-                to={`${routes.cloudMail(ui.workspace.id)}/${todo.source.threadId}`}
-                className="flex items-center gap-1"
-              >
-                <EnvelopeSimpleIcon className="size-3 shrink-0" />
-                Aus einer Mail
-              </Link>
-            )}
-            {todo.source?.url && (
-              <a
-                href={todo.source.url}
-                target="_blank"
-                rel="noreferrer noopener"
-                className="flex items-center gap-1"
-              >
-                <ArrowSquareOutIcon className="size-3 shrink-0" />
-                {todo.source.label ?? 'Öffnen'}
-              </a>
-            )}
-          </p>
-        </div>
-      </div>
-    </>
   );
 }

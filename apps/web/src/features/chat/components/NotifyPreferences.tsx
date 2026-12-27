@@ -1,50 +1,58 @@
 import { useId } from 'react';
 import { askToNotify, NOTIFY_ABOUT as ABOUT, tryNotify, useNotifyPrefs } from '@/lib/notify-prefs';
-import { Button } from '@/components/ui/button';
 import { Switch } from '@/components/ui/switch';
-import { SettingGroup, SettingRow } from '@/components/settings';
+import { SettingAction, SettingGroup, SettingRow, SettingValue } from '@/components/settings';
+import { BellIcon } from '@phosphor-icons/react';
+
+const LABEL = 'Mitteilungen zeigen';
+const WORDS = `${LABEL} Benachrichtigungen am Computer melden Browser blockiert erlauben`;
 
 /**
- * The chats' notifications in „Einstellungen“: allow them (browsers ask only at a click) or silence
- * them here once allowed. A block in the browser is the browser's to lift – it says where.
+ * „Mitteilungen“ in „Einstellungen“: one switch – turned on it asks the browser first (that may only
+ * be asked at a click), allowed once it silences them here. A block in the browser is the browser's
+ * to lift: the same row says so in the switch's place, and where.
  */
 export function NotifyPreferences() {
   const switchId = useId();
   const { state, muted, setMuted } = useNotifyPrefs();
+  const on = state === 'on' && !muted;
   return (
-    <SettingGroup id="benachrichtigungen" title="Benachrichtigungen">
-      {state === 'on' && (
+    <SettingGroup id="benachrichtigungen" title="Mitteilungen" named={false}>
+      {(state === 'on' || state === 'ask') && (
         <SettingRow
-          label="Am Computer melden"
+          label={LABEL}
+          words={WORDS}
           controlId={switchId}
           hint={ABOUT}
           hintId={`${switchId}-hint`}
         >
-          {!muted && (
-            <Button variant="ghost" onPress={tryNotify}>
-              Ausprobieren
-            </Button>
-          )}
           <Switch
             id={switchId}
-            isSelected={!muted}
-            onChange={(on) => setMuted(!on)}
+            isSelected={on}
+            onChange={(next) => {
+              // Silenced once and the browser's leave gone since: it means both.
+              setMuted(!next);
+              if (next && state === 'ask') void askToNotify();
+            }}
             aria-describedby={`${switchId}-hint`}
           />
         </SettingRow>
       )}
-      {state === 'ask' && (
-        <SettingRow label="Am Computer melden" hint={ABOUT}>
-          <Button onPress={() => void askToNotify()}>Einschalten</Button>
-        </SettingRow>
+      {on && (
+        <SettingAction words={`Ausprobieren Test ${WORDS}`} end={<BellIcon />} onPress={tryNotify}>
+          Ausprobieren
+        </SettingAction>
       )}
       {state === 'off' && (
-        <SettingRow
-          label="Im Browser blockiert"
-          hint="Erlaubt werden sie über das Symbol links in der Adressleiste."
-        />
+        <SettingRow label={LABEL} words={WORDS} hint="Erlauben über das Symbol vor der Adresse.">
+          <SettingValue>Im Browser blockiert</SettingValue>
+        </SettingRow>
       )}
-      {state === 'none' && <SettingRow label="Dieser Browser zeigt keine Benachrichtigungen" />}
+      {state === 'none' && (
+        <SettingRow label={LABEL} words={WORDS}>
+          <SettingValue>Kann dieser Browser nicht</SettingValue>
+        </SettingRow>
+      )}
     </SettingGroup>
   );
 }

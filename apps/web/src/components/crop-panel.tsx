@@ -22,6 +22,9 @@ import { GUIDE_COLORS } from '@/lib/palette';
 import { Slider } from '@/components/ui/slider';
 import { MenuPanel } from '@/components/menu-panel';
 import { Button } from '@/components/ui/button';
+import { PanelBody, PanelFact, PanelFoot, PanelSection } from '@/components/panel';
+import { PAGE_ROW_INSET, twoRowsClass } from '@/lib/page-row';
+import { cn } from '@/lib/utils';
 import { CheckIcon } from '@phosphor-icons/react';
 
 /** The picture as `crop` shows it, filling its (clipping) frame – the stage's and every preview's. */
@@ -216,39 +219,38 @@ function CropBody({
   };
 
   return (
-    <div className="flex min-h-0 flex-1 flex-col gap-4 overflow-y-auto px-4 pb-4">
-      <div
-        ref={stageRef}
-        role="img"
-        aria-label="Ausschnitt – Pfeiltasten verschieben, + und − zoomen"
-        tabIndex={0}
-        className="relative mx-auto aspect-square w-full max-w-sm shrink-0 cursor-grab touch-none overflow-hidden bg-muted outline-none focus-visible:ring-2 focus-visible:ring-ring/50 active:cursor-grabbing"
-        style={{ borderRadius: round ? '50%' : '18.75%' }}
-        onPointerDown={onPointerDown}
-        onPointerMove={onPointerMove}
-        onPointerUp={letGo}
-        onPointerCancel={letGo}
-        onKeyDown={onKeyDown}
-      >
-        <CropView image={image} crop={crop} />
-        {caught.x && (
-          <span
-            data-caught-line="x"
-            className="pointer-events-none absolute inset-y-0 left-1/2 w-px -translate-x-1/2"
-            style={{ background: GUIDE_COLORS.guide }}
-          />
-        )}
-        {caught.y && (
-          <span
-            data-caught-line="y"
-            className="pointer-events-none absolute inset-x-0 top-1/2 h-px -translate-y-1/2"
-            style={{ background: GUIDE_COLORS.guide }}
-          />
-        )}
-      </div>
-      <div className="flex items-center gap-3">
-        <div className="flex min-w-0 flex-1 items-center gap-3 text-sm text-foreground">
-          <span aria-hidden>Zoom</span>
+    <>
+      <PanelBody>
+        <div
+          ref={stageRef}
+          role="img"
+          aria-label="Ausschnitt – Pfeiltasten verschieben, + und − zoomen"
+          tabIndex={0}
+          className="relative mx-auto aspect-square w-full max-w-sm shrink-0 cursor-grab touch-none overflow-hidden bg-muted outline-none focus-visible:ring-2 focus-visible:ring-ring/50 active:cursor-grabbing"
+          style={{ borderRadius: round ? '50%' : '18.75%' }}
+          onPointerDown={onPointerDown}
+          onPointerMove={onPointerMove}
+          onPointerUp={letGo}
+          onPointerCancel={letGo}
+          onKeyDown={onKeyDown}
+        >
+          <CropView image={image} crop={crop} />
+          {caught.x && (
+            <span
+              data-caught-line="x"
+              className="pointer-events-none absolute inset-y-0 left-1/2 w-px -translate-x-1/2"
+              style={{ background: GUIDE_COLORS.guide }}
+            />
+          )}
+          {caught.y && (
+            <span
+              data-caught-line="y"
+              className="pointer-events-none absolute inset-x-0 top-1/2 h-px -translate-y-1/2"
+              style={{ background: GUIDE_COLORS.guide }}
+            />
+          )}
+        </div>
+        <PanelFact label="Zoom" control>
           <Slider
             aria-label="Zoom"
             minValue={range.min}
@@ -256,33 +258,33 @@ function CropBody({
             step={(range.max - range.min) / 1000}
             value={crop.zoom}
             onChange={(zoom) => setCrop(zoomCrop(width, height, crop, zoom, cover))}
-            className="min-w-0 flex-1"
+            className="w-auto min-w-0 flex-1"
           />
-        </div>
-        <Button
-          variant="outline"
-          isDisabled={filled}
-          title="Füllt den Rahmen, mittig"
-          onPress={() => setCrop(filling)}
-        >
-          Füllen
-        </Button>
-      </div>
-      <section className="flex flex-col gap-2" aria-label="Vorschau">
-        <h3 className="text-xs font-medium text-muted-foreground">Vorschau</h3>
-        <div className="flex items-center gap-4">
-          {preview(<CropView image={image} crop={crop} />)}
-        </div>
-      </section>
-      <div className="flex justify-end gap-2">
-        <Button variant="ghost" onPress={onCancel}>
+          <Button
+            variant="ghost"
+            isDisabled={filled}
+            title="Füllt den Rahmen, mittig"
+            onPress={() => setCrop(filling)}
+          >
+            Füllen
+          </Button>
+        </PanelFact>
+        <PanelSection title="Vorschau">
+          {/* The largest mark, one's own picture at 64px, is two rows high. */}
+          <div className={cn('flex items-center gap-4', twoRowsClass, PAGE_ROW_INSET)}>
+            {preview(<CropView image={image} crop={crop} />)}
+          </div>
+        </PanelSection>
+      </PanelBody>
+      <PanelFoot>
+        <Button variant="ghost" className="ml-auto" onPress={onCancel}>
           Abbrechen
         </Button>
         <Button onPress={onApply}>
           <CheckIcon data-icon="inline-start" />
           Übernehmen
         </Button>
-      </div>
-    </div>
+      </PanelFoot>
+    </>
   );
 }

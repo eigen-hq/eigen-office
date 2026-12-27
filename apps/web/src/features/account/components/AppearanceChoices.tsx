@@ -1,18 +1,70 @@
 import type { AccentColor } from '@slider/shared';
-import { useState } from 'react';
+import { useId, useState, type ReactNode } from 'react';
 import { SIDEBAR_KEY, SIDEBAR_STATES, useStoredChoice } from '@/features/cloud';
 import { MOTION_MS, storeMotionMs, useMotionMs, type MotionMs } from '@/lib/preferences/motion-ms';
 import { useTileSize, type TileSize } from '@/lib/preferences/tile-size';
 import { writeString } from '@/lib/storage';
 import { useThemePreference, type ThemePreference } from '@/lib/theme';
+import { PAGE_ROW_INSET, rowHeightClass } from '@/lib/page-row';
+import { cn } from '@/lib/utils';
 import { readViewDefault, VIEW_DEFAULT_KEY, type ViewDefault } from '@/lib/view-choice';
 import { MotionSample } from '@/components/motion';
-import { PictureRow } from '@/components/picture-row';
-import { SettingRow } from '@/components/settings';
+import { SettingRow, useSettingHit } from '@/components/settings';
+import { Field, FieldTitle } from '@/components/ui/field';
+import { PictureGroup, PictureGroupItem } from '@/components/ui/picture-group';
 import { ValueChoice } from '@/components/value-choice';
 import { AppPicture } from './AppPicture';
 
 /** „Einstellungen“ › „Darstellung“: how the app looks, picked by pictures of it (`AppPicture`). */
+
+/** One look: its name, beside it its pictures (a phone's: under it) – all looks in sight at once. */
+function LookRow<T extends string>({
+  label,
+  words,
+  options,
+  value,
+  onChange,
+}: {
+  label: string;
+  /** What else it is searched by. */
+  words: string;
+  options: readonly { value: T; label: string; picture: ReactNode }[];
+  value: T;
+  onChange: (value: T) => void;
+}) {
+  const id = useId();
+  if (!useSettingHit([label, words, ...options.map((option) => option.label)].join(' ')))
+    return null;
+  return (
+    // As a `SettingRow`, but its name level with a row, not in the middle of the two.
+    <Field
+      data-setting-row=""
+      orientation="horizontal"
+      className={cn('items-start gap-x-4 gap-y-1 max-sm:flex-col', PAGE_ROW_INSET)}
+    >
+      <FieldTitle id={id} className={cn('flex-1 font-normal max-sm:flex-none', rowHeightClass)}>
+        {label}
+      </FieldTitle>
+      <PictureGroup
+        aria-labelledby={id}
+        value={value}
+        onChange={(next) => onChange(next as T)}
+        className="max-sm:w-full"
+      >
+        {options.map((option) => (
+          <PictureGroupItem
+            key={option.value}
+            size="sm"
+            value={option.value}
+            picture={option.picture}
+          >
+            {option.label}
+          </PictureGroupItem>
+        ))}
+      </PictureGroup>
+    </Field>
+  );
+}
 
 const useSidebar = () => useStoredChoice(SIDEBAR_KEY, SIDEBAR_STATES, 'open');
 
@@ -26,7 +78,7 @@ export function ThemeChoice({ color }: { color: AccentColor }) {
     picture: <AppPicture look={value} sidebar={sidebar} color={color} />,
   });
   return (
-    <PictureRow
+    <LookRow
       label="Hell oder dunkel"
       words="Design Theme Modus"
       options={[option('light', 'Hell'), option('system', 'System'), option('dark', 'Dunkel')]}
@@ -45,7 +97,7 @@ export function SidebarChoice({ color }: { color: AccentColor }) {
     picture: <AppPicture sidebar={value} color={color} />,
   });
   return (
-    <PictureRow
+    <LookRow
       label="Seitenleiste"
       words="Navigation Menü"
       options={[option('open', 'Ausgeklappt'), option('icons', 'Eingeklappt')]}
@@ -67,7 +119,7 @@ export function ViewDefaultChoice({ color }: { color: AccentColor }) {
     picture: <AppPicture view={value} color={color} />,
   });
   return (
-    <PictureRow
+    <LookRow
       label="Seiten öffnen als"
       words="Liste oder Kacheln Ansicht Automatisch"
       options={[option('auto', 'Wie zuletzt'), option('list', 'Liste'), option('tiles', 'Kacheln')]}
@@ -89,7 +141,7 @@ export function TileSizeChoice({ color }: { color: AccentColor }) {
     picture: <AppPicture view="tiles" tileSize={value} color={color} />,
   });
   return (
-    <PictureRow
+    <LookRow
       label="Kachelgröße"
       words="Kacheln Höhe Breite Ordner Vorschau"
       options={[option('small', 'Klein'), option('normal', 'Normal'), option('large', 'Groß')]}
@@ -107,13 +159,20 @@ export function MotionChoice({ color }: { color: AccentColor }) {
   const ms = useMotionMs();
   return (
     <SettingRow
-      label="Animationsdauer in ms"
-      words="Animationsdauer in ms Millisekunden Animationen Bewegung Tempo schnell kurz lang"
+      label={
+        <>
+          Animation in ms
+          {/* With the name: a phone's row is full with the choices. */}
+          <span className="ml-auto">
+            <MotionSample color={color} />
+          </span>
+        </>
+      }
+      words="Animation in ms Animationsdauer Millisekunden Animationen Bewegung Tempo schnell kurz lang"
       wrap
     >
-      <MotionSample color={color} />
       <ValueChoice
-        label="Animationsdauer in ms"
+        label="Animation in ms"
         segments={MOTION_SEGMENTS}
         value={`${ms}`}
         onChange={(next) => storeMotionMs(Number(next) as MotionMs)}

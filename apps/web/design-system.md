@@ -35,7 +35,7 @@ Tiles are as round as shadcn's buttons and fields (`rounded-lg`); picked, one or
 
 **Movements are four kinds, one part each** (the user, 2026-12-21: „die ganzen Animationen müssten
 doch alle gleich funktionieren“) – `components/motion.tsx`, nothing built anew at a place. A place says
-only what moves and when; duration („Einstellungen“ → Animationsdauer), curve (`MOTION_EASE`), the gap
+only what moves and when; duration („Einstellungen“ → Darstellung → „Animation in ms“), curve (`MOTION_EASE`), the gap
 and „Bewegung reduzieren“ are settled there:
 
 - **Aufklappen** – from no height to its own and back, its gap growing and going with it: `Fold` around
@@ -166,10 +166,10 @@ buttons; only the picked one shows its word (`pickedWord`), sizes only their dot
 picks it, the pointer over it or → opens them; a finger or pen picks on the row's left half, opens on its right (`PickSubTrigger`); an area not offered there is only
 the way in (`pickable: false`). Never a flat list. Calendars stay side by side (`CalendarPicker`).
 
-**The three settings panels have a look of their own** (the user, 2026-12-22: „vergiss alle Regeln außer den Zeilen“):
-„Einstellungen“, „Konto“ and „Workspace“ are exempt from shadcn-as-it-ships, except the row grid. Their parts are in
-`components/settings.tsx` (open groups, values at the right edge without a frame, a select instead of `ValueChoice`
-where the choices are long) – only there, nowhere else in the app.
+**The settings are side panels as the others** (the user, 2026-12-27; from 2026-12-22 on they had a look of their own):
+„Einstellungen“ (tabs Profil, Darstellung, Mitteilungen, Post, Dateien) and „Workspace“, their parts in
+`components/settings.tsx`, on `components/panel.tsx`: values at the right edge without a frame, a select instead of
+`ValueChoice` where the choices are long – only there, nowhere else in the app.
 
 **A dialog's buttons stand on the dialog itself** (the user, 2026-12-25: „braucht es den extra Bereich für die
 Buttons?“): `DialogFooter` and `AlertDialogFooter` (`ui/dialog`, `ui/alert-dialog`) without shadcn's line and ground.
@@ -177,8 +177,9 @@ Re-adding one with `npx shadcn add` brings them back.
 
 **A look is picked by its picture** (the user, 2026-12-22: the settings made for who sets them): light or
 dark, the side bar, rows or tiles – `PictureGroup` (`ui/picture-group`, React Aria's radio group; shadcn has
-none) with the app in small (`AppPicture`), drawn as the other settings stand. The setting's name over them, two rows
-of picture, each one's name under it. What shows only as it happens has a sample beside its choice (`MotionSample`, „Anhören“, „Ausprobieren“).
+none) with the app in small (`AppPicture`), drawn as the other settings stand. In „Einstellungen“ the
+setting's name stands left, picture and small name right of it, two rows in all (`PictureGroupItem size="sm"`), on a phone
+under the name; the agents' faces keep the large ones, two rows of picture, each one's name under it. What shows only as it happens has a sample beside its choice (`MotionSample`, „Anhören“, „Ausprobieren“).
 
 **Counts are Geist Mono** (the user, 2026-12-19): a badge's number, an avatar group's „+2“, a
 tab's count – `shadcn.css` sets shadcn's count parts (`sidebar-menu-badge`, `avatar-group-count`) in

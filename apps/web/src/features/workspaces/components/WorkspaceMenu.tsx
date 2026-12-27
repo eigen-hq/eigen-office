@@ -11,7 +11,7 @@ const load = () => import('./WorkspaceRows').then((module) => module.WorkspaceRo
 
 /**
  * The workspace one is in, by its logo alone (its name stands in the panel, the user 2026-12-15) –
- * as Slack's top left. It opens the side panel at the right, as the account (the user, 2026-12-22):
+ * as Slack's top left. It opens the side panel at the right (the user, 2026-12-22):
  * the workspace with all of its settings, as „Einstellungen“ in theirs, and last the other
  * workspaces one goes to, each another Eigen Office (one installation, one workspace: another one
  * lies at its own address), a click away; „Workspace beitreten …“ takes an address or an invitation link and goes there. No „Neuer Workspace“: a new

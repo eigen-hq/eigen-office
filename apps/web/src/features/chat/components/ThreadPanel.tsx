@@ -18,14 +18,14 @@ import { pluralize } from '@/lib/format';
 import { useEscapeToClose } from '@/hooks/use-escape-to-close';
 import { ConfirmDialog } from '@/components/confirm-dialog';
 import { PanelPresence } from '@/components/motion';
-import { SidePanel, SidePanelClose } from '@/components/side-panel';
+import { PanelBody, PanelHead, PanelNote } from '@/components/panel';
+import { SidePanel } from '@/components/side-panel';
 import { FileDropHint, useAttachments, useFileDrop } from '@/features/attachments';
 import { useChat } from '../hooks/useChat';
 import { useShownThread } from '../hooks/useShownThread';
 import { Composer } from './Composer';
 import { ForwardDialog } from './ForwardDialog';
 import { MessageList } from './MessageList';
-import { NotFound } from './NotFound';
 
 /** The thread: its message, the answers under it, the field – as the conversation beside it. */
 function ThreadBody({ thread, onClose }: { thread: ChatThread; onClose: () => void }) {
@@ -76,8 +76,8 @@ function ThreadBody({ thread, onClose }: { thread: ChatThread; onClose: () => vo
   return (
     <div
       {...drop.props}
-      // A phone's sheet as the chat under it: its messages as wide, its field as far from the edge.
-      className="relative flex min-h-0 flex-1 flex-col gap-3 px-4 pb-[calc(0.5rem+var(--app-foot))] [--app-foot:0px] max-md:px-2 max-md:[--app-foot:max(var(--bottom-nav-gap),var(--keyboard))]"
+      // Messages and field level with the head's words, on a phone's sheet too.
+      className="relative mt-1 flex min-h-0 flex-1 flex-col gap-3 px-4 pb-[calc(0.5rem+var(--app-foot))] [--app-foot:0px] max-md:[--app-foot:max(var(--bottom-nav-gap),var(--keyboard))]"
     >
       {drop.over && <FileDropHint />}
       <MessageList
@@ -162,21 +162,17 @@ export function ThreadPanel() {
     <PanelPresence>
       {/* Its messages go on to the sheet's edge, under the field. */}
       <SidePanel aria-label="Thread" onClose={close} className="pb-0">
-        <header className="page-head flex shrink-0 items-center py-4 pr-2 pl-4 max-md:pt-0 max-md:pr-4">
-          <div className="flex min-w-0 items-baseline gap-2 text-sm">
-            <h2 className="font-semibold text-foreground">Thread</h2>
-            {answers > 0 && (
-              <p className="truncate text-muted-foreground">
-                {pluralize(answers, 'Antwort', 'Antworten')}
-              </p>
-            )}
-          </div>
-          <SidePanelClose label="Thread schließen (Esc)" onPress={close} className="ml-auto" />
-        </header>
+        <PanelHead
+          title={answers > 0 ? `Thread | ${pluralize(answers, 'Antwort', 'Antworten')}` : 'Thread'}
+          closeLabel="Thread schließen (Esc)"
+          onClose={close}
+        />
         {thread.data ? (
           <ThreadBody key={thread.data.root.id} thread={thread.data} onClose={close} />
         ) : thread.isError ? (
-          <NotFound title="Thread nicht gefunden" message={thread.error.message} />
+          <PanelBody>
+            <PanelNote>{thread.error.message}</PanelNote>
+          </PanelBody>
         ) : null}
       </SidePanel>
     </PanelPresence>

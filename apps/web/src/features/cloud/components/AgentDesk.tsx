@@ -1,5 +1,4 @@
-import { useState } from 'react';
-import { Link } from 'react-router';
+import { useState, type ComponentProps, type ReactNode } from 'react';
 import { API_PREFIX, cloudPaths, type CloudAgentDetail, type CloudAgentFile } from '@slider/shared';
 import {
   useCloudAgentFile,
@@ -12,13 +11,13 @@ import { useViewChoice } from '@/lib/view-choice';
 import { SegmentedControl } from '@/components/segmented-control';
 import { cn } from '@/lib/utils';
 import { pageRowClass, pageRowsClass, rowMarkClass } from '@/lib/page-row';
+import { PanelBody, PanelFoot } from '@/components/panel';
 import { fileHref, namedBy, namedHref, type Named } from '../lib/named';
 import { DeskIcon, DeskPicture } from './DeskPicture';
 import { FolderTile, PictureTile, TILE_CAPTION, TILE_GRID, TileName } from './FileBrowser';
 import { NamedIcon } from './Named';
 import { Button } from '@/components/ui/button';
-import { GridList, itemControlProps } from '@/components/ui/grid-list';
-import { InlineButton } from '@/components/ui/link';
+import { GridList, GridListItem, itemControlProps } from '@/components/ui/grid-list';
 import {
   Dialog,
   DialogDescription,
@@ -27,7 +26,6 @@ import {
   DialogTitle,
 } from '@/components/ui/dialog';
 import { Badge } from '@/components/ui/badge';
-import { Card, CardAction, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Skeleton } from '@/components/ui/skeleton';
 import type { ShowToast } from '@/lib/toast';
 import {
@@ -37,10 +35,6 @@ import {
   SquaresFourIcon,
   XIcon,
 } from '@phosphor-icons/react';
-
-/** A thing's name in a row: it covers the whole row, one click opens it. */
-const ROW_LINK =
-  'truncate text-left text-sm font-medium text-foreground outline-none after:absolute after:inset-0';
 
 const SIDES = [
   { value: 'after', label: 'Neu' },
@@ -131,6 +125,47 @@ const DESK_VIEWS = ['tiles', 'list'] as const;
 /** What lies on the desk opens in a tab of its own: the chat stays where it is. */
 const BESIDE = { target: '_blank', rel: 'noopener' } as const;
 
+/** One thing on the desk as a row, as a file's: its mark, its name, muted what it is. */
+function DeskRow({
+  item,
+  mark,
+  name,
+  line,
+  faded = false,
+  children,
+}: {
+  item: Omit<ComponentProps<typeof GridListItem>, 'className' | 'children'>;
+  mark: ReactNode;
+  name: string;
+  line: string;
+  faded?: boolean;
+  /** At its end: its state, what one does with it. */
+  children?: ReactNode;
+}) {
+  return (
+    <GridListItem
+      {...item}
+      className={cn(
+        pageRowClass,
+        'flex gap-3',
+        (item.href || item.onAction) && 'cursor-pointer',
+        faded && 'opacity-60',
+      )}
+    >
+      <span className={rowMarkClass}>{mark}</span>
+      <span className="flex min-w-0 flex-1 items-center gap-2 text-sm">
+        <span title={name} className="truncate text-foreground">
+          {name}
+        </span>
+        <span title={line} className="min-w-0 flex-1 truncate text-muted-foreground">
+          {line}
+        </span>
+      </span>
+      {children}
+    </GridListItem>
+  );
+}
+
 /**
  * One thing on the desk, drawn as the files are – a tile with its picture, or a row: its name
  * opens the file, folder or presentation itself in a new tab, and its person takes back what the
@@ -166,16 +201,18 @@ function DeskItem({
         ? routes.cloudFolder(workspaceId, nodeId)
         : fileHref(workspaceId, { id: nodeId, name: file.name })
       : undefined;
+  // In a row as small as its menu elsewhere, 28px.
+  const size = view === 'list' ? 'icon-sm' : 'icon';
   const state =
     file.status === 'discarded' ? <Badge variant="secondary">Zurückgenommen</Badge> : null;
   const actions = agent.mine && (waits || file.undoable) && (
-    <span {...itemControlProps} className="relative z-10 flex shrink-0 items-center gap-0.5">
+    <span {...itemControlProps} className="flex shrink-0 items-center gap-0.5">
       {waits ? (
         <>
           <Button
             aria-label={`„${file.name}“ übernehmen`}
             title="Übernehmen"
-            size="icon"
+            size={size}
             isDisabled={take.isPending}
             onPress={() => take.mutate(file.id, { onError: refused })}
             variant="ghost"
@@ -185,7 +222,7 @@ function DeskItem({
           <Button
             aria-label={`„${file.name}“ verwerfen`}
             title="Verwerfen"
-            size="icon"
+            size={size}
             onPress={() => aside.mutate({ file, aside: true }, { onError: refused })}
             variant="ghost"
           >
@@ -196,7 +233,7 @@ function DeskItem({
         <Button
           aria-label={`„${file.name}“ zurücknehmen`}
           title="Zurücknehmen"
-          size="icon"
+          size={size}
           isDisabled={aside.isPending}
           onPress={() => aside.mutate({ file, aside: true }, { onError: refused })}
           variant="ghost"
@@ -206,51 +243,25 @@ function DeskItem({
       )}
     </span>
   );
-  if (view === 'list') {
-    const name = shows ? (
-      <InlineButton onPress={onShow} className={ROW_LINK}>
-        {file.name}
-      </InlineButton>
-    ) : href ? (
-      <Link to={href} {...BESIDE} className={ROW_LINK}>
-        {file.name}
-      </Link>
-    ) : (
-      <span className="truncate text-sm font-medium text-foreground">{file.name}</span>
-    );
+  const props = {
+    id: file.id,
+    textValue: file.name,
+    ...(shows ? { onAction: onShow } : href && { href, ...BESIDE }),
+  };
+  if (view === 'list')
     return (
-      <li
-        className={cn(
-          pageRowClass,
-          'flex shrink-0 gap-3 has-[a:focus-visible,button:focus-visible]:ring-2 has-[a:focus-visible,button:focus-visible]:ring-ring/50',
-          file.status === 'discarded' && 'opacity-60',
-        )}
+      <DeskRow
+        item={props}
+        mark={<DeskIcon file={file} />}
+        name={file.name}
+        line={deskLine(file)}
+        faded={file.status === 'discarded'}
       >
-        <span className={rowMarkClass}>
-          <DeskIcon file={file} />
-        </span>
-        {/* One line, as a file's: what it is muted after its name. */}
-        <span className="flex min-w-0 flex-1 items-center gap-2">
-          {name}
-          <span className="truncate text-xs text-muted-foreground" title={deskLine(file)}>
-            {deskLine(file)}
-          </span>
-        </span>
         {state}
         {actions}
-      </li>
+      </DeskRow>
     );
-  }
-  const tile = {
-    item: {
-      props: {
-        id: file.id,
-        textValue: file.name,
-        ...(shows ? { onAction: onShow } : href && { href, ...BESIDE }),
-      },
-    },
-    index,
-  };
+  const tile = { item: { props }, index };
   const label = (
     <>
       <TileName name={file.name} title={`${file.name} | ${deskLine(file)}`} />
@@ -290,36 +301,17 @@ function FoundItem({
   view: (typeof DESK_VIEWS)[number];
   index: number;
 }) {
-  const name = (
-    <Link to={namedHref(workspaceId, named)} {...BESIDE} className={ROW_LINK}>
-      {named.name}
-    </Link>
-  );
-  const meta = <span className="truncate text-xs text-muted-foreground">Gefunden</span>;
-  const ring = 'has-[a:focus-visible]:ring-2 has-[a:focus-visible]:ring-ring/50';
+  const props = {
+    id: named.id,
+    textValue: named.name,
+    href: namedHref(workspaceId, named),
+    ...BESIDE,
+  };
   if (view === 'list')
     return (
-      <li className={cn(pageRowClass, 'flex shrink-0 gap-3', ring)}>
-        <span className={rowMarkClass}>
-          <NamedIcon named={named} />
-        </span>
-        <span className="flex min-w-0 flex-1 items-center gap-2">
-          {name}
-          {meta}
-        </span>
-      </li>
+      <DeskRow item={props} mark={<NamedIcon named={named} />} name={named.name} line="Gefunden" />
     );
-  const tile = {
-    item: {
-      props: {
-        id: named.id,
-        textValue: named.name,
-        href: namedHref(workspaceId, named),
-        ...BESIDE,
-      },
-    },
-    index,
-  };
+  const tile = { item: { props }, index };
   const label = <TileName name={named.name} title={`${named.name} | Gefunden`} />;
   if (named.kind === 'folder' || named.kind === 'area')
     return (
@@ -347,8 +339,18 @@ function FoundItem({
   );
 }
 
+/** What the agent found – and is not on its desk already, by what it did with it. */
+function foundBy(agent: CloudAgentDetail): Named[] {
+  const there = new Set(agent.files.flatMap((file) => [file.nodeId, file.deckId]));
+  return namedBy(agent).filter((named) => !there.has(named.id));
+}
+
+/** Whether anything lies on the agent's desk at all. */
+export const hasDesk = (agent: CloudAgentDetail) =>
+  agent.files.length > 0 || foundBy(agent).length > 0;
+
 /**
- * The agent's desk („Schreibtisch“), beside its chats: the quick way to all it made, changed and
+ * The agent's desk („Schreibtisch“), a tab of its panel: the quick way to all it made, changed and
  * found. Each opens the thing itself in a tab of its own, as a link of Cloud's (`fileHref`): a
  * folder and a page in Cloud, any other file as its details there; what the agent did its person
  * takes back from here.
@@ -365,11 +367,9 @@ export function AgentDesk({
   const take = useTakeCloudAgentDesk(workspaceId, agent.id);
   const [shown, setShown] = useState<CloudAgentFile | null>(null);
   const open = agent.files.filter((file) => file.status === 'open');
-  // The latest first. What it found stands after what it did – and only what is not there already.
+  // The latest first. What it found stands after what it did.
   const files = [...agent.files].reverse();
-  const there = new Set(files.flatMap((file) => [file.nodeId, file.deckId]));
-  const found = namedBy(agent).filter((named) => !there.has(named.id));
-  const empty = files.length === 0 && found.length === 0;
+  const found = foundBy(agent);
   const [view, setView] = useViewChoice('slider.cloud.desk-view', DESK_VIEWS, 'tiles');
   const takeAll = () =>
     take.mutate(undefined, {
@@ -413,56 +413,41 @@ export function AgentDesk({
     )),
   ];
   return (
-    <Card role="region" aria-label="Schreibtisch" className="min-h-0 flex-1">
-      <CardHeader>
-        <CardTitle role="heading" aria-level={2}>
-          Schreibtisch
-        </CardTitle>
-        <CardAction className="flex items-center gap-2">
-          {agent.mine && open.length > 1 && (
-            <Button variant="secondary" size="xs" onPress={takeAll} isDisabled={take.isPending}>
-              Alle übernehmen
-            </Button>
-          )}
-          {!empty && (
-            <SegmentedControl
-              label="Ansicht"
-              iconOnly
-              value={view}
-              onChange={setView}
-              segments={[
-                { value: 'tiles', label: 'Kachelansicht', icon: SquaresFourIcon },
-                { value: 'list', label: 'Listenansicht', icon: ListBulletsIcon },
-              ]}
-            />
-          )}
-        </CardAction>
-      </CardHeader>
-      <CardContent className="flex min-h-0 flex-1 flex-col">
-        {empty ? (
-          <p className="text-sm text-muted-foreground">
-            Was der Agent anlegt, ändert und findet, steht hier: Ein Klick öffnet es, und was er
-            gemacht hat, nimmst du von hier zurück.
-          </p>
-        ) : (
-          // Room for the focus ring, which the scroll box would cut.
-          <div className="-mr-2 min-h-0 overflow-y-auto overscroll-contain p-0.5 pr-2">
-            {view === 'tiles' ? (
-              <GridList
-                aria-label="Schreibtisch"
-                layout="grid"
-                // Its folders show no files, so their flap has nothing to blur – and glass in this
+    <>
+      {/* 2px of the room over it inside: the tiles' focus ring, which its edge would cut. */}
+      <PanelBody className="mt-0.5 pt-0.5">
+        <GridList
+          key={view}
+          aria-label="Schreibtisch"
+          layout={view === 'tiles' ? 'grid' : 'stack'}
+          className={
+            view === 'tiles'
+              ? // Its folders show no files, so their flap has nothing to blur – and glass in this
                 // panel's glass loses its round corners in Chrome.
-                className={cn(TILE_GRID, '**:data-flap-ground:backdrop-filter-none')}
-              >
-                {things}
-              </GridList>
-            ) : (
-              <ul className={pageRowsClass}>{things}</ul>
-            )}
-          </div>
+                cn(TILE_GRID, '**:data-flap-ground:backdrop-filter-none')
+              : pageRowsClass
+          }
+        >
+          {things}
+        </GridList>
+      </PanelBody>
+      <PanelFoot>
+        <SegmentedControl
+          label="Ansicht"
+          iconOnly
+          value={view}
+          onChange={setView}
+          segments={[
+            { value: 'tiles', label: 'Kachelansicht', icon: SquaresFourIcon },
+            { value: 'list', label: 'Listenansicht', icon: ListBulletsIcon },
+          ]}
+        />
+        {agent.mine && open.length > 1 && (
+          <Button className="ml-auto" onPress={takeAll} isDisabled={take.isPending}>
+            Alle übernehmen
+          </Button>
         )}
-      </CardContent>
+      </PanelFoot>
       {shown && (
         <DeskFileDialog
           workspaceId={workspaceId}
@@ -471,6 +456,6 @@ export function AgentDesk({
           onClose={() => setShown(null)}
         />
       )}
-    </Card>
+    </>
   );
 }

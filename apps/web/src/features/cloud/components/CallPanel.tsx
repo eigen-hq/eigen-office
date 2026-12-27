@@ -1,14 +1,13 @@
+import { useState } from 'react';
 import { useLocation, useSearchParams } from 'react-router';
 import { useCallRecord } from '@/lib/api';
 import { CLOUD_CALL_PARAM, routes, SIDE_PANEL_PARAMS } from '@/lib/routes';
 import { PanelPresence } from '@/components/motion';
-import { SidePanel, SidePanelClose } from '@/components/side-panel';
+import { PanelBody, PanelHead, PanelNote, PanelSection, PanelTabs } from '@/components/panel';
+import { SidePanel } from '@/components/side-panel';
 import { useCloud } from '../hooks/useCloud';
-import { CallMeta, CallRecordStack } from './CallRecord';
+import { CallFacts, Notes, Transcript } from './CallRecord';
 import { useEscapeToClose } from '@/hooks/use-escape-to-close';
-import { Empty, EmptyHeader, EmptyTitle, EmptyDescription } from '@/components/ui/empty';
-import { Skeleton } from '@/components/ui/skeleton';
-import { PhoneIcon } from '@phosphor-icons/react';
 
 /** `?anruf=` beside the page – one panel at a time: a file's, a to-do's or an event's makes way. */
 function withCall(search: string, callId: string | null): string {
@@ -37,61 +36,63 @@ export function useShownCall() {
   };
 }
 
+const TABS = [
+  { value: 'notes', label: 'Notizen' },
+  { value: 'lines', label: 'Gesagt' },
+] as const;
+type Tab = (typeof TABS)[number]['value'];
+
 /**
- * A call that is over, in the side panel beside the page – as an event or a to-do: when, how
- * long, who in its head; of an older one its notes and what was said. The chat it stands in moves
- * aside for it and stays. Esc or ✕ closes it.
+ * A call that is over, in the side panel beside the page – as a file's details: with whom, when,
+ * how long, who was in it; of an older one its notes and what was said, each its tab where it has
+ * both. The chat it stands in moves aside for it and stays. Esc or ✕ closes it.
  */
 export function CallPanel() {
   const ui = useCloud();
   const shown = useShownCall();
   const record = useCallRecord(shown.id ?? '', shown.id !== null);
+  const [tab, setTab] = useState<Tab>('notes');
   useEscapeToClose(!!shown.id, shown.close);
-  if (!shown.id) return <PanelPresence />;
+  // It slides in once what it shows is there, as a file's.
+  if (!shown.id || record.isPending) return <PanelPresence loading={!!shown.id} />;
   const call = record.data;
+  const said = !!call?.lines.length;
+  const tabs = said && !!call.notes;
+  const shownTab = tabs ? tab : 'notes';
   return (
     <PanelPresence>
-      <SidePanel aria-label="Anruf" onClose={shown.close}>
-        <header className="page-head flex shrink-0 flex-col gap-1.5 border-b border-border py-2.5 max-md:pt-0">
-          <div className="flex items-center gap-2 pr-3 pl-5 max-md:pr-5">
-            <PhoneIcon className="size-4 shrink-0 text-muted-foreground" />
-            <h2 className="min-w-0 truncate text-sm font-semibold text-foreground">Anruf</h2>
-            <SidePanelClose
-              label="Anruf schließen (Esc)"
-              onPress={shown.close}
-              className="ml-auto"
-            />
-          </div>
-          {call && (
-            <div className="px-5">
-              <CallMeta record={call} />
-            </div>
-          )}
-        </header>
-        <div className="flex min-h-0 flex-1 flex-col overflow-y-auto overscroll-contain p-5">
-          {record.isPending ? (
-            <Skeleton aria-hidden className="h-40" />
-          ) : !call ? (
-            <div className="m-auto">
-              <Empty>
-                <EmptyHeader>
-                  <EmptyTitle role="heading" aria-level={2}>
-                    Anruf nicht gefunden
-                  </EmptyTitle>
-                  <EmptyDescription>
-                    {record.error?.message ?? 'Diesen Anruf gibt es nicht.'}
-                  </EmptyDescription>
-                </EmptyHeader>
-              </Empty>
-            </div>
+      <SidePanel aria-label={call ? `Anruf „${call.title}“` : 'Anruf'} onClose={shown.close}>
+        <PanelHead
+          title={call?.title || 'Anruf'}
+          closeLabel="Anruf schließen (Esc)"
+          onClose={shown.close}
+        />
+        {tabs && <PanelTabs label="Zum Anruf" segments={TABS} value={shownTab} onChange={setTab} />}
+        {/* Another tab or call starts at its top. */}
+        <PanelBody key={`${shown.id}-${shownTab}`}>
+          {!call ? (
+            <PanelNote>{record.error?.message ?? 'Diesen Anruf gibt es nicht.'}</PanelNote>
+          ) : shownTab === 'lines' ? (
+            <Transcript record={call} agentId={call.agentId} />
           ) : (
-            <CallRecordStack
-              record={call}
-              workspaceId={ui.workspace.id}
-              agentHref={(agentId) => routes.cloudAgent(ui.workspace.id, agentId)}
-            />
+            <>
+              <CallFacts record={call} />
+              {call.notes ? (
+                <Notes
+                  notes={call.notes}
+                  workspaceId={ui.workspace.id}
+                  agentHref={(agentId) => routes.cloudAgent(ui.workspace.id, agentId)}
+                />
+              ) : said ? (
+                <PanelSection title="Gesagt">
+                  <Transcript record={call} agentId={call.agentId} />
+                </PanelSection>
+              ) : (
+                <PanelNote>Von diesem Anruf wurde nichts mitgeschrieben.</PanelNote>
+              )}
+            </>
           )}
-        </div>
+        </PanelBody>
       </SidePanel>
     </PanelPresence>
   );

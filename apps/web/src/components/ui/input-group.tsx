@@ -131,6 +131,8 @@ function InputGroupTextarea({ className, ...props }: React.ComponentProps<'texta
       data-slot="input-group-control"
       className={cn(
         FIELD_BARE,
+        // In a panel too it keeps its frame's room, not a bare row's: the frame's border counts.
+        'in-data-side-panel:min-h-0 in-data-side-panel:px-2.5 in-data-side-panel:py-[calc((var(--row-height)-2px-1lh)/2)]',
         'flex-1 resize-none rounded-none py-2 shadow-none ring-0 focus-visible:ring-0 disabled:bg-transparent aria-invalid:ring-0 dark:disabled:bg-transparent',
         className,
       )}

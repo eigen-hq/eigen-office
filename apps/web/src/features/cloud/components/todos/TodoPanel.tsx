@@ -1,0 +1,593 @@
+import { useEffect, useState, type ReactNode } from 'react';
+import { useLocation, useNavigate } from 'react-router';
+import {
+  isOpenTodo,
+  markdownToRich,
+  waitsFor,
+  type Attachment,
+  type Todo,
+  type TodoChange,
+} from '@slider/shared';
+import {
+  ArrowSquareOutIcon,
+  CheckIcon,
+  EnvelopeSimpleIcon,
+  ListChecksIcon,
+  PlusIcon,
+  TicketIcon,
+  TrashIcon,
+  XCircleIcon,
+} from '@phosphor-icons/react';
+import {
+  useCloudAgents,
+  useCreateTodo,
+  useOpenChatDirect,
+  useTodoActivity,
+  useTodos,
+} from '@/lib/api';
+import { closeOnFieldEscape } from '@/lib/dom';
+import { formatDateTime, formatRelativeTime } from '@/lib/format';
+import { AiWords, WebTextarea } from '@/lib/links';
+import {
+  PAGE_ROW_INSET,
+  pageRowClass,
+  pageRowsClass,
+  rowHeightClass,
+  rowMarkClass,
+  rowMinHeightClass,
+} from '@/lib/page-row';
+import { CLOUD_TODO_PARAM, routes } from '@/lib/routes';
+import { cn } from '@/lib/utils';
+import { useEscapeToClose } from '@/hooks/use-escape-to-close';
+import { ConfirmDialog } from '@/components/confirm-dialog';
+import { PanelPresence } from '@/components/motion';
+import {
+  PanelBody,
+  PanelFact,
+  PanelFoot,
+  PanelHead,
+  PanelSection,
+  PanelTabs,
+  PanelTitleInput,
+  PanelTool,
+} from '@/components/panel';
+import { SidePanel } from '@/components/side-panel';
+import { Button } from '@/components/ui/button';
+import { GridList, GridListItem, itemControlProps } from '@/components/ui/grid-list';
+import { Link } from '@/components/ui/link';
+import { UserAvatar } from '@/components/user-avatar';
+import {
+  AttachButton,
+  AttachmentChips,
+  SentAttachments,
+  useAttachments,
+} from '@/features/attachments';
+import { useChatOrNull } from '@/features/chat';
+import { canUseAgents } from '@/features/workspaces';
+import { useCloud } from '../../hooks/useCloud';
+import { AgentAvatar } from '../AgentAvatar';
+import { RichText } from '../chat/rich-text';
+import {
+  agentsFor,
+  BlockedByPicker,
+  DuePicker,
+  MilestonePicker,
+  NewTodoRow,
+  PickerButton,
+  PickerLook,
+  PlacePicker,
+  PriorityPicker,
+  ProjectPicker,
+  StartPicker,
+  StatusPicker,
+  useChange,
+  useShownTodo,
+  WhoPicker,
+} from './TodoList';
+import { DeleteTodosDialog } from './TodoActions';
+import { subtasksOf } from './TodoSubtasks';
+import { TodoThread } from './TodoThread';
+import { useTodoTriage } from './useTodoTriage';
+
+type Tab = 'details' | 'activity';
+
+/**
+ * A to-do in the side panel beside the page, as a file's details (`Preview`): its title typed in the
+ * head, under „Details“ what is set for it, its words and its sub-tasks, under „Aktivität“ what
+ * happened and was said. Esc or ✕ closes it; the list stays where it was.
+ */
+export function TodoPanel() {
+  const ui = useCloud();
+  const shown = useShownTodo();
+  const todos = useTodos(ui.workspace.id, null, shown.id !== null);
+  const todo = todos.data?.find((each) => each.id === shown.id) ?? null;
+  const change = useChange(todo);
+  // Kept from one to-do to the next, as a file's.
+  const [tab, setTab] = useState<Tab>('details');
+  const missing = shown.id !== null && todos.data !== undefined && !todo;
+  useEffect(() => {
+    // Deleted (here or by someone else) or never seen: nothing to show.
+    if (missing) shown.close(null, true);
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- once it is gone
+  }, [missing]);
+  useEscapeToClose(!!shown.id, () => shown.close(null));
+  if (!shown.id || !todo) return <PanelPresence loading={!!shown.id && todos.isPending} />;
+  return (
+    <PanelPresence>
+      <SidePanel aria-label={`Aufgabe #${todo.number}`} onClose={() => shown.close(null)}>
+        <TodoDetail
+          key={todo.id}
+          todo={todo}
+          tab={tab}
+          onTab={setTab}
+          onChange={change}
+          onClose={() => shown.close(null)}
+        />
+      </SidePanel>
+    </PanelPresence>
+  );
+}
+
+function TodoDetail({
+  todo,
+  tab,
+  onTab,
+  onChange,
+  onClose,
+}: {
+  todo: Todo;
+  tab: Tab;
+  onTab: (tab: Tab) => void;
+  onChange: (change: TodoChange, files?: Attachment[]) => void;
+  onClose: () => void;
+}) {
+  const ui = useCloud();
+  const said = (useTodoActivity(ui.workspace.id, todo.id).data ?? []).filter(
+    (each) => each.kind === 'comment',
+  ).length;
+  const [title, setTitle] = useState(todo.title);
+  const [words, setWords] = useState(todo.description);
+  // Changed elsewhere (live, an agent): the fields follow.
+  const [seen, setSeen] = useState(todo);
+  if (seen !== todo) {
+    setSeen(todo);
+    if (seen.title !== todo.title) setTitle(todo.title);
+    if (seen.description !== todo.description) setWords(todo.description);
+  }
+  const saveTitle = () => {
+    const text = title.trim();
+    if (!text) setTitle(todo.title);
+    else if (text !== todo.title) onChange({ title: text });
+  };
+  // Files pasted into its words or picked with the clip: up, they are on it at once.
+  const [deletingFile, setDeletingFile] = useState<Attachment | null>(null);
+  const attach = useAttachments({
+    workspaceId: todo.canEdit ? ui.workspace.id : null,
+    onError: (message) => ui.notify(message, 'danger'),
+  });
+  const setFiles = (files: Attachment[]) =>
+    onChange({ attachments: files.map((one) => one.id) }, files);
+  const upCount = attach.busy ? 0 : attach.ready.length;
+  useEffect(() => {
+    if (upCount === 0) return;
+    const files = [...(todo.attachments ?? []), ...attach.ready];
+    attach.clear();
+    setFiles(files);
+    // Only once all are up; `todo` is the one shown now.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [upCount]);
+  const jumps = useTodoJumps(todo);
+  const [deleting, setDeleting] = useState(false);
+  return (
+    <div
+      className="flex min-h-0 flex-1 flex-col"
+      onKeyDown={(event) => closeOnFieldEscape(event, onClose)}
+    >
+      <PanelHead
+        title={todo.title}
+        typed={
+          todo.canEdit ? (
+            <PanelTitleInput
+              value={title}
+              onChange={(event) => setTitle(event.target.value)}
+              onBlur={saveTitle}
+              onKeyDown={(event) => {
+                if (event.key !== 'Enter' || event.nativeEvent.isComposing) return;
+                event.preventDefault();
+                event.currentTarget.blur();
+              }}
+              maxLength={300}
+              aria-label="Titel"
+            />
+          ) : undefined
+        }
+        closeLabel="Aufgabe schließen (Esc)"
+        onClose={onClose}
+      />
+      <PanelTabs
+        label="Zur Aufgabe"
+        segments={[
+          { value: 'details', label: 'Details' },
+          { value: 'activity', label: 'Aktivität', ...(said > 0 && { count: said }) },
+        ]}
+        value={tab}
+        onChange={onTab}
+      />
+      {tab === 'details' ? (
+        <PanelBody>
+          <TriageQuestion todo={todo} />
+          <Facts todo={todo} onChange={onChange} />
+          <PanelSection title="Beschreibung">
+            <WebTextarea
+              value={words}
+              readOnly={!todo.canEdit}
+              onChange={(event) => setWords(event.target.value)}
+              onBlur={() => {
+                if (words !== todo.description) onChange({ description: words });
+              }}
+              onPaste={attach.onPaste}
+              placeholder={todo.canEdit ? 'Beschreibung hinzufügen …' : 'Keine Beschreibung'}
+              aria-label="Beschreibung"
+              // Markdown (agents write it so) shown formatted; a click shows it as written to type in.
+              shown={(text) => (
+                <AiWords ai={Boolean(todo.agent || todo.plainLinks)}>
+                  <RichText
+                    rich={markdownToRich(text)}
+                    className="flex flex-col gap-2 [&_li+li]:mt-1"
+                  />
+                </AiWords>
+              )}
+            />
+            <SentAttachments
+              attachments={todo.attachments}
+              onDelete={todo.canEdit ? setDeletingFile : undefined}
+            />
+            <AttachmentChips files={attach} />
+          </PanelSection>
+          <Subtasks todo={todo} />
+        </PanelBody>
+      ) : (
+        <TodoThread todo={todo} onClose={onClose} />
+      )}
+      {(todo.canEdit || jumps.length > 0) && (
+        <PanelFoot>
+          {/* The clip puts files to its words: not under the field of a comment. */}
+          {tab === 'details' && <AttachButton files={attach} size="icon" />}
+          {jumps.map((jump) => (
+            <PanelTool key={jump.label} label={jump.label} onPress={jump.go}>
+              {jump.icon}
+            </PanelTool>
+          ))}
+          {todo.canEdit && (
+            <PanelTool label="Löschen" apart onPress={() => setDeleting(true)}>
+              <TrashIcon />
+            </PanelTool>
+          )}
+        </PanelFoot>
+      )}
+      {deletingFile && (
+        <ConfirmDialog
+          title={`„${deletingFile.name}“ löschen?`}
+          description="Die Datei geht von der Aufgabe und wird gelöscht."
+          confirmLabel="Löschen"
+          onClose={() => setDeletingFile(null)}
+          onConfirm={() => {
+            const gone = deletingFile;
+            setDeletingFile(null);
+            setFiles((todo.attachments ?? []).filter((one) => one.id !== gone.id));
+          }}
+        />
+      )}
+      {deleting && <DeleteTodosDialog todos={[todo]} onClose={() => setDeleting(false)} />}
+    </div>
+  );
+}
+
+const SOURCE_CLASS = cn('mr-2 flex min-w-0 items-center gap-1.5', rowHeightClass);
+
+/** What is set for it, a row each, and where it comes from. */
+function Facts({ todo, onChange }: { todo: Todo; onChange: (change: TodoChange) => void }) {
+  const ui = useCloud();
+  const shown = useShownTodo();
+  const todos = useTodos(ui.workspace.id, null).data ?? [];
+  const agents = useCloudAgents(ui.workspace.id).data ?? [];
+  // A row for the agent where one may give it one, or one is given it.
+  const agentShown =
+    !!todo.assigneeAgent ||
+    (todo.canEdit && (canUseAgents(ui.workspace) || agentsFor(todo, agents).length > 0));
+  const parent = todo.parentId ? todos.find((each) => each.id === todo.parentId) : undefined;
+  const waiting = todos.filter((each) => each.blockedBy.includes(todo.id));
+  const open = (each: Todo, words: string) => (
+    <PickerButton
+      key={each.id}
+      label={`Aufgabe #${each.number} ${each.title} öffnen`}
+      onPress={() => shown.close(each.id, true)}
+    >
+      <span className="truncate">{words}</span>
+    </PickerButton>
+  );
+  const author = todo.createdBy?.name;
+  const maker = todo.agent
+    ? `${todo.agent.title}${author ? ` für ${author}` : ''}`
+    : (author ?? 'Unbekannt');
+  return (
+    <PickerLook value="value">
+      {parent && (
+        <PanelFact label="Gehört zu" control>
+          {open(parent, `#${parent.number} ${parent.title}`)}
+        </PanelFact>
+      )}
+      <PanelFact label="Status" control>
+        <StatusPicker todo={todo} onChange={onChange} labelled />
+      </PanelFact>
+      <PanelFact label="Priorität" control>
+        <PriorityPicker todo={todo} onChange={onChange} />
+      </PanelFact>
+      <PanelFact label="Zuständig" control>
+        <WhoPicker todo={todo} onChange={onChange} part="person" />
+      </PanelFact>
+      {agentShown && (
+        <PanelFact label="Agent" control>
+          <WhoPicker todo={todo} onChange={onChange} part="agent" />
+        </PanelFact>
+      )}
+      <PanelFact label="Beginn" control>
+        <StartPicker todo={todo} onChange={onChange} />
+      </PanelFact>
+      <PanelFact label="Fällig" control>
+        <DuePicker todo={todo} onChange={onChange} />
+      </PanelFact>
+      <PanelFact label="Meilenstein" control>
+        <MilestonePicker todo={todo} onChange={onChange} />
+      </PanelFact>
+      <PanelFact label="Wartet auf" control>
+        <BlockedByPicker todo={todo} onChange={onChange} />
+      </PanelFact>
+      {waiting.length > 0 && (
+        <PanelFact label="Blockiert" control>
+          {waiting.map((each) =>
+            open(each, waiting.length === 1 ? `#${each.number} ${each.title}` : `#${each.number}`),
+          )}
+        </PanelFact>
+      )}
+      <PanelFact label="Ort" control>
+        <PlacePicker todo={todo} onChange={onChange} />
+      </PanelFact>
+      <PanelFact label="Projekt" control>
+        <ProjectPicker todo={todo} onChange={onChange} />
+      </PanelFact>
+      <PanelFact label="Angelegt von">
+        <span title={formatDateTime(todo.createdAt)}>
+          {maker} | {formatRelativeTime(todo.createdAt)}
+        </span>
+      </PanelFact>
+      {todo.source && (
+        <PanelFact label="Quelle" control>
+          {todo.source.kind === 'mail' && (
+            <Link
+              href={`${routes.cloudMail(ui.workspace.id)}/${todo.source.threadId}`}
+              className={SOURCE_CLASS}
+            >
+              <EnvelopeSimpleIcon className="size-4 shrink-0" />
+              Mail
+            </Link>
+          )}
+          {todo.source.url && (
+            <Link
+              href={todo.source.url}
+              target="_blank"
+              rel="noreferrer noopener"
+              className={SOURCE_CLASS}
+            >
+              <ArrowSquareOutIcon className="size-4 shrink-0" />
+              <span className="truncate">{todo.source.label ?? 'Öffnen'}</span>
+            </Link>
+          )}
+        </PanelFact>
+      )}
+      <PanelFact label="Nummer">#{todo.number}</PanelFact>
+    </PickerLook>
+  );
+}
+
+/**
+ * First in its details while it waits in the „Eingang“: who made it – or who declined it and why –,
+ * and to take it in or decline it, as Linear's triage. In another's: only that it does.
+ */
+function TriageQuestion({ todo }: { todo: Todo }) {
+  const ui = useCloud();
+  const triage = useTodoTriage();
+  const returned = useReturned(todo);
+  if (!todo.triage) return triage.dialog;
+  const waiting = waitsFor(todo, ui.userId);
+  const maker = todo.agent?.title ?? todo.createdBy?.name;
+  return (
+    <section aria-label="Eingang" className={pageRowsClass}>
+      <div className={cn('flex gap-3 text-sm text-foreground', rowMinHeightClass, PAGE_ROW_INSET)}>
+        <span className={rowMarkClass}>
+          <TicketIcon className="size-5 text-accent-violet" />
+        </span>
+        <p className="min-w-0 flex-1 self-center wrap-anywhere whitespace-pre-line">
+          {!waiting
+            ? `Wartet im Eingang von ${todo.assignee?.name}.`
+            : (returned ?? `Neu im Eingang${maker ? `, angelegt von ${maker}` : ''}.`)}
+        </p>
+      </div>
+      {waiting && todo.canEdit && (
+        <div className={cn('flex items-center gap-2', rowHeightClass, PAGE_ROW_INSET)}>
+          <Button onPress={() => triage.accept([todo])}>
+            <CheckIcon data-icon="inline-start" />
+            Annehmen
+          </Button>
+          <Button variant="secondary" onPress={() => triage.decline([todo])}>
+            <XCircleIcon data-icon="inline-start" />
+            Ablehnen
+          </Button>
+        </div>
+      )}
+      {triage.dialog}
+    </section>
+  );
+}
+
+/** Given back to one: by whom and why, from its thread. */
+function useReturned(todo: Todo) {
+  const ui = useCloud();
+  const thread = useTodoActivity(ui.workspace.id, todo.id).data ?? [];
+  const at = thread.findLastIndex((each) => each.kind === 'event' && each.field === 'triage');
+  const event = thread[at];
+  if (event?.kind !== 'event' || event.to !== 'returned' || todo.createdBy?.id !== ui.userId)
+    return null;
+  const said = thread[at + 1];
+  const why = said?.kind === 'comment' && said.author?.id === event.actor?.id ? said.body : null;
+  return `Abgelehnt von ${event.agent?.title ?? event.actor?.name ?? 'jemandem'}${why ? `: „${why}“` : '.'}`;
+}
+
+/**
+ * Its sub-tasks, as Linear's sub-issues: how far they are, each opened by a click, a new one typed in
+ * under them. A sub-task has none of its own (one level deep), the one it belongs to is among its rows.
+ */
+function Subtasks({ todo }: { todo: Todo }) {
+  const ui = useCloud();
+  const todos = useTodos(ui.workspace.id, null).data ?? [];
+  const create = useCreateTodo(ui.workspace.id);
+  const shown = useShownTodo();
+  const [adding, setAdding] = useState(false);
+  const children = subtasksOf(todos, todo.id);
+  if (todo.parentId || (children.length === 0 && !todo.canEdit)) return null;
+  const done = children.filter((each) => !isOpenTodo(each.status)).length;
+  return (
+    <PanelSection
+      title="Unteraufgaben"
+      count={children.length > 0 ? `${done}/${children.length}` : undefined}
+      end={
+        todo.canEdit && (
+          <Button
+            variant="ghost"
+            size="icon-sm"
+            aria-label="Unteraufgabe hinzufügen"
+            title="Unteraufgabe hinzufügen"
+            onPress={() => setAdding(true)}
+          >
+            <PlusIcon />
+          </Button>
+        )
+      }
+    >
+      {children.length > 0 && (
+        <GridList
+          aria-label="Unteraufgaben"
+          className={pageRowsClass}
+          onAction={(key) => shown.close(String(key), true)}
+        >
+          {children.map((child) => (
+            <SubtaskRow key={child.id} todo={child} />
+          ))}
+        </GridList>
+      )}
+      {adding && (
+        <NewTodoRow
+          placeholder="Unteraufgabe hinzufügen …"
+          onClose={() => setAdding(false)}
+          onAdd={(title) =>
+            create.mutate(
+              {
+                title,
+                areaId: todo.areaId,
+                projectId: todo.project?.id ?? null,
+                parentId: todo.id,
+              },
+              { onError: (error) => ui.notify(error.message, 'danger') },
+            )
+          }
+        />
+      )}
+    </PanelSection>
+  );
+}
+
+function SubtaskRow({ todo }: { todo: Todo }) {
+  const change = useChange(todo);
+  return (
+    <GridListItem id={todo.id} textValue={todo.title} className={cn(pageRowClass, 'flex gap-3')}>
+      <span {...itemControlProps} className={rowMarkClass}>
+        <StatusPicker todo={todo} onChange={change} />
+      </span>
+      <span
+        className={cn(
+          'min-w-0 flex-1 truncate text-sm',
+          isOpenTodo(todo.status)
+            ? 'text-foreground'
+            : 'text-muted-foreground line-through decoration-muted-foreground',
+        )}
+      >
+        {todo.title}
+      </span>
+      <span className="shrink-0 text-xs text-muted-foreground tabular-nums">#{todo.number}</span>
+    </GridListItem>
+  );
+}
+
+/**
+ * On to the to-dos' page and to the chat with whoever works on it – the agent given it, the person
+ * (not oneself). The panel stays open where one lands (`?aufgabe=` goes along); a way to where one
+ * already is is not offered.
+ */
+function useTodoJumps(todo: Todo): { label: string; icon: ReactNode; go: () => void }[] {
+  const ui = useCloud();
+  const navigate = useNavigate();
+  const { pathname } = useLocation();
+  const chatUi = useChatOrNull();
+  const openDirect = useOpenChatDirect(ui.workspace.id);
+  const go = (path: string) =>
+    void navigate({
+      pathname: path,
+      search: `?${CLOUD_TODO_PARAM}=${encodeURIComponent(todo.id)}`,
+    });
+  const todosPaths = [
+    routes.cloudTodos(ui.workspace.id),
+    todo.areaId ? routes.cloudAreaTodos(ui.workspace.id, todo.areaId) : null,
+  ];
+  const agent = todo.assigneeAgent;
+  const agentPath = agent ? routes.cloudAgent(ui.workspace.id, agent.id) : null;
+  const person = chatUi && todo.assignee && todo.assignee.id !== ui.userId ? todo.assignee : null;
+  const direct = person && chatUi?.home?.direct.find((each) => each.person?.id === person.id);
+  const directPath = direct && chatUi ? chatUi.pathOf(direct) : null;
+  const chatWithPerson = () => {
+    if (!person || !chatUi || openDirect.isPending) return;
+    if (directPath) return go(directPath);
+    openDirect.mutate(person.id, {
+      onSuccess: (channel) => go(chatUi.pathOf(channel)),
+      onError: (error) => ui.notify(error.message, 'danger'),
+    });
+  };
+  return [
+    ...(todosPaths.includes(pathname)
+      ? []
+      : [
+          {
+            label: 'Zu den Aufgaben',
+            icon: <ListChecksIcon />,
+            go: () => go(routes.cloudTodos(ui.workspace.id)),
+          },
+        ]),
+    ...(agent && agentPath && !pathname.startsWith(agentPath)
+      ? [
+          {
+            label: `Chat mit ${agent.title}`,
+            icon: <AgentAvatar id={agent.id} />,
+            go: () => go(agentPath),
+          },
+        ]
+      : []),
+    ...(person && pathname !== directPath
+      ? [
+          {
+            label: `Chat mit ${person.name}`,
+            icon: <UserAvatar author={person} size="sm" />,
+            go: chatWithPerson,
+          },
+        ]
+      : []),
+  ];
+}

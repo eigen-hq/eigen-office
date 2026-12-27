@@ -10,7 +10,7 @@ import { dayValue } from '@/lib/date-values';
 import { PencilSimpleIcon } from '@phosphor-icons/react';
 
 /**
- * Konto › Profil: phone and birthday – how the others reach one, shown in a direct chat's
+ * Einstellungen › Profil: phone and birthday – how the others reach one, shown in a direct chat's
  * „Profil“ (the birthday without its year: beside the field stands what they see). Saved when the
  * field is left; empty clears it.
  */
@@ -23,11 +23,7 @@ export function ContactFields({
 }) {
   const { mutateAsync: update } = useUpdateMe();
   return (
-    <SettingGroup
-      id="kontakt"
-      title="Kontakt"
-      note="Steht in deinem Profil, der Geburtstag ohne Jahr."
-    >
+    <SettingGroup id="kontakt" title="Kontakt" note="Für alle sichtbar, der Geburtstag ohne Jahr.">
       <SettingRow label="Telefon">
         <SettingTextField
           label="Telefon"
@@ -76,7 +72,7 @@ function Birthday({ saved }: { saved: string }) {
           }}
           className={SETTING_EDGE}
         >
-          <DateFieldGroup className="px-2">
+          <DateFieldGroup className="text-sm">
             <DateInput />
             <PencilSimpleIcon className="pointer-events-none size-4 text-muted-foreground" />
           </DateFieldGroup>

@@ -7,12 +7,11 @@ import { useAgentPicture } from '@/features/cloud';
 import { cn } from '@/lib/utils';
 import { AgentBody } from './AgentBody';
 import { PanelPresence } from '@/components/motion';
-import { PanelBody, PanelHead } from '@/components/panel';
+import { PanelBody, PanelHead, PanelNote } from '@/components/panel';
 import { SidePanel } from '@/components/side-panel';
 import { useChat } from '../hooks/useChat';
 import { PersonProfile } from './PersonProfile';
 import { ContactProfile } from './ContactProfile';
-import { NotFound } from './NotFound';
 import { useEscapeToClose } from '@/hooks/use-escape-to-close';
 import { InlineButton } from '@/components/ui/link';
 
@@ -81,7 +80,19 @@ export function ProfileButton({
   );
 }
 
-/** A person: their picture, role, since when, areas and how to reach them (`PersonProfile`). */
+/** Nobody there (any more), or not told: the panel says why. */
+function Nobody({ message, onClose }: { message: string; onClose: () => void }) {
+  return (
+    <>
+      <PanelHead closeLabel="Profil schließen (Esc)" title="Nicht gefunden" onClose={onClose} />
+      <PanelBody>
+        <PanelNote>{message}</PanelNote>
+      </PanelBody>
+    </>
+  );
+}
+
+/** A person (`PersonProfile`), once it is known who. */
 function PersonBody({ userId, onClose }: { userId: string; onClose: () => void }) {
   const ui = useChat();
   const person = usePerson(ui.workspace.id, userId);
@@ -91,18 +102,9 @@ function PersonBody({ userId, onClose }: { userId: string; onClose: () => void }
       : person.data
         ? { type: 'owner', id: userId, name: person.data.name, color: person.data.color }
         : null;
-  return (
-    <>
-      <PanelHead closeLabel="Profil schließen (Esc)" title={author?.name ?? ''} onClose={onClose} />
-      <PanelBody>
-        {author ? (
-          <PersonProfile person={author} />
-        ) : person.isError ? (
-          <NotFound title="Nicht gefunden" message={person.error.message} />
-        ) : null}
-      </PanelBody>
-    </>
-  );
+  if (author) return <PersonProfile person={author} onClose={onClose} />;
+  if (person.isError) return <Nobody message={person.error.message} onClose={onClose} />;
+  return <PanelHead closeLabel="Profil schließen (Esc)" title="" onClose={onClose} />;
 }
 
 /** One's own contact (someone outside): its fields, typed into where they stand. */
@@ -110,31 +112,20 @@ function ContactBody({ contactId, onClose }: { contactId: string; onClose: () =>
   const ui = useChat();
   const contacts = useMailContacts(ui.workspace.id);
   const contact = contacts.data?.find((each) => each.id === contactId);
-  return (
-    <>
-      <PanelHead
-        closeLabel="Profil schließen (Esc)"
-        title={contact ? contact.name || contact.address : ''}
+  if (contact) return <ContactProfile contact={contact} onClose={onClose} />;
+  if (contacts.data || contacts.isError)
+    return (
+      <Nobody
+        message={contacts.error?.message ?? 'Diesen Kontakt gibt es nicht (mehr).'}
         onClose={onClose}
       />
-      <PanelBody>
-        {contact ? (
-          <ContactProfile contact={contact} onGone={onClose} />
-        ) : contacts.data || contacts.isError ? (
-          <NotFound
-            title="Kontakt nicht gefunden"
-            message={contacts.error?.message ?? 'Diesen Kontakt gibt es nicht mehr.'}
-          />
-        ) : null}
-      </PanelBody>
-    </>
-  );
+    );
+  return <PanelHead closeLabel="Profil schließen (Esc)" title="" onClose={onClose} />;
 }
 
 /**
  * A person's or an agent's profile in the side panel beside the page (`?profil=`), opened from
- * their picture in a chat's head: the picture, the details under it. Esc or the caret closes
- * it.
+ * their picture in a chat's head. Esc or the ✕ closes it.
  */
 export function ProfilePanel() {
   const ui = useChat();

@@ -1,4 +1,4 @@
-import { useRef, type ReactNode } from 'react';
+import { useRef } from 'react';
 import { Link } from 'react-router';
 import type { CallBrief, CallRecord, CallRecordLink, CallRecordNotes } from '@slider/shared';
 import { formatDateTime } from '@/lib/format';
@@ -8,9 +8,16 @@ import { namedHref } from '../lib/named';
 import { AgentAvatar } from './AgentAvatar';
 import { useAgentAside } from './AgentAside';
 import { NamedIcon } from './Named';
-import { pageRowClass, pageRowsClass, rowMarkClass } from '@/lib/page-row';
+import {
+  PAGE_ROW_INSET,
+  pageRowClass,
+  pageRowsClass,
+  rowHeightClass,
+  rowMarkClass,
+  rowMinHeightClass,
+} from '@/lib/page-row';
+import { PanelFact, PanelNote, PanelSection } from '@/components/panel';
 import { UserAvatar, AvatarStack } from '@/components/user-avatar';
-import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import {
   Item,
   ItemActions,
@@ -23,8 +30,8 @@ import {
   CaretRightIcon,
   CheckIcon,
   CircleIcon,
-  DotIcon,
   PhoneIcon,
+  QuestionIcon,
   type Icon as PhosphorIcon,
 } from '@phosphor-icons/react';
 
@@ -57,13 +64,15 @@ export function CallEntry({ call, to }: { call: CallBrief; to: string }) {
 }
 
 /** What was said, turn by turn – who, when, what; one speaker's turns in a row under one name. */
-function Transcript({ record, agentId }: { record: CallRecord; agentId: string | null }) {
+export function Transcript({ record, agentId }: { record: CallRecord; agentId: string | null }) {
   const people = new Map(record.people.map((each) => [each.id, each]));
+  const sameSpeaker = (index: number) => {
+    const [before, line] = [record.lines[index - 1], record.lines[index]];
+    return before?.userId === line?.userId && before?.name === line?.name;
+  };
   return (
-    <ol aria-label="Gesprächsverlauf" className="flex flex-col gap-1 select-text">
+    <ol aria-label="Gesprächsverlauf" className={cn(pageRowsClass, 'select-text')}>
       {record.lines.map((line, index) => {
-        const before = record.lines[index - 1];
-        const same = before?.userId === line.userId && before.name === line.name;
         // Someone no longer in the list (an account deleted since): grey, by the name said.
         const person = line.userId
           ? (people.get(line.userId) ?? {
@@ -74,26 +83,32 @@ function Transcript({ record, agentId }: { record: CallRecord; agentId: string |
             })
           : null;
         return (
-          <li key={index} className={cn('flex gap-3', !same && index > 0 && 'mt-3')}>
-            <span className="w-8 shrink-0">
-              {!same &&
-                (person ? (
-                  <UserAvatar author={person} size="default" />
-                ) : (
-                  <AgentAvatar id={agentId ?? line.name} size="default" />
-                ))}
-            </span>
-            <div className="flex min-w-0 flex-1 flex-col gap-0.5">
-              {!same && (
-                <p className="flex items-baseline gap-2">
-                  <span className="truncate text-sm font-medium text-foreground">{line.name}</span>
-                  <time dateTime={line.at} className="text-xs text-muted-foreground">
-                    {callTime(line.at)}
-                  </time>
-                </p>
-              )}
-              <p className="text-sm break-words whitespace-pre-wrap text-foreground">{line.text}</p>
-            </div>
+          <li
+            key={index}
+            className={cn(
+              'text-sm text-foreground',
+              PAGE_ROW_INSET,
+              // The name's row and one line of words make two rows of the grid.
+              !sameSpeaker(index + 1) && 'pb-4',
+            )}
+          >
+            {!sameSpeaker(index) && (
+              <div className={cn('flex items-center gap-3', rowHeightClass)}>
+                <span className={rowMarkClass}>
+                  {person ? (
+                    <UserAvatar author={person} />
+                  ) : (
+                    <AgentAvatar id={agentId ?? line.name} />
+                  )}
+                </span>
+                <span className="truncate font-medium">{line.name}</span>
+                <time dateTime={line.at} className="shrink-0 text-xs text-muted-foreground">
+                  {callTime(line.at)}
+                </time>
+              </div>
+            )}
+            {/* Its words under the name, past the face. */}
+            <p className="pl-9 break-words whitespace-pre-wrap">{line.text}</p>
           </li>
         );
       })}
@@ -101,30 +116,36 @@ function Transcript({ record, agentId }: { record: CallRecord; agentId: string |
   );
 }
 
-/** One card of notes beside the talk. */
-function NoteCard({ title, children }: { title: string; children: ReactNode }) {
+/** A point of the notes: as `PanelRow`, but whole – a decision may take several lines. */
+function Point({
+  icon: Icon,
+  who,
+  children,
+}: {
+  icon: PhosphorIcon;
+  who?: string | null;
+  children: string;
+}) {
   return (
-    <Card role="region" aria-label={title} className="shrink-0">
-      <CardHeader>
-        <CardTitle role="heading" aria-level={2}>
-          {title}
-        </CardTitle>
-      </CardHeader>
-      <CardContent>{children}</CardContent>
-    </Card>
-  );
-}
-
-function Points({ items, icon: Icon }: { items: readonly ReactNode[]; icon: PhosphorIcon }) {
-  return (
-    <ul className="flex flex-col gap-2">
-      {items.map((item, index) => (
-        <li key={index} className="flex items-start gap-2 text-sm text-foreground">
-          <Icon className="mt-0.5 size-4 shrink-0 text-muted-foreground" />
-          <span className="min-w-0 flex-1">{item}</span>
-        </li>
-      ))}
-    </ul>
+    <li
+      className={cn(
+        'flex items-start gap-3 text-sm text-foreground',
+        rowMinHeightClass,
+        PAGE_ROW_INSET,
+      )}
+    >
+      <span className={cn(rowMarkClass, rowHeightClass)}>
+        <Icon className="size-5 text-muted-foreground" />
+      </span>
+      <span className="min-w-0 flex-1 py-1.5 break-words select-text pointer-coarse:py-2">
+        {children}
+      </span>
+      {who && (
+        <span className="max-w-1/3 shrink-0 py-2 text-right text-xs text-muted-foreground pointer-coarse:py-2.5">
+          {who}
+        </span>
+      )}
+    </li>
   );
 }
 
@@ -148,7 +169,7 @@ function Links({
     <ul className={pageRowsClass}>
       {links.map((link) => (
         <li key={`${link.kind}:${link.id}`}>
-          {/* A row of the page's lists: its mark, its name, why muted after it. */}
+          {/* A row of the page's lists: its mark, its name, why at the end. */}
           <Link
             to={
               link.kind === 'agent'
@@ -167,10 +188,8 @@ function Links({
                 <NamedIcon named={{ kind: link.kind, id: link.id, name: link.name }} />
               )}
             </span>
-            <span className="flex min-w-0 flex-1 items-center gap-2">
-              <span className="truncate text-sm text-foreground">{link.name}</span>
-              <span className="truncate text-xs text-muted-foreground">{WHY[link.why]}</span>
-            </span>
+            <span className="min-w-0 flex-1 truncate text-sm text-foreground">{link.name}</span>
+            <span className="shrink-0 text-xs text-muted-foreground">{WHY[link.why]}</span>
           </Link>
         </li>
       ))}
@@ -178,8 +197,8 @@ function Links({
   );
 }
 
-/** The notes kept with an older call. */
-function Notes({
+/** The notes kept with an older call: parts under a line that names them. */
+export function Notes({
   notes,
   workspaceId,
   agentHref,
@@ -189,41 +208,86 @@ function Notes({
   agentHref: (agentId: string) => string;
 }) {
   return (
-    <>
-      <NoteCard title="Zusammenfassung">
-        <p className="text-sm text-foreground select-text">
-          {notes.summary || 'Nichts Besonderes besprochen.'}
-        </p>
-      </NoteCard>
+    <div className={pageRowsClass}>
+      <PanelSection title="Zusammenfassung">
+        {notes.summary ? (
+          <p
+            className={cn(
+              'py-1.5 text-sm break-words whitespace-pre-wrap text-foreground select-text pointer-coarse:py-2',
+              PAGE_ROW_INSET,
+            )}
+          >
+            {notes.summary}
+          </p>
+        ) : (
+          <PanelNote>Nichts Besonderes besprochen.</PanelNote>
+        )}
+      </PanelSection>
       {notes.decisions.length > 0 && (
-        <NoteCard title="Beschlüsse">
-          <Points icon={CheckIcon} items={notes.decisions} />
-        </NoteCard>
+        <PanelSection title="Beschlüsse">
+          <ul className={pageRowsClass}>
+            {notes.decisions.map((text, index) => (
+              <Point key={index} icon={CheckIcon}>
+                {text}
+              </Point>
+            ))}
+          </ul>
+        </PanelSection>
       )}
       {notes.todos.length > 0 && (
-        <NoteCard title="Aufgaben">
-          <Points
-            icon={CircleIcon}
-            items={notes.todos.map((todo) => (
-              <>
+        <PanelSection title="Aufgaben">
+          <ul className={pageRowsClass}>
+            {notes.todos.map((todo, index) => (
+              <Point key={index} icon={CircleIcon} who={todo.who}>
                 {todo.text}
-                {todo.who && <span className="text-muted-foreground"> – {todo.who}</span>}
-              </>
+              </Point>
             ))}
-          />
-        </NoteCard>
+          </ul>
+        </PanelSection>
       )}
       {notes.open.length > 0 && (
-        <NoteCard title="Offene Fragen">
-          <Points icon={DotIcon} items={notes.open} />
-        </NoteCard>
+        <PanelSection title="Offene Fragen">
+          <ul className={pageRowsClass}>
+            {notes.open.map((text, index) => (
+              <Point key={index} icon={QuestionIcon}>
+                {text}
+              </Point>
+            ))}
+          </ul>
+        </PanelSection>
       )}
       {notes.links.length > 0 && (
-        <NoteCard title="Verlinkt">
+        <PanelSection title="Verlinkt">
           <Links links={notes.links} workspaceId={workspaceId} agentHref={agentHref} />
-        </NoteCard>
+        </PanelSection>
       )}
-    </>
+    </div>
+  );
+}
+
+/** What it was, in the side panel (`CallPanel`): when, how long, everyone who was in it. */
+export function CallFacts({ record }: { record: CallRecord }) {
+  return (
+    <div className={pageRowsClass}>
+      <PanelFact label="Wann">
+        <time dateTime={record.startedAt} title={formatDateTime(record.startedAt)}>
+          {callWhen(record.startedAt)}
+        </time>
+      </PanelFact>
+      <PanelFact label="Dauer">{callMinutes(record)}</PanelFact>
+      {record.people.length > 0 && (
+        <PanelFact label="Dabei" control>
+          <ul aria-label="Dabei" className="flex min-w-0 flex-wrap gap-x-4 gap-y-1">
+            {record.people.map((person) => (
+              <li key={person.id} className={cn('flex min-w-0 items-center gap-2', rowHeightClass)}>
+                <UserAvatar author={person} />
+                <span className="truncate">{person.name}</span>
+              </li>
+            ))}
+          </ul>
+        </PanelFact>
+      )}
+    </div>
   );
 }
 
@@ -239,41 +303,6 @@ export function CallMeta({ record }: { record: CallRecord }) {
         | {callMinutes(record)} | {record.people.map((each) => each.name).join(', ')}
       </span>
     </span>
-  );
-}
-
-/**
- * In the side panel beside the page (`CallPanel`): an older call's notes first, the talk under
- * them. When, how long and who stand in the panel's head.
- */
-export function CallRecordStack({
-  record,
-  workspaceId,
-  agentHref,
-}: {
-  record: CallRecord;
-  workspaceId: string;
-  agentHref: (agentId: string) => string;
-}) {
-  return (
-    <div className="flex flex-col gap-5">
-      {record.notes && (
-        <div role="complementary" aria-label="Notizen" className="flex flex-col gap-5">
-          <Notes notes={record.notes} workspaceId={workspaceId} agentHref={agentHref} />
-        </div>
-      )}
-      {record.lines.length > 0 ? (
-        <section aria-label="Gesprächsverlauf">
-          <Transcript record={record} agentId={record.agentId} />
-        </section>
-      ) : (
-        !record.notes && (
-          <p className="text-sm text-muted-foreground">
-            Von diesem Anruf wurde nichts mitgeschrieben.
-          </p>
-        )
-      )}
-    </div>
   );
 }
 
@@ -328,7 +357,7 @@ export function CallRecordView({
           aria-label="Notizen"
           style={aside.style}
           className={cn(
-            'flex flex-col gap-5 lg:w-[360px] lg:shrink-0',
+            'lg:w-[360px] lg:shrink-0',
             fill && 'lg:min-h-0 lg:overflow-y-auto lg:overscroll-contain',
           )}
         >

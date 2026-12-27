@@ -18,7 +18,7 @@ export function FilesPreferences() {
   const extensions = useShowExtensions();
   const setExtensions = useSetShowExtensions();
   return (
-    <SettingGroup id="dateien" title="Dateien">
+    <SettingGroup id="dateien" title="Dateien" named={false}>
       <SettingRow label="Sortieren nach">
         <SettingSelect
           label="Sortieren nach"

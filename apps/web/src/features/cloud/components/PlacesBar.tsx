@@ -4,7 +4,7 @@ import { CaretLeftIcon, ListIcon, UserIcon } from '@phosphor-icons/react';
 import { IconDot } from '@/components/icon-dot';
 import { useBarFold } from '@/components/motion';
 import { BottomNav, BottomNavItem } from '@/components/ui/bottom-nav';
-import { AccountPanel, WorkspacePanel } from '@/features/workspaces';
+import { WorkspacePanel } from '@/features/workspaces';
 import { useFoldOnScroll } from '@/hooks/use-fold-on-scroll';
 import { useMediaQuery } from '@/hooks/use-media-query';
 import { useScreenKeyboard } from '@/hooks/use-screen-keyboard';
@@ -25,8 +25,8 @@ const FIRST = ['mail', 'team', 'todos', 'agents', 'areas'];
  * header there (the user, 2026-12-23): Mail, Team, Aufgaben, Agenten, Bereiche – each opens where one
  * was last in it, the open one at its start, as the side bar's rows. Swiped sideways the bar shows
  * all the other places (the user, 2026-12-26; before: a sheet, the bar held) – those one's side bar
- * has on, in its order – and last „Profil“, here alone: the account's sheet, from it the settings and
- * the workspace's. A dot says what is new or not sent yet: Team's unread, „Entwürfe“. Over it floats
+ * has on, in its order – and last „Profil“, here alone: the settings' sheet, on that tab, from it the
+ * workspace's. A dot says what is new or not sent yet: Team's unread, „Entwürfe“. Over it floats
  * the page's search, where it has one (`fieldRef`, `useBarField`; the user, 2026-12-24). A page chosen, both take one row (`useFoldOnScroll`): the
  * bar a circle with the open place's icon, which brings it back – on a page deeper than a place a
  * button back (`back`; the user, 2026-12-25) –, the search beside it – or, on a page
@@ -49,7 +49,6 @@ export function PlacesBar({
   const { list, placeShown, deeper, placeKept, way } = usePlaces();
   const kept = useSideBarProfiles().current.places;
   useKeepLastPage(placeKept);
-  const account = useSettingsPanel('account');
   const workspaces = useSettingsPanel('workspace');
   const preferences = useSettingsPanel('preferences');
   // Typing, the page has the room over the keyboard to itself.
@@ -118,13 +117,12 @@ export function PlacesBar({
             </BottomNavItem>
           );
         })}
-        <BottomNavItem icon={<UserIcon />} onPress={account.button.onPress}>
+        <BottomNavItem icon={<UserIcon />} onPress={preferences.button.onPress}>
           Profil
         </BottomNavItem>
       </BottomNav>
-      <AccountPanel {...account.panel} />
       <WorkspacePanel {...workspaces.panel} />
-      <PreferencesPanel {...preferences.panel} />
+      <PreferencesPanel workspaceWay {...preferences.panel} />
     </>
   );
 }

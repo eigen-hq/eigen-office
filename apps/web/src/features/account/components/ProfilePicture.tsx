@@ -19,7 +19,7 @@ const message = (error: unknown) =>
   error instanceof Error && error.message ? error.message : 'Das ging nicht.';
 
 /**
- * Who one is, at the top of „Konto“, with one's own picture – shown wherever one's avatar is:
+ * Who one is, at the top of „Profil“, with one's own picture – shown wherever one's avatar is:
  * „Hochladen“, its square chosen in the side panel first (`CropPanel`).
  */
 export function ProfilePicture({
@@ -74,16 +74,14 @@ export function ProfilePicture({
         <FileTrigger accept={['image/*']} onFiles={([file]) => void picked(file)}>
           <Button
             ref={uploadButton}
-            variant="outline"
+            variant="ghost"
+            size="icon"
+            aria-label={url ? 'Bild ersetzen' : 'Bild hochladen'}
+            title={url ? 'Bild ersetzen' : 'Bild hochladen'}
             isPending={setPicture.isPending}
             isDisabled={busy}
           >
-            {setPicture.isPending ? (
-              <Spinner data-icon="inline-start" />
-            ) : (
-              <UploadSimpleIcon data-icon="inline-start" />
-            )}
-            {url ? 'Bild ersetzen' : 'Bild hochladen'}
+            {setPicture.isPending ? <Spinner /> : <UploadSimpleIcon />}
           </Button>
         </FileTrigger>
         {url && (

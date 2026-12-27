@@ -542,8 +542,8 @@ Card Generated` and the two moderated ones end a task. Our own 502s show to the 
   comments (`todo_comments`, body sealed, anyone who sees the to-do writes, own deleted) and history
   (`todo_events`, written in `updateTodo`: field + from/to as status, priority number, day or the
   id of a person/project/area/parent – named when read, never words of the to-do). Web: the
-  thread under the panel's properties (`TodoThread.tsx`, query key `todo-activity`, not under
-  `todos` – `updateLists` would map it as to-dos), sub-tasks under the words (`TodoSubtasks.tsx`,
+  thread in the panel's tab „Aktivität“ (`TodoThread.tsx`, query key `todo-activity`, not under
+  `todos` – `updateLists` would map it as to-dos), sub-tasks under the words (`TodoPanel.tsx`,
   „1/3“ via `SubtaskProgress` on rows/cards), the „Eingang“ group on top of the overview list.
   Several picked: `useTodoPicks` sets status/priority/assignee/due/project/triage for each one
   may change; `SelectionBar` opens an action's `submenu` under its button (`ActionMenuButton`).
@@ -792,7 +792,7 @@ the sizes in index.css.
   `TriangleAlertIcon` → `IconAlertTriangle`, `ReplyIcon`/`Undo2Icon` → `IconArrowBackUp`,
   `RefreshCwIcon` → `IconRefresh`, `ImageIcon` → `IconPhoto`, `InfoIcon` → `IconInfoCircle`).
 - Data with an icon holds the component (`TablerIcon`: `FILE_KINDS`, `Segment.icon`, `Empty`,
-  `AsidePart`, `ConfirmDialog.confirmIcon`, `ActionMenu.triggerIcon`); `MenuAction.icon` is a
+  `ConfirmDialog.confirmIcon`, `ActionMenu.triggerIcon`); `MenuAction.icon` is a
   `ReactNode` (`<IconTrash />`), so files building menu actions are `.tsx`. A string where an
   icon belongs type-checks as a `ReactNode` and shows as text – pass the element.
 - Tabler draws 24 px unless a shadcn part sizes it; outside one give `size-4 shrink-0`. Its
@@ -1013,14 +1013,12 @@ the sizes in index.css.
   keep the old one (zip in `desktop/dist`), `ditto` the new to `/Applications`, `open` it; done
   so on 2026-11-18, the drive stayed registered. That the tab now stays no agent has seen (no
   way to look into the app's window); the pattern is checked by hand.
-- The agent page has one panel beside the chat: „Schreibtisch“ (icon `desk`) – what it did,
+- An agent's profile panel (`AgentBody` → `AgentWays`) has the tab „Schreibtisch“ once something lies on it – what it did,
   latest first (`DeskItem`, its name opens the thing itself), then what its answers named and
   is not there already (`FoundItem`, „Gefunden“). Tiles or rows. Both open in a new tab
   (`target="_blank"`, the chat stays; a file where Cloud opens it – `fileHref` in
   `features/cloud/lib/named.ts`: a Markdown file as its page, else its details over the files' start).
-  The desk is `components/AgentDesk.tsx` (props, no `useCloud`): Sender's `AgentChatPage` shows
-  it beside the chat from xl on, its answers' links (`WithNamed` without `onOpen`) go the same
-  way (the user's call 2026-11-19); in the desktop apps `setWindowOpenHandler` in `desktop/tabs.mjs` makes that a tab of
+  The desk is `components/AgentDesk.tsx`; in the desktop apps `setWindowOpenHandler` in `desktop/tabs.mjs` makes that a tab of
   the app where the page has one; in Cloud's app (`app.newTab`) every other page
   gets a free tab as „+“ makes them (`openFree`) – never a window. A `popup` and
   `/api/…` stay a window.
@@ -1054,34 +1052,33 @@ the sizes in index.css.
   the workspace and „Einstellungen“ from the side bar are one too (`components/menu-panel.tsx`, 2026-12-22:
   the page beside them stays in use): open is the button's own state, not the address – one takes the
   place of a panel in the address (`SIDE_PANEL_PARAMS`, a new one goes in there) and gives way to the next;
-  the caret, Esc or the button again close it, not a press beside it. Cutting a picture (`CropPanel`) is one as
+  ✕, Esc or the button again close it, not a press beside it. Cutting a picture (`CropPanel`) is one as
   well, but a press beside it or another panel taking its place applies the crop as it stands (`onLeave`);
-  the caret, Esc and „Abbrechen“ drop it. The caret (`SidePanelClose`, 2026-12-22) stands
-  left in a right-hand panel's head, what the panel is at the right end; in a `MenuPanel` (settings, account,
-  workspace, cropping) the other way round: title left, caret right. There is no `Sheet` any more (2026-12-22): a panel is a `SidePanel`.
+  ✕, Esc and „Abbrechen“ drop it. ✕ (`SidePanelClose`) stands right in every panel's head, the thing's name left
+  (`PanelHead`, `components/panel.tsx`; the user, 2026-12-27). There is no `Sheet` any more (2026-12-22): a panel is a `SidePanel`.
   Deleting (the user, 2026-12-22): what goes into the „Papierkorb“ – files, folders, pages, nothing else has
   one – goes at once, unasked (`ui.trash`), and comes back from there; no toast (the user, 2026-12-25). All else asks first
   (`ConfirmDialog`), and so do „verlassen?“, „entfernen?“, „abmelden?“: in a popover right where it was
   asked for – in the menu's own place (not under its item, the user, 2026-12-25), the button, the row of a ⌫ (`lib/asked-at.ts`) –, never at the window's
   edge. A mail's „Löschen“ asks: Post's „Papierkorb“ is the mail server's folder, ours is gone for good.
-  Settings are side panels only (the user, 2026-12-22: „Einstellungen Fullscreen … komplett gelöscht“): the general
-  ones (`shell/PreferencesPanel.tsx`, lazily `PreferenceRows`), one's account (`AccountPanel`), the workspace's
-  (`WorkspacePanel`). `/einstellungen`, `/konto`, `/w/:id/einstellungen` are gone; the one page of settings is Post's
-  (`/mail/postfaecher`). From anywhere: `openSettings(panel)` (`lib/settings-panel.ts`), never an address.
-  A new setting goes into one of the panels, in a group of its own where needed. The three were redone
-  on 2026-12-22 (the user: forget all rules but the row grid): `shell/layouts/SettingPanel.tsx` with the parts in
-  `components/settings.tsx`. No cards or lines (tried, the user did not like them), no folding, no ⓘ, no icons:
-  a strong name over each group (`SettingGroup`), one row free between groups, every value at one right edge
-  without a frame (`SettingSelect`, `SettingTextField` with a pencil), a whole row pressed where it does one thing
-  (`SettingAction`). A row is 32px, 4px apart; with a hint under its name (`hint`, only where name and choices do not
-  say what follows) two rows. Tabs only in the workspace's, as real views (`SettingView`: members can be
-  long; one view alone shows no tab); the others are one page. The search in the head (`ViewSearch first`) goes over all views: a `SettingRow` shows
-  where its name, hint or group's name match (`words` where the name is not plain text), a group without a hit goes.
+  Settings are side panels only (the user, 2026-12-22: „Einstellungen Fullscreen … komplett gelöscht“), two of them:
+  „Einstellungen“ (`shell/PreferencesPanel.tsx`; tabs Profil – one's account, signing out, the version –, Darstellung,
+  Mitteilungen, Post, Dateien; the user, 2026-12-27) and the workspace's (`WorkspacePanel`). `/einstellungen`, `/konto`,
+  `/w/:id/einstellungen` are gone; the one page of settings is Post's (`/mail/postfaecher`). From anywhere:
+  `openSettings(panel, tab?)` (`lib/settings-panel.ts`), never an address; `openSettings('account')` opens the tab Profil,
+  the gear too. A new setting goes into the tab it belongs to. Both are `shell/layouts/SettingPanel.tsx` with the parts in
+  `components/settings.tsx`, on the rows of every side panel (`components/panel.tsx`): each tab a `SettingView`, a group
+  under a line that names it (`SettingGroup`; `named={false}` where the tab says it), every value at one right edge without
+  a frame (`SettingSelect`, `SettingTextField` with a pencil), a whole row pressed where it does one thing
+  (`SettingAction`). No cards, no folding, no ⓘ. A row is 32px, 4px apart; with a hint under its name (`hint`, only where
+  name and choices do not say what follows) two rows. The search in the head (`ViewSearch first`) goes over all tabs: a
+  `SettingRow` shows where its name, hint or group's name match (`words` where the name is not plain text, or was another
+  once), a group without a hit goes. On a phone the sheet hides the head, the tabs stay and scroll sideways.
   The side bar's state is both apps' („Darstellung“).
   Made for who sets them (the user, 2026-12-22): a choice shows what it does – the look by small pictures of
   the app (`AppPicture` in `ui/picture-group`), else a sample beside it (`MotionSample`, a file's name with or without
-  its ending, „Einschalten“/„Ausprobieren“ → `tryNotify`, „Anhören“); a single voice is said, not offered in a select.
-  Account and workspace open with who it is (`SettingHero`: picture, name, one line, its buttons), each fact said
+  its ending, „Ausprobieren“ → `tryNotify`, „Anhören“); a single voice is said, not offered in a select.
+  Profil and workspace open with who it is (`SettingHero`: picture, name, one line, its buttons), each fact said
   once; a text is kept as its field is left (no „Speichern“); a role is picked in the member's row; the storage's
   rows are `CloudOverview.storage` (its parts add up), one bar in its parts; the areas are a group of their own. The overview's sums
   count different things (dev data, 2026-12-22: `byArea` 24 MB = the nodes' own
@@ -2837,7 +2834,7 @@ agenda`, `?tag=` anchor, keys D W M J A, T, ← →): `entries.ts` turns events 
   its menu. Calendars without their mailbox (`calendar_only`) stand dimmed under the mailboxes,
   open the same way (`ConnectionDetails`), „Verbinden“ adds the mailbox (password ones only).
   „Entfernen“ everywhere here: the link goes, the account at the provider stays.
-  „Konto & Anmeldung“ › „Verknüpfte Konten“ (`LinkedAccountsSection.tsx`, only once a mail account exists):
+  „Einstellungen“ › Profil › „Verknüpfte Konten“ (`LinkedAccountsSection.tsx`, only once a mail account exists):
   one row per address with its uses, the menu leads to the mailbox in Post of each workspace.
   `CalendarList` and the filter only group (`useCalendarGroups`): an account's
   calendars under its `label` or address (`useCalendarAccounts` – no group until mail accounts and

@@ -10,8 +10,6 @@ export { ListToolbar } from './components/ListToolbar';
 export { AgentAvatar } from './components/AgentAvatar';
 export { useAgentPicture } from './hooks/useAgentPicture';
 export { CallEntry } from './components/CallRecord';
-export { AsidePart } from './components/AsidePart';
-export { AgentDesk } from './components/AgentDesk';
 export { AgentWays } from './components/AgentWays';
 export { useKeptWidth } from './components/AgentAside';
 export { useGiveWayToPanel } from './lib/panel';

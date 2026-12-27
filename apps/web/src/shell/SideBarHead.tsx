@@ -1,11 +1,6 @@
 import { SuiteLogo } from '@/features/cloud';
 import { SidebarMenuButton } from '@/components/ui/sidebar';
-import {
-  AccountPanel,
-  useActiveWorkspace,
-  WorkspaceButton,
-  WorkspacePanel,
-} from '@/features/workspaces';
+import { useActiveWorkspace, WorkspaceButton, WorkspacePanel } from '@/features/workspaces';
 import { useSettingsPanel } from '@/lib/settings-panel';
 import { ROW_MENU_CLASS, type useRowMenu } from '@/hooks/use-row-menu';
 import { cn } from '@/lib/utils';
@@ -61,7 +56,7 @@ export function SideBarHead({ menu }: { menu: ReturnType<typeof useRowMenu> }) {
 /**
  * The bar's foot: the settings and the workspace's picture (its menu), in this order open and
  * folded. One's own picture is not among them (the user, 2026-12-27): an account belongs to its
- * one workspace; the panel „Konto“ stays for the places that open it (`openSettings`).
+ * one workspace; one's profile is the settings' first tab.
  * Open, they stand in the fold button's row, the settings beside it, the picture at the right
  * end – no arrow, no calendar. Folded, they always stand over the fold button as the bar's other
  * icons, no arrow either (the user, 2026-12-22). Each opens the side panel at the right
@@ -81,7 +76,6 @@ export function SideBarFoot({
   const workspace = useActiveWorkspace();
   const preferences = useSettingsPanel('preferences');
   const workspaces = useSettingsPanel('workspace');
-  const account = useSettingsPanel('account');
   if (!workspace) return null;
   return (
     <div className="mt-auto flex shrink-0 flex-col gap-1 pt-8 pointer-coarse:pt-9">
@@ -114,7 +108,6 @@ export function SideBarFoot({
           </GlideInBar>
         </span>
       </div>
-      <AccountPanel row="folded" {...account.panel} />
       <WorkspacePanel {...workspaces.panel} />
       <PreferencesPanel {...preferences.panel} />
     </div>

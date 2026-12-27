@@ -67,7 +67,7 @@ export function SidePanel({
 
 /**
  * Closes a panel: ✕ as the last thing in its head, at the right end, what the panel is at the left
- * (the user, 2026-12-27) – in every panel, the settings' and the account's (`MenuPanel`) too. Not on
+ * (the user, 2026-12-27) – in every panel, the settings' and the workspace's (`MenuPanel`) too. Not on
  * phones: there the sheet has its handle.
  */
 export function SidePanelClose({

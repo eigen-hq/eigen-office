@@ -10,10 +10,11 @@ import {
   SelectValue,
 } from '@/components/ui/select';
 import { assignableRoles, roleHint, ROLE_LABELS } from '../lib/roles';
-import { FieldError } from '@/components/ui/field';
 import { type ShowToast } from '@/lib/toast';
 import { UserAvatar } from '@/components/user-avatar';
-import { SETTING_EDGE, SettingGroup, SettingRow, SettingValue } from '@/components/settings';
+import { PanelNote, PanelRow } from '@/components/panel';
+import { SETTING_EDGE, SettingGroup, SettingValue, useSettingHit } from '@/components/settings';
+import { pageRowsClass } from '@/lib/page-row';
 
 /**
  * Members with their roles. Who belongs and who is admin is the company login's to say (its admin
@@ -39,9 +40,9 @@ export function MembersSection({
       note="Wer dazugehört und wer Admin ist, legt eure Firmen-Anmeldung fest."
     >
       {members.isLoadingError ? (
-        <FieldError className="px-2">{members.error.message}</FieldError>
+        <PanelNote>{members.error.message}</PanelNote>
       ) : (
-        <div role="list" aria-label="Mitglieder" className="flex flex-col gap-1">
+        <div role="list" aria-label="Mitglieder" className={pageRowsClass}>
           {list.map((member) => (
             <MemberRow
               key={member.userId}
@@ -84,56 +85,51 @@ function MemberRow({
   // At once, till the list has it – or the old one again where it was refused.
   const shown = updateRole.isPending ? updateRole.variables.role : member.role;
 
+  if (!useSettingHit(`${member.name} ${member.email} ${ROLE_LABELS[shown]}`)) return null;
   return (
-    // Searched for another, its row is not drawn: no gap for it either.
-    <div role="listitem" className="empty:hidden">
-      <SettingRow
-        words={`${member.name} ${member.email} ${ROLE_LABELS[shown]}`}
-        label={
-          <>
-            <UserAvatar author={{ ...member, type: 'owner' }} />
-            {/* The name whole where it can be, the address gives way first. */}
-            <span className="max-w-full min-w-0 shrink-0 truncate">
-              {member.name}
-              {self && <span className="text-muted-foreground"> (du)</span>}
-            </span>
-            <span className="min-w-0 truncate text-muted-foreground max-sm:hidden">
-              {member.email}
-            </span>
-          </>
+    <div role="listitem" data-setting-row="">
+      <PanelRow
+        mark={<UserAvatar author={{ ...member, type: 'owner' }} />}
+        more={
+          roles.length > 0 ? (
+            <Select
+              aria-label={`Rolle von ${member.name}`}
+              className={SETTING_EDGE}
+              isDisabled={updateRole.isPending}
+              value={shown}
+              onChange={(key) => pickRole(key as WorkspaceRole)}
+            >
+              <SelectTrigger>
+                <SelectValue>{() => ROLE_LABELS[shown]}</SelectValue>
+              </SelectTrigger>
+              {/* What each may do is read where it is picked. */}
+              <SelectContent placement="bottom end" className="w-80">
+                <SelectGroup>
+                  {roles.map((role) => (
+                    <SelectItem key={role} id={role} textValue={ROLE_LABELS[role]}>
+                      <span className="flex flex-col whitespace-normal">
+                        <Text slot="label">{ROLE_LABELS[role]}</Text>
+                        <Text slot="description" className="text-muted-foreground">
+                          {roleHint(role)}
+                        </Text>
+                      </span>
+                    </SelectItem>
+                  ))}
+                </SelectGroup>
+              </SelectContent>
+            </Select>
+          ) : (
+            <SettingValue>{ROLE_LABELS[member.role]}</SettingValue>
+          )
         }
       >
-        {roles.length > 0 ? (
-          <Select
-            aria-label={`Rolle von ${member.name}`}
-            className={SETTING_EDGE}
-            isDisabled={updateRole.isPending}
-            value={shown}
-            onChange={(key) => pickRole(key as WorkspaceRole)}
-          >
-            <SelectTrigger>
-              <SelectValue>{() => ROLE_LABELS[shown]}</SelectValue>
-            </SelectTrigger>
-            {/* What each may do is read where it is picked. */}
-            <SelectContent placement="bottom end" className="w-80">
-              <SelectGroup>
-                {roles.map((role) => (
-                  <SelectItem key={role} id={role} textValue={ROLE_LABELS[role]}>
-                    <span className="flex flex-col whitespace-normal">
-                      <Text slot="label">{ROLE_LABELS[role]}</Text>
-                      <Text slot="description" className="text-muted-foreground">
-                        {roleHint(role)}
-                      </Text>
-                    </span>
-                  </SelectItem>
-                ))}
-              </SelectGroup>
-            </SelectContent>
-          </Select>
-        ) : (
-          <SettingValue>{ROLE_LABELS[member.role]}</SettingValue>
-        )}
-      </SettingRow>
+        {/* One line, cut at its end: the name whole where it can be, the address gives way first. */}
+        <span title={member.email}>
+          {member.name}
+          {self && <span className="text-muted-foreground"> (du)</span>}
+          <span className="ml-2 text-muted-foreground max-sm:hidden">{member.email}</span>
+        </span>
+      </PanelRow>
     </div>
   );
 }

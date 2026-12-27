@@ -55,19 +55,19 @@ function Window({
       {sidebar && (
         <span
           className={cn(
-            'flex shrink-0 flex-col justify-between bg-current/8 p-2',
-            sidebar === 'open' ? 'w-10' : 'w-5.5',
+            'flex shrink-0 flex-col justify-between bg-current/8 p-1.5',
+            sidebar === 'open' ? 'w-8' : 'w-4.5',
           )}
         >
           {ROWS.map((width) => (
-            <span key={width} className="flex h-2 items-center gap-1">
+            <span key={width} className="flex h-2 items-center gap-0.5">
               <span className="size-1.5 shrink-0 rounded-xs bg-current/50" />
               {sidebar === 'open' && <span className={cn(line, 'opacity-30', width)} />}
             </span>
           ))}
         </span>
       )}
-      <span className="flex min-w-0 flex-1 gap-2 p-2">
+      <span className="flex min-w-0 flex-1 gap-1.5 p-1.5">
         {view !== 'tiles' && <Rows color={color} />}
         {view !== 'list' && <Tiles color={color} half={view === 'auto'} size={tileSize} />}
       </span>
@@ -79,7 +79,7 @@ function Rows({ color }: { color: AccentColor }) {
   return (
     <span className="flex min-w-0 flex-1 flex-col justify-between">
       {ROWS.map((width, index) => (
-        <span key={width} className="flex items-center gap-1.5">
+        <span key={width} className="flex items-center gap-1">
           <span
             className="size-2 shrink-0 rounded-full bg-current/25"
             style={index === 1 ? { background: accentColor(color) } : undefined}
@@ -93,9 +93,9 @@ function Rows({ color }: { color: AccentColor }) {
 
 /** As the tiles themselves, each size of the same shape. */
 const TILE_SHAPES: Record<TileSize, string> = {
-  small: 'auto-rows-[0.75rem] grid-cols-4',
-  normal: 'auto-rows-[1.125rem] grid-cols-3',
-  large: 'auto-rows-[1.875rem] grid-cols-2',
+  small: 'auto-rows-[0.5rem] grid-cols-4',
+  normal: 'auto-rows-[0.75rem] grid-cols-3',
+  large: 'auto-rows-[1.125rem] grid-cols-2',
 };
 
 function Tiles({
@@ -110,7 +110,7 @@ function Tiles({
   return (
     <span
       className={cn(
-        'grid min-w-0 flex-1 gap-1.5',
+        'grid min-w-0 flex-1 gap-1',
         half ? 'grid-cols-2' : 'grid-cols-3',
         size && ['overflow-hidden', TILE_SHAPES[size]],
       )}

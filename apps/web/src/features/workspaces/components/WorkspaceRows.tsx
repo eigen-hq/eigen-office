@@ -10,8 +10,8 @@ import { MembersSection } from './MembersSection';
 import { WorkspaceHero } from './WorkspaceSections';
 
 /**
- * All of a workspace's settings in the side panel behind its logo (`WorkspacePanel`). Members
- * are a list without an end: a view of its own. On eigen-platform the workspace's members are
+ * All of a workspace's settings in the side panel behind its logo (`WorkspacePanel`), in
+ * tabs by what is in them. On eigen-platform the workspace's members are
  * its people and its usage is told there: no members here, the numbers only for admins.
  */
 export function WorkspaceRows({
@@ -34,18 +34,18 @@ export function WorkspaceRows({
         ...(usage ? [{ id: 'nutzung', title: 'Speicher' }] : []),
       ]}
     >
-      <SettingView id="allgemein">
+      <SettingView id="allgemein" title="Allgemein">
         <WorkspaceHero workspace={workspace} onNotify={showToast} />
         <AiSection workspace={workspace} onNotify={showToast} />
         {children}
       </SettingView>
       {members && (
-        <SettingView id="mitglieder">
+        <SettingView id="mitglieder" title="Mitglieder">
           <MembersSection workspace={workspace} userId={user.id} onNotify={showToast} />
         </SettingView>
       )}
       {usage && (
-        <SettingView id="nutzung">
+        <SettingView id="nutzung" title="Speicher">
           <CloudUsage workspace={workspace} />
         </SettingView>
       )}

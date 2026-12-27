@@ -6,7 +6,7 @@ import { SettingGroup, SettingRow, SettingSelect } from '@/components/settings';
 import { Switch } from '@/components/ui/switch';
 
 const DELAYS = [
-  { value: '0', label: 'Nie' },
+  { value: '0', label: 'Gar nicht' },
   { value: '10', label: '10 Sekunden' },
   { value: '30', label: '30 Sekunden' },
   { value: '60', label: '1 Minute' },
@@ -33,7 +33,7 @@ export function MailPreferences() {
   const setSync = useSetMailSync();
   const syncValue = sync ? (String(sync.minutes) as `${MailSyncMinutes}`) : null;
   return (
-    <SettingGroup id="mail" title="Post">
+    <SettingGroup id="mail" title="Post" named={false}>
       <SettingRow
         label="Bilder gleich laden"
         words="Bilder von außen laden nachfragen"
@@ -49,12 +49,12 @@ export function MailPreferences() {
         />
       </SettingRow>
       <SettingRow
-        label="Mail zurückholen"
-        words="Mail zurückholen Senden verzögern rückgängig"
-        hint="So lange geht das noch nach „Senden“."
+        label="Senden verzögern"
+        words="Senden verzögern Mail zurückholen rückgängig"
+        hint="So lange kannst du eine Mail noch zurückholen."
       >
         <SettingSelect
-          label="Mail zurückholen"
+          label="Senden verzögern"
           options={DELAYS}
           value={String(look.delay) as `${MailDelay}`}
           onChange={(delay) => setLook({ delay: Number(delay) as MailDelay })}

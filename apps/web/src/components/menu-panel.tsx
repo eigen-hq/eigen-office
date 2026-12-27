@@ -32,7 +32,7 @@ const openPanels = new Set<() => void>();
 const SHEET_QUERY = '(max-width: 767px)';
 
 /**
- * The panel this one is opened from (cutting one's picture, from the account's): it stands in its
+ * The panel this one is opened from (cutting one's picture, from the settings): it stands in its
  * place, and that one is there again, as it was, once this one closes. `cover` hides it – with what
  * gets the focus as it comes back; what it returns shows it.
  */
@@ -41,8 +41,8 @@ const PanelHost = createContext<{
 } | null>(null);
 
 /**
- * What one of the app's own buttons opens beside the page – the settings, the account, the
- * workspace, cutting a picture: a `SidePanel` as a to-do's, so the page beside it stays in use (the
+ * What one of the app's own buttons opens beside the page – the settings, the workspace, cutting
+ * a picture: a `SidePanel` as a to-do's, so the page beside it stays in use (the
  * user, 2026-12-22; under a modal one nothing beside it hovers or can be clicked). The ✕, Esc
  * or a swipe closes it, not a press beside it (but `onLeave`). One panel at a time: it takes the place of the one in
  * the address (a to-do, a file's details …) and gives way to the next; one opened from it takes its
@@ -172,7 +172,7 @@ export function MenuPanel({
           aria-labelledby={titleId}
           onClose={close}
           // Not `invisible`: its buttons' transition kept them hidden a moment, no focus went back.
-          className={cn('gap-1 text-sm', covered && 'opacity-0')}
+          className={cn('text-sm', covered && 'opacity-0')}
           {...(covered && { inert: true })}
         >
           {/* The head as every panel's (`PanelHead`), before its ✕ the search of what is in it
@@ -185,7 +185,7 @@ export function MenuPanel({
             </PanelHead>
           </div>
           {description && (
-            <div className="px-3">
+            <div className="my-1 px-3">
               <PanelNote>{description}</PanelNote>
             </div>
           )}

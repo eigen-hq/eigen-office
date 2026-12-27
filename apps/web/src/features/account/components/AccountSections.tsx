@@ -12,7 +12,7 @@ import { SettingRow, SettingValue } from '@/components/settings';
  * The desktop app has no login of its own (BER-201): its account is the one on its Slider server,
  * signed in in the browser – there over the company's login. „Anmelden“
  * goes to the server signed in to last; „Server ändern“ for a self-hosted one, like Bitwarden.
- * „Abmelden“ stands at the foot of the account's panel (`AccountPanel`).
+ * „Abmelden“ stands under it (`PreferencesPanel`).
  */
 export function CloudLoginRows() {
   const cloud = useCloudStatus(true);
@@ -86,7 +86,7 @@ export function CloudLoginRows() {
           </form>
         ) : (
           <Button
-            variant="outline"
+            variant="secondary"
             onPress={() => {
               startCloud.reset();
               setChoosing(true);

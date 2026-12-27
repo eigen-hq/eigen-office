@@ -1,12 +1,18 @@
-import { useState } from 'react';
-import { PencilSimpleIcon, TrashIcon } from '@phosphor-icons/react';
+import { useId, useState, type KeyboardEvent } from 'react';
+import { EnvelopeSimpleIcon, TrashIcon } from '@phosphor-icons/react';
 import type { MailContact } from '@slider/shared';
 import { useDeleteMailContact, useUpdateMailContact } from '@/lib/api';
-import { Button } from '@/components/ui/button';
-import { TextField } from '@/components/ui/text-field';
-import { Input } from '@/components/ui/input';
+import { closeOnFieldEscape } from '@/lib/dom';
+import {
+  PanelBody,
+  PanelFact,
+  PanelFoot,
+  PanelHead,
+  PanelSection,
+  PanelTitleInput,
+  PanelTool,
+} from '@/components/panel';
 import { Textarea } from '@/components/ui/textarea';
-import { Label } from '@/components/ui/label';
 import { ConfirmDialog } from '@/components/confirm-dialog';
 import { UserAvatar } from '@/components/user-avatar';
 import { useChat } from '../hooks/useChat';
@@ -15,94 +21,152 @@ import { mailAuthor } from '../lib/mail';
 
 type Field = 'name' | 'address' | 'company' | 'phone' | 'note';
 
-const FIELDS: { key: Field; label: string; type?: string; autoComplete?: string }[] = [
-  { key: 'name', label: 'Name', autoComplete: 'name' },
-  { key: 'address', label: 'E-Mail-Adresse', type: 'email', autoComplete: 'email' },
-  { key: 'company', label: 'Firma', autoComplete: 'organization' },
-  { key: 'phone', label: 'Telefon', type: 'tel', autoComplete: 'tel' },
+const FIELDS: {
+  key: Field;
+  label: string;
+  inputMode?: 'email' | 'tel';
+  autoComplete: string;
+  placeholder: string;
+}[] = [
+  {
+    key: 'address',
+    label: 'E-Mail',
+    inputMode: 'email',
+    autoComplete: 'email',
+    placeholder: 'E-Mail hinzufügen',
+  },
+  {
+    key: 'company',
+    label: 'Firma',
+    autoComplete: 'organization',
+    placeholder: 'Firma hinzufügen',
+  },
+  {
+    key: 'phone',
+    label: 'Telefon',
+    inputMode: 'tel',
+    autoComplete: 'tel',
+    placeholder: 'Telefon hinzufügen',
+  },
 ];
 
+/** Enter in a field of one line: kept, as left. */
+const leaveOnEnter = (event: KeyboardEvent<HTMLInputElement | HTMLTextAreaElement>) => {
+  if (event.key !== 'Enter' || event.nativeEvent.isComposing) return;
+  event.preventDefault();
+  event.currentTarget.blur();
+};
+
 /**
- * One's own contact beside the page (`?profil=contact:…`): its picture, „Mail schreiben“, and its
- * fields typed into where they stand – each kept as it is left (no „Speichern“, no toast). „Kontakt
- * löschen“ asks first.
+ * One's own contact beside the page (`?profil=contact:…`): its fields typed into where they stand,
+ * the name in the head – each kept as it is left (no „Speichern“, no toast). At the foot „Mail
+ * schreiben“ and „Löschen“, which asks first.
  */
 export function ContactProfile({
   contact,
-  onGone,
+  onClose,
 }: {
   contact: MailContact;
-  /** Deleted: the panel closes. */
-  onGone: () => void;
+  onClose: () => void;
 }) {
   const ui = useChat();
+  const id = useId();
   const update = useUpdateMailContact(ui.workspace.id);
   const remove = useDeleteMailContact(ui.workspace.id);
   const writeMailTo = useWriteMailTo();
   const [draft, setDraft] = useState<Record<Field, string>>(contact);
   const [asking, setAsking] = useState(false);
+  const name = contact.name || contact.address;
   const keep = (key: Field) => {
     const value = draft[key].trim();
     if (value === contact[key]) return;
     if (key === 'address' && !value) return setDraft({ ...draft, address: contact.address });
-    update.mutate(
-      { id: contact.id, [key]: value },
-      {
-        onError: (error) => {
-          ui.notify(error.message, 'danger');
-          setDraft((now) => ({ ...now, [key]: contact[key] }));
-        },
-      },
-    );
+    // Not `mutate`'s own callback: Esc keeps a field and closes the panel, which would drop it.
+    update.mutateAsync({ id: contact.id, [key]: value }).catch((error: Error) => {
+      ui.notify(error.message, 'danger');
+      setDraft((now) => ({ ...now, [key]: contact[key] }));
+    });
   };
   const field = (key: Field) => ({
     value: draft[key],
-    onChange: (text: string) => setDraft((now) => ({ ...now, [key]: text })),
+    onChange: ({ target }: { target: { value: string } }) => {
+      // Pasted lines: only the note has any.
+      const text = key === 'note' ? target.value : target.value.replace(/\s*\n\s*/g, ' ');
+      setDraft((now) => ({ ...now, [key]: text }));
+    },
     onBlur: () => keep(key),
   });
   return (
     <section
-      aria-label={`Kontakt ${contact.name || contact.address}`}
-      className="flex flex-col gap-6"
+      aria-label={`Kontakt ${name}`}
+      className="flex min-h-0 flex-1 flex-col"
+      onKeyDown={(event) => closeOnFieldEscape(event, onClose)}
     >
-      <div className="flex items-center gap-3">
-        <UserAvatar author={mailAuthor(contact, [])} size="default" />
-        <Button
-          variant="outline"
-          className="ml-auto"
+      <PanelHead
+        title={name}
+        mark={<UserAvatar author={mailAuthor(contact, [])} size="sm" />}
+        typed={
+          <PanelTitleInput
+            {...field('name')}
+            aria-label="Name"
+            autoComplete="name"
+            placeholder={contact.address}
+            onKeyDown={leaveOnEnter}
+          />
+        }
+        closeLabel="Kontakt schließen (Esc)"
+        onClose={onClose}
+      />
+      <PanelBody>
+        {FIELDS.map((one) => (
+          <PanelFact key={one.key} label={one.label} htmlFor={`${id}-${one.key}`} control>
+            {/* A line that takes a second where it is long: a phone cuts an address else. */}
+            <Textarea
+              id={`${id}-${one.key}`}
+              rows={1}
+              inputMode={one.inputMode}
+              autoComplete={one.autoComplete}
+              placeholder={one.placeholder}
+              onKeyDown={leaveOnEnter}
+              {...field(one.key)}
+            />
+          </PanelFact>
+        ))}
+        <PanelSection title="Notiz">
+          <Textarea
+            {...field('note')}
+            rows={1}
+            aria-label="Notiz"
+            placeholder="Notiz hinzufügen …"
+          />
+        </PanelSection>
+      </PanelBody>
+      <PanelFoot>
+        <PanelTool
+          label="Mail schreiben"
           onPress={() => {
             if (!writeMailTo(contact.address)) window.location.href = `mailto:${contact.address}`;
           }}
         >
-          <PencilSimpleIcon data-icon="inline-start" />
-          Mail schreiben
-        </Button>
-      </div>
-      {FIELDS.map((one) => (
-        <TextField key={one.key} {...field(one.key)}>
-          <Label>{one.label}</Label>
-          <Input type={one.type} autoComplete={one.autoComplete} />
-        </TextField>
-      ))}
-      <TextField {...field('note')}>
-        <Label>Notiz</Label>
-        <Textarea />
-      </TextField>
-      <Button variant="ghost" className="self-start" onPress={() => setAsking(true)}>
-        <TrashIcon data-icon="inline-start" />
-        Kontakt löschen
-      </Button>
+          <EnvelopeSimpleIcon />
+        </PanelTool>
+        <PanelTool label="Löschen" apart onPress={() => setAsking(true)}>
+          <TrashIcon />
+        </PanelTool>
+      </PanelFoot>
       <ConfirmDialog
         open={asking}
         onClose={() => setAsking(false)}
-        title={`„${contact.name || contact.address}“ löschen?`}
+        title={`„${name}“ löschen?`}
         description="Der Kontakt geht, seine Mails bleiben."
         confirmLabel="Löschen"
         confirmIcon={TrashIcon}
         onConfirm={() => {
           setAsking(false);
-          onGone();
-          remove.mutate(contact.id, { onError: (error) => ui.notify(error.message, 'danger') });
+          onClose();
+          remove
+            .mutateAsync(contact.id)
+            .catch((error: Error) => ui.notify(error.message, 'danger'));
         }}
       />
     </section>

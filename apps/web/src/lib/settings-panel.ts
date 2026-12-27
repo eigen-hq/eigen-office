@@ -1,28 +1,47 @@
 import { useSyncExternalStore } from 'react';
 
 /*
- * The settings are side panels only (the user, 2026-12-22), no pages: the general ones, one's
- * account, the workspace's. Which is open is known here, so that also a place in a page opens one
- * („Telefon … trägst du unter Konto ein“) – the buttons and panels
- * stand in the side bar's foot (`SideBarFoot`), on a phone in the bar at the lower edge.
+ * The settings are side panels only (the user, 2026-12-22), no pages: one's own („Einstellungen“,
+ * one's profile a tab of them, the user, 2026-12-27) and the workspace's. Which is open is known
+ * here, and the tab it is on, so that also a place in a page opens one („Telefon … trägst du unter
+ * Profil ein“) – the buttons and panels stand in the side bar's foot (`SideBarFoot`), on a phone in
+ * the bar at the lower edge.
  */
 
-type SettingsPanel = 'preferences' | 'account' | 'workspace';
+type SettingsPanel = 'preferences' | 'workspace';
+
+/** The tabs of „Einstellungen“, by what is in them, in their order. */
+export const PREFERENCE_TABS = [
+  { id: 'profil', title: 'Profil' },
+  { id: 'darstellung', title: 'Darstellung' },
+  { id: 'mitteilungen', title: 'Mitteilungen' },
+  { id: 'post', title: 'Post' },
+  { id: 'dateien', title: 'Dateien' },
+] as const;
+
+export type PreferenceTab = (typeof PREFERENCE_TABS)[number]['id'];
 
 let current: SettingsPanel | null = null;
+/** Closing leaves it: the panel slides out as it was. */
+let tab: PreferenceTab = 'profil';
 const listeners = new Set<() => void>();
 
-function set(next: SettingsPanel | null) {
+function set(next: SettingsPanel | null, nextTab = tab) {
   current = next;
+  tab = nextTab;
   for (const listener of listeners) listener();
 }
 
-export const openSettings = (panel: SettingsPanel) => set(panel);
+/** Opens it – „Einstellungen“ on the first tab, or on the one asked for. `account`: on one's profile. */
+export const openSettings = (panel: SettingsPanel | 'account', on: PreferenceTab = 'profil') =>
+  set(panel === 'account' ? 'preferences' : panel, on);
 
 /** Its own only: closed because another took its place, that one stays. */
 const closeSettings = (panel: SettingsPanel) => {
   if (current === panel) set(null);
 };
+
+const pickTab = (next: PreferenceTab) => set(current, next);
 
 const subscribe = (listener: () => void) => {
   listeners.add(listener);
@@ -37,3 +56,7 @@ export function useSettingsPanel(panel: SettingsPanel) {
     panel: { open, onClose: () => closeSettings(panel) },
   };
 }
+
+/** The tab „Einstellungen“ is on, and what picks another. */
+export const usePreferenceTab = () =>
+  [useSyncExternalStore(subscribe, () => tab), pickTab] as const;
