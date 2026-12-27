@@ -53,8 +53,8 @@ export function SettingPanel<View extends string>({
         ref={box}
         // A phone's sheet is as high as what is in it: always its whole height, or they
         // would jump away under the finger from one to the next. On a phone its last rows end over
-        // the search floating there (`MenuPanel`).
-        className="group/settings max-md:h-dvh max-md:flex-initial max-sm:pb-[calc(var(--row-height)+var(--bottom-nav-gap)+0.5rem)]"
+        // the search floating there (`MenuPanel`). Else its last row is level with the page's, as `PanelFoot`.
+        className="group/settings pb-2 max-md:h-dvh max-md:flex-initial max-sm:pb-[calc(var(--row-height)+var(--bottom-nav-gap)+0.5rem)]"
       >
         {searched && (
           <div className="group-has-[[data-setting-row]]/settings:hidden">
