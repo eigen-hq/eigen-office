@@ -39,7 +39,7 @@ import { openRowClass, selectedRowClass } from '@/lib/selection-classes';
 import { dayFormat } from '@/lib/format';
 import { UnderHead } from '@/lib/head-row';
 import { cn } from '@/lib/utils';
-import { Fold, useMotionTiming } from '@/components/motion';
+import { Fold, useMotionTiming, useStripGlide } from '@/components/motion';
 import { ColumnLabel, ListHeader } from '@/components/list-header';
 import { BarHandle } from '@/shell/BarHandle';
 import { useMediaQuery } from '@/hooks/use-media-query';
@@ -245,6 +245,12 @@ export function TodoTimeline({
   const groupBoxes = useRef(new Map<string, HTMLDivElement>());
   // A line's menu, as on a tile or row: a right click, or held.
   const menu = useRowMenus<Todo>();
+
+  // „Heute“ glides there; scrolled by hand meanwhile, it lets go.
+  const glideTo = useStripGlide();
+  const stopGlide = useRef<(() => void) | null>(null);
+  const takeOver = () => stopGlide.current?.();
+  useEffect(() => () => stopGlide.current?.(), []);
 
   // Opened at today, a few days before it on the left.
   const todayX = between(from, today) * DAY;
@@ -599,11 +605,16 @@ export function TodoTimeline({
       return next;
     });
   };
-  const toToday = () =>
-    scroller.current?.scrollTo({
-      left: Math.max(0, todayX - 3 * DAY),
-      behavior: still ? 'auto' : 'smooth',
-    });
+  const toToday = () => {
+    const el = scroller.current;
+    const head = daysHead.current;
+    if (!el || !head) return;
+    takeOver();
+    const left = Math.min(Math.max(0, todayX - 3 * DAY), el.scrollWidth - el.clientWidth);
+    // The head by itself beside it: by the scroll's event it would come a frame behind.
+    const stops = [el, head].map((part) => glideTo(part, left, 0, () => {}));
+    stopGlide.current = () => stops.forEach((stop) => stop());
+  };
   const lifting = lift ? byId.get(lift.id) : undefined;
   /** Another group the line lifted would go to. */
   const isTarget = (key: string) => !!lifting && lift?.over === key && groupOf(lifting) !== key;
@@ -836,6 +847,8 @@ export function TodoTimeline({
             onScroll={(event) => {
               if (daysHead.current) daysHead.current.scrollLeft = event.currentTarget.scrollLeft;
             }}
+            onWheel={takeOver}
+            onPointerDownCapture={takeOver}
             // Its own layer: the scroll bar lies over the weekends, the bars and today's line.
             className="relative isolate flex min-w-0 flex-1 overflow-x-auto overflow-y-hidden overscroll-x-contain"
           >
