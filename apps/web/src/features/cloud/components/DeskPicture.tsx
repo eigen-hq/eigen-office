@@ -2,6 +2,7 @@ import { useState, type ReactNode } from 'react';
 import { cloudFileType, type CloudAgentFile, type CloudFileType } from '@slider/shared';
 import { cn } from '@/lib/utils';
 import { FolderIcon } from '@phosphor-icons/react';
+import { usePictureRetry } from '../hooks/usePictureRetry';
 import { FILE_KINDS } from '../lib/kinds';
 import { KindFace } from './FileBrowser';
 import { FileIcon } from './FileIcon';
@@ -24,17 +25,33 @@ export function DeskIcon({ file }: { file: DeskThing }) {
 
 /** Its small picture, from the top; `children`: in its place while there is none. */
 function SmallPicture({ file, children }: { file: DeskThing; children: ReactNode }) {
-  const [failed, setFailed] = useState(false);
-  if (!file.thumbnailUrl || failed) return children;
+  if (!file.thumbnailUrl) return children;
+  return <LoadedPicture url={file.thumbnailUrl}>{children}</LoadedPicture>;
+}
+
+function LoadedPicture({ url, children }: { url: string; children: ReactNode }) {
+  const picture = usePictureRetry(url);
+  // Failed once, its place is not left empty while it is asked for again: many have none at all.
+  const [missed, setMissed] = useState('');
+  const missing = picture.failed || missed === url;
   return (
-    <img
-      src={file.thumbnailUrl}
-      alt=""
-      loading="lazy"
-      draggable={false}
-      onError={() => setFailed(true)}
-      className="size-full object-cover object-top"
-    />
+    <>
+      {missing && children}
+      {!picture.failed && (
+        <img
+          src={picture.src}
+          alt=""
+          loading={missing ? 'eager' : 'lazy'}
+          draggable={false}
+          onLoad={() => setMissed('')}
+          onError={() => {
+            setMissed(url);
+            picture.onError();
+          }}
+          className={missing ? 'sr-only' : 'size-full object-cover object-top'}
+        />
+      )}
+    </>
   );
 }
 
