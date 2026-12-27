@@ -337,6 +337,22 @@ a scratch clone) plus Office's tests.
 - Measured at 9 Mbit/s, 60 ms, CPU ÷ 4, largest paint before → after: Aufgaben 2.74 → 2.11 s, Team 2.43 → 2.10 s, Post 2.74 → 2.5 s.
 - Left alone: Phosphor's weights we do not use (45 kB gzip) – cut out, one used later would be missing in the built app only.
 
+## What made movements stutter (measured 2026-12-27, production build, 4× slowed CPU)
+
+- **A number that changes in every frame goes on the parts that read it**, never on `body` or `html`: a custom
+  property is handed down, so each step styled the whole page anew (the side panel under a finger: 7 of 18 frames,
+  now all). Registered with `inherits: false` (`--panel-away`), and written on each part.
+- **No `body:has([data-cloud-panel])` around something rare**: the browser looks again whenever a panel comes or
+  goes. The one rule for the phone's bar under a sheet cost every opening sheet 40 ms – an attribute set at the
+  moment it is needed (`data-under-sheet`, `page-moves.ts`) costs none.
+- **Long lists rest** (`restingRowClass`: `content-visibility: auto`): what is out of sight is neither styled nor
+  painted as a view slides in.
+- **Post's rows are measured once, not at a new width** (`MailRowsLayout`): their height does not go by it. Asked in
+  every frame of the gliding side bar, 1140 layouts instead of 20. Turned to two lines they are measured again.
+- **An SVG face in a moving row is painted anew in each frame** unless it has a layer of its own (`AgentAvatar`).
+- **Measure old and new by turns, twice.** A number of the harness alone misled three times (a wheel's first step, a
+  tap's ground, a row already gone): look at the places frame by frame before believing it.
+
 ## Naming of the environment
 
 - Environment variables are `OFFICE_…` (the product is Eigen Office) – never add a new `SLIDER_…`
