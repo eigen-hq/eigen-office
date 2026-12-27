@@ -541,9 +541,12 @@ export function MessageList({
   const pinned = useRef(true);
   // How high it was when last seen: another height scrolls it too, without a finger.
   const seen = useRef('');
+  // How far (px) it stood from its end when last scrolled.
+  const leftBefore = useRef(0);
   const [away, setAway] = useState(false);
-  // Before older ones come in at the top: how tall it was, so the view stays where it is.
-  const heightBefore = useRef<number | null>(null);
+  // Before older ones come in at the top: which was the first, how tall it was and where it stood –
+  // so the view stays where it is.
+  const topBefore = useRef<{ first: string | undefined; height: number; at: number } | null>(null);
   const opened = useRef<string | null>(null);
   const query = search?.query.trim() ?? '';
   const searching = query !== '';
@@ -571,10 +574,15 @@ export function MessageList({
   useLayoutEffect(() => {
     const list = listRef.current;
     if (!list) return;
-    if (heightBefore.current !== null) {
-      list.scrollTop += list.scrollHeight - heightBefore.current;
-      heightBefore.current = null;
-      return;
+    // Only once they are there: one that came at the end meanwhile moves nothing.
+    const top = topBefore.current;
+    if (top && top.first !== messages[0]?.id) {
+      topBefore.current = null;
+      if (opened.current === conversationId) {
+        // From where it stood, not from where it is: Chrome has moved it already, by itself.
+        list.scrollTop = top.at + list.scrollHeight - top.height;
+        return;
+      }
     }
     if (opened.current !== conversationId && messages.length > 0) {
       opened.current = conversationId;
@@ -595,7 +603,8 @@ export function MessageList({
     }
     // One's own message always brings one to the end.
     if (pinned.current || lastPending) {
-      list.scrollTop = list.scrollHeight;
+      // Not while it has room past its end, for a held message's menu.
+      if (!roomOf(list)) list.scrollTop = list.scrollHeight;
       pinned.current = true;
     }
     // `focusId` only as it opens; a change moves there smoothly (below).
@@ -628,6 +637,12 @@ export function MessageList({
   }, [focusId]);
   useEffect(() => goTo(show?.id), [show]);
 
+  /** While older ones are on their way: where it stands by now. */
+  const noteTop = ({ scrollHeight, scrollTop }: HTMLElement) => {
+    if (topBefore.current)
+      topBefore.current = { ...topBefore.current, height: scrollHeight, at: scrollTop };
+  };
+
   // What grows once it came – a picture, a document's pages, a link's card –, and less room for the
   // list itself (the field grows, pinned ones unfold) keep a list that stood at its end there.
   useEffect(() => {
@@ -635,6 +650,7 @@ export function MessageList({
     if (!list) return;
     const observer = new ResizeObserver(() => {
       seen.current = `${list.scrollHeight} ${list.clientHeight}`;
+      noteTop(list);
       if (pinned.current && !roomOf(list)) list.scrollTop = list.scrollHeight;
     });
     observer.observe(list);
@@ -645,6 +661,7 @@ export function MessageList({
   const onScroll = () => {
     const list = listRef.current;
     if (!list) return;
+    noteTop(list);
     // The keyboard came or went: the browser moved it, the observer above has yet to hear of it.
     const height = `${list.scrollHeight} ${list.clientHeight}`;
     // Not while it has room past its end, for a held message's menu.
@@ -653,10 +670,17 @@ export function MessageList({
       list.scrollTop = list.scrollHeight;
       return;
     }
-    pinned.current = -pastEnd(list) < PINNED_PX;
-    setAway(!pinned.current && -pastEnd(list) > 400);
+    // On its way up from its end (`goTo`) it is not held there again.
+    const left = -pastEnd(list);
+    pinned.current = left < PINNED_PX && (pinned.current || left <= leftBefore.current);
+    leftBefore.current = left;
+    setAway(!pinned.current && left > 400);
     if (list.scrollTop < OLDER_PX && older.more && !older.loading) {
-      heightBefore.current = list.scrollHeight;
+      topBefore.current = {
+        first: messages[0]?.id,
+        height: list.scrollHeight,
+        at: list.scrollTop,
+      };
       older.load();
     }
   };
