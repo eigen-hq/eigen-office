@@ -247,6 +247,17 @@ export function TodoTimeline({
     // Only when first shown – later the person scrolls.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
+  // Another first day (a bar dropped weeks back, a search): the days in sight stay where they are.
+  const firstDay = iso(from);
+  const shownFrom = useRef(firstDay);
+  useLayoutEffect(() => {
+    const by = between(at(firstDay), at(shownFrom.current)) * DAY;
+    shownFrom.current = firstDay;
+    if (!by || !scroller.current) return;
+    scroller.current.scrollLeft += by;
+    // In this frame already: the scroll's own event comes a frame later.
+    if (daysHead.current) daysHead.current.scrollLeft = scroller.current.scrollLeft;
+  }, [firstDay]);
 
   const changeTodo = (todo: Todo, change: TodoChange) =>
     update.mutate(
