@@ -1077,19 +1077,22 @@ the sizes in index.css.
   (`ConfirmDialog`), and so do „verlassen?“, „entfernen?“, „abmelden?“: in a popover right where it was
   asked for – in the menu's own place (not under its item, the user, 2026-12-25), the button, the row of a ⌫ (`lib/asked-at.ts`) –, never at the window's
   edge. A mail's „Löschen“ asks: Post's „Papierkorb“ is the mail server's folder, ours is gone for good.
-  Settings are side panels only (the user, 2026-12-22: „Einstellungen Fullscreen … komplett gelöscht“), two of them:
-  „Einstellungen“ (`shell/PreferencesPanel.tsx`; tabs Profil – one's account, signing out, the version –, Darstellung,
-  Mitteilungen, Post, Dateien; the user, 2026-12-27) and the workspace's (`WorkspacePanel`). `/einstellungen`, `/konto`,
+  Settings are one side panel only (the user, 2026-12-22: „Einstellungen Fullscreen … komplett gelöscht“),
+  „Einstellungen“ (`shell/PreferencesPanel.tsx`; tabs Profil – one's account, signing out, the version –, Workspace – all of it
+  in one tab, no panel of its own any more (`useWorkspaceTab`) –, Darstellung, Mitteilungen, Post, Dateien; the user, 2026-12-27).
+  The workspace's logo in the side bar's foot says which one is open and leads to its tab. `/einstellungen`, `/konto`,
   `/w/:id/einstellungen` are gone; the one page of settings is Post's (`/mail/postfaecher`). From anywhere:
-  `openSettings(panel, tab?)` (`lib/settings-panel.ts`), never an address; `openSettings('account')` opens the tab Profil,
-  the gear too. A new setting goes into the tab it belongs to. Both are `shell/layouts/SettingPanel.tsx` with the parts in
+  `openSettings(tab?)` (`lib/settings-panel.ts`), never an address; without a tab, and by the gear, it opens on Profil.
+  A new setting goes into the tab it belongs to. It is `shell/layouts/SettingPanel.tsx` with the parts in
   `components/settings.tsx`, on the rows of every side panel (`components/panel.tsx`): each tab a `SettingView`, a group
   under a line that names it (`SettingGroup`; `named={false}` where the tab says it), every value at one right edge without
   a frame (`SettingSelect`, `SettingTextField` with a pencil), a whole row pressed where it does one thing
   (`SettingAction`). No cards, no folding, no ⓘ. A row is 32px, 4px apart; with a hint under its name (`hint`, only where
   name and choices do not say what follows) two rows. The search in the head (`ViewSearch first`) goes over all tabs: a
   `SettingRow` shows where its name, hint or group's name match (`words` where the name is not plain text, or was another
-  once), a group without a hit goes. On a phone the sheet hides the head, the tabs stay and scroll sideways.
+  once), a group without a hit goes. On a phone the sheet hides the head, the tabs stay and scroll sideways, and the search
+  floats at the sheet's foot in the look of the pages' (`MenuPanel` › `panel-search`, a `SearchRowProvider`; the user,
+  2026-12-27) – over the keyboard as that comes, gone while another field is typed in.
   The side bar's state is both apps' („Darstellung“).
   Made for who sets them (the user, 2026-12-22): a choice shows what it does – the look by small pictures of
   the app (`AppPicture` in `ui/picture-group`), else a sample beside it (`MotionSample`, a file's name with or without
@@ -1235,7 +1238,7 @@ the sizes in index.css.
 - A phone (`NARROW_QUERY`) has no header, a bar at the lower edge instead (`PlacesBar`, the user,
   2026-12-23): Mail, Team, Aufgaben, Agenten, Bereiche. Swiped sideways it shows all the other places
   (the user, 2026-12-26; before: a sheet, the bar held) – those the side bar's profile has on, in its order (`arrangePlaces`) – and last
-  „Einstellungen“ (the user, 2026-12-27; before: „Profil“, now its first tab), the sheet of the side bar's gear, from it the workspace's.
+  „Einstellungen“ (the user, 2026-12-27; before: „Profil“, now its first tab), the sheet of the side bar's gear, the workspace a tab in it.
   Five are seen, as before there were more: at its start it looks no different (the user, 2026-12-26; four and a half with a fade was tried). It stops with
   whole places only (`snap-mandatory`), each one a finger brings by is felt on Android (`stepTick`; an iPhone lets no web page vibrate). An open place out of
   sight comes into it by as little as it takes (`showPlace` in motion.tsx). Folded the row does not scroll and forgets where it stood: `BarFoldMove` puts it back before it measures.
@@ -3088,7 +3091,7 @@ id>` publishes a moving picture as that tab. Measured 2026-11-22: 2 Chromium + 1
 
 ## „Installationen“ – switching between Eigen Offices (2026-12-15, the user's call)
 
-- The workspace menu (`WorkspacePanel`, from the side bar's foot) shows
+- The workspace's tab in „Einstellungen“ (`useWorkspaceTab`, from the logo in the side bar's foot) shows
   the workspace one is in and lists the other installations one goes to (`InstallationRows`,
   `useInstallations`) – one installation, one workspace, so another workspace is another
   installation (the user, 2026-12-15; no „Neuer Workspace“: a new one is a new installation).
