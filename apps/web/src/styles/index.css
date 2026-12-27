@@ -463,12 +463,16 @@ html[data-page-move]::view-transition-new(root) {
   mix-blend-mode: normal;
 }
 /* The bar's places stand over both pages; where only one of them has it, it goes along with that one.
-   Named only while they move: Safari cuts what has a name off from the page under it. */
-html[data-page-move]:not([data-page-move='none']):active-view-transition [data-slot='bottom-nav'] {
+   Named only while they move: Safari cuts what has a name off from the page under it. Not under an open
+   sheet: named, they stood over it. */
+html[data-page-move]:not([data-page-move='none']):active-view-transition
+  body:not(:has([data-cloud-panel]))
+  [data-slot='bottom-nav'] {
   view-transition-name: places;
 }
 /* The row floating over it is its page's: always along with that one. */
 html[data-page-move]:not([data-page-move='none']):active-view-transition
+  body:not(:has([data-cloud-panel]))
   [data-slot='bottom-nav-over'] {
   view-transition-name: page-field;
 }
