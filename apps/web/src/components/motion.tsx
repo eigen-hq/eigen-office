@@ -819,21 +819,31 @@ export function dissolve(ids: readonly string[], letGo: () => void) {
  * Auftauchen, the way back of `dissolve` (the user, 2026-12-25): a file put into a folder that peeks out
  * of its tile now – it comes blurred and small and grows up out of the folder; those behind it go to
  * their new places, and the one there is no more room for is gone the same way. `files`: what peeks out, by id; the ref is for the folder's back, beside them. Those
- * there as the tile comes just stand there.
+ * there as the tile comes just stand there. What is drawn once more for a flap to blur
+ * (`data-peek-behind`) goes the same ways.
  */
 export function usePeekCame(files: readonly string[]) {
   const { ms, still } = useMotionTiming();
   const back = useRef<HTMLSpanElement>(null);
-  const stood = useRef<Map<string, { sheet: HTMLElement; x: number; y: number }> | null>(null);
+  interface Stood {
+    sheet: HTMLElement;
+    /** What it lies in, for one gone from there. */
+    box: HTMLElement | null;
+    x: number;
+    y: number;
+  }
+  const stood = useRef<Map<string, Stood> | null>(null);
   const joined = files.join();
   useLayoutEffect(() => {
     const was = stood.current;
-    const now = new Map<string, { sheet: HTMLElement; x: number; y: number }>();
+    const now = new Map<string, Stood>();
     const timing = { duration: ms, easing: MOTION_EASE_CSS };
-    for (const sheet of back.current?.parentElement?.querySelectorAll<HTMLElement>('[data-peek]') ??
-      []) {
-      const file = sheet.dataset.peek ?? '';
-      const at = { sheet, x: sheet.offsetLeft, y: sheet.offsetTop };
+    for (const sheet of back.current?.parentElement?.querySelectorAll<HTMLElement>(
+      '[data-peek], [data-peek-behind]',
+    ) ?? []) {
+      const { peek, peekBehind } = sheet.dataset;
+      const file = peek ?? `behind ${peekBehind}`;
+      const at = { sheet, box: sheet.parentElement, x: sheet.offsetLeft, y: sheet.offsetTop };
       now.set(file, at);
       if (!was || still) continue;
       const before = was.get(file);
@@ -849,11 +859,13 @@ export function usePeekCame(files: readonly string[]) {
       else if (before.x !== at.x || before.y !== at.y)
         sheet.animate({ translate: [`${before.x - at.x}px ${before.y - at.y}px`, '0 0'] }, timing);
     }
-    for (const [file, { sheet }] of was ?? []) {
+    for (const [file, { sheet, box }] of was ?? []) {
       if (still || now.has(file)) continue;
       // React has let go of it: behind the others once more, until it is gone.
+      if (sheet.dataset.peek === undefined) box?.prepend(sheet);
+      else back.current?.after(sheet);
       delete sheet.dataset.peek;
-      back.current?.after(sheet);
+      delete sheet.dataset.peekBehind;
       const gone = () => sheet.remove();
       sheet
         .animate(
@@ -1232,7 +1244,7 @@ export function useFrameWipe() {
 }
 
 /** So many rows of a list wipe at once – more than a window shows; what is below just changes. */
-const WIPING_AT_MOST = 60;
+export const WIPING_AT_MOST = 60;
 
 /** Around what is in a list's row (inside the row: React Aria draws it apart), the `index`-th. */
 export function WipeRow({ index, children }: { index: number; children: ReactNode }) {

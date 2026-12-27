@@ -23,6 +23,7 @@ import {
   useLeftFiles,
   usePutBack,
   useTakenOut,
+  WIPING_AT_MOST,
   WipeRow,
 } from '@/components/motion';
 import { SelectedMark } from '@/components/selection-marks';
@@ -822,9 +823,6 @@ interface FileItemProps {
   selection: CloudItems;
 }
 
-/** As `WipeRow`'s own (motion.tsx). */
-const WIPING_AT_MOST = 60;
-
 /** How it is picked: not, as the only one, or among several (`usePickedItem`). */
 const pickOf = ({ node, selection: { selected } }: FileItemProps) =>
   selected.has(node.id) && (selected.size === 1 ? 'alone' : 'several');
@@ -977,7 +975,7 @@ function Sheet({
     <FolderPart
       open={open}
       move={{ shut: 'none', open: place.open }}
-      data-peek={blurred ? undefined : file.id}
+      {...(blurred ? { 'data-peek-behind': file.id } : { 'data-peek': file.id })}
       className={cn(
         'absolute h-[72%] overflow-hidden rounded-md bg-muted shadow-lg ring-1 ring-black/10',
         place.at,
