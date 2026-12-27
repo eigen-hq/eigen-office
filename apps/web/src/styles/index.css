@@ -104,6 +104,8 @@
     scroll-padding-top: calc(var(--head-room) - var(--head-way) + 0.25rem);
     /* Pulled down at its start it goes itself, not the page with a white edge over the head. */
     overscroll-behavior-y: contain;
+    /* The head's picture reaches out over both edges: nothing to scroll to there. */
+    overflow-x: hidden;
   }
   & .head-list:not([data-page-scroll]) {
     width: auto;

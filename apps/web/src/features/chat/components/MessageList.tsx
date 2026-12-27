@@ -1048,7 +1048,8 @@ export function MessageList({
         ref={listRef}
         onScroll={onScroll}
         className={cn(
-          'head-list head-room flex min-h-0 flex-1 flex-col overflow-y-auto overscroll-contain',
+          // Not sideways: what hangs beside a message (its hidden buttons) reaches past the edge.
+          'head-list head-room flex min-h-0 flex-1 flex-col overflow-x-hidden overflow-y-auto overscroll-contain',
           // To the window's edge, or the field's shadow was cut off in a line beside it.
           'max-md:-mx-2 max-md:px-2',
           foot && 'pb-[calc(0.5rem+var(--app-foot))]',
