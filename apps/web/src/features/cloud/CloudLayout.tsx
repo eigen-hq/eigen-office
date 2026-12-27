@@ -1,7 +1,7 @@
 import { useCallback, useMemo, useState } from 'react';
 import { Outlet, useLocation, useNavigate } from 'react-router';
 import { routes } from '@/lib/routes';
-import { ChatProvider, ProfilePanel, ThreadPanel } from '@/features/chat';
+import { ChatProvider, ProfilePanel, SPLIT_QUERY, ThreadPanel } from '@/features/chat';
 import { useWorkspace } from '@/features/workspaces';
 import { NARROW_QUERY } from '@/lib/narrow-query';
 import {
@@ -58,12 +58,21 @@ export function Component() {
   const touch = useMediaQuery('(any-pointer: coarse)');
   const across = useMediaQuery('(orientation: landscape)');
   const [foldedFor, setFoldedFor] = useState<string | null>(null);
-  const folded = sidebar === 'icons' || foldedFor === location.pathname;
+  // From one page to the next it stays folded: the same but for its id – beside its list also as the
+  // note that opened by itself, at the list's own path.
+  const split = useMediaQuery(SPLIT_QUERY);
+  const kindOf = useCallback(
+    (path: string) => path.replace(/\/[\da-f]{8}-[\da-f-]{27}/g, split ? '' : '/id'),
+    [split],
+  );
+  const kind = kindOf(location.pathname);
+  if (foldedFor !== null && foldedFor !== kind) setFoldedFor(null);
+  const folded = sidebar === 'icons' || foldedFor === kind;
   const foldForPage = useCallback(
     (path: string) => {
-      if (touch && !narrow && across && foldedByPage.allowed) setFoldedFor(path);
+      if (touch && !narrow && across && foldedByPage.allowed) setFoldedFor(kindOf(path));
     },
-    [touch, narrow, across],
+    [touch, narrow, across, kindOf],
   );
   // The page, kept while the bar folds or opens: only the bar draws anew – the whole page drawn
   // again held the window up to 300ms and the glide stuttered (the user, 2026-12-18).
