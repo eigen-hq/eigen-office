@@ -13,7 +13,7 @@ import { useSettingsPanel } from '@/lib/settings-panel';
 import { PreferencesPanel } from '@/shell/PreferencesPanel';
 import { arrangePlaces, useSideBarProfiles } from '@/shell/useSideBarProfiles';
 import { useKeepLastPage } from '../hooks/useLastPages';
-import { usePlaces } from '../hooks/usePlaces';
+import { placeName, usePlaces } from '../hooks/usePlaces';
 
 /** The places the bar begins with, whatever one's side bar has first. */
 const FIRST = ['mail', 'team', 'todos', 'agents', 'areas'];
@@ -24,7 +24,7 @@ const FIRST = ['mail', 'team', 'todos', 'agents', 'areas'];
  * was last in it, the open one at its start, as the side bar's rows. Swiped sideways the bar shows
  * all the other places (the user, 2026-12-26; before: a sheet, the bar held) – those one's side bar
  * has on, in its order – and last „Einstellungen“ (the user, 2026-12-27; before: „Profil“, now its first
- * tab), as the side bar's gear, the workspace a tab in it. A dot says what is new or not sent yet: Team's unread, „Entwürfe“. Over it floats
+ * tab), as the side bar's gear, the workspace a tab in it. A dot says where something waits, on the open place its number, as in the side bar folded to its icons (the user, 2026-12-27; before: only for Team's unread and „Entwürfe“). Over it floats
  * the page's search, where it has one (`fieldRef`, `useBarField`; the user, 2026-12-24). A page chosen, both take one row (`useFoldOnScroll`): the
  * bar a circle with the open place's icon, which brings it back – on a page deeper than a place a
  * button back (`back`; the user, 2026-12-25) –, the search beside it – or, on a page
@@ -80,12 +80,10 @@ export function PlacesBar({
         }
         moveStyle={move.style}
       >
-        {places.map(({ id, route, label: name, icon: Icon, count: all }) => {
+        {places.map(({ id, route, label: name, icon: Icon, count, unread }) => {
           const { href, routerOptions } = way(route);
           const isCurrent = route === placeShown;
           const label = id === 'mail' ? 'Mail' : name;
-          // How many mails or to-dos lie there is nothing new.
-          const count = id === 'team' || id === 'drafts' ? all : undefined;
           return (
             <BottomNavItem
               key={id}
@@ -97,12 +95,15 @@ export function PlacesBar({
                 fold();
               }}
               icon={<Icon />}
-              aria-label={
-                count ? `${label}, ${count}${id === 'team' ? ' ungelesen' : ''}` : undefined
-              }
+              aria-label={placeName(label, count, unread)}
               mark={
                 count !== undefined ? (
-                  <IconDot shown={count > 0} className="-top-0.5 left-9" />
+                  <IconDot
+                    count={count}
+                    shown={count > 0}
+                    open={isCurrent}
+                    className="-top-0.5 left-9"
+                  />
                 ) : undefined
               }
               isCurrent={isCurrent}

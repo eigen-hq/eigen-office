@@ -11,9 +11,8 @@ import {
   PersonSimpleTaiChiIcon,
   UsersFourIcon,
 } from '@phosphor-icons/react';
-import { ALL_MAILBOXES, waitsFor } from '@slider/shared';
 import { TodayIcon } from '@/components/today-icon';
-import { useMailInboxCount, useMailThreads, useTodos } from '@/lib/api';
+import { useMailThreads } from '@/lib/api';
 import { routes } from '@/lib/routes';
 import {
   chatsOf,
@@ -23,6 +22,7 @@ import {
   withMailChats,
 } from '@/features/chat';
 import { useMediaQuery } from '@/hooks/use-media-query';
+import { useWaiting } from '@/hooks/use-waiting';
 import type { SideBarPlace } from '@/shell/SideBarPlaces';
 import { conversationOf, useChatPath, withoutAgents } from '../components/ChatActions';
 import { COMMUNITY_QUERY, listedAreas, withOwnArea } from '../lib/areas';
@@ -46,6 +46,18 @@ export function currentOf(hrefs: readonly string[], pathname: string) {
   return current;
 }
 
+/** A place without the row its bar makes of it. */
+type Place = Omit<SideBarPlace, 'row' | 'href'> & {
+  /** How much of its count is new. */
+  unread?: number | undefined;
+};
+
+/** What a place is called where only a dot shows its count: „Post, 6, 2 ungelesen“. */
+export const placeName = (label: string, count = 0, unread = 0) =>
+  [label, count !== unread && count, unread > 0 && `${unread} ungelesen`]
+    .filter(Boolean)
+    .join(', ');
+
 /**
  * The app's places as the side bar and a phone's bar at the lower edge (`PlacesBar`) show them:
  * where one is, where each leads, how much waits there.
@@ -56,16 +68,12 @@ export function usePlaces() {
   const { workspace, home } = ui;
   const { pathname } = useLocation();
   const threads = useMailThreads(ui.workspace.id).data;
-  // „Post“: how many mails lie in the Posteingang, read or not – as its tab (the user, 2026-12-21).
-  const inbox = useMailInboxCount(ui.workspace.id, chatUi ? ALL_MAILBOXES : '').data;
+  const waiting = useWaiting(ui.workspace.id, ui.userId, !!chatUi);
   // People and groups are „Team“'s, listed in its column (the user, 2026-12-21), agents
   // „Agenten“'s (2026-12-22); mails a colleague is on stay here.
   const all = withoutAgents(withMailChats(chatsOf(chatUi?.home), threads));
   const chats = all.filter(isMailChat);
   const drafts = useWorkspaceDrafts();
-  // „Aufgaben“: how many wait in one's „Eingang“, as its group there (the user, 2026-12-24).
-  const todos = useTodos(ui.workspace.id).data ?? [];
-  const todosWaiting = todos.filter((todo) => waitsFor(todo, ui.userId)).length;
   // One's own too („Mein Bereich“): opened from „Bereiche“, it lights it as any area.
   const areas = withOwnArea(home) ?? [];
   // The row of the page one is on in each tree. An area's agent or folder lies under its area
@@ -143,7 +151,7 @@ export function usePlaces() {
       : { to, href: list ? list.start : to };
   };
   // In the order as it ships (the user, 2026-12-24).
-  const list: Omit<SideBarPlace, 'row' | 'href'>[] = [
+  const list: Place[] = [
     {
       id: 'agents',
       route: routes.cloudAgents(workspace.id),
@@ -164,6 +172,7 @@ export function usePlaces() {
       id: 'team',
       route: routes.cloudTeam(workspace.id),
       count: team.unread,
+      unread: team.unread,
       label: 'Team',
       icon: ChatsCircleIcon,
       available: !!chatUi,
@@ -171,7 +180,7 @@ export function usePlaces() {
     {
       id: 'todos',
       route: routes.cloudTodos(workspace.id),
-      count: todosWaiting,
+      count: waiting.todos ?? 0,
       label: 'Aufgaben',
       icon: ListChecksIcon,
     },
@@ -195,7 +204,8 @@ export function usePlaces() {
       // Mail from outside – a colleague's lands in the chat with them.
       id: 'mail',
       route: routes.cloudMail(workspace.id),
-      count: inbox?.count,
+      count: waiting.mails,
+      unread: waiting.unreadMails,
       label: 'Post',
       icon: MailboxIcon,
       available: !!chatUi,
@@ -243,7 +253,5 @@ export function usePlaces() {
     /** Where a place's row leads. */
     way,
     chats,
-    inboxUnread: inbox?.unread,
-    team,
   };
 }

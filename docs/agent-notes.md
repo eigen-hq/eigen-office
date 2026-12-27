@@ -732,7 +732,8 @@ the messages part of Workspace.
   bar: at rest the folded bar cuts nothing (`sideBarFoldedRow`, `sideBarFoldedList`). The dot is in one's own colour
   („Meine Farbe“), unread or merely open, the number too – hovered and picked as well. It grows
   in as something comes and shrinks away with the last (`shown`). „Aufgaben“ counts what waits in one's „Eingang“
-  (`waitsFor`; the user, 2026-12-24), not all that is open. A phone's bar has the same dot. A number elsewhere is `CountBadge`: a circle. Over 9 every count is a sign, not „9+“ (`CountSign`; the user, 2026-12-26).
+  (`waitsFor`; the user, 2026-12-24), not all that is open. A phone's bar has the same dots, on the open place the number, also folded to its
+  circle (the user, 2026-12-27: „ist ja bei desktop genauso“). A number elsewhere is `CountBadge`: a circle. Over 9 every count is a sign, not „9+“ (`CountSign`; the user, 2026-12-26).
 
 ## Own picture – Konto › Profil (`services/user-pictures.ts`, `routes/user-pictures.ts`)
 
@@ -2289,7 +2290,9 @@ list is asked anew each time „Zuletzt“ opens.
   when that conversation is open and the window focused. One per conversation (`tag`), a click
   opens it. Permission is asked only at a click, in „Einstellungen“ (`NotifyPreferences`; no card
   „Nichts verpassen“ in the account panel any more – the user, 2026-12-22). The icon's count (`badgeCount`: direct +
-  groups + mentioned channels + agents) goes to `navigator.setAppBadge` (installed web app).
+  groups + mentioned channels + agents, and on top what waits in „Post“ and „Aufgaben“ as the bars count it, `useWaiting`;
+  the user, 2026-12-27) goes to `navigator.setAppBadge` (installed web app). An iPhone shows it only with notifications
+  allowed, and only the open app sets it: closed, the last one stays.
 - Drafts (`lib/drafts.ts`, the user's calls 2026-11-20: „alles gebündelt in einem“, „über
   Geräte verteilt“): one store for every field one writes to, kept for the account on the server
   (`chat_drafts`, migration 0148, `services/drafts.ts`, `routes/drafts.ts`: text and target

@@ -35,7 +35,7 @@ import { ROW_MENU_CLASS, useRowMenu } from '@/hooks/use-row-menu';
 import { areaColor } from '@/lib/accent';
 import { cn } from '@/lib/utils';
 import { useCloud, type CloudTarget } from '../hooks/useCloud';
-import { currentOf, usePlaces } from '../hooks/usePlaces';
+import { currentOf, placeName, usePlaces } from '../hooks/usePlaces';
 import { useKeepLastPage } from '../hooks/useLastPages';
 import { intoTop } from '../lib/areas';
 import { DROP_FAILED, droppedFiles } from '../lib/upload';
@@ -176,7 +176,7 @@ function NavRow({
   icon: BarIcon;
   count?: number;
   /** How much of it is new: said with the name of the folded row. */
-  unread?: number;
+  unread?: number | undefined;
   /** With it the row is a place to drop what is dragged in the page. */
   onNodes?: (nodes: readonly CloudNode[]) => void;
   onFiles?: (data: DataTransfer) => void;
@@ -215,7 +215,7 @@ type BarPlace = Omit<SideBarPlace, 'row'> &
 function NavRowBody({
   icon: Icon,
   count,
-  unread = 0,
+  unread,
   isCurrent,
   onNodes,
   onFiles,
@@ -224,7 +224,7 @@ function NavRowBody({
 }: {
   icon: BarIcon;
   count?: number;
-  unread?: number;
+  unread?: number | undefined;
   isCurrent: boolean;
   onNodes?: (nodes: readonly CloudNode[]) => void;
   onFiles?: (data: DataTransfer) => void;
@@ -238,13 +238,7 @@ function NavRowBody({
     <TreeLink
       // „Bereiche“'s fills its row, padding and all: the pointer anywhere on it brings the column.
       className={cn(barLinkClass, areas && '-m-2 p-2')}
-      aria-label={
-        folded
-          ? [label, count !== unread && count, unread > 0 && `${unread} ungelesen`]
-              .filter(Boolean)
-              .join(', ')
-          : undefined
-      }
+      aria-label={folded ? placeName(label, count, unread) : undefined}
     >
       <Icon className={sideBarIcon} />
       <span className={cn('min-w-0 flex-1 truncate', folded && foldedHide)}>{label}</span>
@@ -395,7 +389,7 @@ export function CloudSidebar({
   const ui = useCloud();
   const chatUi = useChatOrNull();
   const { pathname } = useLocation();
-  const { list, placeShown, placeKept, way, chats, inboxUnread, team } = usePlaces();
+  const { list, placeShown, placeKept, way, chats } = usePlaces();
   useKeepLastPage(placeKept);
   const filesInto = useFilesInto();
   const { workspace, home } = ui;
@@ -428,8 +422,7 @@ export function CloudSidebar({
   // What a row of this bar alone has: where it leads by itself, what may be dropped on it.
   const own: Record<string, Partial<BarPlace>> = {
     areas: { href: way(routes.cloudAreas(workspace.id)).href, areas: true },
-    team: { href: way(routes.cloudTeam(workspace.id)).href, unread: team.unread },
-    mail: { unread: inboxUnread },
+    team: { href: way(routes.cloudTeam(workspace.id)).href },
     // Dropped on, it goes to its top, the workspace's own – as what comes in there.
     files: filesTop
       ? {
