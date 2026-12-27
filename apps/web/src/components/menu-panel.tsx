@@ -199,7 +199,7 @@ export function MenuPanel({
             </div>
             <div
               ref={setSearchSlot}
-              // Beside the caret, in the first row, also over two.
+              // Beside the ✕, in the first row, also over two.
               className="flex min-w-0 flex-1 items-center justify-end self-start pl-8"
             />
             <SidePanelClose className="self-start" onPress={close} />

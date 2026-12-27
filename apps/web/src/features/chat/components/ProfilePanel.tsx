@@ -82,12 +82,12 @@ export function ProfileButton({
   );
 }
 
-/** The panel's head: the caret that closes it, at the right end whose profile. */
+/** The panel's head: whose profile, at the right end the ✕ that closes it. */
 function Head({ name, onClose }: { name: string; onClose: () => void }) {
   return (
-    <header className="page-head flex shrink-0 items-center border-b border-border py-4 pr-4 pl-2 max-md:pt-0 max-md:pl-4">
-      <SidePanelClose label="Profil schließen (Esc)" onPress={onClose} />
-      <h2 className="min-w-0 md:ml-auto truncate text-sm font-semibold text-foreground">{name}</h2>
+    <header className="page-head flex shrink-0 items-center border-b border-border py-4 pr-2 pl-4 max-md:pt-0 max-md:pr-4">
+      <h2 className="min-w-0 truncate text-sm font-semibold text-foreground">{name}</h2>
+      <SidePanelClose label="Profil schließen (Esc)" onPress={onClose} className="ml-auto" />
     </header>
   );
 }

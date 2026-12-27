@@ -53,10 +53,14 @@ export function CallPanel() {
     <PanelPresence>
       <SidePanel aria-label="Anruf" onClose={shown.close}>
         <header className="page-head flex shrink-0 flex-col gap-1.5 border-b border-border py-2.5 max-md:pt-0">
-          <div className="flex items-center gap-2 pr-5 pl-3 max-md:pl-5">
-            <SidePanelClose label="Anruf schließen (Esc)" onPress={shown.close} />
-            <PhoneIcon className="size-4 md:ml-auto shrink-0 text-muted-foreground" />
+          <div className="flex items-center gap-2 pr-3 pl-5 max-md:pr-5">
+            <PhoneIcon className="size-4 shrink-0 text-muted-foreground" />
             <h2 className="min-w-0 truncate text-sm font-semibold text-foreground">Anruf</h2>
+            <SidePanelClose
+              label="Anruf schließen (Esc)"
+              onPress={shown.close}
+              className="ml-auto"
+            />
           </div>
           {call && (
             <div className="px-5">

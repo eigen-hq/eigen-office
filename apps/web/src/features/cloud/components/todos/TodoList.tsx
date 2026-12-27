@@ -1598,11 +1598,11 @@ function TodoDetail({
   }, [upCount]);
   return (
     <>
-      <header className="page-head flex shrink-0 items-center gap-2 border-b border-border px-3 py-2.5">
-        <SidePanelClose label="Aufgabe schließen (Esc)" onPress={onClose} />
-        <span className="ml-auto text-sm text-muted-foreground tabular-nums">#{todo.number}</span>
+      <header className="page-head flex shrink-0 items-center gap-2 border-b border-border py-2.5 pr-3 pl-5">
+        <span className="mr-auto text-sm text-muted-foreground tabular-nums">#{todo.number}</span>
         <TodoJumps todo={todo} />
         <TodoActions todo={todo} button />
+        <SidePanelClose label="Aufgabe schließen (Esc)" onPress={onClose} />
       </header>
       {/* Scrolls as a whole: nothing in it shrinks (a field would, to nothing, once it is long). */}
       <div

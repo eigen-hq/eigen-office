@@ -149,7 +149,7 @@ function ThreadBody({ thread, onClose }: { thread: ChatThread; onClose: () => vo
 
 /**
  * „Im Thread antworten“: the thread under a message in the side panel beside its conversation
- * (`?thread=`), as a call or a profile. Esc or the caret closes it.
+ * (`?thread=`), as a call or a profile. Esc or ✕ closes it.
  */
 export function ThreadPanel() {
   const ui = useChat();
@@ -162,9 +162,8 @@ export function ThreadPanel() {
     <PanelPresence>
       {/* Its messages go on to the sheet's edge, under the field. */}
       <SidePanel aria-label="Thread" onClose={close} className="pb-0">
-        <header className="page-head flex shrink-0 items-center py-4 pr-4 pl-2 max-md:pt-0 max-md:pl-4">
-          <SidePanelClose label="Thread schließen (Esc)" onPress={close} />
-          <div className="flex min-w-0 items-baseline gap-2 text-sm md:ml-auto">
+        <header className="page-head flex shrink-0 items-center py-4 pr-2 pl-4 max-md:pt-0 max-md:pr-4">
+          <div className="flex min-w-0 items-baseline gap-2 text-sm">
             <h2 className="font-semibold text-foreground">Thread</h2>
             {answers > 0 && (
               <p className="truncate text-muted-foreground">
@@ -172,6 +171,7 @@ export function ThreadPanel() {
               </p>
             )}
           </div>
+          <SidePanelClose label="Thread schließen (Esc)" onPress={close} className="ml-auto" />
         </header>
         {thread.data ? (
           <ThreadBody key={thread.data.root.id} thread={thread.data} onClose={close} />

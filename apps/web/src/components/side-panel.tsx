@@ -1,5 +1,5 @@
 import { useMemo, useRef, type ComponentPropsWithRef } from 'react';
-import { CaretRightIcon } from '@phosphor-icons/react';
+import { XIcon } from '@phosphor-icons/react';
 import { mergeRefs } from 'react-aria/mergeRefs';
 import { usePanelSlide, usePanelStay, usePanelSwipe, WITH_KEYBOARD } from '@/components/motion';
 import { Button } from '@/components/ui/button';
@@ -12,7 +12,7 @@ import { cn } from '@/lib/utils';
  * as the window, from tablet up, a bottom sheet on phones. It takes the focus itself (`tabIndex={-1}`), so callers
  * focus it from an effect. It stands in a `PanelPresence` (components/motion.tsx) and slides in and out.
  * Swiped out it closes (`usePanelSwipe`): sideways, the phone's sheet down – which has a handle at its
- * top for it instead of the caret, as Apple's (the user, 2026-12-23).
+ * top for it instead of the ✕, as Apple's (the user, 2026-12-23).
  * The phone's sheet is not glass (`panel-sheet`, index.css). The keyboard comes over its foot, which
  * leaves it the room, as the page's: so much higher it gets, no higher than the window.
  * At the right the page's head gives way to it (`data-cloud-panel`), and comes back as it goes.
@@ -25,7 +25,7 @@ export function SidePanel({
   children,
   ...props
 }: ComponentPropsWithRef<'aside'> & {
-  /** Swiped out: what its caret does. */
+  /** Swiped out: what its ✕ does. */
   onClose: () => void;
 }) {
   // Came and gone, the page's toolbars fit their new width at once (`onSidePanelMoved`).
@@ -66,10 +66,9 @@ export function SidePanel({
 }
 
 /**
- * Closes a panel at the right: a caret at the left of its head, where the website has its arrow
- * (`PanelClose`; the user, 2026-12-22) – it points where the panel goes. Not on phones: there the
- * sheet has its handle. What the panel is stands at the right end. The settings', the account's … (`MenuPanel`) the other way
- * round: the title left, as a page's, the caret at the right end.
+ * Closes a panel: ✕ as the last thing in its head, at the right end, what the panel is at the left
+ * (the user, 2026-12-27) – in every panel, the settings' and the account's (`MenuPanel`) too. Not on
+ * phones: there the sheet has its handle.
  */
 export function SidePanelClose({
   label = 'Schließen (Esc)',
@@ -90,7 +89,7 @@ export function SidePanelClose({
       className={cn('max-md:hidden', className)}
       onPress={onPress}
     >
-      <CaretRightIcon />
+      <XIcon />
     </Button>
   );
 }

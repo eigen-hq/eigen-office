@@ -53,7 +53,6 @@ import { Field, FieldLabel } from '@/components/ui/field';
 import { ConfirmDialog } from '@/components/confirm-dialog';
 import { ActionMenu } from '@/components/action-menu';
 import { pageRowsClass } from '@/lib/page-row';
-import { cn } from '@/lib/utils';
 import { CalendarBlankIcon, MapPinIcon, PlusIcon, TrashIcon } from '@phosphor-icons/react';
 
 /** A new event's start, from where it was asked for: a day, and on a time grid its minute. */
@@ -678,14 +677,8 @@ function Shell({
 }) {
   return (
     <>
-      <header
-        className={cn(
-          'page-head flex shrink-0 items-center gap-2 border-b border-border py-2.5 pl-3',
-          menu ? 'pr-3' : 'pr-5',
-        )}
-      >
-        <SidePanelClose label={closeLabel} onPress={onClose} />
-        <div className="ml-auto flex min-w-0 items-center gap-2">
+      <header className="page-head flex shrink-0 items-center gap-2 border-b border-border py-2.5 pr-3 pl-5">
+        <div className="mr-auto flex min-w-0 items-center gap-2">
           {color && (
             <span
               aria-hidden
@@ -696,6 +689,7 @@ function Shell({
           <span className="min-w-0 truncate text-sm text-muted-foreground">{title}</span>
         </div>
         {menu}
+        <SidePanelClose label={closeLabel} onPress={onClose} />
       </header>
       <div
         className="flex min-h-0 flex-1 flex-col gap-4 overflow-y-auto p-5"
