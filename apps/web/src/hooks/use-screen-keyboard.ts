@@ -41,6 +41,7 @@ let last = readJson(
   { height: 0, width: 0 },
 );
 let expected = 0;
+let expectedTimer = 0;
 /** The height of what stands in the keyboard's place (`useInKeyboardPlace`), and who gives way to it. */
 let instead = 0;
 let giveWay = () => {};
@@ -62,7 +63,9 @@ export function expectKeyboard() {
   expected = last.height;
   lookAgain();
   giveWay();
-  window.setTimeout(() => {
+  // Tapped again meanwhile: the time runs anew, the first tap's end would drop the page.
+  window.clearTimeout(expectedTimer);
+  expectedTimer = window.setTimeout(() => {
     expected = 0;
     lookAgain();
   }, EXPECTED_MS);
@@ -190,6 +193,8 @@ export function useRoomOverKeyboard() {
       delete root.dataset.keyboard;
     };
     const fit = () => {
+      // It has come: from here on only its own height counts, so closed at once the room goes with it.
+      if (keyboardHeight() > KEYBOARD_MIN) expected = 0;
       if (!covered()) {
         if (room > 0) glideWithKeyboard(clear);
         return;
