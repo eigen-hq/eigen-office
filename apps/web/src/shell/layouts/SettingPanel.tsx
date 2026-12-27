@@ -1,10 +1,8 @@
 import { useRef, useState, type ReactNode } from 'react';
 import { ViewSearch } from '@/features/workspaces';
 import { TabSlide } from '@/components/motion';
-import { SegmentedControl } from '@/components/segmented-control';
+import { PanelBody, PanelNote, PanelTabs } from '@/components/panel';
 import { SETTING_GROUPS, SettingScope } from '@/components/settings';
-import { cn } from '@/lib/utils';
-import { rowHeightClass } from '@/lib/page-row';
 
 /**
  * What stands in each panel of settings – the general ones, one's account, the workspace's: its
@@ -33,36 +31,21 @@ export function SettingPanel({
       <ViewSearch label={label} value={query} onChange={setQuery} first className="max-sm:px-2" />
       {/* Searched, all views show at once: no tab is the picked one. */}
       {view && tabs && query.trim() === '' && (
-        <div className="flex px-2">
-          <SegmentedControl
-            label="Abschnitte"
-            segments={views.map(({ id, title }) => ({ value: id, label: title }))}
-            value={view.id}
-            onChange={(id) => {
-              setPicked(id);
-              if (box.current) box.current.scrollTop = 0;
-            }}
-          />
-        </div>
+        <PanelTabs
+          label="Abschnitte"
+          segments={views.map(({ id, title }) => ({ value: id, label: title }))}
+          value={view.id}
+          onChange={(id) => {
+            setPicked(id);
+            if (box.current) box.current.scrollTop = 0;
+          }}
+        />
       )}
-      {/* `relative`: the choices' hidden inputs stay in the scrolling part, not the panel's height. */}
-      <div
-        ref={box}
-        className={cn(
-          'group/settings relative min-h-0 flex-1 overflow-y-auto overscroll-contain px-2 pb-8',
-          // One row free under the title, as over each group.
-          !tabs && query.trim() === '' && 'sm:pt-9 sm:pointer-coarse:pt-10',
-        )}
-      >
+      <PanelBody ref={box} className="group/settings">
         {query.trim() !== '' && (
-          <p
-            className={cn(
-              'flex items-center px-2 text-sm text-muted-foreground group-has-[[data-setting-row]]/settings:hidden',
-              rowHeightClass,
-            )}
-          >
-            Keine Treffer
-          </p>
+          <div className="group-has-[[data-setting-row]]/settings:hidden">
+            <PanelNote>Keine Treffer</PanelNote>
+          </div>
         )}
         <TabSlide
           // Searched, all of them stand there: no tab's page.
@@ -74,7 +57,7 @@ export function SettingPanel({
         >
           {children}
         </TabSlide>
-      </div>
+      </PanelBody>
     </SettingScope>
   );
 }

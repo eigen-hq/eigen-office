@@ -1,3 +1,4 @@
+import { FIELD_BARE } from '@/lib/field-ground';
 import {
   Fragment,
   useEffect,
@@ -889,11 +890,10 @@ export function Composer({
               className={cn(
                 variant !== 'page' && 'h-auto flex-col',
                 // No line, the caret in it neither, as the search; its pixel stays as room.
-                pill && 'border-0 p-px pl-2 dark:bg-transparent',
+                pill && cn(FIELD_BARE, 'p-px pl-2'),
                 // A column's whole: no frame of its own, the words over all of it (the user,
                 // 2026-12-20).
-                variant === 'page' &&
-                  'h-auto min-h-0 flex-1 flex-col rounded-none border-0 dark:bg-transparent',
+                variant === 'page' && cn(FIELD_BARE, 'h-auto min-h-0 flex-1 flex-col rounded-none'),
                 drop.over && 'border-ring ring-3 ring-ring/50',
               )}
             >

@@ -11,11 +11,12 @@ import {
   SelectValue,
 } from '@/components/ui/select';
 import { cn } from '@/lib/utils';
-import { rowHeightClass, rowMinHeightClass } from '@/lib/page-row';
+import { PanelNote, PanelSectionLine } from '@/components/panel';
+import { PAGE_ROW_INSET, pageRowsClass, rowHeightClass, rowMinHeightClass } from '@/lib/page-row';
 
 /*
- * What the settings' side panels are made of (the user, 2026-12-22: „komplett neu“, all rules put
- * aside but the row grid): open groups under a strong name at the left, no cards, no lines, no icons
+ * What the settings' side panels are made of, on the rows of every side panel (`components/panel`,
+ * the user, 2026-12-27): groups under a line that names them, one setting a row, no cards, no icons
  * at the names, nothing to fold; at the right one edge, the controls without a box of their own.
  * What is no setting has its own shape – who one is (`SettingHero`), people, the storage.
  */
@@ -50,8 +51,8 @@ export function useSettingHit(words: string): boolean {
   return [words, group].some((text) => searchFold(text).includes(search));
 }
 
-/** Groups under each other: one row of the grid free between them. */
-export const SETTING_GROUPS = 'flex flex-col gap-10';
+/** Groups under each other, row by row: the line that names one parts it from the last. */
+export const SETTING_GROUPS = pageRowsClass;
 
 /**
  * One of a panel's views (its tabs, `SettingPanel`). Searched, all of them show. The others stay
@@ -93,20 +94,10 @@ export function SettingGroup({
     <section
       id={id}
       aria-label={title}
-      className={cn('flex flex-col gap-1', search && 'not-has-data-setting-row:hidden')}
+      className={cn(pageRowsClass, search && 'not-has-data-setting-row:hidden')}
     >
-      {(named || search !== '') && (
-        <h3 className={cn('flex items-center px-2 text-base font-semibold', rowHeightClass)}>
-          {title}
-        </h3>
-      )}
-      {note && search === '' && (
-        <p
-          className={cn('flex items-center px-2 text-sm text-muted-foreground', rowMinHeightClass)}
-        >
-          {note}
-        </p>
-      )}
+      {(named || search !== '') && <PanelSectionLine title={title} />}
+      {note && search === '' && <PanelNote>{note}</PanelNote>}
       <SettingGroupContext value={title}>{children}</SettingGroupContext>
     </section>
   );
@@ -145,7 +136,8 @@ export function SettingRow({
       data-setting-row=""
       orientation="horizontal"
       className={cn(
-        'gap-x-4 gap-y-1 px-2',
+        'gap-x-4 gap-y-1',
+        PAGE_ROW_INSET,
         hint ? 'min-h-17 pointer-coarse:min-h-19' : rowMinHeightClass,
         wrap && 'max-sm:flex-wrap',
       )}
@@ -190,8 +182,7 @@ export function SettingValue({ children }: { children: ReactNode }) {
   return <span className="text-sm text-muted-foreground tabular-nums">{children}</span>;
 }
 
-/** No box: the value stands at the edge all values share, its caret on it. */
-export const SETTING_TRIGGER = 'border-transparent bg-transparent dark:bg-transparent';
+/** The value stands at the edge all values share, its caret on it. */
 export const SETTING_EDGE = '-mr-2';
 
 /** One of several, picked from a list: the value at the row's end. */
@@ -215,7 +206,7 @@ export function SettingSelect<T extends string>({
         if (key !== value) onChange(key as T);
       }}
     >
-      <SelectTrigger className={SETTING_TRIGGER}>
+      <SelectTrigger>
         <SelectValue />
       </SelectTrigger>
       <SelectContent placement="bottom end">
@@ -250,9 +241,9 @@ export function SettingAction({
     </Button>
   );
 }
-/** Its border counts: the words flush with the rows' (8px). */
+/** Its border counts: the words flush with the rows' (4px). */
 export const SETTING_ACTION = cn(
-  'w-full justify-between gap-4 px-[7px] font-normal',
+  'w-full justify-between gap-4 px-[3px] font-normal',
   rowHeightClass,
 );
 
@@ -277,17 +268,10 @@ export function SettingHero({
   children?: ReactNode;
 }) {
   const hit = useSettingHit(words);
-  const view = use(SettingViewContext);
-  const search = use(SettingSearchContext);
   return (
     <div
       data-setting-row={hit ? '' : undefined}
-      // Under tabs one row free over it; without them the panel leaves it (`SettingPanel`).
-      className={cn(
-        'flex gap-4 px-2',
-        view && search === '' && 'pt-9 pointer-coarse:pt-10',
-        !hit && 'hidden',
-      )}
+      className={cn('flex gap-4', PAGE_ROW_INSET, !hit && 'hidden')}
     >
       <img
         src={src}

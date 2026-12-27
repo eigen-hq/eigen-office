@@ -4,13 +4,7 @@ import { birthdayText } from '@/features/chat';
 import { useUpdateMe } from '@/lib/api';
 import { FieldError } from '@/components/ui/field';
 import { DateField, DateFieldGroup, DateInput } from '@/components/ui/date-field';
-import {
-  SETTING_EDGE,
-  SETTING_TRIGGER,
-  SettingGroup,
-  SettingRow,
-  SettingValue,
-} from '@/components/settings';
+import { SETTING_EDGE, SettingGroup, SettingRow, SettingValue } from '@/components/settings';
 import { SettingTextField } from '@/components/setting-text-field';
 import { dayValue } from '@/lib/date-values';
 import { PencilSimpleIcon } from '@phosphor-icons/react';
@@ -82,7 +76,7 @@ function Birthday({ saved }: { saved: string }) {
           }}
           className={SETTING_EDGE}
         >
-          <DateFieldGroup className={`px-2 ${SETTING_TRIGGER}`}>
+          <DateFieldGroup className="px-2">
             <DateInput />
             <PencilSimpleIcon className="pointer-events-none size-4 text-muted-foreground" />
           </DateFieldGroup>

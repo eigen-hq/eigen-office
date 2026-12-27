@@ -1,3 +1,4 @@
+import { PanelFact } from '@/components/panel';
 import type { AccountAuthor, EventMeeting, ChatChannel } from '@slider/shared';
 import { meetingUrlSchema } from '@slider/shared';
 import { useState } from 'react';
@@ -219,9 +220,8 @@ export function MeetingField({
   // Nothing to pick where no call may be set (a mailbox's calendar): its link comes as the place.
   if (!meeting && (!canEdit || !callsAllowed)) return null;
   return (
-    <div className="flex flex-col gap-1.5">
-      <div className="flex min-w-0 items-center gap-2 text-sm">
-        <VideoCameraIcon className="size-3.5 shrink-0 text-muted-foreground" />
+    <>
+      <PanelFact label="Meeting" control>
         <Picker
           wide
           fluid
@@ -319,10 +319,14 @@ export function MeetingField({
             );
           }}
         </Picker>
-        {meeting && <span className="ml-auto shrink-0">{<JoinMeeting meeting={meeting} />}</span>}
-      </div>
+        {meeting && (
+          <span className="ml-auto shrink-0">
+            <JoinMeeting meeting={meeting} />
+          </span>
+        )}
+      </PanelFact>
       {linkShown && (
-        <div className="flex items-center gap-2 pl-6">
+        <PanelFact label="Link" control>
           <Input
             value={typing ?? (meeting?.kind === 'link' ? meeting.url : '')}
             readOnly={!canEdit}
@@ -339,8 +343,8 @@ export function MeetingField({
             aria-label="Link zum Meeting"
             className="min-w-0 flex-1"
           />
-        </div>
+        </PanelFact>
       )}
-    </div>
+    </>
   );
 }

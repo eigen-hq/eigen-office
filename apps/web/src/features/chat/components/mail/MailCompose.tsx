@@ -1,3 +1,4 @@
+import { FIELD_BARE } from '@/lib/field-ground';
 import { useEffect, useId, useRef, useState, type ComponentProps, type KeyboardEvent } from 'react';
 import { useLocation, useNavigate } from 'react-router';
 import { MAX_MAIL_TEXT, type MailUpload } from '@slider/shared';
@@ -121,8 +122,10 @@ export function NewMailButton() {
 }
 
 /** The addresses typed where they stand, no field's frame – as in a reply. */
-const BARE_ADDRESSES =
-  'border-0 px-0 focus-within:ring-0 has-data-[slot=combobox-chip]:px-0 dark:bg-transparent';
+const BARE_ADDRESSES = cn(
+  FIELD_BARE,
+  'px-0 focus-within:ring-0 has-data-[slot=combobox-chip]:px-0',
+);
 
 /**
  * A new mail, written in the page where an opened one stands (beside the list, or as the page):
@@ -601,7 +604,7 @@ export function MailCompose() {
                 keep({ subject: event.target.value });
               }}
               onKeyDown={onFieldKey}
-              className="flex-1 border-0 px-0 text-sm dark:bg-transparent"
+              className={cn(FIELD_BARE, 'flex-1 px-0 text-sm')}
             />
           </div>
           {/* The format bar (`formatBar`): the row under the subject, as the others (the user, 2026-12-26). */}
@@ -647,7 +650,7 @@ export function MailCompose() {
         >
           {/* The words over the whole form's room, the format bar over them – as a reply's
               (`Composer` `page`); out with an HTML part made of the marks (the user, 2026-12-20). */}
-          <InputGroup className="h-auto min-h-0 flex-1 flex-col rounded-none border-0 dark:bg-transparent">
+          <InputGroup className={cn(FIELD_BARE, 'h-auto min-h-0 flex-1 flex-col rounded-none')}>
             <RichField
               ref={textRef}
               label="Text"

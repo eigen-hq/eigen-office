@@ -1,3 +1,4 @@
+import { FIELD_BARE } from '@/lib/field-ground';
 import { useState, type ReactNode, type Ref } from 'react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -153,7 +154,10 @@ function ColumnSearchField({ label, search }: { label: string; search: ColumnSea
         if (search.value !== '') search.onChange('');
         else event.currentTarget.blur();
       }}
-      className="-mx-2 h-6 min-w-0 rounded-md border-0 bg-transparent px-2 text-xs shadow-none ring-0 focus-visible:ring-0 md:text-xs dark:bg-transparent"
+      className={cn(
+        FIELD_BARE,
+        '-mx-2 h-6 min-w-0 rounded-md px-2 text-xs shadow-none ring-0 focus-visible:ring-0 md:text-xs',
+      )}
     />
   ) : (
     <Button

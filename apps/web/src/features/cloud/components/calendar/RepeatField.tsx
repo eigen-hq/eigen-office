@@ -14,9 +14,10 @@ import { Calendar } from '@/components/ui/calendar';
 import { dayValue } from '@/lib/date-values';
 import { longDate } from '@/lib/format';
 import { RadioGroup, RadioGroupItem } from '@/components/ui/radio-group';
+import { PanelFact } from '@/components/panel';
 import { Label } from '@/components/ui/label';
 import { ConfirmDialog } from '@/components/confirm-dialog';
-import { RepeatIcon, TrashIcon } from '@phosphor-icons/react';
+import { TrashIcon } from '@phosphor-icons/react';
 
 /** What „Wiederholen“ offers – a series made elsewhere (every 3 weeks) is named as it is. */
 const CHOICES: { label: string; repeat: Omit<EventRepeat, 'until'> | null }[] = [
@@ -76,10 +77,8 @@ export function RepeatField({
   onChange: (repeat: EventRepeat | null) => void;
 }) {
   return (
-    <div className="flex min-w-0 items-center gap-2 text-sm">
-      <RepeatIcon className="size-3.5 shrink-0 text-muted-foreground" />
+    <PanelFact label="Wiederholen" control>
       <Select
-        className="contents"
         aria-label="Wiederholen"
         isDisabled={disabled}
         // A series made elsewhere („Alle 3 Wochen“) is none of them: nothing ticked.
@@ -90,15 +89,11 @@ export function RepeatField({
           onChange(choice.repeat && { ...choice.repeat, until: repeat?.until ?? null });
         }}
       >
-        <SelectTrigger
-          aria-label={`Wiederholen: ${repeatLabel(repeat)}`}
-          size="sm"
-          className="w-fit"
-        >
+        <SelectTrigger aria-label={`Wiederholen: ${repeatLabel(repeat)}`} className="w-fit">
           <SelectValue className="contents">
             {() => (
               <span className={repeat ? 'text-foreground' : 'text-muted-foreground'}>
-                {repeat ? repeatLabel(repeat) : 'Nicht wiederholen'}
+                {repeatLabel(repeat)}
               </span>
             )}
           </SelectValue>
@@ -149,7 +144,7 @@ export function RepeatField({
           )}
         </Picker>
       )}
-    </div>
+    </PanelFact>
   );
 }
 

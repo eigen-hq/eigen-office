@@ -1,3 +1,4 @@
+import { FIELD_BARE } from '@/lib/field-ground';
 import { ROW_MENU_TOUCH_CLASS, useRowMenus, type RowMenuOptions } from '@/hooks/use-row-menu';
 import { Separator } from '@/components/ui/separator';
 import { useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from 'react';
@@ -1741,7 +1742,8 @@ export function MailThreadView({ threadId }: { threadId: string }) {
           onChange={(event) => keepReply({ subject: event.target.value })}
           className={cn(
             MAIL_SUBJECT,
-            'h-8 pointer-coarse:h-9 min-w-0 flex-1 rounded-none border-0 px-0 shadow-none focus-visible:ring-0 md:text-lg dark:bg-transparent',
+            FIELD_BARE,
+            'h-8 pointer-coarse:h-9 min-w-0 flex-1 rounded-none px-0 shadow-none focus-visible:ring-0 md:text-lg',
           )}
         />
         {/* Clip, AI and delete as one button group, put here by the field (`headTools`). */}

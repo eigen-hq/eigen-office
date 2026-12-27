@@ -14,7 +14,8 @@ import { createPortal } from 'react-dom';
 import { useInteractOutside } from 'react-aria/useInteractOutside';
 import { useLocation, useSearchParams } from 'react-router';
 import { PanelPresence } from '@/components/motion';
-import { SidePanel, SidePanelClose } from '@/components/side-panel';
+import { PanelHead, PanelNote } from '@/components/panel';
+import { SidePanel } from '@/components/side-panel';
 import { useMediaQuery } from '@/hooks/use-media-query';
 import { useEscapeToClose } from '@/hooks/use-escape-to-close';
 import { BarActionsProvider, BarFieldProvider, PathEndProvider, PHONE_QUERY } from '@/lib/path-end';
@@ -42,7 +43,7 @@ const PanelHost = createContext<{
 /**
  * What one of the app's own buttons opens beside the page – the settings, the account, the
  * workspace, cutting a picture: a `SidePanel` as a to-do's, so the page beside it stays in use (the
- * user, 2026-12-22; under a modal one nothing beside it hovers or can be clicked). The caret, Esc
+ * user, 2026-12-22; under a modal one nothing beside it hovers or can be clicked). The ✕, Esc
  * or a swipe closes it, not a press beside it (but `onLeave`). One panel at a time: it takes the place of the one in
  * the address (a to-do, a file's details …) and gives way to the next; one opened from it takes its
  * place till that closes (`PanelHost`). On phones, a sheet over the page, it closes as one goes to
@@ -69,7 +70,7 @@ export function MenuPanel({
   onLeave?: () => void;
   /** Where the focus goes back to, where that is not what had it as the panel opened. */
   returnFocusTo?: RefObject<HTMLElement | null>;
-  title: ReactNode;
+  title: string;
   description?: ReactNode;
   children: ReactNode;
 }) {
@@ -174,36 +175,20 @@ export function MenuPanel({
           className={cn('gap-1 text-sm', covered && 'opacity-0')}
           {...(covered && { inert: true })}
         >
-          {/* On the row grid, level with the page beside it (the user, 2026-12-22): the title in the
-              first row, a line under it in the second. The
-              title reads as a page's (`CloudPage`), flush with the rows' left; at the right end the
-              caret that closes it, left of it the search of what is in it (`ViewSearch`), which open
-              takes all the room the title leaves, as in a page's head (the user, 2026-12-22). */}
-          <header
-            className={cn(
-              'page-head flex shrink-0 items-center pr-2 pl-4',
-              // A phone's sheet: its handle in the title's place (the user, 2026-12-23), the search has a
-              // row of its own there (`ViewSearch`).
-              !description && 'max-sm:sr-only',
-              description ? 'h-17 pointer-coarse:h-19' : 'h-8 pointer-coarse:h-9',
-            )}
-          >
-            <div className="flex min-w-0 flex-col">
-              <h2
-                id={titleId}
-                className="truncate text-2xl font-semibold tracking-tight text-foreground"
-              >
-                {title}
-              </h2>
-              {description && <p className="truncate text-muted-foreground">{description}</p>}
+          {/* The head as every panel's (`PanelHead`), before its ✕ the search of what is in it
+              (`ViewSearch`), which open takes all the room the title leaves, as in a page's head
+              (the user, 2026-12-22). A phone's sheet: its handle in the title's place (the user,
+              2026-12-23), the search has a row of its own there. */}
+          <div className={cn('contents', !description && 'max-sm:*:sr-only')}>
+            <PanelHead id={titleId} title={title} onClose={close}>
+              <div ref={setSearchSlot} className="flex min-w-0 flex-1 items-center justify-end" />
+            </PanelHead>
+          </div>
+          {description && (
+            <div className="px-3">
+              <PanelNote>{description}</PanelNote>
             </div>
-            <div
-              ref={setSearchSlot}
-              // Beside the ✕, in the first row, also over two.
-              className="flex min-w-0 flex-1 items-center justify-end self-start pl-8"
-            />
-            <SidePanelClose className="self-start" onPress={close} />
-          </header>
+          )}
           {/* A phone's sheet shows no head: the search stands over the rows. */}
           <PathEndProvider value={phone ? null : searchSlot}>
             {/* Opened from a page: the phone's bar holds that page's things, not the panel's. */}

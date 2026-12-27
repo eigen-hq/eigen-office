@@ -2,7 +2,7 @@ import { useRef, useState } from 'react';
 import { TextField } from '@/components/ui/text-field';
 import { Input } from '@/components/ui/input';
 import { FieldError } from '@/components/ui/field';
-import { SETTING_EDGE, SETTING_TRIGGER } from '@/components/settings';
+import { SETTING_EDGE } from '@/components/settings';
 import { cn } from '@/lib/utils';
 import { PencilSimpleIcon } from '@phosphor-icons/react';
 import { showToast } from '@/lib/toast';
@@ -66,7 +66,6 @@ export function SettingTextField({
     >
       <Input
         className={cn(
-          SETTING_TRIGGER,
           'pr-8',
           title ? 'field-sizing-content text-xl font-semibold md:text-xl' : 'text-right',
         )}

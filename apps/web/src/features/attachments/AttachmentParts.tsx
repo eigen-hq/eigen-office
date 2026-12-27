@@ -43,7 +43,14 @@ const OFF_ON_PICTURE_CLASS = cn('absolute top-0 right-0', OFF_ON_HOVER);
  * The clip of a field: picks files – pasting into the field works too. The focus stays in the
  * field.
  */
-export function AttachButton({ files }: { files: Attachments }) {
+export function AttachButton({
+  files,
+  size = 'icon-sm',
+}: {
+  files: Attachments;
+  /** `icon` among a panel's tools. */
+  size?: 'icon' | 'icon-sm';
+}) {
   if (!files.enabled) return null;
   return (
     // Never disabled, not even at the limit: a disabled input inside shadcn's `InputGroup` dims
@@ -52,7 +59,7 @@ export function AttachButton({ files }: { files: Attachments }) {
       <Button
         aria-label="Datei anhängen"
         title="Dateien anhängen – oder direkt ins Textfeld einfügen"
-        size="icon-sm"
+        size={size}
         onPointerDown={(event) => event.preventDefault()}
         variant="ghost"
       >

@@ -1,3 +1,4 @@
+import { FIELD_BARE } from '@/lib/field-ground';
 import { useLayoutEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { BAR_FOLD_CLASS } from '@/components/motion';
@@ -151,10 +152,7 @@ export function ViewSearch({
         // button stood (the user, 2026-12-19, 2026-12-25). On a line of its own shadcn's field as it is; over a phone's
         // bar the ground is the bar's (`BottomNav`), round as it (the user, 2026-12-24).
         <InputGroup
-          className={cn(
-            !own && 'border-0 dark:bg-transparent',
-            row && 'h-full rounded-full border-0 text-sm dark:bg-transparent',
-          )}
+          className={cn(!own && FIELD_BARE, row && cn(FIELD_BARE, 'h-full rounded-full text-sm'))}
         >
           <InputGroupInput
             // As large as the page's tabs: `text-sm` here and on the group is 16px on touch (index.css),

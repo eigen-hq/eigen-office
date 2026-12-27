@@ -75,7 +75,7 @@ export function SidePanelClose({
   onPress,
   className,
 }: {
-  label?: string;
+  label?: string | undefined;
   onPress: () => void;
   /** Its place only. */
   className?: string;

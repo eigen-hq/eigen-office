@@ -431,9 +431,10 @@ export function useChange(todo: Todo | null) {
 /**
  * How pickers look in a to-do's panel: `chip` – a hairline round them (its state under the title);
  * `row` – a line across, its mark in front (its details); `card` – the agent docked at its foot,
- * its panel opening upwards. Elsewhere (`plain`) they sit small in a row of the list.
+ * its panel opening upwards; `value` – beside its name in a panel's row (`PanelFact`), its words level
+ * with the other rows'. Elsewhere (`plain`) they sit small in a row of the list.
  */
-type PickerLookKind = 'plain' | 'chip' | 'row' | 'card';
+type PickerLookKind = 'plain' | 'chip' | 'row' | 'card' | 'value';
 export const PickerLook = createContext<PickerLookKind>('plain');
 
 /** A property's button, in the look of where it stands (`PickerLook`). */
@@ -454,11 +455,15 @@ function PickerButton({
     <Button
       {...props}
       variant={look === 'chip' ? 'outline' : 'ghost'}
-      size={look === 'row' ? 'lg' : icon ? 'icon-sm' : 'sm'}
+      size={look === 'row' || look === 'value' ? 'default' : icon ? 'icon-sm' : 'sm'}
       isDisabled={disabled}
       aria-label={label}
       title={label}
-      className={cn(look === 'row' && 'w-full min-w-0 shrink justify-start', className)}
+      className={cn(
+        look === 'row' && 'w-full min-w-0 shrink justify-start',
+        look === 'value' && '-ml-[5px] px-1 font-normal',
+        className,
+      )}
     />
   );
 }

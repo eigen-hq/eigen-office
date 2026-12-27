@@ -13,13 +13,7 @@ import { assignableRoles, roleHint, ROLE_LABELS } from '../lib/roles';
 import { FieldError } from '@/components/ui/field';
 import { type ShowToast } from '@/lib/toast';
 import { UserAvatar } from '@/components/user-avatar';
-import {
-  SETTING_EDGE,
-  SETTING_TRIGGER,
-  SettingGroup,
-  SettingRow,
-  SettingValue,
-} from '@/components/settings';
+import { SETTING_EDGE, SettingGroup, SettingRow, SettingValue } from '@/components/settings';
 
 /**
  * Members with their roles. Who belongs and who is admin is the company login's to say (its admin
@@ -117,7 +111,7 @@ function MemberRow({
             value={shown}
             onChange={(key) => pickRole(key as WorkspaceRole)}
           >
-            <SelectTrigger className={SETTING_TRIGGER}>
+            <SelectTrigger>
               <SelectValue>{() => ROLE_LABELS[shown]}</SelectValue>
             </SelectTrigger>
             {/* What each may do is read where it is picked. */}

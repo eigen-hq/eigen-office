@@ -132,12 +132,21 @@ Post's rows stand in a virtualizer whose layout places them: Motion draws them, 
 (menus, dialogs, popovers) stays as it ships. The motion catalog (`styles/motion-catalog.test.ts`)
 allows motion in `components/motion.tsx` only.
 
-**Fields have no focus ring** (the user, 2026-12-19): `input`, `textarea`, `input-group`,
-`date-field` (and `lib/links/WebTextarea`) show focus only by their border (`border-ring`) –
-browsers set `:focus-visible` on a text field after a mouse click too, and the ring's halo looked
-loud. Buttons, menus, tabs and `select`'s trigger keep shadcn's ring (keyboard only). The red ring
-of an invalid field stays. Re-adding one of these files with `npx shadcn add` brings the ring back:
-take it out again.
+**A field is a soft ground, no line round it and no focus ring** (the user, 2026-12-19 and 27: „die haben alle noch
+so einen Rahmen“): `input`, `textarea`, `input-group`, `date-field`, `select`'s trigger and the chips' field
+(`tag-group`) take their ground from `lib/field-ground.ts` – shadcn's `input` colour, a step stronger under the pointer,
+another while typed in; that alone shows the focus. In a side panel a field has no ground till the pointer or the
+caret is there, its words level with the rows' (`FIELD_IN_PANEL`); an `input-group` keeps it (a search, a chat's
+field). A field in a frame of its own: `FIELD_BARE`, never `border-0 bg-transparent` by hand. Buttons, menus, tabs and
+`select`'s trigger keep shadcn's ring (keyboard only), an invalid field its red one. Re-adding one of these files with
+`npx shadcn add` brings line and ring back: take them out again.
+
+**A side panel is made of `components/panel.tsx`** (the user, 2026-12-27, by the file's details): `PanelHead` (the
+thing's own name, typed there with `PanelTitleInput`, ✕ at the end), `PanelTabs`, `PanelBody` with rows of
+`PanelFact` (what it is | what this one has; `control` for a field, picker or switch), parts under a line that names
+them (`PanelSection`, rows `PanelRow`, words `PanelNote`), last `PanelFoot` with `PanelTool`s, deleting apart at the
+right. All on the row grid. No cards, no line under the head, no box round a value, no „…“ menu for „Löschen“ alone.
+A to-do's pickers in it: `PickerLook` `value`.
 
 **The picked tab's mark glides** (the user, 2026-12-19): `tabs` looks as shadcn ships it, only its ground
 (default) and underline (line) are React Aria's `SelectionIndicator`. Re-adding `tabs` with

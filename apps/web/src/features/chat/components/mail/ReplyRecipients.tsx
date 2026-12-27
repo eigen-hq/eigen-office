@@ -1,3 +1,5 @@
+import { FIELD_BARE } from '@/lib/field-ground';
+import { cn } from '@/lib/utils';
 import { useId } from 'react';
 import { Button as ButtonPrimitive } from 'react-aria-components';
 import { CaretDownIcon, CaretUpIcon, type Icon as PhosphorIcon } from '@phosphor-icons/react';
@@ -112,7 +114,10 @@ export function ReplyRecipients({
             book={book}
             autoFocus={row.key === 'to'}
             // Typed into where it stands, no field's frame (the user, 2026-12-19).
-            className="min-w-0 flex-1 border-0 px-0 focus-within:ring-0 has-data-[slot=combobox-chip]:px-0 dark:bg-transparent"
+            className={cn(
+              FIELD_BARE,
+              'min-w-0 flex-1 px-0 focus-within:ring-0 has-data-[slot=combobox-chip]:px-0',
+            )}
           />
           {row.key === 'to' && toggle}
         </div>

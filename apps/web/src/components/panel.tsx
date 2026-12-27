@@ -1,0 +1,266 @@
+import type { ComponentProps, ReactNode } from 'react';
+import { Button } from '@/components/ui/button';
+import { Separator } from '@/components/ui/separator';
+import { TitleInput } from '@/components/ui/title-input';
+import { SegmentedControl, type SegmentedControlProps } from '@/components/segmented-control';
+import { SidePanelClose } from '@/components/side-panel';
+import {
+  PAGE_ROW_INSET,
+  pageRowsClass,
+  rowHeightClass,
+  rowMarkClass,
+  rowMinHeightClass,
+} from '@/lib/page-row';
+import { cn } from '@/lib/utils';
+
+/*
+ * What stands in a side panel (`SidePanel`), the same in every one (the user, 2026-12-27, by the
+ * file's details): on the row grid, each row level with one of the page beside it. First row the
+ * thing's own name with the ✕ (`PanelHead`), second its tabs where it has any (`PanelTabs`), then
+ * what there is to say, scrolling (`PanelBody`): rows of what it is and what this one has
+ * (`PanelFact`), parts under a line that names them (`PanelSection`) with rows of things
+ * (`PanelRow`); last row what one does with it, as icons, deleting apart at the right (`PanelFoot`,
+ * `PanelTool`). No cards, no lines under the head, no boxes round fields.
+ */
+
+/** The panel's first row: whose it is – one line, a long one scrolls sideways –, at the end the ✕. */
+export function PanelHead({
+  title,
+  id,
+  typed,
+  mark,
+  closeLabel,
+  onClose,
+  children,
+}: {
+  /** Its name in words. */
+  title: string | undefined;
+  /** For the panel named by it (`aria-labelledby`). */
+  id?: string | undefined;
+  /** In place of the name: the field it is typed into (`PanelTitleInput`). */
+  typed?: ReactNode;
+  /** In front of the name: a face, 24px. */
+  mark?: ReactNode;
+  closeLabel?: string | undefined;
+  onClose: () => void;
+  /** Before the ✕: a search. */
+  children?: ReactNode;
+}) {
+  return (
+    <header className={cn('page-head flex shrink-0 items-center gap-2 pr-3 pl-4', rowHeightClass)}>
+      {mark && <span className={rowMarkClass}>{mark}</span>}
+      {/* „…“ only at its start: scrolled, the browsers leave out what it stood for. */}
+      <h2
+        // Another one starts at its start.
+        key={typed ? 'typed' : title}
+        id={id}
+        title={typed ? undefined : title}
+        onScroll={({ currentTarget }) =>
+          currentTarget.toggleAttribute('data-scrolled', currentTarget.scrollLeft > 0)
+        }
+        className={cn(
+          'no-scrollbar min-w-0 overflow-x-auto overflow-y-hidden text-lg font-semibold whitespace-nowrap text-foreground not-data-scrolled:text-ellipsis',
+          children ? 'shrink-0' : 'flex-1',
+        )}
+      >
+        {typed ?? title}
+      </h2>
+      {children}
+      <SidePanelClose label={closeLabel} onPress={onClose} />
+    </header>
+  );
+}
+
+/** The name typed where it stands (a to-do's, an event's): as wide as its words, the head scrolls. */
+export function PanelTitleInput({ className, ...props }: ComponentProps<typeof TitleInput>) {
+  return <TitleInput className={cn('min-w-full max-w-none', className)} {...props} />;
+}
+
+/** The panel's second row: what it shows of the thing. */
+export function PanelTabs<T extends string>(props: SegmentedControlProps<T>) {
+  return (
+    <div className="mt-1 shrink-0 px-3">
+      <SegmentedControl fill {...props} />
+    </div>
+  );
+}
+
+/** What there is to say, scrolling between head and foot. Another tab's or thing's: another `key`. */
+export function PanelBody({ className, ...props }: ComponentProps<'div'>) {
+  return (
+    <div
+      {...props}
+      className={cn(
+        'relative mt-1 min-h-0 flex-1 overflow-y-auto overscroll-contain px-3 pb-3',
+        pageRowsClass,
+        '*:shrink-0',
+        className,
+      )}
+    />
+  );
+}
+
+/**
+ * A row: what it is, and beside it, all in one column, what this one has – words, or what sets it
+ * (a field, a picker, a switch: `control`, its words level with the other rows' words).
+ */
+export function PanelFact({
+  label,
+  htmlFor,
+  control = false,
+  children,
+}: {
+  label: ReactNode;
+  /** The field it names. */
+  htmlFor?: string;
+  control?: boolean;
+  children: ReactNode;
+}) {
+  const name = 'w-28 shrink-0 text-muted-foreground';
+  return (
+    <div
+      className={cn(
+        'flex gap-3 text-sm',
+        control ? cn('items-start', rowMinHeightClass) : cn('items-center', rowHeightClass),
+        PAGE_ROW_INSET,
+      )}
+    >
+      {htmlFor ? (
+        <label htmlFor={htmlFor} className={cn(name, 'flex items-center', rowHeightClass)}>
+          {label}
+        </label>
+      ) : (
+        <span className={cn(name, control && cn('flex items-center', rowHeightClass))}>
+          {label}
+        </span>
+      )}
+      {control ? (
+        // A control's words start inside it: 4px a field's (its line counted), 10px a button's.
+        <div
+          className={cn(
+            'flex min-w-0 flex-1 flex-wrap items-center gap-1 text-foreground *:data-[slot=input]:-ml-[5px] *:data-[slot=textarea]:-ml-[5px] *:data-[slot=select]:-ml-[5px]',
+            rowMinHeightClass,
+          )}
+        >
+          {children}
+        </div>
+      ) : (
+        <div className="min-w-0 flex-1 truncate text-foreground">{children}</div>
+      )}
+    </div>
+  );
+}
+
+/** The line that names a part (`PanelSection`), one row high. */
+export function PanelSectionLine({
+  title,
+  count,
+  end,
+}: {
+  title: string;
+  count?: ReactNode;
+  end?: ReactNode;
+}) {
+  return (
+    <div className={cn('flex items-center gap-2', rowHeightClass, PAGE_ROW_INSET)}>
+      <Separator className="flex-1" />
+      <h3 className="text-sm text-muted-foreground">
+        {title}
+        {count !== undefined && <span className="ml-2 font-mono tabular-nums">{count}</span>}
+      </h3>
+      <Separator className="flex-1" />
+      {end}
+    </div>
+  );
+}
+
+/** A part under a line that says what it is – one row high, as over „Weitere Personen“. */
+export function PanelSection({
+  title,
+  count,
+  end,
+  children,
+}: {
+  title: string;
+  count?: ReactNode;
+  /** At the line's end: its „+“. */
+  end?: ReactNode;
+  children?: ReactNode;
+}) {
+  return (
+    <section aria-label={title} className={pageRowsClass}>
+      <PanelSectionLine title={title} count={count} end={end} />
+      {children}
+    </section>
+  );
+}
+
+/** A row of a part: a mark (24px), its words, what else it says at the end. */
+export function PanelRow({
+  mark,
+  children,
+  more,
+}: {
+  mark?: ReactNode;
+  children: ReactNode;
+  more?: ReactNode;
+}) {
+  return (
+    <div
+      className={cn(
+        'flex items-center gap-3 text-sm text-foreground',
+        rowHeightClass,
+        PAGE_ROW_INSET,
+      )}
+    >
+      {mark && <span className={rowMarkClass}>{mark}</span>}
+      <span className="min-w-0 flex-1 truncate">{children}</span>
+      {more && <span className="shrink-0 text-xs text-muted-foreground">{more}</span>}
+    </div>
+  );
+}
+
+/** Nothing there, or words that are no row. */
+export function PanelNote({ children }: { children: ReactNode }) {
+  return (
+    <p
+      className={cn(
+        'flex items-center text-sm text-muted-foreground',
+        rowMinHeightClass,
+        PAGE_ROW_INSET,
+      )}
+    >
+      {children}
+    </p>
+  );
+}
+
+/** The panel's last row: what one does with the thing. */
+export function PanelFoot({ children }: { children: ReactNode }) {
+  return <footer className="flex shrink-0 items-center gap-1 px-3 pb-2">{children}</footer>;
+}
+
+/** One of its tools: an icon, its name said on hover. `apart`: at the right edge – what deletes it. */
+export function PanelTool({
+  label,
+  apart = false,
+  children,
+  ...button
+}: {
+  label: string;
+  apart?: boolean;
+  children: ReactNode;
+} & Pick<ComponentProps<typeof Button>, 'onPress' | 'isDisabled' | 'aria-pressed'>) {
+  return (
+    <Button
+      variant="ghost"
+      size="icon"
+      aria-label={label}
+      title={label}
+      className={apart ? 'ml-auto' : undefined}
+      {...button}
+    >
+      {children}
+    </Button>
+  );
+}

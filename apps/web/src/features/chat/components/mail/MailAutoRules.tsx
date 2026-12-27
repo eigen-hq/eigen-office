@@ -1,3 +1,4 @@
+import { FIELD_BARE } from '@/lib/field-ground';
 import { useRef, useState } from 'react';
 import {
   ArrowBendUpLeftIcon,
@@ -250,8 +251,7 @@ function AutoRuleRow({
 const ROW = cn('flex min-w-0 items-center gap-3', rowMinHeightClass);
 
 /** Typed where it stands, no field's frame – as the reply's subject (`MailThreadView`). */
-const BARE_FIELD =
-  'min-w-0 flex-1 border-0 px-0 shadow-none focus-visible:ring-0 dark:bg-transparent';
+const BARE_FIELD = cn(FIELD_BARE, 'min-w-0 flex-1 px-0 shadow-none focus-visible:ring-0');
 
 const MATCH_ICON: Record<Exclude<MailAutoMatch, 'all'>, PhosphorIcon> = {
   from: AtIcon,
@@ -557,7 +557,12 @@ function AutoRuleDetails({
               }}
             >
               <Mark label="Antwort" icon={TextAlignLeftIcon} />
-              <InputGroup className="h-auto min-h-0 flex-1 flex-col self-stretch rounded-none border-0 dark:bg-transparent">
+              <InputGroup
+                className={cn(
+                  FIELD_BARE,
+                  'h-auto min-h-0 flex-1 flex-col self-stretch rounded-none',
+                )}
+              >
                 <RichField
                   ref={textRef}
                   label="Antwort"

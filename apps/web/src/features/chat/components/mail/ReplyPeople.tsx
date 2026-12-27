@@ -1,3 +1,4 @@
+import { FIELD_BARE } from '@/lib/field-ground';
 import { useId, useState } from 'react';
 import { Button as ButtonPrimitive } from 'react-aria-components';
 import { PlusIcon } from '@phosphor-icons/react';
@@ -126,7 +127,7 @@ export function ReplyPeople({
                   if (event.key === 'Escape') setAdding(null);
                 }}
                 // Typed into where it stands, no field's frame (as the reply's draft).
-                className="border-0 px-0 focus-within:ring-0 dark:bg-transparent"
+                className={cn(FIELD_BARE, 'px-0 focus-within:ring-0')}
               />
             )}
           </span>

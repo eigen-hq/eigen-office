@@ -1,15 +1,14 @@
 import type { ReactNode } from 'react';
 import { useSearchParams } from 'react-router';
 import type { AccountAuthor } from '@slider/shared';
-import { useCloudAgent, useMailContacts, usePerson } from '@/lib/api';
+import { useMailContacts, usePerson } from '@/lib/api';
 import { CLOUD_PROFILE_PARAM, SIDE_PANEL_PARAMS } from '@/lib/routes';
-import { AgentAvatar, AgentDesk, AgentWays, useAgentPicture } from '@/features/cloud';
-import { useOwnPictures } from '@/lib/people-pictures';
-import { TrashIcon, UploadSimpleIcon } from '@phosphor-icons/react';
-import { Button } from '@/components/ui/button';
+import { useAgentPicture } from '@/features/cloud';
 import { cn } from '@/lib/utils';
+import { AgentBody } from './AgentBody';
 import { PanelPresence } from '@/components/motion';
-import { SidePanel, SidePanelClose } from '@/components/side-panel';
+import { PanelBody, PanelHead } from '@/components/panel';
+import { SidePanel } from '@/components/side-panel';
 import { useChat } from '../hooks/useChat';
 import { PersonProfile } from './PersonProfile';
 import { ContactProfile } from './ContactProfile';
@@ -82,19 +81,6 @@ export function ProfileButton({
   );
 }
 
-/** The panel's head: whose profile, at the right end the ✕ that closes it. */
-function Head({ name, onClose }: { name: string; onClose: () => void }) {
-  return (
-    <header className="page-head flex shrink-0 items-center border-b border-border py-4 pr-2 pl-4 max-md:pt-0 max-md:pr-4">
-      <h2 className="min-w-0 truncate text-sm font-semibold text-foreground">{name}</h2>
-      <SidePanelClose label="Profil schließen (Esc)" onPress={onClose} className="ml-auto" />
-    </header>
-  );
-}
-
-/** Under the head, scrolling: the picture (shadcn's avatar), the details under it. */
-const BODY = 'flex min-h-0 flex-1 flex-col gap-4 overflow-y-auto overscroll-contain p-4';
-
 /** A person: their picture, role, since when, areas and how to reach them (`PersonProfile`). */
 function PersonBody({ userId, onClose }: { userId: string; onClose: () => void }) {
   const ui = useChat();
@@ -107,14 +93,14 @@ function PersonBody({ userId, onClose }: { userId: string; onClose: () => void }
         : null;
   return (
     <>
-      <Head name={author?.name ?? ''} onClose={onClose} />
-      <div className={BODY}>
+      <PanelHead closeLabel="Profil schließen (Esc)" title={author?.name ?? ''} onClose={onClose} />
+      <PanelBody>
         {author ? (
           <PersonProfile person={author} />
         ) : person.isError ? (
           <NotFound title="Nicht gefunden" message={person.error.message} />
         ) : null}
-      </div>
+      </PanelBody>
     </>
   );
 }
@@ -126,8 +112,12 @@ function ContactBody({ contactId, onClose }: { contactId: string; onClose: () =>
   const contact = contacts.data?.find((each) => each.id === contactId);
   return (
     <>
-      <Head name={contact ? contact.name || contact.address : ''} onClose={onClose} />
-      <div className={BODY}>
+      <PanelHead
+        closeLabel="Profil schließen (Esc)"
+        title={contact ? contact.name || contact.address : ''}
+        onClose={onClose}
+      />
+      <PanelBody>
         {contact ? (
           <ContactProfile contact={contact} onGone={onClose} />
         ) : contacts.data || contacts.isError ? (
@@ -136,53 +126,7 @@ function ContactBody({ contactId, onClose }: { contactId: string; onClose: () =>
             message={contacts.error?.message ?? 'Diesen Kontakt gibt es nicht mehr.'}
           />
         ) : null}
-      </div>
-    </>
-  );
-}
-
-/** An agent: its picture (its owner changes it), then how it works on its own, how it works, its desk. */
-function AgentBody({
-  agentId,
-  picture,
-  onClose,
-}: {
-  agentId: string;
-  picture: ReturnType<typeof useAgentPicture>;
-  onClose: () => void;
-}) {
-  const own = useOwnPictures()[agentId];
-  const ui = useChat();
-  const found = useCloudAgent(ui.workspace.id, agentId);
-  const agent = found.data;
-  return (
-    <>
-      <Head name={agent?.title ?? ''} onClose={onClose} />
-      <div className={BODY}>
-        {agent ? (
-          <>
-            <div className="flex flex-wrap items-center gap-2">
-              <AgentAvatar id={agent.id} size="default" />
-              {agent.mine && (
-                <Button variant="outline" onPress={() => picture.choose(agent.id)}>
-                  <UploadSimpleIcon data-icon="inline-start" />
-                  {own ? 'Ersetzen' : 'Hochladen'}
-                </Button>
-              )}
-              {agent.mine && own && (
-                <Button variant="ghost" onPress={() => picture.remove(agent.id)}>
-                  <TrashIcon data-icon="inline-start" />
-                  Löschen
-                </Button>
-              )}
-            </div>
-            <AgentWays agent={agent} />
-            <AgentDesk agent={agent} workspaceId={ui.workspace.id} notify={ui.notify} />
-          </>
-        ) : found.isError ? (
-          <NotFound title="Agent nicht gefunden" message={found.error.message} />
-        ) : null}
-      </div>
+      </PanelBody>
     </>
   );
 }

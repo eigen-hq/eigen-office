@@ -23,7 +23,7 @@ export interface Segment<T extends string> {
   busy?: boolean;
 }
 
-interface SegmentedControlProps<T extends string> {
+export interface SegmentedControlProps<T extends string> {
   segments: readonly Segment<T>[];
   value: T;
   onChange: (value: T) => void;

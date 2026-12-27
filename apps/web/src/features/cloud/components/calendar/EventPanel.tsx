@@ -23,7 +23,17 @@ import { fullDayFormat } from '@/lib/format';
 import { CLOUD_DAY_PARAM, CLOUD_EVENT_PARAM, SIDE_PANEL_PARAMS } from '@/lib/routes';
 import { writeString } from '@/lib/storage';
 import { PanelPresence } from '@/components/motion';
-import { SidePanel, SidePanelClose } from '@/components/side-panel';
+import {
+  PanelBody,
+  PanelFact,
+  PanelFoot,
+  PanelHead,
+  PanelNote,
+  PanelSection,
+  PanelTitleInput,
+  PanelTool,
+} from '@/components/panel';
+import { SidePanel } from '@/components/side-panel';
 import {
   AttachButton,
   AttachmentChips,
@@ -31,12 +41,12 @@ import {
   useAttachments,
 } from '@/features/attachments';
 import { useCloud } from '../../hooks/useCloud';
-import { Picker, useShownTodo } from '../todos/TodoList';
+import { Picker, PickerLook, useShownTodo } from '../todos/TodoList';
 import { AgendaRow } from './AgendaRow';
 import { useHiddenCalendars } from './CalendarList';
 import { CalendarPicker } from './CalendarPicker';
 import { at, between, clock, iso, midnight, plus } from './days';
-import { byDay, colorOf, toEntries, viewRange } from './entries';
+import { byDay, toEntries, viewRange } from './entries';
 import { lastCalendarKey, plainEventCalendar } from '../../lib/event-calendar';
 import { hiddenIn, sourceOf, useCalendarSource } from './sources';
 import { MeetingField, meetingLinkIn } from './MeetingField';
@@ -49,11 +59,9 @@ import { dayValue } from '@/lib/date-values';
 import { Input } from '@/components/ui/input';
 import { Textarea } from '@/components/ui/textarea';
 import { Switch } from '@/components/ui/switch';
-import { Field, FieldLabel } from '@/components/ui/field';
 import { ConfirmDialog } from '@/components/confirm-dialog';
-import { ActionMenu } from '@/components/action-menu';
 import { pageRowsClass } from '@/lib/page-row';
-import { CalendarBlankIcon, MapPinIcon, PlusIcon, TrashIcon } from '@phosphor-icons/react';
+import { PlusIcon, TrashIcon } from '@phosphor-icons/react';
 
 /** A new event's start, from where it was asked for: a day, and on a time grid its minute. */
 export interface NewEvent {
@@ -252,13 +260,18 @@ function DayAgenda({
       ),
     ).get(day) ?? [];
   return (
-    <Shell title={fullDayFormat.format(at(day))} closeLabel="Tag schließen (Esc)" onClose={onClose}>
-      {calendars.some((each) => each.canEdit) && (
-        <Button variant="outline" onPress={() => shown.create({ day })} className="self-start">
-          Neuer Termin
-          <PlusIcon data-icon="inline-end" />
-        </Button>
-      )}
+    <Shell
+      title={fullDayFormat.format(at(day))}
+      closeLabel="Tag schließen (Esc)"
+      onClose={onClose}
+      foot={
+        calendars.some((each) => each.canEdit) && (
+          <PanelTool label="Neuer Termin" onPress={() => shown.create({ day })}>
+            <PlusIcon />
+          </PanelTool>
+        )
+      }
+    >
       {entries.length > 0 ? (
         <ul className={pageRowsClass}>
           {entries.map((entry) => (
@@ -276,9 +289,7 @@ function DayAgenda({
           ))}
         </ul>
       ) : (
-        events.data && (
-          <p className="text-sm text-muted-foreground">An diesem Tag steht nichts an.</p>
-        )
+        events.data && <PanelNote>An diesem Tag steht nichts an.</PanelNote>
       )}
     </Shell>
   );
@@ -419,37 +430,32 @@ function NewEventForm({
   if (!editable.length) {
     return (
       <Shell title="Neuer Termin" onClose={onClose}>
-        <p className="text-sm text-muted-foreground">
-          Du darfst in keinen Kalender etwas eintragen.
-        </p>
+        <PanelNote>Du darfst in keinen Kalender etwas eintragen.</PanelNote>
       </Shell>
     );
   }
   return (
-    <Shell title="Neuer Termin" onClose={onClose}>
+    <Shell
+      title="Neuer Termin"
+      typed={<TitleField fields={fields} canEdit autoFocus onFields={setFields} onSubmit={put} />}
+      onClose={onClose}
+      foot={
+        <>
+          <AttachButton files={attach} size="icon" />
+          <Button onPress={put} className="ml-auto">
+            Termin anlegen
+          </Button>
+        </>
+      }
+    >
       <Fields
         fields={fields}
         calendars={editable}
         canEdit
-        autoFocus
         onFields={setFields}
-        onSubmit={put}
         onPaste={attach.onPaste}
-        files={
-          attach.enabled && (
-            <>
-              <AttachmentChips files={attach} />
-              <div className="flex">
-                <AttachButton files={attach} />
-              </div>
-            </>
-          )
-        }
+        files={attach.enabled && <AttachmentChips files={attach} />}
       />
-      <Button onPress={put} size="lg" className="self-start">
-        Termin anlegen
-        <PlusIcon data-icon="inline-end" />
-      </Button>
     </Shell>
   );
 }
@@ -547,22 +553,19 @@ function EventForm({
   };
   return (
     <Shell
-      title={calendar?.name ?? 'Termin'}
-      color={calendar ? colorOf(calendar.color) : undefined}
+      title={event.title}
+      typed={
+        event.canEdit && <TitleField fields={fields} canEdit onFields={setFields} onKeep={keep} />
+      }
       onClose={onClose}
-      menu={
+      foot={
         event.canEdit && (
-          <ActionMenu
-            label="Mehr zum Termin"
-            actions={[
-              {
-                label: 'Löschen',
-                icon: <TrashIcon />,
-                tone: 'danger',
-                onSelect: () => setDeleting(true),
-              },
-            ]}
-          />
+          <>
+            <AttachButton files={attach} size="icon" />
+            <PanelTool label="Löschen" apart onPress={() => setDeleting(true)}>
+              <TrashIcon />
+            </PanelTool>
+          </>
         )
       }
     >
@@ -570,6 +573,7 @@ function EventForm({
         fields={fields}
         calendars={editable.length ? editable : calendar ? [calendar] : []}
         canEdit={event.canEdit}
+        createdBy={event.createdBy?.name}
         previews={!!calendar && !calendar.mailAccountId}
         plainLinks={event.plainLinks}
         onFields={setFields}
@@ -583,11 +587,6 @@ function EventForm({
                 onDelete={attach.enabled ? setDeletingFile : undefined}
               />
               <AttachmentChips files={attach} />
-              {attach.enabled && (
-                <div className="flex">
-                  <AttachButton files={attach} />
-                </div>
-              )}
             </>
           )
         }
@@ -604,11 +603,6 @@ function EventForm({
             setFiles((event.attachments ?? []).filter((one) => one.id !== gone.id));
           }}
         />
-      )}
-      {event.createdBy && (
-        <p className="text-xs text-muted-foreground">
-          Angelegt von {event.createdBy.id === ui.userId ? 'dir' : event.createdBy.name}
-        </p>
       )}
       {asking && (
         <ScopeDialog
@@ -662,42 +656,83 @@ function EventForm({
 
 function Shell({
   title,
-  color,
-  menu,
+  typed,
   closeLabel = 'Termin schließen (Esc)',
+  foot,
   onClose,
   children,
 }: {
   title: string;
-  color?: string;
-  menu?: ReactNode;
+  /** Its title as a field, who may change it. */
+  typed?: ReactNode;
   closeLabel?: string;
+  /** What one does with it, the panel's last row. */
+  foot?: ReactNode;
   onClose: () => void;
   children: ReactNode;
 }) {
   return (
-    <>
-      <header className="page-head flex shrink-0 items-center gap-2 border-b border-border py-2.5 pr-3 pl-5">
-        <div className="mr-auto flex min-w-0 items-center gap-2">
-          {color && (
-            <span
-              aria-hidden
-              className="size-2.5 shrink-0 rounded-full"
-              style={{ backgroundColor: color }}
-            />
-          )}
-          <span className="min-w-0 truncate text-sm text-muted-foreground">{title}</span>
-        </div>
-        {menu}
-        <SidePanelClose label={closeLabel} onPress={onClose} />
-      </header>
-      <div
-        className="flex min-h-0 flex-1 flex-col gap-4 overflow-y-auto p-5"
-        onKeyDown={(event) => closeOnFieldEscape(event, onClose)}
-      >
-        {children}
-      </div>
-    </>
+    <div
+      className="flex min-h-0 flex-1 flex-col"
+      onKeyDown={(event) => closeOnFieldEscape(event, onClose)}
+    >
+      <PanelHead
+        title={title}
+        typed={typed || undefined}
+        closeLabel={closeLabel}
+        onClose={onClose}
+      />
+      <PickerLook value="value">
+        <PanelBody>{children}</PanelBody>
+      </PickerLook>
+      {foot && <PanelFoot>{foot}</PanelFoot>}
+    </div>
+  );
+}
+
+/** The event's title, typed in the panel's head. */
+function TitleField({
+  fields,
+  canEdit,
+  autoFocus = false,
+  onFields,
+  onKeep,
+  onSubmit,
+}: {
+  fields: Fields;
+  canEdit: boolean;
+  autoFocus?: boolean;
+  /** As typed. */
+  onFields: (fields: Fields) => void;
+  /** To be kept, the field left. */
+  onKeep?: (fields: Fields) => void;
+  /** Enter: a new one is put in. */
+  onSubmit?: () => void;
+}) {
+  // The panel takes the focus as it opens (`SidePanel`); a new one's title takes it after.
+  const field = useRef<HTMLInputElement>(null);
+  useEffect(() => {
+    if (!autoFocus) return;
+    const frame = requestAnimationFrame(() => field.current?.focus());
+    return () => cancelAnimationFrame(frame);
+  }, [autoFocus]);
+  return (
+    <PanelTitleInput
+      ref={field}
+      value={fields.title}
+      readOnly={!canEdit}
+      onChange={(event) => onFields({ ...fields, title: event.target.value })}
+      onBlur={() => onKeep?.(fields)}
+      onKeyDown={(event) => {
+        if (event.key !== 'Enter' || event.nativeEvent.isComposing) return;
+        event.preventDefault();
+        if (onSubmit) onSubmit();
+        else event.currentTarget.blur();
+      }}
+      maxLength={300}
+      placeholder={onSubmit ? 'Neuer Termin' : 'Titel'}
+      aria-label="Titel"
+    />
   );
 }
 
@@ -714,16 +749,16 @@ function Fields({
   canEdit,
   previews = true,
   plainLinks = false,
-  autoFocus = false,
+  createdBy,
   onFields,
   onKeep = onFields,
-  onSubmit,
   onPaste,
   files,
 }: {
   fields: Fields;
   calendars: Calendar[];
   canEdit: boolean;
+  createdBy?: string | undefined;
   /**
    * The notes' web addresses as chips and cards (fetched by the server). Not a mail calendar's:
    * their notes are often an organizer's invitation (one-time, RSVP and „seen“ links).
@@ -731,13 +766,10 @@ function Fields({
   previews?: boolean;
   /** An AI wrote (in) the notes: their addresses stay plain links. */
   plainLinks?: boolean;
-  autoFocus?: boolean;
   /** As typed. */
   onFields: (fields: Fields) => void;
   /** To be kept (a field left, a pick). */
   onKeep?: (fields: Fields) => void;
-  /** Enter in the title: a new one is put in. */
-  onSubmit?: () => void;
   /** Files pasted into the notes. */
   onPaste?: ((event: ClipboardEvent<HTMLTextAreaElement>) => void) | undefined;
   /** Under the notes: its files and the clip. */
@@ -747,103 +779,74 @@ function Fields({
   // Notes from outside (a mail calendar's) stay the plain field: nothing in them is fetched.
   const Notes = previews ? WebTextarea : Textarea;
   const set = (change: Partial<Fields>) => onKeep({ ...fields, ...change });
-  // The panel takes the focus as it opens (`SidePanel`); a new one's title takes it after.
-  const titleRef = useRef<HTMLTextAreaElement>(null);
-  useEffect(() => {
-    if (!autoFocus) return;
-    const frame = requestAnimationFrame(() => titleRef.current?.focus());
-    return () => cancelAnimationFrame(frame);
-  }, [autoFocus]);
+  const mailCalendar = !!calendars.find((each) => each.id === fields.calendarId)?.mailAccountId;
+  const placeId = useId();
 
   return (
     <>
-      <Textarea
-        rows={1}
-        value={fields.title}
-        ref={titleRef}
-        readOnly={!canEdit}
-        onChange={(event) =>
-          onFields({ ...fields, title: event.target.value.replace(/\s*\n\s*/g, ' ') })
-        }
-        onBlur={() => onKeep(fields)}
-        onKeyDown={(event) => {
-          if (event.key !== 'Enter' || event.nativeEvent.isComposing) return;
-          event.preventDefault();
-          if (onSubmit) onSubmit();
-          else event.currentTarget.blur();
-        }}
-        maxLength={300}
-        placeholder="Titel"
-        aria-label="Titel"
-      />
-      <div className="flex flex-col gap-2">
-        <Field orientation="horizontal" data-disabled={!canEdit}>
-          <FieldLabel htmlFor={switchId}>Ganztägig</FieldLabel>
-          <Switch
-            id={switchId}
-            size="sm"
-            isSelected={fields.allDay}
-            onChange={(allDay) => set({ allDay })}
-            isDisabled={!canEdit}
-          />
-        </Field>
-        <When
-          label="Beginn"
-          day={fields.startDay}
-          time={fields.allDay ? null : fields.startTime}
-          disabled={!canEdit}
-          onDay={(startDay) => {
-            // The end moves along, as every calendar's: the length stays.
-            const shift = between(at(fields.startDay), at(startDay));
-            set({ startDay, endDay: iso(plus(at(fields.endDay), shift)) });
-          }}
-          onTime={(startTime) => {
-            const length =
-              instant(fields.endDay, fields.endTime).getTime() -
-              instant(fields.startDay, fields.startTime).getTime();
-            const end = new Date(
-              instant(fields.startDay, startTime).getTime() + Math.max(length, 15 * 60_000),
-            );
-            set({ startTime, endDay: iso(end), endTime: clock(end) });
-          }}
-        />
-        <When
-          label="Ende"
-          day={fields.endDay}
-          time={fields.allDay ? null : fields.endTime}
-          disabled={!canEdit}
-          onDay={(endDay) => set({ endDay })}
-          onTime={(endTime) => set({ endTime })}
-        />
-      </div>
-      {/* A mailbox's calendar repeats at its provider: not set here. */}
-      {!calendars.find((each) => each.id === fields.calendarId)?.mailAccountId &&
-        (canEdit || fields.repeat) && (
-          <RepeatField
-            repeat={fields.repeat}
-            firstDay={fields.startDay}
-            disabled={!canEdit}
-            onChange={(repeat) => set({ repeat })}
-          />
-        )}
-      <div className="flex min-w-0 items-center gap-2 text-sm">
-        <CalendarBlankIcon className="size-3.5 shrink-0 text-muted-foreground" />
+      <PanelFact label="Kalender" control>
         <CalendarPicker
           value={fields.calendarId}
           calendars={calendars}
           disabled={!canEdit || calendars.length < 2}
           onPick={(calendarId) => set({ calendarId })}
         />
-      </div>
+      </PanelFact>
+      <PanelFact label="Ganztägig" htmlFor={switchId} control>
+        <Switch
+          id={switchId}
+          size="sm"
+          isSelected={fields.allDay}
+          onChange={(allDay) => set({ allDay })}
+          isDisabled={!canEdit}
+        />
+      </PanelFact>
+      <When
+        label="Beginn"
+        day={fields.startDay}
+        time={fields.allDay ? null : fields.startTime}
+        disabled={!canEdit}
+        onDay={(startDay) => {
+          // The end moves along, as every calendar's: the length stays.
+          const shift = between(at(fields.startDay), at(startDay));
+          set({ startDay, endDay: iso(plus(at(fields.endDay), shift)) });
+        }}
+        onTime={(startTime) => {
+          const length =
+            instant(fields.endDay, fields.endTime).getTime() -
+            instant(fields.startDay, fields.startTime).getTime();
+          const end = new Date(
+            instant(fields.startDay, startTime).getTime() + Math.max(length, 15 * 60_000),
+          );
+          set({ startTime, endDay: iso(end), endTime: clock(end) });
+        }}
+      />
+      <When
+        label="Ende"
+        day={fields.endDay}
+        time={fields.allDay ? null : fields.endTime}
+        disabled={!canEdit}
+        onDay={(endDay) => set({ endDay })}
+        onTime={(endTime) => set({ endTime })}
+      />
+      {/* A mailbox's calendar repeats at its provider: not set here. */}
+      {!mailCalendar && (canEdit || fields.repeat) && (
+        <RepeatField
+          repeat={fields.repeat}
+          firstDay={fields.startDay}
+          disabled={!canEdit}
+          onChange={(repeat) => set({ repeat })}
+        />
+      )}
       <MeetingField
         meeting={fields.meeting}
         canEdit={canEdit}
-        callsAllowed={!calendars.find((each) => each.id === fields.calendarId)?.mailAccountId}
+        callsAllowed={!mailCalendar}
         onChange={(meeting) => set({ meeting })}
       />
-      <div className="flex items-start gap-2">
-        <MapPinIcon className="size-3.5 shrink-0 mt-0.5 text-muted-foreground" />
+      <PanelFact label="Ort" htmlFor={placeId} control>
         <Textarea
+          id={placeId}
           rows={1}
           value={fields.location}
           readOnly={!canEdit}
@@ -861,23 +864,24 @@ function Fields({
           }}
           maxLength={500}
           placeholder={canEdit ? 'Ort oder Link hinzufügen' : 'Kein Ort'}
-          aria-label="Ort"
-          className="flex-1"
         />
-      </div>
-      <AiWords ai={plainLinks}>
-        <Notes
-          rows={1}
-          value={fields.notes}
-          readOnly={!canEdit}
-          onChange={(event) => onFields({ ...fields, notes: event.target.value })}
-          onBlur={() => onKeep(fields)}
-          onPaste={onPaste}
-          placeholder={canEdit ? 'Notizen hinzufügen …' : 'Keine Notizen'}
-          aria-label="Notizen"
-        />
-      </AiWords>
-      {files && <div className="flex flex-col gap-1.5">{files}</div>}
+      </PanelFact>
+      {createdBy && <PanelFact label="Angelegt von">{createdBy}</PanelFact>}
+      <PanelSection title="Notizen">
+        <AiWords ai={plainLinks}>
+          <Notes
+            rows={1}
+            value={fields.notes}
+            readOnly={!canEdit}
+            onChange={(event) => onFields({ ...fields, notes: event.target.value })}
+            onBlur={() => onKeep(fields)}
+            onPaste={onPaste}
+            placeholder={canEdit ? 'Notizen hinzufügen …' : 'Keine Notizen'}
+            aria-label="Notizen"
+          />
+        </AiWords>
+        {files}
+      </PanelSection>
     </>
   );
 }
@@ -910,8 +914,7 @@ function When({
     else setTyped(time ?? '');
   };
   return (
-    <div className="flex items-center gap-2">
-      <span className="w-14 shrink-0 text-sm text-muted-foreground">{label}</span>
+    <PanelFact label={label} control>
       <Picker
         label={`${label}: Tag`}
         calendar
@@ -944,6 +947,6 @@ function When({
           className="w-16 tabular-nums"
         />
       )}
-    </div>
+    </PanelFact>
   );
 }
