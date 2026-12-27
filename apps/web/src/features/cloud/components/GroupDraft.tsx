@@ -267,7 +267,8 @@ export function PeopleLeft({ draft, className }: { draft: GroupDraft; className?
   const left = people.filter((person) => !draft.picked.includes(person.id));
   const fold = searchFold(draft.query.trim());
   const shown = left.filter((person) => !fold || searchFold(person.name).includes(fold));
-  const came = useCameIn(shown.map((person) => person.id));
+  // Who is let go grows in, not who a search brings back (as `AreasList`).
+  const came = useCameIn(left.map((person) => person.id));
   if (people.length > 0 && left.length === 0)
     return <Empty icon={UsersIcon} title="Alle ausgewählt" message="Das ganze Team ist dabei." />;
   return (
