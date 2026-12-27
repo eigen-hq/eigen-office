@@ -139,7 +139,7 @@ export function filesTrail(
 }
 
 /** The areas an area lies under, outermost first. */
-function areasAbove(areas: readonly CloudArea[], area: CloudArea): CloudArea[] {
+export function areasAbove(areas: readonly CloudArea[], area: CloudArea): CloudArea[] {
   const above: CloudArea[] = [];
   for (
     let at = areas.find((each) => each.id === area.parentId);
@@ -224,6 +224,26 @@ export function areasUnder(areas: readonly CloudArea[], area: CloudArea): CloudA
     // One in „Archiv“ only in the folder of one that is there too.
     (each) => each.parentId === (area.top ? null : area.id) && (!each.archived || area.archived),
   );
+}
+
+/** Keys of areas among the files (`AreaFolder`), picked or with their „Info“ open: no file has such an id. */
+export const AREA_KEY = 'area:';
+export const areaKey = (area: Pick<CloudArea, 'id'>) => `${AREA_KEY}${area.id}`;
+
+/**
+ * An area as the folder it is among the files: what is in the areas under it is in it too, as in
+ * any folder – its files counted, their size, its newest change.
+ */
+export function areaAsFolder(areas: readonly CloudArea[], area: CloudArea): CloudArea {
+  return areasUnder(areas, area).reduce((sum, each) => {
+    const under = areaAsFolder(areas, each);
+    return {
+      ...sum,
+      fileCount: sum.fileCount + under.fileCount,
+      sizeBytes: sum.sizeBytes + under.sizeBytes,
+      activeAt: (under.activeAt ?? '') > (sum.activeAt ?? '') ? under.activeAt : sum.activeAt,
+    };
+  }, area);
 }
 
 /**

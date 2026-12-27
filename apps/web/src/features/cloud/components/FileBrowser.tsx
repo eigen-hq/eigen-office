@@ -49,7 +49,7 @@ import {
 import { useCloud, type CloudTarget } from '../hooks/useCloud';
 import { usePictureRetry } from '../hooks/usePictureRetry';
 import { shownName, useShowExtensions } from '../hooks/useShowExtensions';
-import { intoArea, openToWorkspace } from '../lib/areas';
+import { AREA_KEY, areaKey, intoArea, openToWorkspace } from '../lib/areas';
 import { useOnThisComputer } from '../lib/computer';
 import { NODES_DRAG, nodesCarried } from '@/lib/cloud-drag';
 import { pageTitle } from '../lib/pages';
@@ -82,6 +82,8 @@ import {
   ClockCounterClockwiseIcon,
   FilesIcon,
   FolderIcon,
+  FolderOpenIcon,
+  InfoIcon,
   LinkSimpleIcon,
   LockSimpleIcon,
   StarIcon,
@@ -151,9 +153,6 @@ interface ListHeads {
 
 // ── A list of files, however it is drawn ────────────────────────────────────
 
-/** Keys of what is no file among the files (`AreaFolder`): never picked, opened at a click. */
-export const AREA_KEY = 'area:';
-
 /** What a drag of files carries: their ids for the other pages of the app, their names as text. */
 function dragItemOf(workspaceId: string, nodes: readonly CloudNode[]) {
   return {
@@ -220,7 +219,7 @@ export function useFileList(
     );
   };
   const targetOf = (key: unknown): CloudTarget | null => {
-    const area = areas.find((each) => `${AREA_KEY}${each.id}` === key);
+    const area = areas.find((each) => areaKey(each) === key);
     if (area) return intoArea(area);
     const node = byId(key);
     return node?.kind === 'folder' && editable(node)
@@ -280,6 +279,10 @@ export function useFileList(
       selection.select(keys, ids);
       const picked = keys === 'all' ? ids : [...keys];
       if (picked.length !== 1) return;
+      const area = areas.find((each) => areaKey(each) === picked[0]);
+      // An area's „Info“ open beside goes on to the next one picked; a file's details stay, on the
+      // way into the area too (`useKeptPanel`).
+      if (area && shownId?.startsWith(AREA_KEY)) ui.openFile(areaKey(area), true);
       const node = byId(picked[0]);
       if (!node) return;
       // Picked, nothing opens (the user, 2026-12-24): „Info“ is the menu's. Where it stands beside
@@ -332,6 +335,20 @@ export function usePickedItem({
   );
   const pick = () => selection.pickOne?.(id);
   return { selected, alone, props, menu, pick };
+}
+
+/** The same for an area among the files: as a folder's menu starts – its own stands on its page. */
+export function useAreaItem(area: CloudArea, selection: CloudItems, onOpen: () => void) {
+  const { openFile } = useCloud();
+  return usePickedItem({
+    id: areaKey(area),
+    name: area.name,
+    actions: () => [
+      { label: 'Öffnen', icon: <FolderOpenIcon />, onSelect: onOpen },
+      { label: 'Info', icon: <InfoIcon />, onSelect: () => openFile(areaKey(area)) },
+    ],
+    selection,
+  });
 }
 
 /** What a row, a tile and a column's row share: its menu, its look while picked or dropped onto. */
@@ -1358,8 +1375,8 @@ function FileTile({
  * (the user, 2026-12-24), its files
  * counted; a click picks it, a double click or Enter opens its files, not its Startseite (`areas`,
  * the user, 2026-12-23 and 24), files dropped onto it go there. Picked alone only
- * (`useGridSelection`'s `alone`), not dragged and without a menu: it is no folder of Cloud, its
- * own menu stands on its page.
+ * (`useGridSelection`'s `alone`) and not dragged: it is no folder of Cloud. Its menu opens it or
+ * shows its „Info“ (`useAreaItem`), what else can be done with it stands on its page.
  */
 function AreaFolder({
   area,
@@ -1367,14 +1384,14 @@ function AreaFolder({
   index,
   view,
   mode,
-  selected,
+  selection,
 }: {
   area: CloudArea;
   href: string;
   index: number;
   view: 'list' | 'tiles';
   mode: BrowserMode;
-  selected: boolean;
+  selection: CloudItems;
 }) {
   const navigate = useNavigate();
   const queryClient = useQueryClient();
@@ -1392,16 +1409,19 @@ function AreaFolder({
       <span className="truncate">{area.name}</span>
     </span>
   );
+  const open = () => {
+    takeOut(area.id);
+    void navigate(href);
+  };
+  const item = useAreaItem(area, selection, open);
+  const { selected, menu } = item;
   const props = {
-    id: `${AREA_KEY}${area.id}`,
+    ...item.props,
     textValue: area.name,
     // As a folder's (`useItem`).
     onMouseEnter: () =>
       prefetchCloudList(queryClient, area.workspaceId, { scope: 'folder', area: area.id }),
-    onAction: () => {
-      takeOut(area.id);
-      void navigate(href);
-    },
+    onAction: open,
   };
   if (view === 'list') {
     return (
@@ -1431,6 +1451,7 @@ function AreaFolder({
             {area.sizeBytes === 0 ? files : formatFileSize(area.sizeBytes)}
           </Cell>
         </WipeRow>
+        {menu}
       </GridListItem>
     );
   }
@@ -1438,7 +1459,7 @@ function AreaFolder({
   // name, the lock right before that (the user, 2026-12-27).
   return (
     <FolderTile
-      item={{ props, selected }}
+      item={{ ...item, props }}
       index={index}
       of={area.id}
       peek={area.peek ?? []}
@@ -1497,7 +1518,7 @@ export function FileBrowser({
           index={index}
           view={shownAs}
           mode={mode}
-          selected={selection.selected.has(`${AREA_KEY}${area.id}`)}
+          selection={selection}
         />
       ))}
       {nodes.map((node, index) =>

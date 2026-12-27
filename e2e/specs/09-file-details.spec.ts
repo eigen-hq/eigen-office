@@ -77,6 +77,19 @@ test('a click picks a file, a double click opens, „Info“ shows its details, 
   await expect(page.getByRole('heading', { level: 1 })).toHaveText('Dateien');
   await page.keyboard.press('Escape');
   await expect(own).toHaveAttribute('aria-selected', 'false');
+  // An area among the files has its „Info“ too, and so has the place open, by a right click on its
+  // ground: one panel, the same for both.
+  await own.click({ button: 'right' });
+  await page.getByRole('menuitem', { name: 'Info', exact: true }).click();
+  const ofOwn = page.getByRole('complementary', { name: 'Details zu „Mein Bereich“' });
+  await expect(ofOwn.getByRole('region', { name: 'Wer es sieht' })).toContainText('Nur ');
+  await page.getByRole('heading', { level: 1 }).click({ button: 'right' });
+  await page.getByRole('menuitem', { name: 'Info', exact: true }).click();
+  const ofTop = page.getByRole('complementary', { name: 'Details zu „Dateien“' });
+  await expect(ofTop).toContainText('Bereiche');
+  await expect(ofOwn).toHaveCount(0);
+  await ofTop.getByRole('button', { name: 'Details schließen (Esc)' }).click();
+  await expect(ofTop).toHaveCount(0);
   await own.dblclick();
   await expect(page.getByRole('heading', { level: 1 })).toHaveText('Mein Bereich');
   await expect(loose).toBeVisible();

@@ -48,7 +48,7 @@ export function usePreviewShape(node: CloudNode | null): number | null | undefin
 }
 
 /**
- * The file's pages at the top of its details (`PageStrip`). The first page is the small picture
+ * The file's pages at the foot of its details (`PageStrip`). The first page is the small picture
  * the list already shows, the sharp one drawn over it; the box takes that picture's shape –
  * `shape` when it was read before (`usePreviewShape`).
  */
@@ -67,11 +67,10 @@ export function PagePreview({ node, shape }: { node: CloudNode; shape?: number |
   );
   return (
     <div
-      className="shrink-0"
-      // Whole rows of the grid, as many as the page takes: what follows stands on it again.
-      style={{
-        height: `calc(round(up, (var(--spacing-panel) - 1.5rem) / ${ratio} + var(--spacing), var(--row-height) + var(--spacing)) - var(--spacing))`,
-      }}
+      // Round as shadcn's card. As wide as the panel, an upright page only so tall that what stands
+      // over it keeps its room.
+      className="mx-auto overflow-hidden rounded-xl"
+      style={{ width: `min(100%, ${40 * ratio}dvh)` }}
     >
       <PageStrip
         count={pages.data?.pages ?? 1}

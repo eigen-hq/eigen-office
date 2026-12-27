@@ -62,7 +62,12 @@ import { tabTitle } from '../lib/tab-title';
 import type { CloudItems } from './FileBrowser';
 import { overlayOpen } from '@/lib/overlays';
 import { ActionContextMenu, type MenuAction } from '@/components/action-menu';
-import { FolderIcon, FolderSimplePlusIcon, UploadSimpleIcon } from '@phosphor-icons/react';
+import {
+  FolderIcon,
+  FolderSimplePlusIcon,
+  InfoIcon,
+  UploadSimpleIcon,
+} from '@phosphor-icons/react';
 
 export interface Crumb {
   label: string;
@@ -149,12 +154,14 @@ interface CloudPageProps {
   searchRow?: boolean | 'over';
   /** What can be picked on this page – in the order it is shown. */
   nodes: readonly CloudNode[];
-  /** The areas shown among them as folders, by their keys (`AREA_KEY`): picked too, one at a time. */
+  /** The areas shown among them as folders, by their keys (`areaKey`): picked too, one at a time. */
   areaKeys?: readonly string[] | undefined;
   /** Picked here instead of files: things that are not (the agents). */
   picks?: CloudPicks | undefined;
   /** Where dropped files and „Neuer Ordner“ go; `null`: nothing can be put here. */
   target?: CloudTarget | null;
+  /** The folder or area (`areaKey`) open: „Info“ in the page's own menu shows its details. */
+  info?: string | undefined;
   /**
    * The page's content is as high as the window leaves room, and its lists scroll inside
    * themselves (the start page) – otherwise everything under the header scrolls as one.
@@ -476,6 +483,7 @@ export function CloudPage({
   areaKeys,
   picks: ownPicks,
   target = null,
+  info,
   fill = false,
   cover = null,
   neverCover = false,
@@ -622,21 +630,33 @@ export function CloudPage({
   // Kept while only the page's own state changes (its list telling what is picked from as it comes):
   // a long list is not drawn a second time for it.
   const content = useMemo(() => children(items), [children, items]);
-  const pageActions: MenuAction[] = target
-    ? [
-        { label: 'Neuer Ordner', icon: <FolderIcon />, onSelect: () => ui.newFolder(target) },
-        {
-          label: 'Dateien hochladen …',
-          icon: <UploadSimpleIcon />,
-          onSelect: () => ui.pickAndUpload(target),
-        },
-        {
-          label: 'Ordner hochladen …',
-          icon: <FolderSimplePlusIcon />,
-          onSelect: () => ui.pickAndUpload(target, true),
-        },
-      ]
-    : [];
+  const pageActions: MenuAction[] = [
+    ...(target
+      ? [
+          { label: 'Neuer Ordner', icon: <FolderIcon />, onSelect: () => ui.newFolder(target) },
+          {
+            label: 'Dateien hochladen …',
+            icon: <UploadSimpleIcon />,
+            onSelect: () => ui.pickAndUpload(target),
+          },
+          {
+            label: 'Ordner hochladen …',
+            icon: <FolderSimplePlusIcon />,
+            onSelect: () => ui.pickAndUpload(target, true),
+          },
+        ]
+      : []),
+    ...(info
+      ? [
+          {
+            label: 'Info',
+            icon: <InfoIcon />,
+            divider: !!target,
+            onSelect: () => ui.openFile(info),
+          },
+        ]
+      : []),
+  ];
 
   // From the desktop, or – in the app – out of the page beside this one.
   const fromOtherPage = (event: DragEvent) => carriesNodes(event.dataTransfer);

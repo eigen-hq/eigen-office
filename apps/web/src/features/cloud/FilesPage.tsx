@@ -13,7 +13,6 @@ import { CloudPage, type Crumb } from './components/CloudPage';
 import { ColumnBrowser, type BrowserColumn } from './components/ColumnBrowser';
 import { Empty, LoadFailed } from './components/Empty';
 import {
-  AREA_KEY,
   FileBrowser,
   FileBrowserSkeleton,
   fileColumnText,
@@ -24,7 +23,10 @@ import { ListToolbar } from './components/ListToolbar';
 import { useCloud, type CloudTarget } from './hooks/useCloud';
 import { useCloudView } from './hooks/useCloudView';
 import {
+  AREA_KEY,
+  areaAsFolder,
   areaInFiles,
+  areaKey,
   areaTabTrail,
   areaTrail,
   areasUnder,
@@ -218,7 +220,9 @@ function Place({
             : ui.ownFiles
       : null;
 
-  const under = area && !folder && !listed ? areasUnder(areas, area) : [];
+  const foldersUnder = (each: CloudArea) =>
+    areasUnder(areas, each).map((one) => areaAsFolder(areas, one));
+  const under = area && !folder && !listed ? foldersUnder(area) : [];
   // An area among the files opens where one is: in „Dateien“ as its folder, else on its own page.
   const areaHref = (each: CloudArea) =>
     overview ? areaInFiles(each) : routes.cloudArea(workspace.id, each.id);
@@ -327,21 +331,21 @@ function Place({
   for (const [depth, id] of (asColumns ? trail : []).entries()) {
     // Gone from the column before (moved, deleted, not searched for): the columns end there.
     const before = columns[depth];
-    const inArea = before?.areas.find((each) => `${AREA_KEY}${each.id}` === id);
+    const inArea = before?.areas.find((each) => areaKey(each) === id);
     const inFolder = before?.nodes?.find((node) => node.id === id);
     if (!inArea && !inFolder) break;
     const list = opened[depth];
     columns.push({
       id,
       nodes: list?.data ? sortNodes(list.data.nodes, sort, turn) : null,
-      areas: inArea ? sortAreas(areasUnder(areas, inArea), sort, turn) : [],
+      areas: inArea ? sortAreas(foldersUnder(inArea), sort, turn) : [],
       into: inArea ? intoArea(inArea) : inFolder ? { parentId: id, name: inFolder.name } : null,
       error: list?.isLoadingError ? list.error.message : undefined,
     });
   }
   const pickable = asColumns ? columns.flatMap((column) => column.nodes ?? []) : visible;
   // As columns an area opens beside at a click, as a folder there.
-  const areaKeys = asColumns ? undefined : areasShown.map((each) => `${AREA_KEY}${each.id}`);
+  const areaKeys = asColumns ? undefined : areasShown.map(areaKey);
 
   const subtitle = data?.sharedBy ? `Geteilt von ${data.sharedBy.name}` : null;
 
@@ -434,6 +438,8 @@ function Place({
       areaKeys={areaKeys}
       tab={tab}
       target={target}
+      // The folder open itself, the top of „Dateien“ too – a list across folders is none.
+      info={listed ? undefined : (folder?.id ?? (area ? areaKey(area) : undefined))}
       actions={
         <>
           {/* In an area's folder too, as at its top. */}

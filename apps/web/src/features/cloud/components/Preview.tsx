@@ -1,22 +1,26 @@
 import { useEffect, useState } from 'react';
 import { useSearchParams } from 'react-router';
-import { cloudExtension, type CloudNodeDetail } from '@slider/shared';
-import { useCloudNode } from '@/lib/api';
+import { cloudExtension, type CloudArea, type CloudNodeDetail } from '@slider/shared';
+import { useCloudNode, useCloudPeople } from '@/lib/api';
 import { formatDateTime, formatFileSize, formatRelativeTime, pluralize } from '@/lib/format';
-import {
-  PAGE_ROW_INSET,
-  pageRowsClass,
-  rowHeightClass,
-  rowMarkClass,
-  twoRowsClass,
-} from '@/lib/page-row';
+import { PAGE_ROW_INSET, pageRowsClass, rowHeightClass, rowMarkClass } from '@/lib/page-row';
 import { CLOUD_FILE_PARAM } from '@/lib/routes';
 import { cn } from '@/lib/utils';
 import { SegmentedControl } from '@/components/segmented-control';
 import { PanelPresence } from '@/components/motion';
 import { SidePanel, SidePanelClose } from '@/components/side-panel';
+import { Separator } from '@/components/ui/separator';
 import { useCloud } from '../hooks/useCloud';
 import { shownName, useShowExtensions } from '../hooks/useShowExtensions';
+import {
+  AREA_KEY,
+  areaAsFolder,
+  areaPeople,
+  areasAbove,
+  areasUnder,
+  FILES_NAME,
+  withOwnArea,
+} from '../lib/areas';
 import { useOnThisComputer } from '../lib/computer';
 import { FILE_KINDS } from '../lib/kinds';
 import { ActivityFeed } from './ActivityFeed';
@@ -52,6 +56,107 @@ const SEEN_BY = cn(
   PAGE_ROW_INSET,
 );
 
+/** Who sees it, under a line that says so – one row high, as over „Weitere Personen“. */
+function SeenBy({ children }: { children: React.ReactNode }) {
+  return (
+    <section aria-label="Wer es sieht" className={pageRowsClass}>
+      <div className={cn('flex items-center gap-2', rowHeightClass, PAGE_ROW_INSET)}>
+        <Separator className="flex-1" />
+        <h3 className="text-sm text-muted-foreground">Wer es sieht</h3>
+        <Separator className="flex-1" />
+      </div>
+      {children}
+    </section>
+  );
+}
+
+function SeenRow({
+  mark,
+  children,
+  more,
+}: {
+  mark: React.ReactNode;
+  children: React.ReactNode;
+  more?: string | null | undefined;
+}) {
+  return (
+    <p className={SEEN_BY}>
+      <span className={rowMarkClass}>{mark}</span>
+      <span className="min-w-0 flex-1 truncate">{children}</span>
+      {more && <span className="text-xs text-muted-foreground">{more}</span>}
+    </p>
+  );
+}
+
+const EVERYONE = <UsersIcon className="size-5 text-muted-foreground" />;
+const ALONE = <LockSimpleIcon className="size-5 text-muted-foreground" />;
+const everyone = (count: number) => `Alle im Workspace | ${pluralize(count, 'Person', 'Personen')}`;
+
+/** How much lies in a folder: „12 Dateien“, in an area's the areas under it before them. */
+const inside = (files: number, areas = 0) =>
+  [
+    ...(areas > 0 ? [pluralize(areas, 'Bereich', 'Bereiche')] : []),
+    ...(files > 0 || areas === 0 ? [pluralize(files, 'Datei', 'Dateien')] : []),
+  ].join(' | ');
+
+/**
+ * An area among the files, or their top, as the folder it is there: what is known of it with the
+ * areas, nothing asked for.
+ */
+function AreaDetails({ area }: { area: CloudArea }) {
+  const { workspace, home } = useCloud();
+  const people = useCloudPeople(workspace.id).data;
+  const areas = withOwnArea(home) ?? [];
+  const whole = areaAsFolder(areas, area);
+  const sees = areaPeople(areas, area);
+  const titles = new Map(area.members.map((member) => [member.id, member.title]));
+  return (
+    <div className={pageRowsClass}>
+      <dl className={pageRowsClass}>
+        <Fact label="Art">{area.top ? 'Ordner' : 'Bereich'}</Fact>
+        <Fact label="Inhalt">{inside(whole.fileCount, areasUnder(areas, area).length)}</Fact>
+        <Fact label="Größe">{formatFileSize(whole.sizeBytes)}</Fact>
+        {!area.top && (
+          <Fact label="Ort">
+            {areasAbove(areas, area)
+              .map((each) => each.name)
+              .join(' › ') || FILES_NAME}
+          </Fact>
+        )}
+        {whole.activeAt && (
+          <Fact label="Geändert">
+            <span title={formatDateTime(whole.activeAt)}>{formatRelativeTime(whole.activeAt)}</span>
+          </Fact>
+        )}
+        {!area.top && (
+          <Fact label="Angelegt">
+            <span title={formatDateTime(area.createdAt)}>{formatRelativeTime(area.createdAt)}</span>
+          </Fact>
+        )}
+      </dl>
+      <SeenBy>
+        {area.personal ? (
+          <SeenRow mark={ALONE}>Nur {area.members[0]?.name ?? 'du'}</SeenRow>
+        ) : !sees ? (
+          <SeenRow mark={EVERYONE}>
+            {people ? everyone(people.length) : 'Alle im Workspace'}
+          </SeenRow>
+        ) : (
+          people?.filter(sees).map((person) => (
+            <SeenRow
+              key={person.id}
+              mark={<UserAvatar author={person} size="sm" />}
+              more={titles.get(person.id)}
+            >
+              {person.name}
+            </SeenRow>
+          ))
+        )}
+      </SeenBy>
+    </div>
+  );
+}
+
 function Details({ detail }: { detail: CloudNodeDetail }) {
   const { node, area, path, audience, shares } = detail;
   const people = shares.filter((share) => share.kind === 'user');
@@ -64,7 +169,7 @@ function Details({ detail }: { detail: CloudNodeDetail }) {
   // One's own files: by one's name and picture, as an area by its mark (the side bar's).
   const own = !area && node.areaId === null && node.owner.id === userId;
   // Reached only through a share: where it lies is its owner's business.
-  const top = area?.name ?? (own ? node.owner.name : 'Geteilt');
+  const top = (area?.top ? FILES_NAME : area?.name) ?? (own ? node.owner.name : 'Geteilt');
   return (
     <div className={pageRowsClass}>
       <dl className={pageRowsClass}>
@@ -72,7 +177,8 @@ function Details({ detail }: { detail: CloudNodeDetail }) {
           {folder ? 'Ordner' : FILE_KINDS[node.fileType ?? 'other'].label}
           {ending && ` | .${ending}`}
         </Fact>
-        {!folder && <Fact label="Größe">{formatFileSize(node.sizeBytes)}</Fact>}
+        {folder && <Fact label="Inhalt">{inside(node.fileCount ?? 0)}</Fact>}
+        <Fact label="Größe">{formatFileSize(node.sizeBytes)}</Fact>
         <Fact label="Ort">
           <span className="flex items-center gap-2">
             {area ? (
@@ -96,53 +202,32 @@ function Details({ detail }: { detail: CloudNodeDetail }) {
         {!folder && <Fact label="Versionen">{node.versionCount}</Fact>}
         {here && <Fact label="Auf diesem Computer">Ja</Fact>}
       </dl>
-      <section aria-label="Wer es sieht" className={pageRowsClass}>
-        <h3
-          className={cn(
-            'flex items-center text-xs font-medium text-muted-foreground',
-            rowHeightClass,
-            PAGE_ROW_INSET,
-          )}
-        >
-          Wer es sieht
-        </h3>
-        <p className={SEEN_BY}>
-          <span className={rowMarkClass}>
-            {audience.kind === 'owner' ? (
-              <LockSimpleIcon className="size-5 text-muted-foreground" />
-            ) : (
-              <UsersIcon className="size-5 text-muted-foreground" />
-            )}
-          </span>
+      <SeenBy>
+        <SeenRow mark={audience.kind === 'owner' ? ALONE : EVERYONE}>
           {audience.kind === 'owner'
             ? `Nur ${node.owner.name}`
             : audience.kind === 'workspace'
-              ? `Alle im Workspace | ${pluralize(audience.count, 'Person', 'Personen')}`
+              ? everyone(audience.count)
               : `Bereich ${area?.name ?? ''} | ${pluralize(audience.count, 'Person', 'Personen')}`}
-        </p>
+        </SeenRow>
         {people.map(
           (share) =>
             share.user && (
-              <p key={share.id} className={SEEN_BY}>
-                <span className={rowMarkClass}>
-                  <UserAvatar author={share.user} size="sm" />
-                </span>
-                <span className="min-w-0 flex-1 truncate">{share.user.name}</span>
-                <span className="text-xs text-muted-foreground">
-                  {share.role === 'edit' ? 'Kann bearbeiten' : 'Kann ansehen'}
-                </span>
-              </p>
+              <SeenRow
+                key={share.id}
+                mark={<UserAvatar author={share.user} size="sm" />}
+                more={share.role === 'edit' ? 'Kann bearbeiten' : 'Kann ansehen'}
+              >
+                {share.user.name}
+              </SeenRow>
             ),
         )}
         {link && (
-          <p className={SEEN_BY}>
-            <span className={rowMarkClass}>
-              <GlobeIcon className="size-5 text-muted-foreground" />
-            </span>
+          <SeenRow mark={<GlobeIcon className="size-5 text-muted-foreground" />}>
             Jede Person mit dem Link
-          </p>
+          </SeenRow>
         )}
-      </section>
+      </SeenBy>
     </div>
   );
 }
@@ -177,18 +262,25 @@ const TOOLS = [
 const DELETING = ['Löschen', 'Endgültig löschen'];
 
 /**
- * „Details“: what there is to know about a file or folder, in a panel beside the list – its pages
- * to leaf through, facts and who sees it, what happened to it, its versions. All of it on the row
- * grid (the user, 2026-12-27): two rows for the name, the pages, the tabs, the tools as the last.
+ * „Details“: what there is to know about a file or folder, in a panel beside the list – facts and
+ * who sees it, what happened to it, its versions, its pages to leaf through. On the row grid (the
+ * user, 2026-12-27): the name with the way out, the tabs; at the foot the tools, the pages right over
+ * them. What a tab shows has the room between and scrolls in it.
  */
 export function Preview() {
   const ui = useCloud();
   const extensions = useShowExtensions();
   const [params, setParams] = useSearchParams();
   const asked = params.get(CLOUD_FILE_PARAM);
+  // An area among the files, or their top: known already, with the areas.
+  const areaId = asked?.startsWith(AREA_KEY) ? asked.slice(AREA_KEY.length) : null;
+  const area =
+    areaId === null
+      ? undefined
+      : [...(withOwnArea(ui.home) ?? []), ui.home?.top].find((each) => each?.id === areaId);
   // Deleted here (⌫ right after the click came before the details did): nothing to ask for.
   const gone = asked !== null && ui.gone.has(asked);
-  const nodeId = gone ? null : asked;
+  const nodeId = gone || areaId !== null ? null : asked;
   const detail = useCloudNode(ui.workspace.id, nodeId);
   // As a to-do's panel: it slides in once all it shows is there – its facts and its picture's
   // shape – never a skeleton that jumps while it moves. Another file picked while it is open: the
@@ -216,11 +308,14 @@ export function Preview() {
     if (gone) close(true);
     // eslint-disable-next-line react-hooks/exhaustive-deps -- once it is gone
   }, [gone]);
-  useEscapeToClose(!!nodeId, close);
+  useEscapeToClose(!!nodeId || areaId !== null, close);
 
-  if (!nodeId || (!held && !detail.isError)) return <PanelPresence loading={!!nodeId} />;
+  const waits = areaId === null ? !!nodeId && !held && !detail.isError : !ui.home;
+  if (waits || (!nodeId && areaId === null)) return <PanelPresence loading={waits} />;
   const data = detail.isError ? undefined : held?.detail;
   const node = data?.node;
+  const name = node ? shownName(node, extensions) : area?.top ? FILES_NAME : area?.name;
+  const folder = node?.kind === 'folder';
   const shownTab = tab === 'versions' && node?.kind !== 'file' ? 'details' : tab;
   const actions = node ? ui.actionsFor([node]) : [];
   const tools = [...TOOLS, ...DELETING].flatMap(
@@ -230,57 +325,68 @@ export function Preview() {
   return (
     <PanelPresence>
       <SidePanel
-        aria-label={node ? `Details zu „${node.name}“` : 'Details'}
+        aria-label={name ? `Details zu „${node?.name ?? name}“` : 'Details'}
         onClose={() => close()}
       >
-        {/* The way out and the name, nothing else; a long name goes on in the second row, else that
-          is free (the user, 2026-12-27). */}
-        <header className={cn('page-head flex shrink-0 items-start gap-2 px-3', twoRowsClass)}>
-          <SidePanelClose label="Details schließen (Esc)" onPress={() => close()} />
-          {node && ui.renaming?.where === 'preview' && ui.renaming.id === node.id ? (
-            <h2 className="min-w-0 flex-1">
+        <header
+          className={cn('page-head flex shrink-0 items-center gap-2 pr-3 pl-4', rowHeightClass)}
+        >
+          <h2
+            title={node?.name ?? name}
+            className="min-w-0 flex-1 truncate text-lg font-semibold text-foreground"
+          >
+            {node && ui.renaming?.where === 'preview' && ui.renaming.id === node.id ? (
               <NodeNameInput node={node} />
-            </h2>
-          ) : (
-            // A line is a row and the room to the next: each in the middle of its row.
-            <h2
-              title={node?.name}
-              className="-mt-0.5 line-clamp-2 min-w-0 flex-1 text-lg leading-9 font-semibold wrap-anywhere text-foreground pointer-coarse:leading-10"
-            >
-              {node && shownName(node, extensions)}
-            </h2>
-          )}
+            ) : (
+              name
+            )}
+          </h2>
+          <SidePanelClose label="Details schließen (Esc)" onPress={() => close()} />
         </header>
-        <div className="mt-1 flex flex-1 flex-col gap-1 overflow-y-auto px-3 pb-3 *:shrink-0">
-          {node && hasPagePreview(node) && (
-            <PagePreview
-              key={`${node.id}-${node.versionId}`}
-              node={node}
-              shape={held?.shape ?? null}
-            />
-          )}
-          {node && (
+        {node && (
+          <div className="mt-1 shrink-0 px-3">
             <SegmentedControl
-              label="Zur Datei"
+              label={folder ? 'Zum Ordner' : 'Zur Datei'}
               fill
-              className="shrink-0"
               segments={TABS.filter((each) => each.value !== 'versions' || node.kind === 'file')}
               value={shownTab}
               onChange={setTab}
             />
-          )}
-          {!data || !node ? (
+          </div>
+        )}
+        <div
+          // Another tab or file starts at its top.
+          key={`${asked}-${shownTab}`}
+          className="mt-1 min-h-0 flex-1 overflow-y-auto px-3 pb-3"
+        >
+          {area ? (
+            <AreaDetails area={area} />
+          ) : areaId !== null ? (
+            <p className="text-sm text-muted-foreground">Diesen Bereich gibt es nicht (mehr).</p>
+          ) : !data || !node ? (
             <p className="text-sm text-muted-foreground">
               {detail.error?.message ?? 'Diese Datei gibt es nicht (mehr).'}
             </p>
           ) : shownTab === 'details' ? (
             <Details detail={data} />
           ) : shownTab === 'activity' ? (
-            <ActivityFeed events={data.events} empty="Mit dieser Datei ist noch nichts passiert." />
+            <ActivityFeed
+              events={data.events}
+              empty={`Mit ${folder ? 'diesem Ordner' : 'dieser Datei'} ist noch nichts passiert.`}
+            />
           ) : (
             <Versions detail={data} />
           )}
         </div>
+        {node && hasPagePreview(node) && (
+          <div className="shrink-0 px-3 pb-3">
+            <PagePreview
+              key={`${node.id}-${node.versionId}`}
+              node={node}
+              shape={held?.shape ?? null}
+            />
+          </div>
+        )}
         {node && tools.length > 0 && (
           <footer className="flex shrink-0 items-center gap-1 px-3 pb-2">
             {tools.map((action) => {

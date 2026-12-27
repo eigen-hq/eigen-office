@@ -7,12 +7,13 @@ import { GridList, GridListItem } from '@/components/ui/grid-list';
 import { selectedRowClass } from '@/lib/selection-classes';
 import { pageRowClass, pageRowsClass, rowHeightClass } from '@/lib/page-row';
 import type { CloudTarget } from '../hooks/useCloud';
+import { areaKey } from '../lib/areas';
 import { AreaMark } from './AreaMark';
 import {
-  AREA_KEY,
   Marks,
   NodeName,
   RowIcon,
+  useAreaItem,
   useFileList,
   useItem,
   type CloudItems,
@@ -71,17 +72,20 @@ function ColumnRow({
 function AreaRow({
   area,
   open,
+  selection,
   onPick,
   onOpen,
 }: {
   area: CloudArea;
   open: boolean;
+  selection: CloudItems;
   onPick: () => void;
   onOpen: () => void;
 }) {
+  const { props, menu } = useAreaItem(area, selection, onOpen);
   return (
     <GridListItem
-      id={`${AREA_KEY}${area.id}`}
+      {...props}
       textValue={area.name}
       onAction={onPick}
       onDoubleClick={onOpen}
@@ -97,6 +101,7 @@ function AreaRow({
         {area.name}
       </span>
       <CaretRightIcon className="size-4 shrink-0 text-muted-foreground" />
+      {menu}
     </GridListItem>
   );
 }
@@ -116,7 +121,7 @@ function ColumnFiles({
   areas: readonly CloudArea[];
   depth: number;
   into: CloudTarget | null;
-  /** The folder or area (`AREA_KEY`) of it opened in the next column. */
+  /** The folder or area (`areaKey`) of it opened in the next column. */
   open: string | undefined;
   selection: CloudItems;
   /** Picked: what opens beside, `null` for a file. */
@@ -135,7 +140,7 @@ function ColumnFiles({
       aria-label={depth === 0 ? 'Dateien' : 'Inhalt des Ordners'}
       {...list}
       // The areas open at a click; they are never picked.
-      disabledKeys={areas.map((area) => `${AREA_KEY}${area.id}`)}
+      disabledKeys={areas.map(areaKey)}
       disabledBehavior="selection"
       className={pageRowsClass}
     >
@@ -143,8 +148,9 @@ function ColumnFiles({
         <AreaRow
           key={area.id}
           area={area}
-          open={open === `${AREA_KEY}${area.id}`}
-          onPick={() => onPick(`${AREA_KEY}${area.id}`)}
+          open={open === areaKey(area)}
+          selection={selection}
+          onPick={() => onPick(areaKey(area))}
           onOpen={() => onOpenArea(area)}
         />
       ))}
@@ -168,7 +174,7 @@ export function ColumnBrowser({
   onOpenArea,
 }: {
   columns: readonly BrowserColumn[];
-  /** The folders and areas (`AREA_KEY`) opened, one per column after the first. */
+  /** The folders and areas (`areaKey`) opened, one per column after the first. */
   trail: readonly string[];
   selection: CloudItems;
   /** A row of column `depth` was picked alone: what opens beside, `null` for a file. */
