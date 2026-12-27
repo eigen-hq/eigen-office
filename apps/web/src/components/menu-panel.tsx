@@ -13,12 +13,19 @@ import {
 import { createPortal } from 'react-dom';
 import { useInteractOutside } from 'react-aria/useInteractOutside';
 import { useLocation, useSearchParams } from 'react-router';
-import { PanelPresence } from '@/components/motion';
+import { PanelPresence, WITH_KEYBOARD } from '@/components/motion';
 import { PanelHead, PanelNote } from '@/components/panel';
 import { SidePanel } from '@/components/side-panel';
+import { groundClass } from '@/components/ui/bottom-nav';
 import { useMediaQuery } from '@/hooks/use-media-query';
 import { useEscapeToClose } from '@/hooks/use-escape-to-close';
-import { BarActionsProvider, BarFieldProvider, PathEndProvider, PHONE_QUERY } from '@/lib/path-end';
+import {
+  BarActionsProvider,
+  BarFieldProvider,
+  PathEndProvider,
+  PHONE_QUERY,
+  SearchRowProvider,
+} from '@/lib/path-end';
 import { SIDE_PANEL_PARAMS } from '@/lib/routes';
 import { cn } from '@/lib/utils';
 
@@ -81,6 +88,7 @@ export function MenuPanel({
   const host = use(PanelHost);
   const [covered, setCovered] = useState(false);
   const [searchSlot, setSearchSlot] = useState<HTMLElement | null>(null);
+  const [searchRow, setSearchRow] = useState<HTMLElement | null>(null);
   const focusAfter = useRef<(() => Element | null) | null>(null);
   const cover = useCallback((after: () => Element | null) => {
     focusAfter.current = after;
@@ -178,7 +186,7 @@ export function MenuPanel({
           {/* The head as every panel's (`PanelHead`), before its ✕ the search of what is in it
               (`ViewSearch`), which open takes all the room the title leaves, as in a page's head
               (the user, 2026-12-22). A phone's sheet: its handle in the title's place (the user,
-              2026-12-23), the search has a row of its own there. */}
+              2026-12-23), the search floats at its foot. */}
           <div className={cn('contents', !description && 'max-sm:*:sr-only')}>
             <PanelHead id={titleId} title={title} onClose={close}>
               <div ref={setSearchSlot} className="flex min-w-0 flex-1 items-center justify-end" />
@@ -189,15 +197,32 @@ export function MenuPanel({
               <PanelNote>{description}</PanelNote>
             </div>
           )}
-          {/* A phone's sheet shows no head: the search stands over the rows. */}
+          {/* A phone's sheet shows no head: the search floats at its foot, as a page's (below). */}
           <PathEndProvider value={phone ? null : searchSlot}>
             {/* Opened from a page: the phone's bar holds that page's things, not the panel's. */}
             <BarFieldProvider value={null}>
               <BarActionsProvider value={null}>
-                <PanelHost value={asHost}>{children}</PanelHost>
+                <SearchRowProvider value={searchRow}>
+                  <PanelHost value={asHost}>{children}</PanelHost>
+                </SearchRowProvider>
               </BarActionsProvider>
             </BarFieldProvider>
           </PathEndProvider>
+          {/* The page's search in the bar's look and place (`BottomNav`; the user, 2026-12-27), over the
+              keyboard as that comes; the rows roll on under it. */}
+          {phone && (
+            <div
+              ref={setSearchRow}
+              data-slot="panel-search"
+              {...{ [WITH_KEYBOARD]: '' }}
+              className={cn(
+                'absolute inset-x-4 bottom-[max(var(--bottom-nav-gap),calc(var(--keyboard)+0.5rem))] z-10 h-(--row-height) rounded-full empty:hidden',
+                groundClass,
+                // In the dark the sheet is that ground itself, and no shadow shows on it.
+                'dark:bg-secondary',
+              )}
+            />
+          )}
         </SidePanel>
       )}
     </PanelPresence>,
