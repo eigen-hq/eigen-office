@@ -361,10 +361,10 @@ function useEventById(
   const from = midnight(plus(around, -200)).toISOString();
   const to = midnight(plus(around, 200)).toISOString();
   const events = useCalendarEvents(workspaceId, from, to, id !== null);
-  return {
-    event: id && events.data ? (events.data.find((each) => each.id === id) ?? null) : undefined,
-    loading: id !== null && events.isPending,
-  };
+  const found = id ? events.data?.find((each) => each.id === id) : undefined;
+  // Not among the days before, still there while these load (`keepPreviousData`): not gone yet.
+  const loading = id !== null && (events.isPending || (!found && events.isPlaceholderData));
+  return { event: id && events.data && !loading ? (found ?? null) : undefined, loading };
 }
 
 function NewEventForm({
