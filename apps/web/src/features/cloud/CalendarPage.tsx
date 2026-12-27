@@ -86,7 +86,8 @@ export function Component() {
   useEffect(() => {
     going.current = null;
   }, [day]);
-  const go = (next: { view?: CalendarView; day?: string | null }) => {
+  /** `atOnce`: a glide was cut short for it, its strip is back on the page before – none of that shows. */
+  const go = (next: { view?: CalendarView; day?: string | null }, atOnce = false) => {
     if (next.view) setLastView(next.view);
     if (next.day !== undefined) {
       const to = next.day ? at(next.day) : todayNoon();
@@ -100,7 +101,7 @@ export function Component() {
         else if (next.day) after.set(CLOUD_DAY_PARAM, next.day);
         return after;
       },
-      { replace: true },
+      { replace: true, flushSync: atOnce },
     );
   };
   const frameRef = useRef<HTMLDivElement>(null);
@@ -124,21 +125,22 @@ export function Component() {
   ) => {
     // A slide cut short by this (a zoom, a day further away) is for nothing any more.
     sliding.current = null;
-    stripRef.current?.halt();
+    const cut = Boolean(stripRef.current?.halt());
     if (choosing) setChosen(iso(nextDay));
     const day = iso(nextDay) === iso(todayNoon()) ? null : iso(nextDay);
     if (nextView === view) {
       const target = pageKey(view, nextDay);
-      if (target === pageKey(view, anchor)) return go({ day });
+      if (target === pageKey(view, anchor)) return go({ day }, cut);
       for (const by of [1, -1] as const) {
         if (target !== pageKey(view, stepped(view, anchor, by))) continue;
+        if (cut) break;
         sliding.current = { by, day };
         if (stripRef.current?.slide(by)) return;
         sliding.current = null;
       }
-      return go({ day });
+      return go({ day }, cut);
     }
-    go({ view: nextView, day });
+    go({ view: nextView, day }, cut);
   };
   useZoomGestures(frameRef, (direction, x, y) => {
     const level = zoomLevel(view);
@@ -165,7 +167,7 @@ export function Component() {
     const from =
       going.current ??
       (on ? (asked ? (asked.day ? at(asked.day) : todayNoon()) : stepped(view, anchor, on)) : null);
-    if (from) return go({ day: iso(stepped(view, from, by)) });
+    if (from) return go({ day: iso(stepped(view, from, by)) }, Boolean(on));
     if (!stripRef.current?.slide(by)) go({ day: iso(stepped(view, anchor, by)) });
   };
   const onStep = (by: 1 | -1) => {
