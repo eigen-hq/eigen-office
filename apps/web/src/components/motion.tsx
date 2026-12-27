@@ -3365,6 +3365,12 @@ const tabWay = (from: TabPlace, to: TabPlace) => {
   return level === -1 ? 0 : Math.sign((to.at[level] ?? 0) - (from.at[level] ?? 0));
 };
 
+interface Scrolled {
+  part: number;
+  top: number;
+  left: number;
+}
+
 /** The tab just left: a picture of its page (a copy of its nodes) and where that stood. */
 interface LeftTab {
   tab: TabPlace;
@@ -3374,9 +3380,15 @@ interface LeftTab {
   room: string;
   /** Left while it still came in: it goes on from there. */
   look: { transform: string; opacity: string };
-  scrolled: { part: number; top: number; left: number }[];
+  scrolled: Scrolled[];
+  /** What it had in the phone's head over it (`UnderHead`: its column names). */
+  names: { picture: HTMLElement; top: number; scrolled: Scrolled[] }[];
   at: number;
 }
+const picturesOf = ({ picture, names }: LeftTab) => [
+  picture,
+  ...names.map((name) => name.picture),
+];
 /** Beside the components: an area's tabs are pages of their own, the last one is gone as the next comes. */
 let leftTab: LeftTab | null = null;
 /** The tab coming in now. */
@@ -3384,6 +3396,8 @@ let comingTab: TabPlace | null = null;
 
 /** The tab one stands in, for what is in it (`useFold`, `ListSwitch`). */
 const InTab = createContext<TabPlace | null>(null);
+/** The row of tabs it belongs to (`TabPlace.of`), for what a tab's page draws outside it (`UnderHead`). */
+export const useTabRow = () => use(InTab)?.of;
 
 /** Coming in from the side: nothing in it unfolds as well. */
 const tabComes = (tab: TabPlace | null) =>
@@ -3405,16 +3419,37 @@ function stillCopy(part: HTMLElement) {
   return copy;
 }
 
+function pictureOnly(part: HTMLElement) {
+  const picture = stillCopy(part);
+  picture.inert = true;
+  picture.setAttribute('aria-hidden', 'true');
+  return picture;
+}
+
+/** How far each part of it is scrolled: a copy starts at its beginning. */
+const scrolledIn = (page: HTMLElement): Scrolled[] =>
+  [...page.querySelectorAll(SCROLLS)].flatMap((each, part) =>
+    each.scrollTop || each.scrollLeft ? [{ part, top: each.scrollTop, left: each.scrollLeft }] : [],
+  );
+const scrollAs = (picture: HTMLElement, scrolled: Scrolled[]) => {
+  const parts = picture.querySelectorAll(SCROLLS);
+  for (const { part, top, left } of scrolled) parts[part]?.scrollTo({ top, left });
+};
+
+/** What a tab's page has in a phone's head, over its list – the head itself stays (`UnderHead`). */
+const namesOf = (tab: TabPlace, page: HTMLElement) => [
+  ...(page
+    .closest('[data-head-rides]')
+    ?.querySelectorAll<HTMLElement>(`[data-tab-names='${CSS.escape(tab.of)}']:not([inert])`) ??
+    []),
+];
+const headOver = (part: HTMLElement) => part.closest<HTMLElement>('[data-head-host] > *');
+
 function pictureOf(tab: TabPlace, page: HTMLElement): LeftTab {
   const { left, top, width, height } = page.getBoundingClientRect();
   const style = getComputedStyle(page);
   const { transform, opacity } = style;
-  const scrolled = [...page.querySelectorAll(SCROLLS)].flatMap((each, part) =>
-    each.scrollTop || each.scrollLeft ? [{ part, top: each.scrollTop, left: each.scrollLeft }] : [],
-  );
-  const picture = stillCopy(page);
-  picture.inert = true;
-  picture.setAttribute('aria-hidden', 'true');
+  const picture = pictureOnly(page);
   picture.dataset.tabLeft = '';
   const shift = transform === 'none' ? 0 : new DOMMatrix(transform).m41;
   return {
@@ -3423,7 +3458,12 @@ function pictureOf(tab: TabPlace, page: HTMLElement): LeftTab {
     box: { left: left - shift, top, width, height },
     room: style.getPropertyValue('--head-room'),
     look: { transform, opacity },
-    scrolled,
+    scrolled: scrolledIn(page),
+    names: namesOf(tab, page).map((part) => ({
+      picture: pictureOnly(part),
+      top: part.getBoundingClientRect().top - (headOver(part)?.getBoundingClientRect().top ?? 0),
+      scrolled: scrolledIn(part),
+    })),
     at: performance.now(),
   };
 }
@@ -3470,8 +3510,9 @@ class TabStage extends Component<TabSlideProps & { ms: number; still: boolean }>
   private page = createRef<HTMLDivElement>();
   /** Standing over the next page until that is ready. */
   private held: LeftTab | null = null;
-  private going: HTMLElement | null = null;
-  private coming: Animation | null = null;
+  /** The pictures on their way: the page's, its names'. */
+  private going: HTMLElement[] = [];
+  private coming: Animation[] = [];
   private frame = 0;
   private timer = 0;
   private place: string | undefined;
@@ -3524,25 +3565,48 @@ class TabStage extends Component<TabSlideProps & { ms: number; still: boolean }>
     const left = leftTab;
     leftTab = null;
     this.stopWaiting();
-    this.held?.picture.remove();
+    if (this.held) for (const picture of picturesOf(this.held)) picture.remove();
     this.held = null;
-    this.going?.remove();
+    for (const picture of this.going) picture.remove();
+    this.going = [];
     if (!page) return;
-    page.style.opacity = '';
-    this.coming?.cancel();
+    this.coming.forEach((run) => run.cancel());
+    for (const part of this.parts()) part.style.opacity = '';
+    this.openGround(false);
     const frame = page.parentElement;
     if (!left || !frame || still || performance.now() - left.at > TAB_LEFT_MS) return;
     if (tabWay(left.tab, tab) === 0) return;
     this.hang(left, frame);
     this.held = left;
     comingTab = tab;
-    page.style.opacity = '0';
+    for (const part of this.parts()) part.style.opacity = '0';
+    this.openGround(true);
     if (tab.waits) this.timer = window.setTimeout(this.slide, TAB_WAITS_MS);
     else this.whenDrawn();
   }
 
+  /** The page coming, and its names in a phone's head. */
+  private parts() {
+    const page = this.page.current;
+    return page ? [page, ...namesOf(this.props.tab, page)] : [];
+  }
+
+  /**
+   * The head's ground ends over the names while tabs change: the last page may begin higher than the
+   * next one's names do, and was cut off by them.
+   */
+  private openGround(open: boolean) {
+    const [page, ...names] = this.parts();
+    const ground = page
+      ?.closest('[data-head-rides]')
+      ?.querySelector<HTMLElement>('[data-head-ground]');
+    if (!ground) return;
+    const high = names.reduce((sum, part) => sum + part.offsetHeight, 0);
+    ground.style.bottom = open && high ? `${high}px` : '';
+  }
+
   /** The picture where its page stood, over the next one. */
-  private hang({ picture, box, room, look, scrolled }: LeftTab, frame: HTMLElement) {
+  private hang({ picture, box, room, look, scrolled, names }: LeftTab, frame: HTMLElement) {
     const at = frame.getBoundingClientRect();
     // No longer than the window: a long page would let the next one scroll as far.
     const height = Math.min(box.height, Math.max(0, window.innerHeight - box.top));
@@ -3566,8 +3630,20 @@ class TabStage extends Component<TabSlideProps & { ms: number; still: boolean }>
     frame.style.overflowX = CUT;
     frame.append(picture);
     for (const run of picture.getAnimations({ subtree: true })) run.cancel();
-    const parts = picture.querySelectorAll(SCROLLS);
-    for (const { part, top, left } of scrolled) parts[part]?.scrollTo({ top, left });
+    scrollAs(picture, scrolled);
+    const over = frame.closest('[data-head-rides]')?.querySelector('[data-head-host] > *');
+    for (const name of over ? names : []) {
+      Object.assign(name.picture.style, {
+        position: 'absolute',
+        insetInline: '0',
+        // Its columns as many as before, out of the names' place (`@container`).
+        containerType: 'inline-size',
+        top: `${name.top}px`,
+        pointerEvents: 'none',
+      });
+      over!.append(name.picture);
+      scrollAs(name.picture, name.scrolled);
+    }
   }
 
   /** Once the browser has drawn it: a long list takes a while, and a slide begun meanwhile is over unseen. No longer than a movement takes. */
@@ -3591,38 +3667,43 @@ class TabStage extends Component<TabSlideProps & { ms: number; still: boolean }>
     const left = this.held;
     if (!page || !left) return;
     this.held = null;
-    const { picture, look, tab: from } = left;
+    const { look, tab: from } = left;
     const { tab, ms } = this.props;
     const way = tabWay(from, tab) * TAB_WAY;
     const timing = { duration: ms, easing: MOTION_EASE_CSS };
-    page.style.opacity = '';
-    this.coming = page.animate(
-      [
-        { transform: `translateX(${way}px)`, opacity: 0 },
-        { opacity: 0, offset: TAB_COMES },
-        { transform: 'translateX(0)', opacity: 1 },
-      ],
-      timing,
+    for (const part of this.parts()) part.style.opacity = '';
+    this.coming = this.parts().map((part) =>
+      part.animate(
+        [
+          { transform: `translateX(${way}px)`, opacity: 0 },
+          { opacity: 0, offset: TAB_COMES },
+          { transform: 'translateX(0)', opacity: 1 },
+        ],
+        timing,
+      ),
     );
-    this.going = picture;
+    const going = picturesOf(left);
+    this.going = going;
     const done = () => {
-      picture.remove();
-      if (this.going === picture) {
-        this.going = null;
+      for (const picture of going) picture.remove();
+      if (this.going === going) {
+        this.going = [];
+        this.openGround(false);
         page.parentElement?.style.removeProperty('overflow-x');
       }
       if (comingTab && sameTab(comingTab, tab)) comingTab = null;
     };
-    picture
-      .animate(
+    const runs = going.map((picture) =>
+      picture.animate(
         [
           look,
           { opacity: 0, offset: TAB_GONE },
           { transform: `translateX(${-way}px)`, opacity: 0 },
         ],
         { ...timing, fill: 'forwards' },
-      )
-      .finished.then(done, done);
+      ),
+    );
+    Promise.all(runs.map((run) => run.finished)).then(done, done);
   };
 
   override render() {

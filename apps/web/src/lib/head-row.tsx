@@ -1,5 +1,6 @@
 import { createContext, useContext, type ReactNode } from 'react';
 import { createPortal } from 'react-dom';
+import { useTabRow } from '@/components/motion';
 import { cn } from '@/lib/utils';
 
 /**
@@ -33,6 +34,12 @@ export const UnderHeadProvider = UnderHeadContext.Provider;
  */
 export function UnderHead({ className, children }: { className?: string; children: ReactNode }) {
   const place = useContext(UnderHeadContext);
-  const part = <div className={cn('shrink-0', className)}>{children}</div>;
+  // On a phone it goes with its tab's page as that slides (`TabSlide`), though it stands in the head.
+  const row = useTabRow();
+  const part = (
+    <div className={cn('shrink-0', className)} {...(place && { 'data-tab-names': row })}>
+      {children}
+    </div>
+  );
   return place ? createPortal(part, place) : part;
 }

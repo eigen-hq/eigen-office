@@ -750,7 +750,8 @@ export function CloudPage({
   // What the page keeps between its head and its list (`UnderHead`): in the head, it sticks with it.
   const [underHead] = useState(() => {
     const element = document.createElement('div');
-    element.className = 'flex flex-col gap-3 pt-1 empty:hidden';
+    // Its columns are as many as fit the head (`@container`), as in the list they stand over.
+    element.className = '@container flex flex-col gap-3 pt-1 empty:hidden';
     return element;
   });
   const underHeadPlace = useCallback(
@@ -1094,6 +1095,7 @@ export function CloudPage({
                         {/* The list goes by under it. */}
                         <div
                           aria-hidden
+                          data-head-ground=""
                           className="absolute -inset-x-2 -top-(--page-top) bottom-0 -z-10 bg-background"
                         />
                         {headParts}
