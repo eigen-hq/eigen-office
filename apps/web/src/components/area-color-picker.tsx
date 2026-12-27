@@ -5,6 +5,7 @@ import { ACCENT_COLOR_NAMES, areaColor, onAccentClass } from '@/lib/accent';
 import { cn } from '@/lib/utils';
 import { usePickAgain } from '@/hooks/use-pick-again';
 import { Button } from '@/components/ui/button';
+import { colorBarClass } from '@/components/ui/color';
 import { ColorMixer } from '@/components/color-mixer';
 import { CheckIcon, PlusIcon } from '@phosphor-icons/react';
 
@@ -20,10 +21,15 @@ function onFill(color: CloudAreaColor): string {
   return 0.299 * (r ?? 0) + 0.587 * (g ?? 0) + 0.114 * (b ?? 0) > 160 ? 'text-black' : 'text-white';
 }
 
-/** React Aria's Radio: a label round its hidden input – the swatch; its ring where the focus is. */
-const SWATCH =
-  'flex size-7 items-center justify-center rounded-full outline-none data-focus-visible:ring-3 data-focus-visible:ring-ring/50';
-const SWATCH_FACE = 'flex size-full items-center justify-center';
+/**
+ * React Aria's Radio: a label round its hidden input – the swatch; its ring where the focus is. As
+ * wide as its column: on a phone all of them narrower, still in one row.
+ */
+const SWATCH = cn(
+  colorBarClass,
+  'flex w-full items-center justify-center outline-none data-focus-visible:ring-3 data-focus-visible:ring-ring/50',
+);
+const SWATCH_FACE = 'flex size-full items-center justify-center [&_svg]:size-3.5';
 /** The swatches' values besides the colours: none of its own, one's own. */
 const NONE = 'none';
 const OWN = 'own';
@@ -93,7 +99,7 @@ export function AreaColorPicker({
             picked();
             take(key);
           }}
-          className="flex flex-wrap items-center gap-3 p-0.5"
+          className="grid auto-cols-[minmax(0,--spacing(10))] grid-flow-col gap-2 p-0.5"
         >
           {none && (
             <Radio
@@ -135,11 +141,7 @@ export function AreaColorPicker({
             }}
           >
             <span title={own ? `Eigene Farbe ${value}` : 'Eigene Farbe'} className={SWATCH_FACE}>
-              {own ? (
-                <CheckIcon className={onFill(value)} />
-              ) : (
-                <PlusIcon className="size-4 shrink-0 text-white" />
-              )}
+              {own ? <CheckIcon className={onFill(value)} /> : <PlusIcon className="text-white" />}
             </span>
           </Radio>
         </RadioGroup>

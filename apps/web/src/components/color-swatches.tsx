@@ -4,7 +4,12 @@ import { parseColor } from 'react-aria-components';
 import { accentColor, ACCENT_COLOR_NAMES, onAccentClass } from '@/lib/accent';
 import { usePickAgain } from '@/hooks/use-pick-again';
 import { cn } from '@/lib/utils';
-import { ColorSwatch, ColorSwatchPicker, ColorSwatchPickerItem } from '@/components/ui/color';
+import {
+  ColorSwatch,
+  ColorSwatchPicker,
+  ColorSwatchPickerItem,
+  colorBarClass,
+} from '@/components/ui/color';
 import { CheckIcon } from '@phosphor-icons/react';
 
 interface ColorSwatchesProps {
@@ -21,7 +26,7 @@ interface ColorSwatchesProps {
   /** While saving: swatches show a wait cursor and stop reacting. */
   disabled?: boolean;
   /**
-   * `fill`: the swatch is the colour, the picked one has a check and a ring (pick your colour).
+   * `fill`: a flat bar of the colour, the picked one has a check (pick your colour).
    * `dot`: a small dot, the picked one ringed (a pen's colour in a tool bar).
    */
   variant?: 'fill' | 'dot';
@@ -89,21 +94,23 @@ export function ColorSwatches({
               aria-label={name}
               isDisabled={disabled}
               data-swatch={color}
+              className={fill ? colorBarClass : undefined}
             >
               {({ isSelected }) => (
                 <span
                   title={name}
                   className={cn(
-                    'relative flex items-center justify-center rounded-full',
+                    'relative flex items-center justify-center',
                     fill ? 'size-full' : 'size-4',
                   )}
                 >
                   <ColorSwatch
+                    className={fill ? 'rounded-md' : undefined}
                     // The token itself: it follows the theme.
                     style={{ background: accentColor(color) }}
                   />
                   {fill && isSelected && (
-                    <CheckIcon className={cn('absolute size-1/2', onAccentClass(color))} />
+                    <CheckIcon className={cn('absolute size-3.5', onAccentClass(color))} />
                   )}
                 </span>
               )}
