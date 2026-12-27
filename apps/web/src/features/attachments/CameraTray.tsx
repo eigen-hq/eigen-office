@@ -17,8 +17,8 @@ const fail = (why: string) => showToast(why, 'danger');
 /**
  * The camera in the keyboard's place, right under the chat's field, the conversation still there over
  * it (the user, 2026-12-25: as Claude's app): a photo pressed, a video held, both on the message at
- * once – it stays open for the next. It closes by its ✕, pulled down, or as the keyboard takes its
- * place. In a `PanelPresence`.
+ * once – it stays open for the next. It closes by its ✕, pulled down – the chat comes along under the
+ * finger –, or as the keyboard takes its place. In a `PanelPresence`.
  */
 export function CameraTray({
   onFiles,
@@ -33,12 +33,16 @@ export function CameraTray({
   const tray = useRef<HTMLElement>(null);
   const there = usePanelStay(tray);
   const slide = usePanelSlide('bottom');
-  usePanelSwipe(tray, { side: 'bottom', there, onClose });
-  const height = useInKeyboardPlace(there, onClose);
-  const { video, ready, refused, mirrored, filmedMs, photo, film, cut, turn } = useCamera(there, {
-    onFile: (file) => onFiles([file]),
-    onFail: fail,
-  });
+  const { height, arrived, onPull } = useInKeyboardPlace(tray, there, onClose);
+  usePanelSwipe(tray, { side: 'bottom', there, onClose, onPull });
+  const { video, ready, refused, mirrored, filmedMs, photo, film, cut, turn } = useCamera(
+    there,
+    arrived,
+    {
+      onFile: (file) => onFiles([file]),
+      onFail: fail,
+    },
+  );
   const filming = filmedMs !== null;
   return (
     <aside
@@ -47,10 +51,11 @@ export function CameraTray({
       data-exiting={there ? undefined : ''}
       inert={!there}
       style={{ ...slide.style, height }}
-      className={cn('fixed inset-x-0 bottom-0 z-30 px-4 pb-(--bottom-nav-gap)', slide.className)}
+      className={cn('fixed inset-x-0 bottom-0 z-30', slide.className)}
     >
-      {/* Dark in both themes: its buttons stand on a picture. */}
-      <div className="dark relative size-full overflow-hidden rounded-4xl bg-black text-foreground shadow-lg">
+      {/* Dark in both themes: its buttons stand on a picture. To the screen's edges, as a keyboard;
+          only the buttons keep clear of its foot. */}
+      <div className="dark relative size-full overflow-hidden rounded-t-4xl bg-black text-foreground shadow-lg">
         <video
           ref={video}
           autoPlay
@@ -71,12 +76,12 @@ export function CameraTray({
             </Button>
           </div>
         )}
-        {refused === null && (
+        {filming && (
           <Badge
             variant="secondary"
             className="absolute top-6 left-1/2 -translate-x-1/2 tabular-nums"
           >
-            {filming ? formatDuration(filmedMs) : 'Halten für Video'}
+            {formatDuration(filmedMs)}
           </Badge>
         )}
         {!filming && (
@@ -86,7 +91,7 @@ export function CameraTray({
               size="icon-lg"
               aria-label="Schließen"
               onPress={onClose}
-              className="absolute top-3 left-3 rounded-full"
+              className="absolute top-3 left-4 rounded-full"
             >
               <XIcon />
             </Button>
@@ -97,7 +102,7 @@ export function CameraTray({
                 aria-label="Kamera wechseln"
                 isDisabled={!ready}
                 onPress={turn}
-                className="absolute top-3 right-3 rounded-full"
+                className="absolute top-3 right-4 rounded-full"
               >
                 <CameraRotateIcon />
               </Button>
@@ -107,7 +112,7 @@ export function CameraTray({
                 variant="secondary"
                 size="icon-lg"
                 aria-label="Aus der Galerie"
-                className="absolute bottom-6 left-6 rounded-full"
+                className="absolute bottom-[calc(var(--bottom-nav-gap)+1.5rem)] left-4 rounded-full"
               >
                 <ImageIcon />
               </Button>
@@ -121,7 +126,7 @@ export function CameraTray({
             onPhoto={photo}
             onHold={film}
             onLetGo={cut}
-            className="absolute bottom-4 left-1/2 -translate-x-1/2"
+            className="absolute bottom-[calc(var(--bottom-nav-gap)+1rem)] left-1/2 -translate-x-1/2"
           />
         )}
       </div>
