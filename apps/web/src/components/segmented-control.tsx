@@ -1,5 +1,6 @@
-import { useLayoutEffect, useState, type JSX, type ReactNode } from 'react';
+import type { JSX, ReactNode } from 'react';
 import type { Key } from 'react-aria-components';
+import { usePickedInSight } from '@/hooks/use-picked-in-sight';
 import { WordFold } from '@/components/motion';
 import { cn } from '@/lib/utils';
 import { Tabs, TabsList, TabsTrigger } from '@/components/ui/tabs';
@@ -67,27 +68,7 @@ export function SegmentedControl<T extends string>({
   className,
   ...data
 }: SegmentedControlProps<T>) {
-  // As state: React Aria puts the row in only after the first effects ran.
-  const [row, setRow] = useState<HTMLDivElement | null>(null);
-  // Wider than its room the row scrolls: the picked one stays in sight, also as the row or
-  // the tab changes its width (a panel opening beside it, the font coming in). Only the row itself moves – `scrollIntoView` would take the
-  // page along.
-  useLayoutEffect(() => {
-    const picked = row?.querySelector('[data-selected]');
-    if (!row || !picked) return;
-    const show = () => {
-      const room = row.getBoundingClientRect();
-      const tab = picked.getBoundingClientRect();
-      if (tab.left < room.left) row.scrollBy({ left: tab.left - room.left });
-      else if (tab.right > room.right) row.scrollBy({ left: tab.right - room.right });
-    };
-    show();
-    const watch = new ResizeObserver(show);
-    watch.observe(row);
-    watch.observe(picked);
-    return () => watch.disconnect();
-  }, [row, value]);
-
+  const row = usePickedInSight(value);
   return (
     <Tabs
       className="contents"
@@ -95,7 +76,7 @@ export function SegmentedControl<T extends string>({
       onSelectionChange={(key) => onChange(fromKey(key) as T)}
     >
       <TabsList
-        ref={setRow}
+        ref={row}
         // shadcn's line tabs: the picked one underlined (the user, 2026-12-19).
         variant="line"
         aria-label={label}

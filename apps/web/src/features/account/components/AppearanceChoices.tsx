@@ -1,23 +1,35 @@
 import type { AccentColor } from '@slider/shared';
-import { useId, useState, type ReactNode } from 'react';
+import { BRAND_COLORS } from '@slider/shared';
+import { useState, type ReactNode } from 'react';
 import { SIDEBAR_KEY, SIDEBAR_STATES, useStoredChoice } from '@/features/cloud';
+import { ACCENT_COLOR_NAMES, accentColor } from '@/lib/accent';
+import { useUpdateMe } from '@/lib/api';
 import { MOTION_MS, storeMotionMs, useMotionMs, type MotionMs } from '@/lib/preferences/motion-ms';
 import { useTileSize, type TileSize } from '@/lib/preferences/tile-size';
 import { writeString } from '@/lib/storage';
 import { useThemePreference, type ThemePreference } from '@/lib/theme';
-import { PAGE_ROW_INSET, rowHeightClass } from '@/lib/page-row';
-import { cn } from '@/lib/utils';
+import { showToast } from '@/lib/toast';
 import { readViewDefault, VIEW_DEFAULT_KEY, type ViewDefault } from '@/lib/view-choice';
 import { MotionSample } from '@/components/motion';
-import { SettingRow, useSettingHit } from '@/components/settings';
-import { Field, FieldTitle } from '@/components/ui/field';
-import { PictureGroup, PictureGroupItem } from '@/components/ui/picture-group';
+import { SettingRow } from '@/components/settings';
 import { ValueChoice } from '@/components/value-choice';
-import { AppPicture } from './AppPicture';
+import {
+  ClockCounterClockwiseIcon,
+  DesktopIcon,
+  GridFourIcon,
+  GridNineIcon,
+  ListBulletsIcon,
+  MoonIcon,
+  SidebarIcon,
+  SidebarSimpleIcon,
+  SquareIcon,
+  SquaresFourIcon,
+  SunIcon,
+} from '@phosphor-icons/react';
 
-/** „Einstellungen“ › „Darstellung“: how the app looks, picked by pictures of it (`AppPicture`). */
+/** „Einstellungen“ › „Darstellung“: how the app looks, each choice an icon and its name. */
 
-/** One look: its name, beside it its pictures (a phone's: under it) – all looks in sight at once. */
+/** One look: its name, beside it its choices (a phone's: under it). */
 function LookRow<T extends string>({
   label,
   words,
@@ -28,101 +40,109 @@ function LookRow<T extends string>({
   label: string;
   /** What else it is searched by. */
   words: string;
-  options: readonly { value: T; label: string; picture: ReactNode }[];
+  options: readonly { value: T; label: string; icon: ReactNode }[];
   value: T;
   onChange: (value: T) => void;
 }) {
-  const id = useId();
-  if (!useSettingHit([label, words, ...options.map((option) => option.label)].join(' ')))
-    return null;
   return (
-    // As a `SettingRow`, but its name level with a row, not in the middle of the two.
-    <Field
-      data-setting-row=""
-      orientation="horizontal"
-      className={cn('items-start gap-x-4 gap-y-1 max-sm:flex-col', PAGE_ROW_INSET)}
+    <SettingRow
+      label={label}
+      words={[label, words, ...options.map((option) => option.label)].join(' ')}
+      wrap
     >
-      <FieldTitle id={id} className={cn('flex-1 font-normal max-sm:flex-none', rowHeightClass)}>
-        {label}
-      </FieldTitle>
-      <PictureGroup
-        aria-labelledby={id}
-        value={value}
-        onChange={(next) => onChange(next as T)}
-        className="max-sm:w-full"
-      >
-        {options.map((option) => (
-          <PictureGroupItem
-            key={option.value}
-            size="sm"
-            value={option.value}
-            picture={option.picture}
-          >
-            {option.label}
-          </PictureGroupItem>
-        ))}
-      </PictureGroup>
-    </Field>
+      <ValueChoice label={label} segments={options} value={value} onChange={onChange} />
+    </SettingRow>
   );
 }
 
-const useSidebar = () => useStoredChoice(SIDEBAR_KEY, SIDEBAR_STATES, 'open');
+const COLORS = BRAND_COLORS.map((color) => ({
+  value: color as AccentColor,
+  label: ACCENT_COLOR_NAMES[color],
+  icon: <span className="size-3.5 rounded-xs" style={{ background: accentColor(color) }} />,
+}));
+
+/**
+ * „Deine Farbe“: the ring of your avatar, your own calendar, your caret in pages. Saved to the
+ * account.
+ */
+export function ColorChoice({ color }: { color: AccentColor }) {
+  const updateMe = useUpdateMe();
+  return (
+    <LookRow
+      label="Deine Farbe"
+      words=""
+      options={COLORS}
+      value={updateMe.isPending ? (updateMe.variables.color ?? color) : color}
+      onChange={(next) =>
+        updateMe.mutate(
+          { color: next },
+          { onError: () => showToast('Farbe konnte nicht gespeichert werden.', 'danger') },
+        )
+      }
+    />
+  );
+}
+
+const THEMES: readonly { value: ThemePreference; label: string; icon: ReactNode }[] = [
+  { value: 'light', label: 'Hell', icon: <SunIcon /> },
+  { value: 'system', label: 'System', icon: <DesktopIcon /> },
+  { value: 'dark', label: 'Dunkel', icon: <MoonIcon /> },
+];
 
 /** Hell | System | Dunkel, in this browser. */
-export function ThemeChoice({ color }: { color: AccentColor }) {
+export function ThemeChoice() {
   const [preference, setPreference] = useThemePreference();
-  const [sidebar] = useSidebar();
-  const option = (value: ThemePreference, label: string) => ({
-    value,
-    label,
-    picture: <AppPicture look={value} sidebar={sidebar} color={color} />,
-  });
   return (
     <LookRow
       label="Hell oder dunkel"
       words="Design Theme Modus"
-      options={[option('light', 'Hell'), option('system', 'System'), option('dark', 'Dunkel')]}
+      options={THEMES}
       value={preference}
       onChange={setPreference}
     />
   );
 }
 
+const SIDEBARS: readonly {
+  value: (typeof SIDEBAR_STATES)[number];
+  label: string;
+  icon: ReactNode;
+}[] = [
+  { value: 'open', label: 'Ausgeklappt', icon: <SidebarIcon /> },
+  { value: 'icons', label: 'Eingeklappt', icon: <SidebarSimpleIcon /> },
+];
+
 /** The side bar with names or as icons alone, as its own button sets it. */
-export function SidebarChoice({ color }: { color: AccentColor }) {
-  const [sidebar, setSidebar] = useSidebar();
-  const option = (value: (typeof SIDEBAR_STATES)[number], label: string) => ({
-    value,
-    label,
-    picture: <AppPicture sidebar={value} color={color} />,
-  });
+export function SidebarChoice() {
+  const [sidebar, setSidebar] = useStoredChoice(SIDEBAR_KEY, SIDEBAR_STATES, 'open');
   return (
     <LookRow
       label="Seitenleiste"
       words="Navigation Menü"
-      options={[option('open', 'Ausgeklappt'), option('icons', 'Eingeklappt')]}
+      options={SIDEBARS}
       value={sidebar}
       onChange={setSidebar}
     />
   );
 }
 
+const VIEW_DEFAULTS: readonly { value: ViewDefault; label: string; icon: ReactNode }[] = [
+  { value: 'auto', label: 'Wie zuletzt', icon: <ClockCounterClockwiseIcon /> },
+  { value: 'list', label: 'Liste', icon: <ListBulletsIcon /> },
+  { value: 'tiles', label: 'Kacheln', icon: <SquaresFourIcon /> },
+];
+
 /**
  * How every page with „Liste“ / „Kacheln“ opens, in this browser (`useViewChoice`): as one had it
  * there last, or always as rows or tiles – switched on a page, it stays so until one leaves it.
  */
-export function ViewDefaultChoice({ color }: { color: AccentColor }) {
+export function ViewDefaultChoice() {
   const [choice, setChoice] = useState(readViewDefault);
-  const option = (value: ViewDefault, label: string) => ({
-    value,
-    label,
-    picture: <AppPicture view={value} color={color} />,
-  });
   return (
     <LookRow
       label="Seiten öffnen als"
-      words="Liste oder Kacheln Ansicht Automatisch"
-      options={[option('auto', 'Wie zuletzt'), option('list', 'Liste'), option('tiles', 'Kacheln')]}
+      words="Ansicht Automatisch"
+      options={VIEW_DEFAULTS}
       value={choice}
       onChange={(next) => {
         setChoice(next);
@@ -132,19 +152,20 @@ export function ViewDefaultChoice({ color }: { color: AccentColor }) {
   );
 }
 
+const TILE_SIZES: readonly { value: TileSize; label: string; icon: ReactNode }[] = [
+  { value: 'small', label: 'Klein', icon: <GridNineIcon /> },
+  { value: 'normal', label: 'Normal', icon: <GridFourIcon /> },
+  { value: 'large', label: 'Groß', icon: <SquareIcon /> },
+];
+
 /** How large tiles are on every page, in this browser – the page beside follows at once. */
-export function TileSizeChoice({ color }: { color: AccentColor }) {
+export function TileSizeChoice() {
   const [size, setSize] = useTileSize();
-  const option = (value: TileSize, label: string) => ({
-    value,
-    label,
-    picture: <AppPicture view="tiles" tileSize={value} color={color} />,
-  });
   return (
     <LookRow
       label="Kachelgröße"
       words="Kacheln Höhe Breite Ordner Vorschau"
-      options={[option('small', 'Klein'), option('normal', 'Normal'), option('large', 'Groß')]}
+      options={TILE_SIZES}
       value={size}
       onChange={setSize}
     />

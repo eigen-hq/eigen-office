@@ -10,19 +10,18 @@ import { SettingPanel } from '@/shell/layouts/SettingPanel';
 import { ArrowClockwiseIcon } from '@phosphor-icons/react';
 import { AccountRows } from './AccountRows';
 import {
+  ColorChoice,
   MotionChoice,
   SidebarChoice,
   ThemeChoice,
   TileSizeChoice,
   ViewDefaultChoice,
 } from './AppearanceChoices';
-import { ColorPicker } from './PreferenceSections';
 
 /**
  * All of „Einstellungen“ in the side panel the side bar's settings button opens
  * (`PreferencesPanel`, the user, 2026-12-22), a tab for each kind of thing (the user, 2026-12-27),
- * first who one is; in rows (`SettingRow`), a choice shows what it does (pictures, a sample) rather
- * than naming it.
+ * first who one is; in rows (`SettingRow`), a choice shows what it does by an icon or a sample.
  */
 export function PreferenceRows({
   signOut,
@@ -41,11 +40,11 @@ export function PreferenceRows({
     workspace,
     darstellung: (
       <SettingGroup id="darstellung" title="Darstellung" named={false}>
-        <ColorPicker color={user.color} />
-        <ThemeChoice color={user.color} />
-        <SidebarChoice color={user.color} />
-        <ViewDefaultChoice color={user.color} />
-        <TileSizeChoice color={user.color} />
+        <ColorChoice color={user.color} />
+        <ThemeChoice />
+        <SidebarChoice />
+        <ViewDefaultChoice />
+        <TileSizeChoice />
         <MotionChoice color={user.color} />
       </SettingGroup>
     ),
