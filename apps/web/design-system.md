@@ -172,7 +172,8 @@ picks it, the pointer over it or → opens them; a finger or pen picks on the ro
 the way in (`pickable: false`). Never a flat list. Calendars stay side by side (`CalendarPicker`).
 
 **The settings are side panels as the others** (the user, 2026-12-27; from 2026-12-22 on they had a look of their own):
-„Einstellungen“ (tabs Profil, Darstellung, Mitteilungen, Post, Dateien) and „Workspace“, their parts in
+„Einstellungen“ (tabs Profil, Darstellung, Mitteilungen, Post, Dateien) and „Workspace“, each tab with an icon and
+from the left as a page's (`PanelTabs`, every side panel's), their parts in
 `components/settings.tsx`, on `components/panel.tsx`: values at the right edge without a frame, a select instead of
 `ValueChoice` where the choices are long – only there, nowhere else in the app.
 

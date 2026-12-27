@@ -8,6 +8,7 @@ import { AiSection } from './AiSection';
 import { CloudUsage } from './CloudUsage';
 import { MembersSection } from './MembersSection';
 import { WorkspaceHero } from './WorkspaceSections';
+import { HardDrivesIcon, SlidersHorizontalIcon, UsersIcon } from '@phosphor-icons/react';
 
 /**
  * All of a workspace's settings in the side panel behind its logo (`WorkspacePanel`), in
@@ -29,9 +30,9 @@ export function WorkspaceRows({
     <SettingPanel
       label="Workspace durchsuchen"
       views={[
-        { id: 'allgemein', title: 'Allgemein' },
-        ...(members ? [{ id: 'mitglieder', title: 'Mitglieder' }] : []),
-        ...(usage ? [{ id: 'nutzung', title: 'Speicher' }] : []),
+        { id: 'allgemein', title: 'Allgemein', icon: SlidersHorizontalIcon },
+        ...(members ? [{ id: 'mitglieder', title: 'Mitglieder', icon: UsersIcon }] : []),
+        ...(usage ? [{ id: 'nutzung', title: 'Speicher', icon: HardDrivesIcon }] : []),
       ]}
     >
       <SettingView id="allgemein" title="Allgemein">

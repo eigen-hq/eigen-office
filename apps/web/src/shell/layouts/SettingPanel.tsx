@@ -4,6 +4,7 @@ import { TabSlide } from '@/components/motion';
 import { PanelBody, PanelNote, PanelTabs } from '@/components/panel';
 import { SETTING_GROUPS, SettingScope } from '@/components/settings';
 import { cn } from '@/lib/utils';
+import type { Icon } from '@phosphor-icons/react';
 
 /**
  * What stands in each panel of settings – one's own, the workspace's: tabs by what is in them, each
@@ -19,7 +20,7 @@ export function SettingPanel<View extends string>({
 }: {
   /** The search's name: „Einstellungen durchsuchen“. */
   label: string;
-  views?: readonly { id: View; title: string }[];
+  views?: readonly { id: View; title: string; icon: Icon }[];
   /** The view shown, where another place opens one of them (`openSettings`) – else its own to keep. */
   picked?: View;
   onPick?: (view: View) => void;
@@ -52,7 +53,7 @@ export function SettingPanel<View extends string>({
       {view && tabs && !searched && (
         <PanelTabs
           label="Abschnitte"
-          segments={views.map(({ id, title }) => ({ value: id, label: title }))}
+          segments={views.map(({ id, title, icon }) => ({ value: id, label: title, icon }))}
           value={view.id}
           onChange={onPick ?? setOwn}
         />

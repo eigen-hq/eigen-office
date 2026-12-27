@@ -76,11 +76,11 @@ export function PanelTitleInput({ className, ...props }: ComponentProps<typeof T
   return <TitleInput className={cn('min-w-full max-w-none', className)} {...props} />;
 }
 
-/** The panel's second row: what it shows of the thing. */
+/** The panel's second row: what it shows of the thing – from the left, as a page's tabs (the user, 2026-12-27). */
 export function PanelTabs<T extends string>(props: SegmentedControlProps<T>) {
   return (
     <div className="mt-1 shrink-0 px-3">
-      <SegmentedControl fill {...props} />
+      <SegmentedControl {...props} />
     </div>
   );
 }

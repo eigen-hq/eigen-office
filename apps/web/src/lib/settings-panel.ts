@@ -1,4 +1,5 @@
 import { useSyncExternalStore } from 'react';
+import { BellIcon, FoldersIcon, MailboxIcon, PaletteIcon, UserIcon } from '@phosphor-icons/react';
 
 /*
  * The settings are side panels only (the user, 2026-12-22), no pages: one's own („Einstellungen“,
@@ -10,13 +11,13 @@ import { useSyncExternalStore } from 'react';
 
 type SettingsPanel = 'preferences' | 'workspace';
 
-/** The tabs of „Einstellungen“, by what is in them, in their order. */
+/** The tabs of „Einstellungen“, by what is in them, in their order; Post and Dateien with their places' icons. */
 export const PREFERENCE_TABS = [
-  { id: 'profil', title: 'Profil' },
-  { id: 'darstellung', title: 'Darstellung' },
-  { id: 'mitteilungen', title: 'Mitteilungen' },
-  { id: 'post', title: 'Post' },
-  { id: 'dateien', title: 'Dateien' },
+  { id: 'profil', title: 'Profil', icon: UserIcon },
+  { id: 'darstellung', title: 'Darstellung', icon: PaletteIcon },
+  { id: 'mitteilungen', title: 'Mitteilungen', icon: BellIcon },
+  { id: 'post', title: 'Post', icon: MailboxIcon },
+  { id: 'dateien', title: 'Dateien', icon: FoldersIcon },
 ] as const;
 
 export type PreferenceTab = (typeof PREFERENCE_TABS)[number]['id'];
