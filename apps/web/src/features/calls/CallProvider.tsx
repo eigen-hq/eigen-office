@@ -14,7 +14,7 @@ import {
 } from 'react';
 import { createPortal } from 'react-dom';
 import { UNSAFE_PortalProvider } from 'react-aria';
-import { useQueryClient } from '@tanstack/react-query';
+import { notifyManager, useQueryClient } from '@tanstack/react-query';
 import type { CallState, MeResponse } from '@slider/shared';
 import { queryKeys } from '@/lib/api/keys';
 import { holdReload } from '@/lib/app-version';
@@ -95,8 +95,10 @@ export function CallProvider({
   // Read from the cache, not observed as a query: an observer without a fetch of its own (a
   // `skipToken` one) became the query's options, and every refetch of /me then failed.
   const queryClient = useQueryClient();
+  // Told after the render, not in it: a page making its queries as it renders tells the cache too.
   const meChanged = useCallback(
-    (changed: () => void) => queryClient.getQueryCache().subscribe(changed),
+    (changed: () => void) =>
+      queryClient.getQueryCache().subscribe(notifyManager.batchCalls(changed)),
     [queryClient],
   );
   const me = useSyncExternalStore(meChanged, () =>
