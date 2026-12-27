@@ -332,6 +332,7 @@ function placeMessage(
   replaces?: string,
 ) {
   const { threadId } = message;
+  if (replaces) sentAs.set(message.id, replaces);
   if (threadId) placeInThread(queryClient, workspaceId, threadId, message, replaces);
   else
     queryClient.setQueryData<ChatThread>(
@@ -377,6 +378,11 @@ function placeMessage(
 
 const PENDING = 'pending:';
 export const isPending = (message: ChatMessage) => message.id.startsWith(PENDING);
+
+/** The `pending:` id a message sent here had, by its own. */
+const sentAs = new Map<string, string>();
+/** Its row's key: the same before and after it is sent, so it fades instead of being drawn anew. */
+export const messageKey = (message: ChatMessage) => sentAs.get(message.id) ?? message.id;
 
 /**
  * One's messages that could not be sent, by their `pending:` id: they stay in the list with why

@@ -20,7 +20,7 @@ import {
   type ChatMessage,
 } from '@slider/shared';
 import { accentColor } from '@/lib/accent';
-import { isPending } from '@/lib/api';
+import { isPending, messageKey } from '@/lib/api';
 import { pluralize } from '@/lib/format';
 import { isModEnter } from '@/lib/keyboard';
 import { AiWords } from '@/lib/links';
@@ -813,7 +813,7 @@ export function MessageList({
         : 0;
     const jumbo = large > 0 && large <= 3 && custom === undefined && !bubbles;
     rows.push(
-      <Fragment key={message.id}>
+      <Fragment key={messageKey(message)}>
         {newDay && (
           <div className="flex items-center gap-3 py-3">
             <Separator className="flex-1" />
