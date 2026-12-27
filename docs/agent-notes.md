@@ -2629,7 +2629,7 @@ allow-popups-to-escape-sandbox">`: no scripts ever run; same origin only so the 
   goes. Unsent ones are swept after 7 days. Web: `useAttachments` + `AttachButton`,
   `AttachmentChips`, `SentAttachments` – paste (`onPaste`) and the paper clip in every field.
 - On a phone a chat's and an agent's own page have the camera in the bar beside the folded one (`CameraAction`). It opens live
-  under the field, as Claude's app has it (the user, 2026-12-25): `CameraTray`, pressed a photo, held a video – slid left onto the
+  under the field, as Claude's app has it (the user, 2026-12-25): `CameraTray`, pressed a photo, held a video – slid right onto the
   lock it films on till pressed again (the user, 2026-12-27) –, both on the message at once. By the browser itself (`useCamera`: `getUserMedia`, `MediaRecorder`; no library has more for it), the microphone asked for
   by the first video only. It stands in the keyboard's place, as high as the last one: `useInKeyboardPlace` says so to
   `useRoomOverKeyboard`, so page, head and bar do all they do for a keyboard. Tapped into the field the keyboard takes over; iOS pushes
