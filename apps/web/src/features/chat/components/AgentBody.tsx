@@ -4,7 +4,7 @@ import {
   cloudAgentTitleSchema,
   type CloudAgentDetail,
 } from '@slider/shared';
-import { useCloudAgent, useRenameCloudAgent } from '@/lib/api';
+import { useRenameCloudAgent, type useCloudAgent } from '@/lib/api';
 import { AgentAvatar, AgentWays, type useAgentPicture } from '@/features/cloud';
 import { closeOnFieldEscape } from '@/lib/dom';
 import { formatDateTime, formatRelativeTime } from '@/lib/format';
@@ -20,16 +20,16 @@ import { NotFound } from './NotFound';
  */
 export function AgentBody({
   agentId,
+  found,
   picture,
   onClose,
 }: {
   agentId: string;
+  found: ReturnType<typeof useCloudAgent>;
   picture: ReturnType<typeof useAgentPicture>;
   onClose: () => void;
 }) {
   const own = useOwnPictures()[agentId];
-  const ui = useChat();
-  const found = useCloudAgent(ui.workspace.id, agentId);
   const agent = found.data;
   return (
     <div

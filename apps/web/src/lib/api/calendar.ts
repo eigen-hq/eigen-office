@@ -44,12 +44,13 @@ const eventsIn = (workspaceId: string, from: string, to: string) =>
   );
 
 /** The events overlapping [from, to) (ISO instants); the last range stays while the next loads. */
-export function useCalendarEvents(workspaceId: string, from: string, to: string) {
+export function useCalendarEvents(workspaceId: string, from: string, to: string, enabled = true) {
   return useQuery({
     queryKey: calendarKeys.range(workspaceId, from, to),
     queryFn: () => eventsIn(workspaceId, from, to),
     staleTime: 30_000,
     placeholderData: keepPreviousData,
+    enabled,
   });
 }
 

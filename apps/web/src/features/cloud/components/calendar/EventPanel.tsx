@@ -195,10 +195,18 @@ export function EventPanel() {
   const ui = useCloud();
   const shown = useShownEvent();
   const calendars = useCalendars(ui.workspace.id, shown.id !== null);
+  const eventId = shown.id === DAY || shown.draft ? null : shown.id;
+  const { event, loading } = useEventById(ui.workspace.id, eventId);
   useEscapeToClose(!!shown.id, shown.close);
-  if (!shown.id || !calendars.data)
-    return <PanelPresence loading={!!shown.id && calendars.isPending} />;
-  if (shown.id === DAY && !shown.day) return <PanelPresence />;
+  const { close } = shown;
+  useEffect(() => {
+    if (event === null) close();
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- once it is gone
+  }, [event === null]);
+  // It slides in once what it shows is there, as a file's.
+  if (!shown.id || !calendars.data || loading)
+    return <PanelPresence loading={!!shown.id && (calendars.isPending || loading)} />;
+  if ((shown.id === DAY && !shown.day) || event === null) return <PanelPresence />;
   return (
     <PanelPresence>
       <SidePanel
@@ -217,7 +225,7 @@ export function EventPanel() {
           />
         ) : (
           <ShownEvent
-            id={shown.id}
+            found={event}
             calendars={calendars.data}
             onClose={shown.close}
             onMoved={shown.toggle}
@@ -295,29 +303,24 @@ function DayAgenda({
   );
 }
 
-/** The event from whichever range holds it – the page's – or, opened by link, asked for alone. */
+/** The event itself; none where it could not be asked for. */
 function ShownEvent({
-  id,
+  found,
   calendars,
   onClose,
   onMoved,
 }: {
-  id: string;
+  found: CalendarEvent | undefined;
   calendars: Calendar[];
   onClose: () => void;
   /** Moved to or from a mailbox's calendar: it stays open under its new id. */
   onMoved: (id: string) => void;
 }) {
   const ui = useCloud();
-  const found = useEventById(ui.workspace.id, id);
   const update = useUpdateEvent(ui.workspace.id);
   // Which of a series it changes, asked once while the panel stays open (a new series split
   // off from it – „following“ – is changed as a whole after).
   const [remembered, setRemembered] = useState<{ series: string; scope: EventScope } | null>(null);
-  useEffect(() => {
-    if (found === null) onClose();
-    // eslint-disable-next-line react-hooks/exhaustive-deps -- once it is gone
-  }, [found === null]);
   if (!found) return null;
   return (
     <EventForm
@@ -347,16 +350,21 @@ function ShownEvent({
   );
 }
 
-/** An event already loaded for a view, else fetched alone; `null`: it is gone. */
-function useEventById(workspaceId: string, id: string): CalendarEvent | null | undefined {
+/** The event from the days around the page's; `null`: it is gone. No `id` never asks. */
+function useEventById(
+  workspaceId: string,
+  id: string | null,
+): { event: CalendarEvent | null | undefined; loading: boolean } {
   const [params] = useSearchParams();
   const day = params.get(CLOUD_DAY_PARAM);
   const around = day ? at(day) : new Date();
   const from = midnight(plus(around, -200)).toISOString();
   const to = midnight(plus(around, 200)).toISOString();
-  const events = useCalendarEvents(workspaceId, from, to);
-  if (!events.data) return undefined;
-  return events.data.find((each) => each.id === id) ?? null;
+  const events = useCalendarEvents(workspaceId, from, to, id !== null);
+  return {
+    event: id && events.data ? (events.data.find((each) => each.id === id) ?? null) : undefined,
+    loading: id !== null && events.isPending,
+  };
 }
 
 function NewEventForm({

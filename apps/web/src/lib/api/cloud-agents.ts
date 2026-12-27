@@ -68,13 +68,14 @@ function updateAgent(
 }
 
 /** An agent – `chatId`: with the messages of that order too (its first chat's always come). */
-export function useCloudAgent(workspaceId: string, agentId: string, chatId?: string | null) {
+export function useCloudAgent(workspaceId: string, agentId: string | null, chatId?: string | null) {
   return useQuery({
-    queryKey: seenFrom(workspaceId, agentId, chatId),
+    queryKey: seenFrom(workspaceId, agentId ?? '', chatId),
     queryFn: () =>
       api.get<CloudAgentDetail>(
         `/cloud/agents/${agentId}${chatId && chatId !== agentId ? `?chat=${encodeURIComponent(chatId)}` : ''}`,
       ),
+    enabled: agentId !== null,
     refetchInterval: HERE_MS,
   });
 }

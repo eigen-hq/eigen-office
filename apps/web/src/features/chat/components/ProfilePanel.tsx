@@ -1,7 +1,7 @@
 import type { ReactNode } from 'react';
 import { useSearchParams } from 'react-router';
 import type { AccountAuthor } from '@slider/shared';
-import { useMailContacts, usePerson } from '@/lib/api';
+import { useCloudAgent, useMailContacts, usePerson } from '@/lib/api';
 import { CLOUD_PROFILE_PARAM, SIDE_PANEL_PARAMS } from '@/lib/routes';
 import { useAgentPicture } from '@/features/cloud';
 import { cn } from '@/lib/utils';
@@ -93,24 +93,37 @@ function Nobody({ message, onClose }: { message: string; onClose: () => void }) 
 }
 
 /** A person (`PersonProfile`), once it is known who. */
-function PersonBody({ userId, onClose }: { userId: string; onClose: () => void }) {
+function PersonBody({
+  userId,
+  person,
+  onClose,
+}: {
+  userId: string;
+  person: ReturnType<typeof usePerson>;
+  onClose: () => void;
+}) {
   const ui = useChat();
-  const person = usePerson(ui.workspace.id, userId);
   const author: AccountAuthor | null =
     userId === ui.me.id
       ? ui.me
       : person.data
         ? { type: 'owner', id: userId, name: person.data.name, color: person.data.color }
         : null;
-  if (author) return <PersonProfile person={author} onClose={onClose} />;
+  if (author) return <PersonProfile person={author} query={person} onClose={onClose} />;
   if (person.isError) return <Nobody message={person.error.message} onClose={onClose} />;
-  return <PanelHead closeLabel="Profil schließen (Esc)" title="" onClose={onClose} />;
+  return null;
 }
 
 /** One's own contact (someone outside): its fields, typed into where they stand. */
-function ContactBody({ contactId, onClose }: { contactId: string; onClose: () => void }) {
-  const ui = useChat();
-  const contacts = useMailContacts(ui.workspace.id);
+function ContactBody({
+  contactId,
+  contacts,
+  onClose,
+}: {
+  contactId: string;
+  contacts: ReturnType<typeof useMailContacts>;
+  onClose: () => void;
+}) {
   const contact = contacts.data?.find((each) => each.id === contactId);
   if (contact) return <ContactProfile contact={contact} onClose={onClose} />;
   if (contacts.data || contacts.isError)
@@ -120,7 +133,7 @@ function ContactBody({ contactId, onClose }: { contactId: string; onClose: () =>
         onClose={onClose}
       />
     );
-  return <PanelHead closeLabel="Profil schließen (Esc)" title="" onClose={onClose} />;
+  return null;
 }
 
 /**
@@ -133,17 +146,35 @@ export function ProfilePanel() {
   // Here, not in the profile: cutting it takes the profile's place.
   const picture = useAgentPicture(ui.workspace.id, ui.notify);
   useEscapeToClose(!!shown, close);
+  // It slides in once what it shows is there, as a file's. Asked here alone: one that failed is
+  // asked again by whatever else reads it as it comes, and the panel went and came without end.
+  const idOf = (kind: ProfileKind) => (shown?.kind === kind ? shown.id : null);
+  const person = usePerson(ui.workspace.id, idOf('person'));
+  const agent = useCloudAgent(ui.workspace.id, idOf('agent'));
+  const contacts = useMailContacts(idOf('contact') ? ui.workspace.id : '');
+  const loading = !!shown && { person, agent, contact: contacts }[shown.kind].isPending;
   return (
     <>
-      <PanelPresence>
-        {shown && (
+      <PanelPresence loading={loading}>
+        {shown && !loading && (
           <SidePanel aria-label="Profil" onClose={close}>
             {shown.kind === 'agent' ? (
-              <AgentBody key={shown.id} agentId={shown.id} picture={picture} onClose={close} />
+              <AgentBody
+                key={shown.id}
+                agentId={shown.id}
+                found={agent}
+                picture={picture}
+                onClose={close}
+              />
             ) : shown.kind === 'contact' ? (
-              <ContactBody key={shown.id} contactId={shown.id} onClose={close} />
+              <ContactBody
+                key={shown.id}
+                contactId={shown.id}
+                contacts={contacts}
+                onClose={close}
+              />
             ) : (
-              <PersonBody key={shown.id} userId={shown.id} onClose={close} />
+              <PersonBody key={shown.id} userId={shown.id} person={person} onClose={close} />
             )}
           </SidePanel>
         )}

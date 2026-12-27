@@ -156,7 +156,8 @@ export function ThreadPanel() {
   const { id, close } = useShownThread();
   const thread = useChatThread(ui.workspace.id, id);
   useEscapeToClose(!!id, close);
-  if (!id) return <PanelPresence />;
+  // It slides in once what it shows is there, as a file's.
+  if (!id || thread.isPending) return <PanelPresence loading={!!id} />;
   const answers = thread.data?.root.thread?.count ?? 0;
   return (
     <PanelPresence>

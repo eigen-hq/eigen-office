@@ -1,6 +1,6 @@
 import { useLocation } from 'react-router';
 import type { AccountAuthor } from '@slider/shared';
-import { usePerson } from '@/lib/api';
+import type { usePerson } from '@/lib/api';
 import { generatedAvatar } from '@slider/shared/avatars';
 import { usePersonPicture } from '@/lib/people-pictures';
 import { openSettings } from '@/lib/settings-panel';
@@ -34,9 +34,17 @@ const masked = (email: string) => email.includes('…');
  * click opens the area's chat). Phone and birthday are the person's own (Einstellungen › Profil);
  * what is not given is left out.
  */
-export function PersonProfile({ person, onClose }: { person: AccountAuthor; onClose: () => void }) {
+export function PersonProfile({
+  person,
+  query,
+  onClose,
+}: {
+  person: AccountAuthor;
+  /** What the workspace knows of them. */
+  query: ReturnType<typeof usePerson>;
+  onClose: () => void;
+}) {
   const ui = useChat();
-  const query = usePerson(ui.workspace.id, person.id);
   const own = person.id === ui.me.id;
   const profile = query.data;
   const channelOf = (areaId: string) =>
