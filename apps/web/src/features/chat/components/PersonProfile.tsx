@@ -1,7 +1,7 @@
 import { useLocation } from 'react-router';
 import type { AccountAuthor } from '@slider/shared';
 import type { usePerson } from '@/lib/api';
-import { generatedAvatar } from '@slider/shared/avatars';
+import { authorPicture } from '@/lib/author-picture';
 import { usePersonPicture } from '@/lib/people-pictures';
 import { openSettings } from '@/lib/settings-panel';
 import { useCallsOrNull } from '@/features/calls';
@@ -181,13 +181,13 @@ function PersonTools({ userId, email }: { userId: string; email: string }) {
 
 /**
  * The person's picture filling their tile (`PictureTile` has its size and corners) – their own
- * (Konto › Profil) where they chose one, else the one seeded by their name, as their `Avatar`.
+ * (Konto › Profil) where they chose one, else the same as their `UserAvatar` has.
  */
 export function Portrait({ person }: { person: AccountAuthor }) {
   const own = usePersonPicture(person.type === 'owner' ? person.id : undefined);
   return (
     <img
-      src={own ?? generatedAvatar(person.name)}
+      src={own ?? authorPicture(person)}
       alt=""
       draggable={false}
       className="size-full object-cover"
