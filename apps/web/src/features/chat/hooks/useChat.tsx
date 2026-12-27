@@ -16,6 +16,7 @@ import {
   type Workspace,
 } from '@slider/shared';
 import { useNavigate } from 'react-router';
+import { useWaiting } from '@/hooks/use-waiting';
 import { useMe, useChatHome, useChatLive } from '@/lib/api';
 import { useDraftSync } from '@/lib/drafts';
 import { useNotifyPrefs } from '@/lib/notify-prefs';
@@ -69,6 +70,32 @@ export function useChat(): ChatUi {
 /** Every conversation of the side bar in one list. */
 export const allChannels = (home: ChatHome | undefined): ChatChannel[] =>
   home ? [...home.areas.flatMap((area) => area.channels), ...home.groups, ...home.direct] : [];
+
+/**
+ * The count on the app's icon: the chats', and what waits in „Post“ and „Aufgaben“ as the bars
+ * count it (the user, 2026-12-27) – not one's own drafts, they would never let it go. Until all
+ * are known the last one stays.
+ */
+function AppBadge({
+  workspaceId,
+  userId,
+  home,
+}: {
+  workspaceId: string;
+  userId: string | undefined;
+  home: ChatHome | undefined;
+}) {
+  const { mails, todos } = useWaiting(workspaceId, userId);
+  const count =
+    home && mails !== undefined && todos !== undefined
+      ? badgeCount(home) + mails + todos
+      : undefined;
+  useEffect(() => {
+    if (count !== undefined) showBadge(count);
+  }, [count]);
+  useEffect(() => () => showBadge(0), []);
+  return null;
+}
 
 /** The chats' state under Cloud's pages, at their addresses. */
 export function ChatProvider({
@@ -144,12 +171,6 @@ export function ChatProvider({
   // Drafts, the same on every device: the server's list laid over this browser's, and back.
   useDraftSync(workspace.id);
 
-  // The count on the app's icon and in the tab's title.
-  const count = badgeCount(home.data);
-  useEffect(() => {
-    showBadge(count);
-  }, [count]);
-  useEffect(() => () => showBadge(0), []);
   // Told while no tab is open (Web Push), as long as notifications are allowed and not silenced.
   const prefs = useNotifyPrefs();
   const pushOn = prefs.state === 'on' && !prefs.muted;
@@ -193,5 +214,10 @@ export function ChatProvider({
       },
     [workspace, me, data, typingIn, setOpenChannel, channel, pathOf],
   );
-  return <Context value={ui}>{children}</Context>;
+  return (
+    <Context value={ui}>
+      <AppBadge workspaceId={workspace.id} userId={me?.id} home={home.data} />
+      {children}
+    </Context>
+  );
 }
