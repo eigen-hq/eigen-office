@@ -558,13 +558,6 @@ const FILE_RINGS = {
   plain:
     '[&_[data-slot=avatar]]:ring-background [&_[data-slot=avatar-group-count]]:ring-background group-hover:[&_[data-slot=avatar]]:ring-muted group-hover:[&_[data-slot=avatar-group-count]]:ring-muted group-data-focus-visible:[&_[data-slot=avatar]]:ring-muted group-data-focus-visible:[&_[data-slot=avatar-group-count]]:ring-muted',
 };
-/** The unread dot's ring, in the row's own ground the same way. */
-const DOT_RINGS = {
-  open: 'ring-primary',
-  lit: 'ring-accent',
-  muted: 'ring-muted',
-  plain: 'group-hover:ring-muted group-data-focus-visible:ring-muted',
-};
 const SEARCHED_MS = 10 * 60_000;
 /** A `sm` avatar and its ring; each more in the group 1rem (shadcn's `-space-x-2`). */
 const FILE_REM = 1.75;
@@ -1491,10 +1484,7 @@ export function MailInbox({
                         }
                       />
                     )}
-                    <IconDot
-                      shown={unread}
-                      className={cn('-top-0.5 -right-0.5', DOT_RINGS[ground])}
-                    />
+                    <IconDot shown={unread} className="-top-0.5 -right-0.5" />
                   </span>
                 </span>
               );

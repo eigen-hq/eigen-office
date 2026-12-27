@@ -8,9 +8,8 @@ import { cn } from '@/lib/utils';
 /**
  * That something is there, on an icon's corner: a dot as Slack's, always in one's own
  * colour (the user, 2026-12-24), the number on it as `Unread`'s. With a `count` it grows to that number
- * under the pointer or with the keyboard on it, and is it all the time where one is (`open`). The ring keeps
- * it off the icon, as shadcn's `AvatarBadge`, which itself only goes on an avatar. For the eye alone:
- * the link says in words what is there.
+ * under the pointer or with the keyboard on it, and is it all the time where one is (`open`). No
+ * ring around it (the user, 2026-12-27). For the eye alone: the link says in words what is there.
  */
 export function IconDot({
   count,
@@ -36,7 +35,7 @@ export function IconDot({
       open={open}
       data-slot="icon-dot"
       className={cn(
-        'pointer-events-none absolute font-mono text-xs font-medium ring-2 ring-background',
+        'pointer-events-none absolute font-mono text-xs font-medium',
         color ? onAccentClass(color) : 'text-white',
         className,
       )}
