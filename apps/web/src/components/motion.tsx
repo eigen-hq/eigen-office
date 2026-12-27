@@ -170,15 +170,24 @@ function useFold(
   const { still, transition } = useMotionTiming();
   const tab = use(InTab);
   const first = useRef(true);
+  const last = useRef(open);
   useLayoutEffect(() => {
     const part = partOf();
     if (!part) return;
-    const firstShow = first.current;
+    // Turned while it still grew in: that is a closing like any other, not its first show again. Taken
+    // for one, it never said `onClosed` – „Fertig“ pressed at once left the side bar's places dead.
+    const turned = last.current !== open;
+    last.current = open;
+    const firstShow = first.current && !turned;
     first.current = false;
     // Already where it goes (StrictMode's second run of the first show): nothing to fold. It
     // measured the rows before React Aria drew them and grew from no height – Aufgaben unfolded at
     // every visit, in development only (2026-12-21).
-    if (!firstShow && part.style.height === (open ? '' : '0px')) return;
+    if (!firstShow && part.style.height === (open ? '' : '0px')) {
+      // Turned before the first frame gave it a height: closed already.
+      if (turned && !open) onClosed?.();
+      return;
+    }
     // With another tab's page it comes in from the side, nothing in it unfolds (`TabSlide`).
     if (still || (firstShow && (!(open && appear) || tabComes(tab)))) {
       if (open) setOpen(part);
