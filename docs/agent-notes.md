@@ -350,8 +350,8 @@ a scratch clone) plus Office's tests.
 - **Post's rows are measured once, not at a new width** (`MailRowsLayout`): their height does not go by it. Asked in
   every frame of the gliding side bar, 1140 layouts instead of 20. Turned to two lines they are measured again.
 - **An SVG face in a moving row is painted anew in each frame** unless it has a layer of its own (`AgentAvatar`).
-- **Measure old and new by turns, twice.** A number of the harness alone misled three times (a wheel's first step, a
-  tap's ground, a row already gone): look at the places frame by frame before believing it.
+- **Measure old and new by turns, twice.** A number of the harness alone misled more than once (a wheel’s
+  first step, a row already gone): look at the places frame by frame before believing it.
 
 ## Naming of the environment
 
