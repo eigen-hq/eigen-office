@@ -3799,6 +3799,8 @@ class TabStage extends Component<TabSlideProps & { ms: number; still: boolean }>
         // Its columns as many as before, out of the names' place (`@container`).
         containerType: 'inline-size',
         top: `${name.top}px`,
+        // Its page goes on behind it, as under the head's ground (`openGround`).
+        background: 'var(--background)',
         pointerEvents: 'none',
       });
       over!.append(name.picture);
