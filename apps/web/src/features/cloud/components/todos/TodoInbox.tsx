@@ -46,7 +46,7 @@ import { ColumnLabel, ListHeader } from '@/components/list-header';
 import { SegmentedControl } from '@/components/segmented-control';
 import { TITLE_TRIGGER } from '@/components/title-choice';
 import { PageAction } from '@/components/page-action';
-import { MovingGridListItem, useCameIn } from '@/components/motion';
+import { MovingGridListItem, restingRowClass, useCameIn } from '@/components/motion';
 import { Button } from '@/components/ui/button';
 import {
   GridList,
@@ -1334,6 +1334,7 @@ function TodoInboxRow({
       className={cn(
         pageRowClass,
         'flex gap-3',
+        !under && restingRowClass,
         ROW_MENU_CLASS,
         selected && !lit && selectedRowClass,
         lit && openRowClass,
