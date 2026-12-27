@@ -3,7 +3,7 @@ import { cloudExtensionsOf, CLOUD_SLIDE_TEMPLATES, searchFold } from '@slider/sh
 import { atLeast, EMOJI_PICTURES, NewEmoji, ViewSearch } from '@/features/workspaces';
 import { useColumnSearch } from '@/hooks/use-column-search';
 import { useSearchParam } from '@/hooks/use-search-param';
-import { useCloudList } from '@/lib/api';
+import { useCloudList, useInstalledFonts, useWorkspaceColors, useWorkspaceEmoji } from '@/lib/api';
 import { PAGE_COVERS } from '@/lib/page-covers';
 import { CLOUD_LIST_PARAM } from '@/lib/routes';
 import { SegmentedControl } from '@/components/segmented-control';
@@ -18,6 +18,7 @@ import {
   fileColumnText,
   NO_FILE_COLUMNS,
 } from './components/FileBrowser';
+import { useIconSet } from './components/library/icon-set';
 import { ColorForm, LibraryColors } from './components/library/LibraryColors';
 import { LibraryFonts } from './components/library/LibraryFonts';
 import { LibraryEmoji } from './components/library/LibraryEmoji';
@@ -75,6 +76,22 @@ export function Component() {
   const tab = TABS.find((each) => each.value === asked) ?? TABS[0];
   const files = 'scope' in tab ? tab : null;
   const listing = useCloudList(ui.workspace.id, { scope: 'slideTemplates' }, !!files);
+  // What each tab stands on: fetched as it is opened, the last one stays until it is there (`TabSlide`).
+  const fontFiles = useCloudList(ui.workspace.id, { scope: 'fonts' }, tab.value === 'fonts');
+  const installed = useInstalledFonts();
+  const colors = useWorkspaceColors(ui.workspace.id);
+  const emojis = useWorkspaceEmoji(ui.workspace.id);
+  const icons = useIconSet(
+    tab.value === 'icons' ? 'icons' : tab.value === 'piktogramme' ? 'pictograms' : null,
+  );
+  const waits = {
+    fonts: fontFiles.isPending || installed.isPending,
+    folien: listing.isPending,
+    farben: colors.isPending,
+    piktogramme: icons.isPending,
+    icons: icons.isPending,
+    emojis: emojis.isPending,
+  }[tab.value];
   const [query, setQuery] = useState('');
   const needle = searchFold(query.trim());
   const { sort, turn, sortBy, pickSort } = useStoredSort(
@@ -179,7 +196,7 @@ export function Component() {
         of: 'bibliothek',
         // Tiles and rows are its files' own.
         at: [TABS.indexOf(tab), files ? CLOUD_VIEWS.indexOf(view) : 0],
-        waits: files !== null && listing.isPending,
+        waits,
       }}
       target={target}
       toolbar={

@@ -1,11 +1,11 @@
 import { useMemo } from 'react';
-import { useQuery } from '@tanstack/react-query';
-import { iconPng, iconSvg, loadIcons, searchIcons, type IconKind } from '@/features/icons';
+import { iconPng, iconSvg, searchIcons, type IconKind } from '@/features/icons';
 import { FileBrowserSkeleton } from '../FileBrowser';
 import { LoadFailed } from '../Empty';
 import { useCloud } from '../../hooks/useCloud';
 import { cn } from '@/lib/utils';
 import { CopyIcon, FileSvgIcon } from '@phosphor-icons/react';
+import { useIconSet } from './icon-set';
 import { LibraryTiles } from './LibraryTiles';
 import { NoHits } from './NoHits';
 
@@ -21,12 +21,7 @@ export function LibraryIcons({
   query: string;
 }) {
   const ui = useCloud();
-  const set = useQuery({
-    queryKey: ['icon-set', kind],
-    queryFn: () => loadIcons(kind),
-    // It never changes while the page is open.
-    staleTime: Infinity,
-  });
+  const set = useIconSet(kind);
   const found = useMemo(() => searchIcons(set.data ?? [], query), [set.data, query]);
 
   const copy = (type: string, content: Promise<Blob> | string) =>
