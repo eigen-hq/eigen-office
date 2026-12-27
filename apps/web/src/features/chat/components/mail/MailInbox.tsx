@@ -5,6 +5,7 @@ import {
   useMemo,
   useRef,
   useState,
+  useSyncExternalStore,
   type ReactNode,
 } from 'react';
 import {
@@ -31,6 +32,15 @@ class MailRowsLayout extends ListLayout<object> {
    * what is scrolled to –, and what is measured is on its way.
    */
   static turning: { top: number; bottom: number; placed: boolean } | null = null;
+  private static readonly heard = new Set<() => void>();
+  static turn(to: typeof MailRowsLayout.turning) {
+    MailRowsLayout.turning = to;
+    for (const each of MailRowsLayout.heard) each();
+  }
+  static onTurn(this: void, heard: () => void) {
+    MailRowsLayout.heard.add(heard);
+    return () => void MailRowsLayout.heard.delete(heard);
+  }
 
   /**
    * Another height a row: the heights kept of the old one go, also of rows out of sight. The list's own
@@ -69,6 +79,34 @@ class MailRowsLayout extends ListLayout<object> {
     );
   }
 }
+
+/**
+ * The list's Virtualizer – its rows are not measured while they turn (`MailRowsLayout.turning`): their
+ * heights change in every frame then, and what they are at the end is known. A part of its own, so
+ * the list itself is not drawn anew for it.
+ */
+function MailRows({
+  layoutOptions,
+  children,
+}: {
+  layoutOptions: ReturnType<typeof rowsLayout>;
+  children: ReactNode;
+}) {
+  const turning = useSyncExternalStore(
+    MailRowsLayout.onTurn,
+    () => MailRowsLayout.turning !== null,
+  );
+  return (
+    <Virtualizer
+      layout={MailRowsLayout}
+      layoutOptions={layoutOptions}
+      shouldObserveItemSize={!turning}
+    >
+      {children}
+    </Virtualizer>
+  );
+}
+
 const rowsLayout = (tall: boolean) => {
   const { height, gap } = mailRowSize(tall);
   return { estimatedRowSize: height + gap, gap: 0 };
@@ -485,7 +523,7 @@ function useNarrowList(box: HTMLElement | null, head: HTMLElement | undefined) {
         ),
       heads: () => [...(head?.children ?? [])] as HTMLElement[],
       change: async () => {
-        MailRowsLayout.turning = turning;
+        MailRowsLayout.turn(turning);
         flushSync(() => setNarrow(to));
         // The Virtualizer learns of its new height in a microtask: then the scroll's place.
         await null;
@@ -497,7 +535,7 @@ function useNarrowList(box: HTMLElement | null, head: HTMLElement | undefined) {
         turning.placed = true;
       },
       onEnd: () => {
-        MailRowsLayout.turning = null;
+        MailRowsLayout.turn(null);
       },
     });
   });
@@ -1144,7 +1182,7 @@ export function MailInbox({
       <TabSlide tab={tab}>
         {/* Each folder's list is one of its own. */}
         <div key={folder} className="w-full">
-          <Virtualizer layout={MailRowsLayout} layoutOptions={layoutOptions} shouldObserveItemSize>
+          <MailRows layoutOptions={layoutOptions}>
             <GridList
               {...listProps}
               // As a page's rows (`pageRowClass`, `pageRowsClass`); narrow, the preview goes (as Cloud's
@@ -1586,7 +1624,7 @@ export function MailInbox({
                 );
               })}
             </GridList>
-          </Virtualizer>
+          </MailRows>
         </div>
         {searchingLine}
         {!query && (
