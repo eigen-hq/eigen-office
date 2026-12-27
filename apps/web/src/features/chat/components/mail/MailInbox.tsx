@@ -1089,7 +1089,8 @@ export function MailInbox({
         <TabSlide tab={{ ...tab, waits: true }}>{null}</TabSlide>
       </>
     );
-  if (shown.length === 0) {
+  // The last one shrinks away as any other, then the list is empty.
+  if (rendered.length === 0) {
     if (searchingServer)
       return (
         <>
@@ -1144,7 +1145,9 @@ export function MailInbox({
   // the same frame as the key or click picks it – no lit step between (the user, 2026-12-19).
   const open = (key: string) => {
     const row = shown.find((each) => rowKey(each) === key);
-    void navigate(view.threadHref(row?.id ?? key, row?.messageId), {
+    // Shrinking away, it is no longer this list's: a click on it does nothing.
+    if (!row) return;
+    void navigate(view.threadHref(row.id, row.messageId), {
       replace: !!view.threadId,
       flushSync: true,
     });
@@ -1166,6 +1169,7 @@ export function MailInbox({
       ...gridSelectionProps(selection, ids),
       onSelectionChange: (keys: Parameters<NonNullable<typeof selection>['select']>[0]) => {
         const picked = keys === 'all' ? ids : [...keys].map(String);
+        if (picked.some((key) => moving?.leaving.has(key))) return;
         // Esc on the open one: the list's Esc lets go of it and closes it, as one Esc did before.
         if (picked.length === 0 && openId && selection.selected.has(openId))
           void navigate(view.closeHref);
