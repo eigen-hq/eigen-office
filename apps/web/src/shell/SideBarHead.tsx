@@ -44,8 +44,12 @@ export function SideBarHead({ menu }: { menu: ReturnType<typeof useRowMenu> }) {
         onPress={next}
         // Held it only goes down, no ground under it either.
         data-hold-ground="false"
-        // No ground under the pointer, only its cursor (the user, 2026-12-22).
-        className={cn('hover:bg-transparent active:bg-transparent', folded && 'w-8')}
+        // No ground under the pointer, only its cursor (the user, 2026-12-22). As wide as the bar at
+        // once, as the rows: eased, its name was uncovered a trace later.
+        className={cn(
+          'transition-none hover:bg-transparent active:bg-transparent',
+          folded && 'w-8',
+        )}
       >
         <SuiteLogo folded={folded} />
       </SidebarMenuButton>
