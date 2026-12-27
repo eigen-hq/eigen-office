@@ -53,12 +53,7 @@ export function AudioPlayer({
   const progress = durationMs > 0 ? Math.min(1, positionMs / durationMs) : 0;
 
   return (
-    <div
-      className={cn(
-        'relative z-10 flex items-center gap-2 rounded-lg bg-muted py-1 pr-2.5 pl-1',
-        className,
-      )}
-    >
+    <div className={cn('flex items-center gap-2 rounded-lg bg-muted py-1 pr-2.5 pl-1', className)}>
       <audio
         ref={audioRef}
         src={src}
