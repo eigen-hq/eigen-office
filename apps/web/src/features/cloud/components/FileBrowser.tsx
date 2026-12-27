@@ -822,19 +822,23 @@ interface FileItemProps {
   selection: CloudItems;
 }
 
+/** As `WipeRow`'s own (motion.tsx). */
+const WIPING_AT_MOST = 60;
+
 /** How it is picked: not, as the only one, or among several (`usePickedItem`). */
 const pickOf = ({ node, selection: { selected } }: FileItemProps) =>
   selected.has(node.id) && (selected.size === 1 ? 'alone' : 'several');
 
 /**
  * Whether a file's row or tile stays as drawn: only its own change draws it again, not each file a
- * selection box touches or another one deleted. Not its `index`: that only says which rows wipe
- * (`WipeRow`), and all after one deleted have a new one.
+ * selection box touches or another one deleted. Of its `index` only whether it wipes with the list
+ * (`WipeRow`): all after one deleted have a new one.
  */
 const sameItem = (was: FileItemProps, now: FileItemProps) =>
   // The list makes each after one deleted anew, though nothing about it changed (TanStack Query
   // keeps the objects of a list by their place in it).
   replaceEqualDeep(was.node, now.node) === was.node &&
+  was.index < WIPING_AT_MOST === now.index < WIPING_AT_MOST &&
   pickOf(was) === pickOf(now) &&
   was.selection.pickOne === now.selection.pickOne &&
   was.selection.onSelectionMenu === now.selection.onSelectionMenu;
