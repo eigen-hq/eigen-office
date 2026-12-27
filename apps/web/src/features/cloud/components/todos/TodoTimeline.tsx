@@ -303,7 +303,10 @@ export function TodoTimeline({
     }
     const by = Math.round((event.clientX - drag.x) / DAY);
     if (by === 0 && !drag.moved) return;
-    setDrag({ ...drag, moved: true, span: shifted(drag, by) });
+    const span = shifted(drag, by);
+    // Still the same day: nothing is drawn anew.
+    if (drag.moved && span[0] === drag.span[0] && span[1] === drag.span[1]) return;
+    setDrag({ ...drag, moved: true, span });
   };
   const shifted = (state: Drag, by: number): [string, string] => {
     const [start, end] = state.grip === 'new' ? [state.origin[0], state.origin[0]] : state.origin;
