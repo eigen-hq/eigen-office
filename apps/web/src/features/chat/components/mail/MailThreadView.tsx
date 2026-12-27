@@ -676,8 +676,12 @@ function MailCards({
                   )}
                 </div>
                 {/* Its words: Aufklappen as everywhere (`Fold`, the user, 2026-12-21) – not React
-                      Aria's panel, which hides at once as it closes. */}
-                <Fold open={open} className={cn('flex flex-col gap-1', open && 'grow')}>
+                      Aria's panel, which hides at once as it closes. Only a sheet fills the column's
+                      rest: growing, plain words at its foot stood at their full height at once. */}
+                <Fold
+                  open={open}
+                  className={cn('flex flex-col gap-1', open && message.html && 'grow')}
+                >
                   {/* Cc, Bcc and to whom: one line, parted on demand (`MailRecipientLines`). */}
                   {recipientsShown && (
                     <MailRecipientLines
