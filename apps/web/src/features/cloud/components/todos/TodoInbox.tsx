@@ -1349,7 +1349,7 @@ function TodoInboxRow({
               label: 'Annehmen',
               icon: <CheckIcon />,
               tone: 'green',
-              leaves: true,
+              leaves: 'first',
               onSelect: () => triage.accept([todo]),
             },
           ]}
@@ -1359,7 +1359,7 @@ function TodoInboxRow({
               icon: <XCircleIcon />,
               tone: 'red',
               // Asked for a reason first, it stays until that is said.
-              leaves: !triage.asks(todo),
+              leaves: !triage.asks(todo) && 'first',
               onSelect: () => triage.decline([todo]),
             },
           ]}

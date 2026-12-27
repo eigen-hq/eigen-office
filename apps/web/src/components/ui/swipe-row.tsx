@@ -18,8 +18,11 @@ export interface SwipeAction {
   label: string;
   icon: ReactNode;
   tone: keyof typeof toneClass;
-  /** The row leaves the list by it: it goes on out, instead of back to its place. */
-  leaves?: boolean;
+  /**
+   * The row leaves the list by it: it goes on out, instead of back to its place. `'first'`: done only
+   * once it is out – where the list drops the row at once, it would be gone half-way.
+   */
+  leaves?: boolean | 'first';
   /** `at`: under its button, where a menu it opens hangs. */
   onSelect: (at: { x: number; y: number }) => void;
 }
@@ -70,10 +73,12 @@ export function SwipeRow({
   };
   const select = (side: SwipeSide, action: SwipeAction, from: Element | null, speed = 0) => {
     const { left = 0, bottom = 0 } = from?.getBoundingClientRect() ?? {};
+    const act = () => action.onSelect({ x: left, y: bottom });
     // Flicked, it flies on at that speed.
+    if (action.leaves === 'first') return swipe.goOut(side, speed, act);
     if (action.leaves) swipe.goOut(side, speed);
     else swipe.close(speed);
-    action.onSelect({ x: left, y: bottom });
+    act();
   };
   const swipe = useRowSwipe(box, {
     enabled,
