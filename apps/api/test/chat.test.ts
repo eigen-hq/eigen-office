@@ -56,7 +56,7 @@ import {
   type WorkspaceColor,
   type WorkspaceEmoji,
 } from '@slider/shared';
-import { and, eq, inArray, sql } from 'drizzle-orm';
+import { and, eq, like, inArray, sql } from 'drizzle-orm';
 import {
   attachments,
   cloudAgents,
@@ -4561,7 +4561,11 @@ describe('Chat – the workspace’s messages', () => {
     expect(await waitingCount(ctx.deps, ben.user.id, ctx.workspaceId)).toBe(firstPush.count);
     // Mails of one round: one notification – alone by its sender, several by their number; one
     // read on the server already, or old, is no news.
-    const pushMail = (from: string, subject: string, ago = 0, read = false): FetchedMail => ({
+    const pushMail = (
+      from: string,
+      subject: string,
+      { ago = 0, read = false, extra = [] as string[] } = {},
+    ): FetchedMail => ({
       folder: 'inbox',
       uid: 9000 + inbox.length,
       ...(read && { seen: true }),
@@ -4572,6 +4576,7 @@ describe('Chat – the workspace’s messages', () => {
           `Subject: ${subject}`,
           `Message-ID: <push-${subject.replace(/\W/g, '')}@neu.example>`,
           `Date: ${new Date(ctx.deps.clock.now().getTime() - ago).toUTCString()}`,
+          ...extra,
           '',
           'Hallo',
         ].join('\r\n'),
@@ -4588,8 +4593,8 @@ describe('Chat – the workspace’s messages', () => {
     const mailsBefore = await waitingCount(ctx.deps, ctx.ownerId, ctx.workspaceId);
     inbox.push(
       pushMail('Lena Neu <lena@neu.example>', 'Erste Frage'),
-      pushMail('Alt <alt@neu.example>', 'Vor einer Woche', 7 * 86_400_000),
-      pushMail('Tom <tom@neu.example>', 'Schon gelesen', 0, true),
+      pushMail('Alt <alt@neu.example>', 'Vor einer Woche', { ago: 7 * 86_400_000 }),
+      pushMail('Tom <tom@neu.example>', 'Schon gelesen', { read: true }),
     );
     await readMails(ctx.deps, pushBox.id);
     await vi.waitFor(() => expect(pushed).toHaveLength(4));
@@ -4606,6 +4611,32 @@ describe('Chat – the workspace’s messages', () => {
     await readMails(ctx.deps, pushBox.id);
     await vi.waitFor(() => expect(pushed).toHaveLength(5));
     expect(readPush(4)).toMatchObject({ title: '2 neue Mails', body: 'Lena Neu, Jo' });
+    // A newsletter rings nobody, alone or beside others – the icon's count has it. Given another
+    // label by its reader, its sender rings again.
+    const bulk = { extra: ['List-Unsubscribe: <https://shop.example/weg>', 'Precedence: bulk'] };
+    inbox.push(pushMail('Shop <angebote@shop.example>', '20 % Rabatt', bulk));
+    await readMails(ctx.deps, pushBox.id);
+    inbox.push(
+      pushMail('Shop <angebote@shop.example>', 'Nur heute: Sale', bulk),
+      pushMail('Lena Neu <lena@neu.example>', 'Dritte Frage'),
+    );
+    await readMails(ctx.deps, pushBox.id);
+    await vi.waitFor(() => expect(pushed).toHaveLength(6));
+    expect(readPush(5)).toMatchObject({
+      title: 'Lena Neu',
+      body: 'Dritte Frage',
+      count: mailsBefore + 8,
+    });
+    const [sale] = await ctx.deps.db
+      .select()
+      .from(mailMessages)
+      .where(like(mailMessages.messageId, '%push-20Rabatt@neu.example%'));
+    expect(sale?.label).toBe('promotion');
+    await ok(send('PUT', `/mail/threads/${sale?.threadId}/label`, { label: 'person' }));
+    inbox.push(pushMail('Shop <angebote@shop.example>', 'Sale zum Dritten', bulk));
+    await readMails(ctx.deps, pushBox.id);
+    await vi.waitFor(() => expect(pushed).toHaveLength(7));
+    expect(readPush(6)).toMatchObject({ title: 'Shop', body: 'Sale zum Dritten' });
     await ok(send('DELETE', '/push/subscription', { endpoint: `${pushSub.endpoint}-r` }), 204);
     pushed.splice(1);
     // Muted: nothing – unless one is named; a gone address is dropped.

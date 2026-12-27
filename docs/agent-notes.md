@@ -2103,7 +2103,7 @@ list is asked anew each time „Zuletzt“ opens.
   library; VAPID keys come from `OFFICE_SECRET` (HKDF), nothing to configure. `pushNew` in
   `chat.ts` pushes only to who has no `chatLive` stream in the workspace (an open tab tells by
   itself), same rule as `worthTelling`. New mails (`pushNews` in `mail.ts`: one notification per round of a mailbox, unread, not
-  older than two days, not on its first read) and to-dos newly in someone's „Eingang“ (`pushWaiting` in `todos.ts`: not one's own,
+  older than two days, not on its first read, not labelled „News“ or „Werbung“ – those only count) and to-dos newly in someone's „Eingang“ (`pushWaiting` in `todos.ts`: not one's own,
   not sub-tasks, nobody rung for an area's without a name) go to every browser, a tab open or not: no page tells those (the
   user, 2026-12-27). The worker registers only in builds, so pushes never show
   under Vite; `createApp` copies deps, so tests stub global `fetch` to catch them.
