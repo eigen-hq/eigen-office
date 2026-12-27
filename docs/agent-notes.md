@@ -1389,7 +1389,10 @@ the sizes in index.css.
   The head on a phone (`CloudPage` › `phoneHead`; the user, 2026-12-26): the page's buttons at the right of its first row, the
   title in the third, on the picture – up beside the buttons as the list is scrolled, px by px with the finger, so one
   sees where one is. A chat opens at its end, the title up, and so does a day scrolled to its hour; a list that does not
-  scroll leaves the head open. The head stands in the list itself and is `sticky` (`useHeadRide`, `[data-head-host]` in
+  scroll leaves the head open. Another tab changes nothing about it (the user, 2026-12-27): open it stays open, up it stays
+  up – the next list begins scrolled as far as the head was out (`kept`), once it is long enough (it may still be fetched:
+  `TAB_ARRIVES`), else at its start. Measured with a tap: Playwright's `click()` scrolls a sticky tab's list back first.
+  The head stands in the list itself and is `sticky` (`useHeadRide`, `[data-head-host]` in
   index.css), so the browser moves both as one: the page draws it into one element (`createPortal`), which the hook hangs
   into the list to be seen, and takes out again where there is none and while a tab slides (`TAB_LEAVES`: before its
   picture is taken). The list reaches up behind the head to the screen's edges and begins with as much room. A new list on
@@ -1411,6 +1414,9 @@ the sizes in index.css.
   (`COVER_GROUND`), so what it shows stays below the clock – `black-translucent`, index.html) and its
   picture goes to the screen's edges; what stands on it keeps 8px at the sides. What is made there is
   `HeadButton`: without room for its word shadcn's square icon button, not the word hidden in a wide one.
+- „Bewegung reduzieren“ in Safari's engine (2026-12-27): `transition-duration: 0.01ms` on `*` gave every element a transition
+  for everything, and a height set by a variable kept its old value in it – the phone's head stood 40–50px off after 6–9
+  of 23 tab changes. It is `0s` now: none starts.
 - Behind an iPhone's status bar (2026-12-23, iOS 26.5 in the simulator): iOS takes the style over as
   the app is put on the home screen – an older icon keeps the white bar till added anew. The clock is
   black in light, white in dark, whatever older guides say. Started cold, iOS counts the window a
