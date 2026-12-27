@@ -664,23 +664,15 @@ export function PenCatcher({ editor, onEdit }: { editor: Editor; onEdit?: () => 
 
         const onMove = (move: PointerEvent) => {
           if (move.pointerId !== id) return;
-          const events = move.getCoalescedEvents?.() ?? [];
+          // The event itself, as Excalidraw – never its `getCoalescedEvents`: with an iPad's Pencil
+          // each batch began behind the last one's end, and the line came out as links of a chain.
+          const point: Client = [move.clientX, move.clientY, move.pressure];
           if (handed) {
-            handedOn(
-              (events.length > 0 ? events : [move]).map((each) => [
-                each.clientX,
-                each.clientY,
-                each.pressure,
-              ]),
-              false,
-            );
+            handedOn([point], false);
             return;
           }
-          for (const each of events.length > 0 ? events : [move]) {
-            const point: Client = [each.clientX, each.clientY, each.pressure];
-            if (ready) more(point);
-            else pending.push(point);
-          }
+          if (ready) more(point);
+          else pending.push(point);
           if (!begun && Math.hypot(move.clientX - down.x, move.clientY - down.y) > TAP_SLACK)
             begin();
         };

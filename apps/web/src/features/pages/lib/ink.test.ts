@@ -139,12 +139,29 @@ describe('page ink and pen', () => {
     expect(outline).not.toMatch(/T/i);
     const heights = [...outline.matchAll(/,(-?[\d.]+)/g)].map((match) => Number(match[1]));
     expect(Math.max(...heights.map((y) => Math.abs(y - 100)))).toBeLessThan(1.4);
-    // A slanted line told in whole pixels (the iPad's) is a staircase: drawn, both its edges run
+    // Saved from batches that each began behind the last one's end (the Pencil's, until 0.1.22):
+    // drawn as the line without the ways back; a zigzag's tips, as far back as forth, stay.
+    const drawn = Array.from({ length: 80 }, (_, at) => [at * 3.1, at * 1.7, 0.4] as const);
+    const chain = Array.from({ length: 20 }, (_, batch) =>
+      drawn.slice(Math.max(0, batch * 4 - 2), batch * 4 + 4),
+    ).flat();
+    expect(inkShape({ ...dense, width: 5, points: chain }).d).toBe(
+      inkShape({ ...dense, width: 5, points: drawn }).d,
+    );
+    const zigzag = Array.from(
+      { length: 25 },
+      (_, at) => [at * 2.1, Math.abs((at % 6) - 3) * 9, 0.4] as const,
+    );
+    const tips = [
+      ...inkShape({ ...dense, points: zigzag }).d.matchAll(/ (-?[\d.]+),(-?[\d.]+)/g),
+    ].filter((match) => Number(match[2]) < 3);
+    expect(new Set(tips.map((match) => Math.round((Number(match[1]) - 6.3) / 12.6))).size).toBe(4);
+    // A slanted line kept in whole units (an older stroke's) is a staircase: drawn, both its edges run
     // straight – they stood out at every step.
     const steps: InkStroke = {
       ...dense,
       width: 5,
-      points: Array.from({ length: 120 }, (_, at) => [Math.round(at / 8) * 1.5, at * 1.5, 0.5]),
+      points: Array.from({ length: 180 }, (_, at) => [Math.round(at / 8), at, 0.5]),
     };
     const slant = Math.hypot(1, 8);
     const edges = [...inkShape(steps).d.matchAll(/ (-?[\d.]+),(-?[\d.]+)/g)]

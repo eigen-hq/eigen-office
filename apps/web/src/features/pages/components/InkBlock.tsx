@@ -342,15 +342,11 @@ export function InkBlock({ text }: { text: string }) {
       return;
     }
     if (now.id !== event.pointerId) return;
-    // A pen reports more often than frames come: every point it gave.
+    // The event itself, never its `getCoalescedEvents` (`PenCatcher`).
     const native = event.nativeEvent;
-    const events = native.getCoalescedEvents?.() ?? [];
-    const all = events.length > 0 ? events : [native];
     if (now.kind === 'wipe') {
-      for (const each of all) {
-        const point = pointOf(each);
-        if (point) wipeAt(now, point);
-      }
+      const point = pointOf(native);
+      if (point) wipeAt(now, point);
       return;
     }
     if (now.kind === 'lasso') {
@@ -370,12 +366,10 @@ export function InkBlock({ text }: { text: string }) {
       return;
     }
     const { points } = now.stroke;
-    for (const each of all) {
-      const point = pointOf(each);
-      const last = points.at(-1);
-      if (!point || (last && Math.hypot(point[0] - last[0], point[1] - last[1]) < STEP)) continue;
+    const point = pointOf(native);
+    const last = points.at(-1);
+    if (point && !(last && Math.hypot(point[0] - last[0], point[1] - last[1]) < STEP))
       points.push(point);
-    }
     // Where the pen is about to be: drawn ahead, so the ink keeps up with the tip.
     now.predicted = (native.getPredictedEvents?.() ?? [])
       .slice(0, 2)

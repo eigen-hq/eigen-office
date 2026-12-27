@@ -1914,10 +1914,15 @@ list is asked anew each time „Zuletzt“ opens.
   still reads. Points are kept to a tenth (whole numbers made a dense Pencil stroke wobble; older
   strokes have them). Strokes are perfect-freehand outlines (`simulatePressure` when no force), drawn
   with a control point of its own for every curve – never SVG's `T`, whose mirrored ones add up
-  rounding to teeth along the line (`outlinePath`, 2026-12-24) –, their points first freed of the
-  steps of whole pixels (`calm`, at most 0.8 units, 2026-12-26; more `streamline` left the steps in) –
-  only as drawn, the file keeps them as they came –, live
-  path set imperatively per frame from coalesced + 2 predicted points, outlines cached per line.
+  rounding to teeth along the line (`outlinePath`, 2026-12-24) –, with
+  Excalidraw's options for a pen that tells its press. A point is the `pointermove` itself, never its
+  `getCoalescedEvents` (2026-12-27): with the iPad's Pencil a stroke came out as links of a chain,
+  knots at even distances – what batches that each begin behind the last one's end give (rebuilt so,
+  not read off a device); Excalidraw, which takes the event alone, drew well on the same iPad. Strokes
+  saved so are drawn without the short ways back (`onward`). A mouse's points and strokes kept in whole
+  units are freed of the steps (`calm`, at most 0.8 units); a Pencil's are not: Safari tells parts of
+  a pixel. All only as drawn, the file keeps the points as they came. The live
+  path is set imperatively per frame (`InkBlock`: 2 predicted points besides), outlines cached per line.
   One pen for every drawing (`lib/pen.ts`, a store): Ansehen (`view`, read only), Schreiben
   (`select`, the mouse's text tool), Stift, Marker, Lasso (moves, ⌫/„Löschen“ deletes; ≥ 60 % of
   a stroke's points inside), Radierer

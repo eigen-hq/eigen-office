@@ -365,14 +365,16 @@ export interface InkShape {
   line: boolean;
 }
 
+/** Excalidraw's, for a pen that tells its press; a mouse is evened out more (`inkShape`). */
 const PEN: StrokeOptions = {
-  thinning: 0.62,
-  smoothing: 0.62,
-  streamline: 0.32,
+  thinning: 0.6,
+  smoothing: 0.5,
+  streamline: 0.2,
   easing: (t) => Math.sin((t * Math.PI) / 2),
   start: { cap: true, taper: 0 },
   end: { cap: true, taper: 0 },
 };
+const MOUSE: StrokeOptions = { ...PEN, thinning: 0.62, smoothing: 0.62, streamline: 0.32 };
 const MARKER: StrokeOptions = {
   thinning: 0,
   smoothing: 0.5,
@@ -386,6 +388,45 @@ const average = (a: number, b: number) => (a + b) / 2;
 /** How far (units) a point may be off where the pen was: half a pixel of an iPad showing the page whole. */
 const SLACK = 0.8;
 const CALM_ROUNDS = 30;
+
+/** So many points at most a batch began behind the end of the one before it. */
+const BATCH = 6;
+
+/**
+ * The points without the short ways back in strokes drawn until 0.1.22: the Pencil's points were
+ * read in batches, each beginning behind the last one's end, so the line went back and over itself
+ * several times a second – knots, as links of a chain. A way back goes when the line is soon past
+ * where it turned; a real turn (a zigzag's tip) goes back about as far as it came, and stays.
+ */
+function onward(points: readonly InkPoint[]): InkPoint[] {
+  const out: InkPoint[] = [];
+  /** How far the line came since it last truly turned. */
+  let run = 0;
+  for (let at = 0; at < points.length; at += 1) {
+    const point = points[at]!;
+    const end = out.at(-1);
+    const before = out.at(-2);
+    if (end && before) {
+      const ahead = ([x, y]: InkPoint) =>
+        (x - end[0]) * (end[0] - before[0]) + (y - end[1]) * (end[1] - before[1]) > 0;
+      if (!ahead(point)) {
+        const soon = points.slice(at, at + BATCH + 1);
+        const back = soon.findIndex(ahead);
+        const far = Math.max(
+          ...soon.slice(0, back).map(([x, y]) => Math.hypot(x - end[0], y - end[1])),
+        );
+        if (back > 0 && far < run / 2) {
+          at += back - 1;
+          continue;
+        }
+        run = 0;
+      }
+    }
+    if (end) run += Math.hypot(point[0] - end[0], point[1] - end[1]);
+    out.push(point);
+  }
+  return out;
+}
 
 /**
  * The points without the steps of a pointer told in whole pixels: a slanted line comes as a
@@ -449,13 +490,20 @@ function cornersPath(points: readonly InkPoint[]): string {
 export function inkShape(stroke: InkStroke, last = true): InkShape {
   if (stroke.exact) return { d: cornersPath(stroke.points), line: true };
   const pressed = stroke.points.some((point) => point[2] !== undefined);
+  // A mouse tells whole pixels, older strokes were kept in whole units; a Pencil's are finer.
+  const coarse =
+    !pressed || stroke.points.every(([x, y]) => Number.isInteger(x) && Number.isInteger(y));
+  const points = pressed ? onward(stroke.points) : stroke.points;
   const options: StrokeOptions = {
-    ...(stroke.tool === 'marker' ? MARKER : PEN),
+    ...(stroke.tool === 'marker' ? MARKER : pressed ? PEN : MOUSE),
     size: stroke.width,
     simulatePressure: !pressed,
     last,
   };
-  const outline = getStroke(calm(stroke.points), options);
+  const outline = getStroke(
+    coarse ? calm(points) : points.map(([x, y, force = 0.5]) => [x, y, force]),
+    options,
+  );
   return { d: outlinePath(outline), line: false };
 }
 
