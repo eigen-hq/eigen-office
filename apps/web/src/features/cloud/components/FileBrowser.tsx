@@ -1261,25 +1261,28 @@ export function PictureTile({
       className={TILE_ITEM}
     >
       <TileFrame index={index}>
-        <PointerTilt>
-          {/* The ring stands on the picture, not around the tile with its name. */}
-          <div
-            ref={takenOut}
-            data-file-picture={props.id}
-            className={cn(
-              'relative overflow-hidden bg-muted',
-              TILE_PICTURE,
-              // Its edge on the picture, as a folder's: the tile is no wider for it.
-              selected
-                ? selectedCardClass
-                : 'after:pointer-events-none after:absolute after:inset-0 after:rounded-[inherit] after:inset-ring after:inset-ring-border',
-              tileFrame(selected),
-            )}
-          >
-            {selected && !alone && <SelectedMark />}
-            {picture}
-          </div>
-        </PointerTilt>
+        {/* Out of its folder it flies around the tilt, not in it: turned under the pointer on the way, it
+            would go askew and behind the tiles after it. */}
+        <div ref={takenOut} className="relative">
+          <PointerTilt>
+            {/* The ring stands on the picture, not around the tile with its name. */}
+            <div
+              data-file-picture={props.id}
+              className={cn(
+                'relative overflow-hidden bg-muted',
+                TILE_PICTURE,
+                // Its edge on the picture, as a folder's: the tile is no wider for it.
+                selected
+                  ? selectedCardClass
+                  : 'after:pointer-events-none after:absolute after:inset-0 after:rounded-[inherit] after:inset-ring after:inset-ring-border',
+                tileFrame(selected),
+              )}
+            >
+              {selected && !alone && <SelectedMark />}
+              {picture}
+            </div>
+          </PointerTilt>
+        </div>
         {caption}
         {menu}
       </TileFrame>
