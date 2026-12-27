@@ -47,6 +47,51 @@ class MailRowsLayout extends ListLayout<object> {
     return () => void MailRowsLayout.heard.delete(heard);
   }
 
+  /** The list its rows are of (`rowsLayout`): only within one do they slide. */
+  private list = '';
+  /** Its rows' order as last laid out, and of which list that was. */
+  private laid: { keys: readonly Key[]; list: string } = { keys: [], list: '' };
+  /** The rows last drawn. */
+  private drawn: ReadonlySet<Key> = new Set();
+  /**
+   * Its rows stand in another order (one pinned or let go of): from where each of them comes. What was
+   * drawn stays drawn on its way out of sight, and so does what is scrolled to meanwhile – no box is
+   * another row's while it slides.
+   */
+  private sliding: { from: ReadonlyMap<Key, number>; keep: Set<Key> } | null = null;
+
+  /** The rows that have to slide to their places, just laid out: each told once. */
+  takeSlide() {
+    const { sliding } = this;
+    if (!sliding || sliding.from.size === 0) return null;
+    const way = (key: Key) => {
+      const [was, is] = [sliding.from.get(key), this.getLayoutInfo(key)?.rect.y];
+      return was === undefined || is === undefined ? 0 : was - is;
+    };
+    this.sliding = { ...sliding, from: new Map() };
+    const mine = this.sliding;
+    return {
+      way,
+      end: () => {
+        if (this.sliding === mine) this.sliding = null;
+      },
+    };
+  }
+
+  override update(context: Parameters<ListLayout<object>['update']>[0]) {
+    this.list = (context.layoutOptions as RowsLayout | undefined)?.list ?? this.list;
+    const { laid, list } = this;
+    const keys = [...(this.virtualizer?.collection ?? [])].map((node) => node.key);
+    const from =
+      laid.list === list && !MailRowsLayout.turning && reordered(laid.keys, keys)
+        ? new Map(laid.keys.map((key) => [key, this.getLayoutInfo(key)?.rect.y ?? 0]))
+        : null;
+    super.update(context);
+    this.laid = { keys, list };
+    if (from) this.sliding = { from, keep: new Set(this.drawn) };
+    else if (laid.list !== list) this.sliding = null;
+  }
+
   /**
    * Another height a row: the heights kept of the old one go, also of rows out of sight. The list's own
    * size says nothing of them: it is as high as its rows, and at any width a row is as high – one
@@ -79,7 +124,20 @@ class MailRowsLayout extends ListLayout<object> {
 
   override getVisibleLayoutInfos(rect: Rect) {
     const { turning } = MailRowsLayout;
-    if (!turning || rect.height <= 1) return super.getVisibleLayoutInfos(rect);
+    // One point asked for (`keyAtPoint`).
+    if (rect.height <= 1) return super.getVisibleLayoutInfos(rect);
+    if (!turning) {
+      const infos = super.getVisibleLayoutInfos(rect);
+      this.drawn = new Set(infos.map((info) => info.key));
+      if (!this.sliding) return infos;
+      const { keep } = this.sliding;
+      for (const key of keep) {
+        const info = this.drawn.has(key) ? null : this.getLayoutInfo(key);
+        if (info) infos.push(info);
+      }
+      for (const key of this.drawn) keep.add(key);
+      return infos;
+    }
     const turned = new Rect(rect.x, turning.top, rect.width, turning.bottom - turning.top);
     return super.getVisibleLayoutInfos(turning.placed ? turned.union(rect) : turned);
   }
@@ -99,6 +157,26 @@ class MailRowsLayout extends ListLayout<object> {
   }
 }
 
+/** What a layout is told besides `ListLayout`'s own: `list`, the one its rows are of. */
+type RowsLayout = ReturnType<typeof rowsLayout>;
+
+/**
+ * Whether the rows in both stand in another order – not when so many moved that it is a list anew.
+ */
+function reordered(before: readonly Key[], now: readonly Key[]) {
+  const [had, has] = [new Set(before), new Set(now)];
+  const was = before.filter((key) => has.has(key));
+  const after = new Map(was.map((key, at) => [key, was[at - 1]]));
+  let moved = 0;
+  let last: Key | undefined;
+  for (const key of now) {
+    if (!had.has(key)) continue;
+    if (after.get(key) !== last) moved += 1;
+    last = key;
+  }
+  return moved > 0 && moved <= MOVING_AT_MOST;
+}
+
 /** Not changed for so long (ms), the list has its width. */
 const WIDTH_STANDS_MS = 100;
 
@@ -106,20 +184,31 @@ const WIDTH_STANDS_MS = 100;
  * The list's Virtualizer – its rows are not measured while they turn (`MailRowsLayout.turning`): their
  * heights change in every frame then, and what they are at the end is known –, nor while the list's
  * width changes, which leaves them as high. Measured again after it, all of them once. A part of its
- * own, so the list itself is not drawn anew for it.
+ * own, so the list itself is not drawn anew for it. A mail pinned or let go of slides to its new place,
+ * the others making room, as in every list (the user, 2026-12-27).
  */
-function MailRows({
-  layoutOptions,
-  children,
-}: {
-  layoutOptions: ReturnType<typeof rowsLayout>;
-  children: ReactNode;
-}) {
+function MailRows({ layoutOptions, children }: { layoutOptions: RowsLayout; children: ReactNode }) {
+  const [layout] = useState(() => new MailRowsLayout());
+  const slide = useRowsSlide();
   const turning = useSyncExternalStore(
     MailRowsLayout.onTurn,
     () => MailRowsLayout.turning !== null,
   );
   const box = useRef<HTMLDivElement>(null);
+  useLayoutEffect(() => {
+    // The rows are laid out anew right after this, before the page is drawn.
+    queueMicrotask(() => {
+      const going = layout.takeSlide();
+      if (!going || !box.current) return;
+      const rows = [...box.current.querySelectorAll<HTMLElement>('[data-mail-thread]')].flatMap(
+        ({ dataset, parentElement: row }) => {
+          const by = going.way(dataset.mailThread ?? '');
+          return row && by !== 0 ? [{ row, by }] : [];
+        },
+      );
+      slide(rows, going.end);
+    });
+  });
   const [widening, setWidening] = useState(false);
   useEffect(() => {
     let width: number | null = null;
@@ -142,7 +231,7 @@ function MailRows({
   return (
     <div ref={box} className="w-full">
       <Virtualizer
-        layout={MailRowsLayout}
+        layout={layout}
         layoutOptions={layoutOptions}
         shouldObserveItemSize={!turning && !widening}
       >
@@ -152,9 +241,9 @@ function MailRows({
   );
 }
 
-const rowsLayout = (tall: boolean) => {
+const rowsLayout = (tall: boolean, list: string) => {
   const { height, gap } = mailRowSize(tall);
-  return { estimatedRowSize: height + gap, gap: 0 };
+  return { estimatedRowSize: height + gap, gap: 0, list };
 };
 import { motion } from 'motion/react';
 import { createPortal, flushSync } from 'react-dom';
@@ -239,6 +328,7 @@ import {
   useMotionTiming,
   useReflow,
   useRowFoldProps,
+  useRowsSlide,
 } from '@/components/motion';
 import { ColumnLabel, ListHeader } from '@/components/list-header';
 import {
@@ -711,7 +801,6 @@ export function MailInbox({
   const tall = phone || narrow;
   // A finger's: a mail swiped sideways is done, put off, spam or deleted (the user, 2026-12-24).
   const touch = useMediaQuery('(pointer: coarse)');
-  const layoutOptions = useMemo(() => rowsLayout(tall), [tall]);
   const { account, folder } = view;
   // One mailbox's, or every one's („Alle“) – what the list, its search and its end ask for.
   const scope = view.all ? ALL_MAILBOXES : (account?.id ?? '');
@@ -936,6 +1025,9 @@ export function MailInbox({
   // By its rows' keys: the list is made anew each render.
   const order = shown.map(rowKey).join('\n');
   const listScope = [scope, folder, query, view.kinds.join(','), onlyOpen].join('|');
+  // Sorted the other way round it is a list anew too: no row slides.
+  const list = `${listScope}|${turn}`;
+  const layoutOptions = useMemo(() => rowsLayout(tall, list), [tall, list]);
   const fetched = !!listed;
   const [was, setWas] = useState({ order, shown, listScope, fetched });
   const [moving, setMoving] = useState<{

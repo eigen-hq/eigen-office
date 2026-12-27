@@ -61,7 +61,8 @@ and „Bewegung reduzieren“ are settled there:
   takes them out of the list (`letGo`). In every view, dropped by hand too.
   Peeking out of the folder's tile it now lies in, it comes there the other way round: `usePeekCame`.
 - **Gleiten** – a row to its new place in the list's order: `MovingGridListItem` (`appear`, `leave`,
-  `slide`), `useSlide` for a line among such rows, `useCameIn` for the rows that came.
+  `slide`), `useSlide` for a line among such rows, `useCameIn` for the rows that came. Rows a virtualizer places
+  (Post's, one pinned or let go of): `useRowsSlide`, told how far each comes from.
 - **Ruhen** – not a movement, but what keeps them all smooth: a row or card of a list that is not virtual and may
   be long has `restingRowClass` – out of sight it costs nothing. It needs a height of its own.
 - **An seine Stelle** – a question asked from a menu („Löschen“) stands in the menu's place at once, not faded in
@@ -132,7 +133,7 @@ and „Bewegung reduzieren“ are settled there:
 - **Laden** – shadcn's `Spinner`, only for downloads and the AI.
 
 Post's rows stand in a virtualizer whose layout places them: Motion draws them, with the same props
-(`useRowFoldProps`) – the same look. Every other list uses the parts above. shadcn's own motion
+(`useRowFoldProps`, `useRowsSlide`) – the same look. Every other list uses the parts above. shadcn's own motion
 (menus, dialogs, popovers) stays as it ships. The motion catalog (`styles/motion-catalog.test.ts`)
 allows motion in `components/motion.tsx` only.
 

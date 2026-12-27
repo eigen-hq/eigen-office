@@ -63,7 +63,8 @@ import { useMediaQuery } from '@/hooks/use-media-query';
  * - Gleiten (slide): a row goes to its new place in the list's order – `MovingGridListItem`,
  *   `useSlide` for what moves among such rows.
  * - Post's rows stand in a virtualizer (`MailInbox`): its layout places them, so they fold through
- *   Motion's own props there (`useRowFoldProps`) – with this timing, the same look. They do not slide.
+ *   Motion's own props there (`useRowFoldProps`) and slide by the places it tells (`useRowsSlide`) –
+ *   with this timing, the same look.
  * - Umbrechen: rows turning from one line to two or back – each goes to its new place and height,
  *   the parts in it (`data-part`) to theirs, what only one of the two has fades (`useReflow`).
  * - Tab wechseln: what stands under a row of tabs goes out to one side as the next tab's comes in
@@ -894,6 +895,17 @@ function boxOf(element: HTMLElement | null): HTMLElement | null {
   return at;
 }
 
+/** A row to its place from so far (px) beside it; still sliding, on from where it is drawn. */
+function slideFrom(
+  row: HTMLElement,
+  by: number,
+  transition: ReturnType<typeof useMotionTiming>['transition'],
+) {
+  const { transform } = getComputedStyle(row);
+  const drawn = transform === 'none' ? 0 : new DOMMatrixReadOnly(transform).m42;
+  return animate(row, { y: [by + drawn, 0] }, transition);
+}
+
 /** Gleiten of the row it stands in: from where it stood to its new place in the list's order. */
 function SlideMark() {
   return <SlidingMark {...useMotionTiming()} />;
@@ -918,10 +930,7 @@ class SlidingMark extends Component<ReturnType<typeof useMotionTiming>> {
     const { row } = this;
     const { still, transition } = this.props;
     if (still || !row || was === null || was === row.offsetTop) return;
-    // Still sliding: on from where it is drawn.
-    const { transform } = getComputedStyle(row);
-    const drawn = transform === 'none' ? 0 : new DOMMatrixReadOnly(transform).m42;
-    animate(row, { y: [was + drawn - row.offsetTop, 0] }, transition);
+    slideFrom(row, was - row.offsetTop, transition);
   }
 
   override render() {
@@ -1014,6 +1023,18 @@ export function useRowFoldProps() {
     transition,
     style: { overflow: 'hidden' } as CSSProperties,
   });
+}
+
+/**
+ * Gleiten for rows a virtualizer places (Post's): each `row` from so far (`by`, px) beside its new
+ * place – as `MovingGridListItem`'s do. `onEnd` once all stand.
+ */
+export function useRowsSlide() {
+  const { still, transition } = useMotionTiming();
+  return (rows: readonly { row: HTMLElement; by: number }[], onEnd: () => void) => {
+    const runs = still ? [] : rows.map(({ row, by }) => slideFrom(row, by, transition));
+    void Promise.all(runs).then(onEnd);
+  };
 }
 
 /** A list's row that turns (`useReflow`): `box` has its place, `row` its height and its parts. */
