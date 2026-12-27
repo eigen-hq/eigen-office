@@ -27,9 +27,10 @@ import { mailRowSize, setMailRows } from '../../lib/mail-rows';
 class MailRowsLayout extends ListLayout<object> {
   /**
    * Its rows are turning from one line to two or back (`useReflow`): from where to where they are in
-   * sight, before or after. Only those are drawn, and what is measured is on its way.
+   * sight, before or after. Only those are drawn – once they stand at their new places (`placed`) also
+   * what is scrolled to –, and what is measured is on its way.
    */
-  static turning: { top: number; bottom: number } | null = null;
+  static turning: { top: number; bottom: number; placed: boolean } | null = null;
 
   /**
    * Another height a row: the heights kept of the old one go, also of rows out of sight. The list's own
@@ -49,11 +50,9 @@ class MailRowsLayout extends ListLayout<object> {
 
   override getVisibleLayoutInfos(rect: Rect) {
     const { turning } = MailRowsLayout;
-    return super.getVisibleLayoutInfos(
-      turning && rect.height > 1
-        ? new Rect(rect.x, turning.top, rect.width, turning.bottom - turning.top)
-        : rect,
-    );
+    if (!turning || rect.height <= 1) return super.getVisibleLayoutInfos(rect);
+    const turned = new Rect(rect.x, turning.top, rect.width, turning.bottom - turning.top);
+    return super.getVisibleLayoutInfos(turning.placed ? turned.union(rect) : turned);
   }
 
   override updateItemSize(key: Key, size: Size): boolean {
@@ -475,6 +474,7 @@ function useNarrowList(box: HTMLElement | null, head: HTMLElement | undefined) {
         over + (view?.height ?? window.innerHeight),
         (nth(seen.at(-1)) + 1) * step(to),
       ),
+      placed: false,
     };
     reflow({
       rows: () =>
@@ -489,10 +489,12 @@ function useNarrowList(box: HTMLElement | null, head: HTMLElement | undefined) {
         flushSync(() => setNarrow(to));
         // The Virtualizer learns of its new height in a microtask: then the scroll's place.
         await null;
-        if (!scroller || down === 0) return;
-        scroller.scrollTop = top + down;
-        // Told at once, not at the next frame: its rows there are measured before they are shown.
-        scroller.dispatchEvent(new Event('scroll'));
+        if (scroller && down !== 0) {
+          scroller.scrollTop = top + down;
+          // Told at once, not at the next frame: its rows there are measured before they are shown.
+          scroller.dispatchEvent(new Event('scroll'));
+        }
+        turning.placed = true;
       },
       onEnd: () => {
         MailRowsLayout.turning = null;
