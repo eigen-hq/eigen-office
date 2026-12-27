@@ -1,7 +1,6 @@
 import { SuiteLogo } from '@/features/cloud';
 import { SidebarMenuButton } from '@/components/ui/sidebar';
 import {
-  AccountButton,
   AccountPanel,
   useActiveWorkspace,
   WorkspaceButton,
@@ -20,7 +19,7 @@ import { GearSixIcon } from '@phosphor-icons/react';
 /*
  * Cloud, wide, has no header (the user, 2026-12-15: „Top-Leiste verschwinden lassen“):
  * what it held stands in its side bar – the app at its top,
- * at its foot the settings, the workspace and one's profile.
+ * at its foot the settings and the workspace.
  * No AI panel beside their pages (the user: „KI-Seitenmenüs … einfach mal allgemein weg“). The
  * page beside keeps its rows level with the bar's: its title with the app's, its path with the
  * profile's name, its toolbar with „Aktuell“ (`CloudPage`).
@@ -60,9 +59,10 @@ export function SideBarHead({ menu }: { menu: ReturnType<typeof useRowMenu> }) {
 }
 
 /**
- * The bar's foot: the settings, the workspace's picture (its menu) and one's own (the profile), in
- * this order open and folded – the settings first, the profile last (the user, 2026-12-22).
- * Open, they stand in the fold button's row, the settings beside it, the two pictures at the right
+ * The bar's foot: the settings and the workspace's picture (its menu), in this order open and
+ * folded. One's own picture is not among them (the user, 2026-12-27): an account belongs to its
+ * one workspace; the panel „Konto“ stays for the places that open it (`openSettings`).
+ * Open, they stand in the fold button's row, the settings beside it, the picture at the right
  * end – no arrow, no calendar. Folded, they always stand over the fold button as the bar's other
  * icons, no arrow either (the user, 2026-12-22). Each opens the side panel at the right
  * (`MenuPanel`), pressed again it closes; while it is open its button has the primary ground, as the
@@ -111,9 +111,6 @@ export function SideBarFoot({
         <span className={cn('flex shrink-0 gap-1', folded ? 'flex-col' : 'ml-auto')}>
           <GlideInBar folded={folded}>
             <WorkspaceButton {...workspaces.button} />
-          </GlideInBar>
-          <GlideInBar folded={folded}>
-            <AccountButton {...account.button} />
           </GlideInBar>
         </span>
       </div>

@@ -531,7 +531,7 @@ export function CloudSidebar({
         {!folded && (
           <CallPlace name="bar" className="relative z-10 -mb-8 px-px pointer-coarse:-mb-9" />
         )}
-        {/* At its foot: one's profile, the workspace, the settings (`SideBarFoot`) – no storage
+        {/* At its foot: the workspace, the settings (`SideBarFoot`) – no storage
           (the user, 2026-12-21). */}
         <SideBarFoot folded={folded} onFold={onFold} />
       </nav>

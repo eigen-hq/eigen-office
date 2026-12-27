@@ -4,37 +4,18 @@ import { useLinkedMailAccounts, useMe, useMePicture } from '@/lib/api';
 import { useSignOut } from '../hooks/useSignOut';
 import { useActiveWorkspace } from '../hooks/useWorkspace';
 import { WorkspaceMark } from './WorkspaceMark';
-import { Button } from '@/components/ui/button';
 import { MenuPanel } from '@/components/menu-panel';
 import { SettingAction } from '@/components/settings';
 import { FieldError } from '@/components/ui/field';
 import { awaited, usePanelContent } from '@/hooks/use-panel-content';
-import { UserAvatar } from '@/components/user-avatar';
 import { Spinner } from '@/components/ui/spinner';
 import { GearSixIcon, SignOutIcon } from '@phosphor-icons/react';
 
 const load = () =>
   import('@/features/account/components/AccountRows').then((module) => module.AccountRows);
 
-/** The account's button, the avatar alone; apart from its panel, as the bar moves it (`SideBarFoot`). */
-export function AccountButton({ open, onPress }: { open: boolean; onPress: () => void }) {
-  const { data: me } = useMe();
-  if (!me?.user) return null;
-  return (
-    <Button
-      variant={open ? 'default' : 'ghost'}
-      size="icon"
-      aria-label={`Konto: ${me.user.name}`}
-      aria-expanded={open}
-      onPress={onPress}
-    >
-      <UserAvatar author={me.viewer.author} size="sm" nativeTitle />
-    </Button>
-  );
-}
-
 /**
- * The account's panel behind one's picture: who is signed in and all of „Konto“ in it, as
+ * The account's panel, opened from a page (`openSettings`) or the phone's bar: who is signed in and all of „Konto“ in it, as
  * „Einstellungen“ in theirs (the user, 2026-12-22), its last row signing out – the theme and the
  * notifications are the settings'. On a phone (`PlacesBar`), where no settings button stands
  * beside it, also the ways to „Einstellungen“ and „Workspace“ (the user, 2026-12-23). No page of its own (the user, 2026-12-22). No „Papierkorb“: it stands where the deleted things
