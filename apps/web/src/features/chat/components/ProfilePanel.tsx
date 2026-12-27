@@ -153,7 +153,8 @@ export function ProfilePanel() {
   const agent = useCloudAgent(ui.workspace.id, idOf('agent'));
   const contacts = useMailContacts(idOf('contact') ? ui.workspace.id : '');
   const asked = shown?.kind === 'agent' ? agent : shown?.kind === 'contact' ? contacts : person;
-  const loading = !!shown && asked.isPending;
+  // Failed once it stays, saying why, while it is asked for again (an agent's every few seconds).
+  const loading = !!shown && asked.isPending && asked.errorUpdateCount === 0;
   return (
     <>
       <PanelPresence loading={loading}>
