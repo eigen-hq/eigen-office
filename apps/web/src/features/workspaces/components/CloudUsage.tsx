@@ -18,7 +18,7 @@ import { GlobeIcon, UsersIcon } from '@phosphor-icons/react';
 export function CloudUsage({ workspace }: { workspace: Workspace }) {
   if (workspace.role === 'admin') return <Evaluation workspaceId={workspace.id} />;
   return (
-    <SettingGroup id="nutzung" title="Speicher" named={false}>
+    <SettingGroup id="nutzung" title="Speicher">
       <Used bytes={workspace.usage.storageBytes} />
     </SettingGroup>
   );
@@ -77,7 +77,7 @@ function Evaluation({ workspaceId }: { workspaceId: string }) {
   const areas = byArea.filter((area) => area.files > 0).sort((a, b) => b.bytes - a.bytes);
   return (
     <>
-      <SettingGroup id="nutzung" title="Speicher" named={false}>
+      <SettingGroup id="nutzung" title="Speicher">
         <Used bytes={storage.usedBytes} />
         {parts.length > 0 && (
           <div

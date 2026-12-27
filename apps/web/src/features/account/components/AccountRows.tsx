@@ -15,13 +15,10 @@ import { ProfilePicture } from './ProfilePicture';
 export function AccountRows({
   name,
   detail,
-  lead,
   children,
 }: {
   name: string;
   detail: string;
-  /** Under the picture: the way to the workspace, where no button of its own stands beside. */
-  lead?: ReactNode;
   /** Its last rows, the panel's own: signing out. */
   children?: ReactNode;
 }) {
@@ -32,7 +29,6 @@ export function AccountRows({
     <>
       <SettingGroup id="profil" title="Profil" named={false}>
         <ProfilePicture author={viewer.author} name={name} detail={detail} />
-        {lead}
       </SettingGroup>
       <ContactFields phone={user.phone} birthday={user.birthday} />
       <LinkedAccountsSection />

@@ -4,7 +4,6 @@ import { CaretLeftIcon, GearSixIcon, ListIcon } from '@phosphor-icons/react';
 import { IconDot } from '@/components/icon-dot';
 import { useBarFold } from '@/components/motion';
 import { BottomNav, BottomNavItem } from '@/components/ui/bottom-nav';
-import { WorkspacePanel } from '@/features/workspaces';
 import { useFoldOnScroll } from '@/hooks/use-fold-on-scroll';
 import { useMediaQuery } from '@/hooks/use-media-query';
 import { useScreenKeyboard } from '@/hooks/use-screen-keyboard';
@@ -25,7 +24,7 @@ const FIRST = ['mail', 'team', 'todos', 'agents', 'areas'];
  * was last in it, the open one at its start, as the side bar's rows. Swiped sideways the bar shows
  * all the other places (the user, 2026-12-26; before: a sheet, the bar held) – those one's side bar
  * has on, in its order – and last „Einstellungen“ (the user, 2026-12-27; before: „Profil“, now its first
- * tab), as the side bar's gear, from it the workspace's. A dot says what is new or not sent yet: Team's unread, „Entwürfe“. Over it floats
+ * tab), as the side bar's gear, the workspace a tab in it. A dot says what is new or not sent yet: Team's unread, „Entwürfe“. Over it floats
  * the page's search, where it has one (`fieldRef`, `useBarField`; the user, 2026-12-24). A page chosen, both take one row (`useFoldOnScroll`): the
  * bar a circle with the open place's icon, which brings it back – on a page deeper than a place a
  * button back (`back`; the user, 2026-12-25) –, the search beside it – or, on a page
@@ -48,8 +47,7 @@ export function PlacesBar({
   const { list, placeShown, deeper, placeKept, way } = usePlaces();
   const kept = useSideBarProfiles().current.places;
   useKeepLastPage(placeKept);
-  const workspaces = useSettingsPanel('workspace');
-  const preferences = useSettingsPanel('preferences');
+  const preferences = useSettingsPanel();
   // Typing, the page has the room over the keyboard to itself.
   const typing = useScreenKeyboard();
   const { folded: folds, fold, unfold } = useFoldOnScroll(useLocation().pathname, deeper);
@@ -117,8 +115,7 @@ export function PlacesBar({
           Einstellungen
         </BottomNavItem>
       </BottomNav>
-      <WorkspacePanel {...workspaces.panel} />
-      <PreferencesPanel workspaceWay {...preferences.panel} />
+      <PreferencesPanel {...preferences.panel} />
     </>
   );
 }

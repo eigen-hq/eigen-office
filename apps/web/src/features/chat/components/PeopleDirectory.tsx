@@ -216,7 +216,7 @@ export function usePeopleDirectory(workspaceId: string, myId: string) {
 
   const open = (person: Entry) => {
     if (!isPerson(person)) return openProfile('contact', person.id);
-    if (person.userId === myId) return openSettings('account');
+    if (person.userId === myId) return openSettings('profil');
     if (!chatUi) return;
     // Their chat, their profile beside it (`ProfilePanel`).
     const go = (path: string) =>

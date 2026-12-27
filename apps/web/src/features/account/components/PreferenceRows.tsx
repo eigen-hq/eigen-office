@@ -26,10 +26,13 @@ import { ColorPicker } from './PreferenceSections';
  */
 export function PreferenceRows({
   signOut,
+  workspace,
   ...account
 }: Omit<ComponentProps<typeof AccountRows>, 'children'> & {
   /** The last rows of „Anmeldung“, the panel's own. */
   signOut?: ReactNode;
+  /** The workspace's settings (`useWorkspaceTab`), where there is one. */
+  workspace?: ReactNode;
 }) {
   const { user } = useAccount();
   const [tab, setTab] = usePreferenceTab();
@@ -40,6 +43,7 @@ export function PreferenceRows({
         <VersionRow />
       </>
     ),
+    workspace,
     darstellung: (
       <SettingGroup id="darstellung" title="Darstellung" named={false}>
         <ColorPicker color={user.color} />
@@ -54,14 +58,10 @@ export function PreferenceRows({
     post: <MailPreferences />,
     dateien: <FilesPreferences />,
   };
+  const tabs = PREFERENCE_TABS.filter(({ id }) => id !== 'workspace' || !!workspace);
   return (
-    <SettingPanel
-      label="Einstellungen durchsuchen"
-      views={PREFERENCE_TABS}
-      picked={tab}
-      onPick={setTab}
-    >
-      {PREFERENCE_TABS.map(({ id, title }) => (
+    <SettingPanel label="Einstellungen durchsuchen" views={tabs} picked={tab} onPick={setTab}>
+      {tabs.map(({ id, title }) => (
         <SettingView key={id} id={id} title={title}>
           {shown[id]}
         </SettingView>

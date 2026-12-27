@@ -171,9 +171,9 @@ buttons; only the picked one shows its word (`pickedWord`), sizes only their dot
 picks it, the pointer over it or → opens them; a finger or pen picks on the row's left half, opens on its right (`PickSubTrigger`); an area not offered there is only
 the way in (`pickable: false`). Never a flat list. Calendars stay side by side (`CalendarPicker`).
 
-**The settings are side panels as the others** (the user, 2026-12-27; from 2026-12-22 on they had a look of their own):
-„Einstellungen“ (tabs Profil, Darstellung, Mitteilungen, Post, Dateien) and „Workspace“, each tab with an icon and
-from the left as a page's (`PanelTabs`, every side panel's), their parts in
+**The settings are a side panel as the others** (the user, 2026-12-27; from 2026-12-22 on they had a look of their own):
+one, „Einstellungen“ (tabs Profil, Workspace, Darstellung, Mitteilungen, Post, Dateien), each tab with an icon and
+from the left as a page's (`PanelTabs`, every side panel's), its parts in
 `components/settings.tsx`, on `components/panel.tsx`: values at the right edge without a frame, a select instead of
 `ValueChoice` where the choices are long – only there, nowhere else in the app.
 

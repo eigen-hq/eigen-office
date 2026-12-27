@@ -11,7 +11,7 @@ import { cn } from '@/lib/utils';
 import { GlobeIcon, PlusIcon, XIcon } from '@phosphor-icons/react';
 
 /**
- * The workspace menu's other workspaces (`WorkspacePanel`): each another Eigen Office, by its
+ * The other workspaces, last in the workspace's settings (`useWorkspaceTab`): each another Eigen Office, by its
  * address – a click goes there (`useInstallations`). „Workspace beitreten …“ is typed into where it
  * stood: an address or a link to it, and one is there; „Entfernen“ takes one off the list
  * (the installation stays).
