@@ -141,7 +141,7 @@ function Place({
   const navigate = useNavigate();
   // The lists as tabs, each of the place open: on „Dateien“ and, the same, on an area's own page
   // (the user, 2026-12-22) – a folder is only what lies in it.
-  const lists = useFileList(!!ui.home?.sharing || !!ui.home?.shared);
+  const lists = useFileList(ui.home && (!!ui.home.sharing || !!ui.home.shared));
   const list = folderId ? 'ordner' : lists.list;
   // A list across folders instead of what lies here.
   const listed = FILE_LISTS.find((each) => each.value === list)?.scope ?? null;
@@ -392,7 +392,8 @@ function Place({
     ) : null;
   // Its lists are tabs – on an area's page within the area's own –, the views the last of them.
   const viewTab = CLOUD_VIEWS.indexOf(view);
-  const listTab = lists.lists.findIndex((each) => each.value === list);
+  // By all there are: „Geteilt“ coming with the areas moves none of the others.
+  const listTab = FILE_LISTS.findIndex((each) => each.value === list);
   const tab = {
     ...(overview
       ? { of: 'dateien', at: [listTab, viewTab] }

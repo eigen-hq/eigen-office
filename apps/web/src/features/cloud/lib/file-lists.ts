@@ -51,10 +51,15 @@ export const EMPTY_LIST: Record<Exclude<FileList, 'ordner'>, { title: string; me
   },
 };
 
-/** The open tab – one not there (nothing can be shared here) falls back to the folders. */
-export function useFileList(shared: boolean) {
+/**
+ * The open tab – one not there (nothing can be shared here) falls back to the folders. `shared` not
+ * known yet (`undefined`): the tab asked for stands, the page does not change to it a moment later.
+ */
+export function useFileList(shared: boolean | undefined) {
   const [asked, ask] = useSearchParam(CLOUD_LIST_PARAM);
-  const lists = FILE_LISTS.filter((each) => each.value !== 'geteilt' || shared);
+  const lists = FILE_LISTS.filter(
+    (each) => each.value !== 'geteilt' || (shared ?? asked === 'geteilt'),
+  );
   const list: FileList = lists.find((each) => each.value === asked)?.value ?? 'ordner';
   // What else the address says (the place, a file's details beside) stays through a switch.
   const setList = (next: FileList) => ask(next === 'ordner' ? null : next);
