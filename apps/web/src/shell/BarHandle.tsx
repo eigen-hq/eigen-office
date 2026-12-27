@@ -68,6 +68,8 @@ export function BarHandle({
     if (!element) return;
     const observer = new ResizeObserver(() => measure.current());
     observer.observe(element);
+    // How far it goes hangs on the room around both (the side bar folded).
+    if (element.parentElement) observer.observe(element.parentElement);
     return () => observer.disconnect();
   }, [target]);
   const gripRef = useRef<HTMLDivElement>(null);
