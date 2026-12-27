@@ -22,6 +22,7 @@ import {
   type MailboxCovers,
 } from '@slider/shared';
 import {
+  replaceEqualDeep,
   useInfiniteQuery,
   useMutation,
   useQuery,
@@ -142,7 +143,20 @@ export function useChatMessages(workspaceId: string, channelId: string) {
     getNextPageParam: (last) => (last.more ? (last.messages[0]?.seq ?? null) : null),
     // The stream keeps it current; asked again only when one comes back to it.
     staleTime: Infinity,
+    structuralSharing: olderBelow,
   });
+}
+
+/**
+ * Older ones come in under the pages as they are now: TanStack puts them under those it began to ask
+ * with – a message sent or come meanwhile was gone again.
+ */
+function olderBelow(before: unknown, after: unknown): unknown {
+  const [now, next] = [before, after] as (Pages | undefined)[];
+  const older = next?.pages.at(-1);
+  if (!now || !next || !older || next.pages.length !== now.pages.length + 1)
+    return replaceEqualDeep(before, after);
+  return { ...next, pages: [...now.pages, older] };
 }
 
 /** Every message of the pages in order, the oldest first. */
