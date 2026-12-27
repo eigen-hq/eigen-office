@@ -899,9 +899,11 @@ test('a page opens in Ansehen, Schreiben writes back only what changed; areas op
   for (const name of ['Mein Workspace', 'Mein Bereich']) {
     await lies.click();
     const moved = page.waitForResponse(/\/cloud\/nodes\/move$/);
-    await page
-      .getByRole('menu', { name: /^Bereich: / })
+    // One with Unterbereiche opens them beside it: an item with a sub menu, a click still picks it.
+    const areas = page.getByRole('menu', { name: /^Bereich: / });
+    await areas
       .getByRole('menuitemradio', { name, exact: true })
+      .or(areas.getByRole('menuitem', { name, exact: true }))
       .click();
     await expect(lies).toHaveText(name);
     expect((await (await moved).json()) as unknown).toMatchObject({ skipped: [] });
