@@ -1072,95 +1072,102 @@ export function TodoTimeline({
                                   </span>
                                 )}
                                 {span && (
-                                  <Button
-                                    variant="ghost"
-                                    aria-label={`${todo.title}: ${dayLabel.format(at(span[0]))} bis ${dayLabel.format(at(span[1]))}`}
-                                    title={`${todo.title} | ${span[0] === span[1] ? dayLabel.format(at(span[1])) : `${dayLabel.format(at(span[0]))} – ${dayLabel.format(at(span[1]))}`} | ${who}${waitWords}`}
-                                    style={
-                                      {
-                                        left: xOf(span[0]) + 2,
-                                        width: barWidth,
-                                        // As high as the avatar in it: its colour under its clear edge too.
-                                        backgroundClip: 'border-box',
-                                        backgroundColor:
-                                          'color-mix(in oklab, var(--tone) var(--mix), var(--background))',
-                                        '--tone': tooEarly
-                                          ? 'var(--destructive)'
-                                          : todo.triage
-                                            ? 'var(--color-accent-violet)'
-                                            : BAR_TONES[todo.status],
-                                      } as CSSProperties
-                                    }
-                                    onPointerDown={
-                                      todo.canEdit ? grab(todo.id, 'move', span) : undefined
-                                    }
-                                    onPointerUp={(event) =>
-                                      drop(event, own, keep, () => onToggle(todo.id))
-                                    }
-                                    // Not to be moved: a plain click (to be moved, `drop` tells it).
-                                    onPress={todo.canEdit ? undefined : () => onToggle(todo.id)}
-                                    onKeyDown={(event) => {
-                                      if (event.key === 'Enter' || event.key === ' ') {
-                                        event.preventDefault();
-                                        onToggle(todo.id);
-                                      } else nudge(todo, own)(event);
-                                    }}
-                                    size="xs"
-                                    className={cn(
-                                      // shadcn's xs button, in the middle of its line (`BAR_INSET`).
-                                      'absolute inset-y-0 z-10 my-auto justify-start select-none',
-                                      // Its line under the pointer: a step stronger.
-                                      hovered === todo.id
-                                        ? '[--mix:42%] dark:[--mix:60%]'
-                                        : '[--mix:28%] dark:[--mix:45%]',
-                                      tooEarly && 'ring-2 ring-destructive',
-                                      overdue &&
-                                        !tooEarly &&
-                                        'inset-ring inset-ring-destructive/60',
-                                      !tooEarly && marked && 'ring-2 ring-accent-blue',
-                                      !tooEarly && open && 'ring-2 ring-foreground',
-                                      todo.canEdit
-                                        ? 'cursor-grab touch-none active:cursor-grabbing'
-                                        : 'cursor-pointer',
-                                    )}
+                                  // Its place is this box's: on the button shadcn's transition would
+                                  // take it there, late for the lines that run to it.
+                                  <div
+                                    className="absolute inset-y-0 z-10 flex items-center"
+                                    style={{ left: xOf(span[0]) + 2, width: barWidth }}
                                   >
-                                    {/* Whose it is, in the bar's own corners. */}
-                                    <span className="absolute -inset-px flex overflow-clip rounded-[inherit]">
-                                      <BarFace todo={todo} />
-                                    </span>
-                                    {/* Its title: whole in the bar, or whole beside it. */}
-                                    <span
+                                    <Button
+                                      variant="ghost"
+                                      aria-label={`${todo.title}: ${dayLabel.format(at(span[0]))} bis ${dayLabel.format(at(span[1]))}`}
+                                      title={`${todo.title} | ${span[0] === span[1] ? dayLabel.format(at(span[1])) : `${dayLabel.format(at(span[0]))} – ${dayLabel.format(at(span[1]))}`} | ${who}${waitWords}`}
+                                      style={
+                                        {
+                                          // As high as the avatar in it: its colour under its clear edge too.
+                                          backgroundClip: 'border-box',
+                                          backgroundColor:
+                                            'color-mix(in oklab, var(--tone) var(--mix), var(--background))',
+                                          '--tone': tooEarly
+                                            ? 'var(--destructive)'
+                                            : todo.triage
+                                              ? 'var(--color-accent-violet)'
+                                              : BAR_TONES[todo.status],
+                                        } as CSSProperties
+                                      }
+                                      onPointerDown={
+                                        todo.canEdit ? grab(todo.id, 'move', span) : undefined
+                                      }
+                                      onPointerUp={(event) =>
+                                        drop(event, own, keep, () => onToggle(todo.id))
+                                      }
+                                      // Not to be moved: a plain click (to be moved, `drop` tells it).
+                                      onPress={todo.canEdit ? undefined : () => onToggle(todo.id)}
+                                      onKeyDown={(event) => {
+                                        if (event.key === 'Enter' || event.key === ' ') {
+                                          event.preventDefault();
+                                          onToggle(todo.id);
+                                        } else nudge(todo, own)(event);
+                                      }}
+                                      size="xs"
                                       className={cn(
-                                        'flex items-center gap-1.5',
-                                        isOpenTodo(todo.status)
-                                          ? 'text-foreground'
-                                          : 'text-muted-foreground',
-                                        fits && 'pl-5.5',
-                                        !fits && 'absolute left-full',
-                                        !fits && (leading.has(todo.id) ? 'pl-5' : 'pl-1.5'),
+                                        // shadcn's xs button, in the middle of its line (`BAR_INSET`).
+                                        'relative w-full justify-start select-none',
+                                        // Its line under the pointer: a step stronger.
+                                        hovered === todo.id
+                                          ? '[--mix:42%] dark:[--mix:60%]'
+                                          : '[--mix:28%] dark:[--mix:45%]',
+                                        tooEarly && 'ring-2 ring-destructive',
+                                        overdue &&
+                                          !tooEarly &&
+                                          'inset-ring inset-ring-destructive/60',
+                                        !tooEarly && marked && 'ring-2 ring-accent-blue',
+                                        !tooEarly && open && 'ring-2 ring-foreground',
+                                        todo.canEdit
+                                          ? 'cursor-grab touch-none active:cursor-grabbing'
+                                          : 'cursor-pointer',
                                       )}
                                     >
-                                      <span
-                                        className={cn(todo.status === 'canceled' && 'line-through')}
-                                      >
-                                        {todo.title}
+                                      {/* Whose it is, in the bar's own corners. */}
+                                      <span className="absolute -inset-px flex overflow-clip rounded-[inherit]">
+                                        <BarFace todo={todo} />
                                       </span>
-                                    </span>
-                                    {todo.canEdit && (
-                                      <>
+                                      {/* Its title: whole in the bar, or whole beside it. */}
+                                      <span
+                                        className={cn(
+                                          'flex items-center gap-1.5',
+                                          isOpenTodo(todo.status)
+                                            ? 'text-foreground'
+                                            : 'text-muted-foreground',
+                                          fits && 'pl-5.5',
+                                          !fits && 'absolute left-full',
+                                          !fits && (leading.has(todo.id) ? 'pl-5' : 'pl-1.5'),
+                                        )}
+                                      >
                                         <span
-                                          aria-hidden
-                                          className="absolute inset-y-0 left-0 w-2 cursor-ew-resize"
-                                          onPointerDown={grab(todo.id, 'start', span)}
-                                        />
-                                        <span
-                                          aria-hidden
-                                          className="absolute inset-y-0 right-0 w-2 cursor-ew-resize"
-                                          onPointerDown={grab(todo.id, 'end', span)}
-                                        />
-                                      </>
-                                    )}
-                                  </Button>
+                                          className={cn(
+                                            todo.status === 'canceled' && 'line-through',
+                                          )}
+                                        >
+                                          {todo.title}
+                                        </span>
+                                      </span>
+                                      {todo.canEdit && (
+                                        <>
+                                          <span
+                                            aria-hidden
+                                            className="absolute inset-y-0 left-0 w-2 cursor-ew-resize"
+                                            onPointerDown={grab(todo.id, 'start', span)}
+                                          />
+                                          <span
+                                            aria-hidden
+                                            className="absolute inset-y-0 right-0 w-2 cursor-ew-resize"
+                                            onPointerDown={grab(todo.id, 'end', span)}
+                                          />
+                                        </>
+                                      )}
+                                    </Button>
+                                  </div>
                                 )}
                               </div>
                             );
