@@ -1,4 +1,4 @@
-import { useLayoutEffect, useRef, useState, type ReactNode } from 'react';
+import { useInsertionEffect, useRef, useState, type ReactNode } from 'react';
 import { ViewSearch } from '@/features/workspaces';
 import { TabSlide } from '@/components/motion';
 import { PanelBody, PanelNote, PanelTabs } from '@/components/panel';
@@ -32,9 +32,10 @@ export function SettingPanel<View extends string>({
   const tabs = views.length > 1;
   const searched = query.trim() !== '';
 
-  // Another one starts at its top.
+  // Another one starts at its top – before `TabSlide` hangs the last one's picture where it stood
+  // (its layout effect comes before one of ours): that jumped to its own top first.
   const shown = view?.id;
-  useLayoutEffect(() => {
+  useInsertionEffect(() => {
     if (box.current) box.current.scrollTop = 0;
   }, [shown]);
 
