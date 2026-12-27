@@ -31,6 +31,7 @@ export function Component() {
       // The area's name first: the Cloud app names the tab by it, and this is the area's tab still.
       docTitle={area ? `${area.name} | Agenten` : 'Agenten'}
       {...head}
+      tab={head.tab && { ...head.tab, waits: shown.agents.isPending }}
       nodes={[]}
       picks={picks}
       headRow
