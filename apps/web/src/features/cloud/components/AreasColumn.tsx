@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState, type Ref } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { useNavigate } from 'react-router';
 import { routes } from '@/lib/routes';
 import { ROW_MENU_CLASS, useRowMenus } from '@/hooks/use-row-menu';
@@ -33,7 +33,7 @@ import { searchFold, type CloudArea } from '@slider/shared';
 import { readJson, writeJson } from '@/lib/storage';
 import { AreaMark } from './AreaMark';
 import { CoverPicture } from './CloudPage';
-import { ColumnFrame, NewRow, NoHits } from './ColumnFrame';
+import { COLUMN_WIDTH, ColumnFrame, NewRow, NoHits } from './ColumnFrame';
 import { SortMenu } from './ListToolbar';
 import { ColumnSearch } from './ColumnSearch';
 import { CoverRow, CoverRowName } from './CoverRow';
@@ -515,14 +515,10 @@ export function AreasList({
 
 /** „Bereiche“'s column: its tabs, its search and order, the list, at its foot „Neuer Bereich“. */
 export function AreasColumn({
-  ref,
-  width,
   areaId,
   menuProps,
   floating = false,
 }: {
-  ref?: Ref<HTMLElement>;
-  width: number;
   /** The area open beside it. */
   areaId: string | null;
   /** A row's menu at the pointer. */
@@ -542,9 +538,8 @@ export function AreasColumn({
   }, [areaId, openTab, setAreaTab]);
   return (
     <ColumnFrame
-      ref={ref}
       title="Bereiche"
-      width={width}
+      width={COLUMN_WIDTH}
       floating={floating}
       head={
         <div className="flex shrink-0">

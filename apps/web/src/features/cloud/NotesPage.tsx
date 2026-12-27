@@ -27,15 +27,8 @@ import { HeadButton } from '@/components/head-button';
 import { TabSlide } from '@/components/motion';
 import { SegmentedControl } from '@/components/segmented-control';
 import { TitleChoice } from '@/components/title-choice';
-import { BarHandle } from '@/shell/BarHandle';
 import { CloudPage, LIST_AT_FOOT } from './components/CloudPage';
-import {
-  COLUMN_MAX,
-  COLUMN_MIN,
-  ColumnFrame,
-  NewRow,
-  useColumnWidth,
-} from './components/ColumnFrame';
+import { COLUMN_WIDTH, ColumnFrame, NewRow } from './components/ColumnFrame';
 import { ColumnSearch } from './components/ColumnSearch';
 import { Empty, LoadFailed } from './components/Empty';
 import { FileBrowserSkeleton } from './components/FileBrowser';
@@ -485,23 +478,11 @@ export function Component() {
   );
 }
 
-/** The list beside a note, as wide as one pulls it: by itself, so what is in it is not drawn anew. */
-function PulledColumn(props: ComponentProps<typeof ColumnFrame>) {
-  const [width, setWidth] = useColumnWidth();
-  const ref = useRef<HTMLElement>(null);
+/** The list beside a note, the gap to it as beside „Bereiche“'s and „Team“'s. */
+function ColumnBeside(props: ComponentProps<typeof ColumnFrame>) {
   return (
-    <div className="flex">
-      <ColumnFrame {...props} ref={ref} width={width} />
-      <BarHandle
-        before
-        even
-        label="Breite der Liste"
-        target={ref}
-        min={COLUMN_MIN}
-        max={() => COLUMN_MAX}
-        onSize={setWidth}
-        onReset={() => setWidth(null)}
-      />
+    <div className="flex pr-4">
+      <ColumnFrame {...props} width={COLUMN_WIDTH} />
     </div>
   );
 }
@@ -616,7 +597,7 @@ function Overview({
   const filter = <PlaceFilter tabs={at.tabs} current={at.current} {...(!inTrash && { home })} />;
   const order = !inTrash && <SortMenu sorts={NOTE_SORTS} sort={sort} onSort={setSort} />;
   const canMake = place && !inTrash;
-  const Frame = beside ? PulledColumn : ColumnFrame;
+  const Frame = beside ? ColumnBeside : ColumnFrame;
   const column = (selection: CloudSelection) => (
     <Frame
       title="Notizen"

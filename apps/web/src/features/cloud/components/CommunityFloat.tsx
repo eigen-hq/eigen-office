@@ -16,7 +16,6 @@ import { cn } from '@/lib/utils';
 import { useCommunityOpen } from '../hooks/useCommunity';
 import { AreaContextMenu } from './AreaSettings';
 import { AreasColumn, useAreaMenu } from './AreasColumn';
-import { useColumnWidth } from './ColumnFrame';
 
 /*
  * „Bereiche“'s column floating over an area that fills the page (the user, 2026-12-22): it
@@ -70,17 +69,13 @@ function FloatingColumn() {
   // On its way out, the page behind it another: the area picked in it stays the last one.
   const [areaId, setAreaId] = useState(open.areaId);
   if (on && open.areaId !== areaId) setAreaId(open.areaId);
-  const [width] = useColumnWidth();
   const menu = useAreaMenu();
   const menuOpen = !!menu.at;
   useEffect(() => setHeld(menuOpen), [setHeld, menuOpen]);
   return (
     <>
       {slot &&
-        createPortal(
-          <AreasColumn floating width={width} areaId={areaId} menuProps={menu.propsFor} />,
-          slot,
-        )}
+        createPortal(<AreasColumn floating areaId={areaId} menuProps={menu.propsFor} />, slot)}
       {/* Not in the column: it is gone before a picture's picker opened here is done. */}
       <AreaContextMenu area={menu.area} at={menu.at} onClose={menu.close} />
     </>

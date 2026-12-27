@@ -555,10 +555,9 @@ export function Composer({
   const [narrow, setNarrow] = useState(false);
   const touch = useMediaQuery('(pointer: coarse)');
   // One button beside the field (the user, 2026-12-25): the mic, and once one writes „Senden“ in its
-  // place. On a touch screen that is with the tap into the field; with a mouse the caret stands
-  // there from the start (`focusOnOpen`), so it is with the first letter or file.
-  const writing =
-    (touch && atField.focused) || !!markupTrim(body) || (attach?.items.length ?? 0) > 0;
+  // place – with the first letter or file, on a touch screen too: a tap into the empty field
+  // leaves the mic (the user, 2026-12-27).
+  const writing = !!markupTrim(body) || (attach?.items.length ?? 0) > 0;
   const micShown = canMemo && !recording && !writing;
   // A memo only once it is there: as the microphone starts there is nothing to send yet.
   const sendShown = !micShown && !filming && (!voice || (!!memo && !memoRunning));

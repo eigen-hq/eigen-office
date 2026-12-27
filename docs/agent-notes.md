@@ -2158,8 +2158,8 @@ list is asked anew each time „Zuletzt“ opens.
   wait ~100 ms.
 - Like other messengers (2026-12-22, the user): the words have the field's whole
   width and grow by whole rows, four at most (`fitRows`; the user, 2026-12-24); beside it one
-  button (the user, 2026-12-25): the mic, and „Senden“ in its place once one writes – on a touch screen with the tap
-  into the field, with a mouse (the caret stands there from the start) with the first letter or file (`micShown`) –,
+  button (the user, 2026-12-25): the mic, and „Senden“ in its place with the first letter or file (`micShown`), on a
+  touch screen too: the tap into the empty field leaves the mic (the user, 2026-12-27) –,
   with one line both a row high; over a phone's bar (`float`) the field in a round box on the bar's ground, as the page's
   search, the button a circle of its own beside it (`pill`; the user, 2026-12-25)
   (`ONE_ROW`), as the memo's bar in its place and the side bar's last row –, and the tools („+“ with
