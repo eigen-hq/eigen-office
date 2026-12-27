@@ -408,7 +408,9 @@
     *::before,
     *::after {
       animation-duration: 0.01ms !important;
-      transition-duration: 0.01ms !important;
+      /* Not a hundredth of a millisecond: every element has a transition for everything (`all`), and
+         Safari 27 kept a height at its old value in one so short – a phone's head stood 45px too high. */
+      transition-duration: 0s !important;
       scroll-behavior: auto !important;
     }
   }
