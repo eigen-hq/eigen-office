@@ -8,6 +8,7 @@ import {
   CarouselPrevious,
   type CarouselApi,
 } from '@/components/ui/carousel';
+import { SWIPE_QUIET_MS, useMotionTiming, wheelX } from '@/components/motion';
 import { Skeleton } from '@/components/ui/skeleton';
 
 /**
@@ -48,6 +49,7 @@ export function PageStrip({
 }) {
   const [api, setApi] = useState<CarouselApi>();
   const [current, setCurrent] = useState(0);
+  const { still } = useMotionTiming();
   useEffect(() => {
     if (!api) return;
     const read = () => setCurrent(api.selectedScrollSnap());
@@ -57,6 +59,16 @@ export function PageStrip({
       api.off('select', read).off('reInit', read);
     };
   }, [api]);
+
+  // „Bewegung reduzieren“, which Embla does not know: let go, the page is there at once.
+  useEffect(() => {
+    if (!api || !still) return;
+    const jump = () => api.scrollTo(api.selectedScrollSnap(), true);
+    api.on('pointerUp', jump);
+    return () => void api.off('pointerUp', jump);
+  }, [api, still]);
+
+  useEffect(() => (api ? turnByWheel(api) : undefined), [api]);
 
   return (
     <section
@@ -70,7 +82,11 @@ export function PageStrip({
     >
       <Carousel
         setApi={setApi}
+        // One page alone is not dragged: a swipe is the message's or the panel's around it.
+        opts={{ watchDrag: count > 1, ...(still && { duration: 0 }) }}
         tabIndex={0}
+        // The ways there is a page to go to: there a swipe is the strip's (`takesSwipe`).
+        data-pages={cn(current > 0 && 'before', current < count - 1 && 'after')}
         aria-roledescription="Seiten"
         aria-label={`Seite ${current + 1} von ${count}`}
         className="group overflow-hidden"
@@ -110,6 +126,62 @@ export function PageStrip({
       )}
     </section>
   );
+}
+
+/** So far (px) two fingers go on a trackpad until the page turns. */
+const TURN_PX = 30;
+
+/**
+ * Two fingers on a trackpad turn one page a swipe – Embla knows no wheel. A swipe where there is no
+ * page that way is left to what is around it (a panel swiped out). Running on after it turned, the
+ * trackpad turns no second one and moves nothing else: only faster again after it faded is it a new
+ * swipe, as in the calendar (`CalendarStrip`).
+ */
+function turnByWheel(api: NonNullable<CarouselApi>) {
+  const strip = api.rootNode();
+  let own: boolean | null = null;
+  let turned = false;
+  let pulled = 0;
+  let last = 0;
+  let peak = 0;
+  let least = 0;
+  let quiet = 0;
+  const onWheel = (event: WheelEvent) => {
+    if (event.ctrlKey) return; // a pinch
+    const by = wheelX(event);
+    const size = Math.abs(by);
+    own ??=
+      (event.shiftKey || size > Math.abs(event.deltaY)) &&
+      (by < 0 ? api.canScrollPrev() : api.canScrollNext());
+    window.clearTimeout(quiet);
+    quiet = window.setTimeout(() => {
+      own = null;
+      turned = false;
+      pulled = last = peak = least = 0;
+    }, SWIPE_QUIET_MS);
+    if (!own) return;
+    event.preventDefault();
+    const again =
+      Math.sign(by) !== Math.sign(last) ||
+      (least < peak / 2 && size > Math.max(3 * least, 6) && size > Math.abs(last));
+    if (turned && by && again) {
+      turned = false;
+      pulled = peak = 0;
+    }
+    if (by) last = by;
+    if (size >= peak) peak = least = size;
+    else least = Math.min(least, size);
+    pulled += by;
+    if (turned || Math.abs(pulled) < TURN_PX) return;
+    turned = true;
+    if (pulled < 0) api.scrollPrev();
+    else api.scrollNext();
+  };
+  strip.addEventListener('wheel', onWheel, { passive: false });
+  return () => {
+    window.clearTimeout(quiet);
+    strip.removeEventListener('wheel', onWheel);
+  };
 }
 
 /**
