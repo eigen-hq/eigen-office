@@ -31,13 +31,18 @@ class MailRowsLayout extends ListLayout<object> {
    */
   static turning: { top: number; bottom: number } | null = null;
 
-  /** Another height a row: the heights kept of the old one go, also of rows out of sight. */
+  /**
+   * Another height a row: the heights kept of the old one go, also of rows out of sight. The list's own
+   * height says nothing of them – it is as high as its rows: one growing or going measured all of
+   * them anew in every frame.
+   */
   protected override shouldInvalidateEverything(
     context: Parameters<ListLayout<object>['shouldInvalidateEverything']>[0],
   ): boolean {
     const next = context.layoutOptions?.estimatedRowSize;
+    const onlyHeight = !!context.heightChanged && !context.widthChanged;
     return (
-      super.shouldInvalidateEverything(context) ||
+      super.shouldInvalidateEverything(onlyHeight ? { ...context, sizeChanged: false } : context) ||
       (next !== undefined && next !== this.estimatedRowSize)
     );
   }
