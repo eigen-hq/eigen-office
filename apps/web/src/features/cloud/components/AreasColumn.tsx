@@ -39,6 +39,7 @@ import { CoverRow, CoverRowName } from './CoverRow';
 import { AreaNameInput, NewAreaRowContent } from './NewAreaRow';
 import {
   FoldMark,
+  foldedAfter,
   MovingGridListItem,
   TabSlide,
   useCameIn,
@@ -331,7 +332,7 @@ export function AreasList({
         closingTimers.current.delete(id);
         changeArea(id, false);
         notClosing();
-      }, motionMs),
+      }, foldedAfter(motionMs)),
     );
   };
   const isOpenArea = (id: string) => (keptOpen(id) && !closing.has(id)) || shownAnyway.has(id);

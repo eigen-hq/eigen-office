@@ -3,7 +3,7 @@ import { isOpenTodo, type Todo } from '@slider/shared';
 import { CaretDownIcon, CaretUpIcon } from '@phosphor-icons/react';
 import { Button } from '@/components/ui/button';
 import { itemControlProps } from '@/components/ui/grid-list';
-import { useMotionTiming } from '@/components/motion';
+import { foldedAfter, MOVING_AT_MOST, useMotionTiming } from '@/components/motion';
 import { useTodos } from '@/lib/api';
 import { cn } from '@/lib/utils';
 import { useCloud } from '../../hooks/useCloud';
@@ -49,7 +49,8 @@ export function useOpenSubtasks() {
     else next.delete(id);
     return next;
   };
-  const toggle = (id: string) => {
+  /** `rows`: how many it has – many come at once (`useCameIn`) and go so. */
+  const toggle = (id: string, rows: number) => {
     const timer = timers.current.get(id);
     if (timer !== undefined) {
       // Pressed again while they shrink away: they grow back from where they are.
@@ -57,7 +58,7 @@ export function useOpenSubtasks() {
       timers.current.delete(id);
       return setClosing(turn(id, false));
     }
-    if (!open.has(id) || still) return setOpen(turn(id, !open.has(id)));
+    if (!open.has(id) || still || rows > MOVING_AT_MOST) return setOpen(turn(id, !open.has(id)));
     setClosing(turn(id, true));
     timers.current.set(
       id,
@@ -65,7 +66,7 @@ export function useOpenSubtasks() {
         timers.current.delete(id);
         setOpen(turn(id, false));
         setClosing(turn(id, false));
-      }, ms),
+      }, foldedAfter(ms)),
     );
   };
   return {

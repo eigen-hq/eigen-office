@@ -913,7 +913,7 @@ export function TodoInbox({
             : under(todo).length > 0 && {
                 fold: {
                   open: subtasks.shown(todo.id) && !subtasks.closing(todo.id),
-                  onToggle: () => subtasks.toggle(todo.id),
+                  onToggle: () => subtasks.toggle(todo.id, under(todo).length),
                 },
               })}
           onPress={() => {

@@ -42,6 +42,8 @@ export function ProjectOverview({
     return (
       <CloudPage
         {...chrome}
+        // The last tab stands until there is something to slide in.
+        {...(chrome.tab && { tab: { ...chrome.tab, waits: true } })}
         nodes={[]}
         toolbar={<PageRow root={null} start={<TodoViews inbox={inbox} />} tools={keepPlace} />}
       >

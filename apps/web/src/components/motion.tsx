@@ -120,6 +120,13 @@ const MOTION_EASE_CSS = `cubic-bezier(${MOTION_EASE.join(', ')})`;
 /** More rows than this coming or going at once (a list made anew): they just stand there. */
 export const MOVING_AT_MOST = 20;
 
+/**
+ * When rows folded away (`leave`) may be taken out of their list: a little after their time, for they
+ * set off only once drawn – on a slow device they still stood, and all under them jumped up. Folded
+ * they take no room, so the wait is not seen.
+ */
+export const foldedAfter = (ms: number) => ms + 200;
+
 /** The movements' timing: as long as set, the one curve; `still` where the device asks for it. */
 export function useMotionTiming() {
   const ms = useMotionMs();
@@ -744,7 +751,9 @@ export function dissolve(ids: readonly string[], letGo: () => void) {
   const seen = ({ top, bottom }: DOMRect) => bottom > 0 && top < window.innerHeight;
 
   const moveUp = (going: HTMLElement[], runs: Animation[]) => {
-    const lists = new Set(going.flatMap((item) => item.closest<HTMLElement>('[role="grid"]') ?? []));
+    const lists = new Set(
+      going.flatMap((item) => item.closest<HTMLElement>('[role="grid"]') ?? []),
+    );
     const stood = standingItems(lists);
     const emptied = stood.size === going.length;
     if (emptied) for (const list of lists) list.dataset.dissolved = '';
@@ -910,8 +919,7 @@ class SlidingMark extends Component<ReturnType<typeof useMotionTiming>> {
  * rows cost every movement on its page most of its frames. Its height must be set. Not where a finger
  * holds and swipes it, nor with the keyboard on a button in it: its ring may reach past the row's edge.
  */
-export const restingRowClass =
-  'pointer-fine:not-has-data-focus-visible:[content-visibility:auto]';
+export const restingRowClass = 'pointer-fine:not-has-data-focus-visible:[content-visibility:auto]';
 
 /**
  * shadcn's grid list row that moves (not in a virtualizer): grows in as it comes (`appear`),
@@ -3480,10 +3488,7 @@ interface LeftTab {
   names: { picture: HTMLElement; top: number; scrolled: Scrolled[] }[];
   at: number;
 }
-const picturesOf = ({ picture, names }: LeftTab) => [
-  picture,
-  ...names.map((name) => name.picture),
-];
+const picturesOf = ({ picture, names }: LeftTab) => [picture, ...names.map((name) => name.picture)];
 /** Beside the components: an area's tabs are pages of their own, the last one is gone as the next comes. */
 let leftTab: LeftTab | null = null;
 /** The tab coming in now. */
@@ -3535,8 +3540,7 @@ const scrollAs = (picture: HTMLElement, scrolled: Scrolled[]) => {
 const namesOf = (tab: TabPlace, page: HTMLElement) => [
   ...(page
     .closest('[data-head-rides]')
-    ?.querySelectorAll<HTMLElement>(`[data-tab-names='${CSS.escape(tab.of)}']:not([inert])`) ??
-    []),
+    ?.querySelectorAll<HTMLElement>(`[data-tab-names='${CSS.escape(tab.of)}']:not([inert])`) ?? []),
 ];
 const headOver = (part: HTMLElement) => part.closest<HTMLElement>('[data-head-host] > *');
 
