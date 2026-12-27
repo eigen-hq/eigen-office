@@ -128,31 +128,41 @@ function focusAfterMoves() {
   );
 }
 
-/** How far down each page stood when it was left, by its address: its scrolled parts by their classes. */
-const leftAt = new Map<string, { part: string; top: number }[]>();
+/**
+ * How far down each page stood when it was left, by its address: its scrolled parts by their classes, and
+ * which of those alike (a board's columns).
+ */
+type Left = { part: string; nth: number; top: number };
+const leftAt = new Map<string, Left[]>();
 const SCROLLERS = '[class*="overflow-y-auto"], [class*="overflow-auto"]';
 /** A long list's height is there some frames after its page. */
 const FRAMES_TO_WAIT = 20;
+
+const partsLike = (part: string) =>
+  [...document.querySelectorAll(SCROLLERS)].filter((one) => one.className === part);
 
 function keepScroll(path: string) {
   const parts = [...document.querySelectorAll(SCROLLERS)].filter((part) => part.scrollTop > 0);
   leftAt.set(
     path,
-    parts.map((part) => ({ part: part.className, top: part.scrollTop })),
+    parts.map((part) => ({
+      part: part.className,
+      nth: partsLike(part.className).indexOf(part),
+      top: part.scrollTop,
+    })),
   );
 }
 
 /** Back on it, the page stands where it was left: it lay beside the one gone all along. */
-function restoreScroll(path: string, frames = FRAMES_TO_WAIT) {
-  const left = leftAt.get(path) ?? [];
-  const there = left.filter(({ part, top }) => {
-    const box = [...document.querySelectorAll(SCROLLERS)].find((one) => one.className === part);
-    if (!box || box.scrollHeight - box.clientHeight < top - 1) return false;
+function restoreScroll(path: string, left = leftAt.get(path) ?? [], frames = FRAMES_TO_WAIT) {
+  const missing = left.filter(({ part, nth, top }) => {
+    const box = partsLike(part)[nth];
+    if (!box || box.scrollHeight - box.clientHeight < top - 1) return true;
     box.scrollTop = top;
-    return true;
+    return false;
   });
-  if (there.length < left.length && frames > 0 && addressOf(window.location) === path)
-    requestAnimationFrame(() => restoreScroll(path, frames - 1));
+  if (missing.length > 0 && frames > 0 && addressOf(window.location) === path)
+    requestAnimationFrame(() => restoreScroll(path, missing, frames - 1));
 }
 
 export function installPageMoves(router: typeof appRouter) {
@@ -240,6 +250,9 @@ export function installPageMoves(router: typeof appRouter) {
       // As soon as the page is there, before it shows.
       const run = runningMove();
       if (run) void run.updateCallbackDone.then(restore);
+      // Safari before 26.2 does not say so: the next frame is still the page left, for its picture.
+      else if (arrival.how.viewTransitionOpts)
+        requestAnimationFrame(() => requestAnimationFrame(restore));
       else requestAnimationFrame(restore);
     });
 }
