@@ -1,6 +1,6 @@
 import { useEffect } from 'react';
 import { Navigate, useNavigate, useParams } from 'react-router';
-import { useOpenChatDirect } from '@/lib/api';
+import { useChatMessages, useOpenChatDirect } from '@/lib/api';
 import { routes } from '@/lib/routes';
 import { Conversation, useChatOrNull } from '@/features/chat';
 import { cn } from '@/lib/utils';
@@ -33,6 +33,7 @@ export function Component() {
     ? self && [self]
     : chatUi?.home?.areas.find((each) => each.id === areaId)?.channels;
   const open = channels?.find((each) => each.id === channelId) ?? channels?.[0];
+  const messages = useChatMessages(workspace.id, open?.id ?? '');
   // One's own without its chat yet: made now – it then comes with the chats' home.
   const openDirect = useOpenChatDirect(workspace.id);
   // Refused: on to the area's own page, not a page that stays empty.
@@ -75,7 +76,8 @@ export function Component() {
         head.tab && {
           ...head.tab,
           at: [...head.tab.at, Math.max(0, channels?.findIndex((each) => each === open) ?? 0)],
-          waits: !open,
+          // It slides in with its messages.
+          waits: !open || messages.isPending,
         }
       }
       headRow="if-needed"

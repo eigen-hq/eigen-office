@@ -116,7 +116,7 @@ export function useChatHome(workspaceId: string) {
   });
 }
 
-/** A conversation, the latest page first; older ones come with `fetchNextPage`. */
+/** A conversation, the latest page first; older ones come with `fetchNextPage`. No channel never asks. */
 export function useChatMessages(workspaceId: string, channelId: string) {
   const queryClient = useQueryClient();
   return useInfiniteQuery({
@@ -144,6 +144,7 @@ export function useChatMessages(workspaceId: string, channelId: string) {
     // The stream keeps it current; asked again only when one comes back to it.
     staleTime: Infinity,
     structuralSharing: olderBelow,
+    enabled: channelId !== '',
   });
 }
 

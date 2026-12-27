@@ -9,7 +9,7 @@ import {
 } from '@/features/chat';
 import { ActionMenu } from '@/components/action-menu';
 import { useCoverActions } from '@/components/cover-actions';
-import { usePeopleCovers, useSetOwnCover } from '@/lib/api';
+import { useChatFiles, usePeopleCovers, useSetOwnCover } from '@/lib/api';
 import { cn } from '@/lib/utils';
 import { GearSixIcon } from '@phosphor-icons/react';
 import { useShownCall } from './components/CallPanel';
@@ -28,6 +28,7 @@ export function Component() {
   const shownCall = useShownCall();
   const channel = useChatOrNull()?.channel(channelId);
   const { view } = useChatView();
+  const files = useChatFiles(channelId, view === 'files');
   const name = channel?.name || 'Chat';
   const person = channel?.kind === 'direct' ? channel.person : null;
   const own = person?.id === ui.userId;
@@ -65,7 +66,12 @@ export function Component() {
       }
       crumbs={[{ label: 'Team' }, { label: name }]}
       nodes={[]}
-      tab={{ of: `chat/${channelId}`, at: [view === 'files' ? 1 : 0] }}
+      tab={{
+        of: `chat/${channelId}`,
+        at: [view === 'files' ? 1 : 0],
+        // Its files slide in once they are there.
+        waits: view === 'files' && files.isPending,
+      }}
       headRow="if-needed"
       fill
     >
