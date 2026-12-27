@@ -448,7 +448,7 @@ export function MessageList({
   copyOf,
   className,
   bubbles = false,
-  twoOnly = false,
+  twoOnly,
   after,
   foot,
   focusId,
@@ -524,10 +524,12 @@ export function MessageList({
    */
   bubbles?: boolean;
   /**
-   * Between two people: who wrote is seen by the side it stands on – no faces, no names, the time in
-   * the message, its last row (the user, 2026-12-27). An agent's words among them say whose they are.
+   * Between two, oneself and a person or an agent: who wrote is seen by the side it stands on – no
+   * faces, no names, the time in the message, its last row (the user, 2026-12-27). Anyone else's words
+   * among them (an agent's in a direct chat, a person's from when the agent was shared) say whose they
+   * are.
    */
-  twoOnly?: boolean;
+  twoOnly?: 'person' | 'agent';
   /** Under the last message (who is writing, what an agent noticed where it watches). */
   after?: ReactNode;
   /**
@@ -734,7 +736,8 @@ export function MessageList({
         {timeOf(message.createdAt)}
       </time>
     );
-    const bare = twoOnly && !message.agent && !message.ai;
+    const byAgent = Boolean(message.agent || message.ai);
+    const bare = twoOnly !== undefined && (own || byAgent === (twoOnly === 'agent'));
     const words = copyOf?.(message) ?? message.text;
     const answers = reactable && onReply ? () => onReply(message) : undefined;
     const touchable = !message.deleted && settled && editing !== message.id;
