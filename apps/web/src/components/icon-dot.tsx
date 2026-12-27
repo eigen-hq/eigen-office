@@ -1,4 +1,4 @@
-import type { CSSProperties } from 'react';
+import { useState, type CSSProperties } from 'react';
 import { DotGrow } from '@/components/motion';
 import { CountSign } from '@/components/ui/count-badge';
 import { accentColor, onAccentClass } from '@/lib/accent';
@@ -25,6 +25,10 @@ export function IconDot({
   className?: string;
 }) {
   const color = useOwnColor();
+  // Shrinking away it keeps the last number, no „0“.
+  const [last, setLast] = useState(count);
+  if (shown && last !== count) setLast(count);
+  const number = shown ? count : last;
   return (
     <DotGrow
       aria-hidden
@@ -38,7 +42,7 @@ export function IconDot({
       )}
       style={{ '--dot': color ? accentColor(color) : 'var(--color-logo)' } as CSSProperties}
     >
-      {count === undefined ? undefined : <CountSign count={count} />}
+      {number === undefined ? undefined : <CountSign count={number} />}
     </DotGrow>
   );
 }
