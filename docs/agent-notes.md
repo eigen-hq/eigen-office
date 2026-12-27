@@ -1241,6 +1241,9 @@ the sizes in index.css.
   itself from `2xl` on. An agent's page
   drops `fill` there: its chat keeps a fixed height (`100svh-20rem`)
   and the cards follow when the page scrolls – squeezed, its first line lay in `roll-away`.
+- What is `absolute` or `sr-only` in a list that scrolls needs a `relative` parent in there, else it counts to the
+  page's height and the page scrolls too: the hidden drag buttons (`GridListItem dragLabel`) did so on the board
+  (2026-12-28). Seen only by touch – with a mouse `restingRowClass` (`content-visibility`) holds them.
 - A phone (`NARROW_QUERY`) has no header, a bar at the lower edge instead (`PlacesBar`, the user,
   2026-12-23): Mail, Team, Aufgaben, Agenten, Bereiche. Swiped sideways it shows all the other places
   (the user, 2026-12-26; before: a sheet, the bar held) – those the side bar's profile has on, in its order (`arrangePlaces`) – and last

@@ -96,6 +96,9 @@ export function GridListItem<T extends object>({
       {...props}
       className={cn(
         'rounded-md outline-none data-dragging:opacity-50 data-focus-visible:ring-3 data-focus-visible:ring-ring/50',
+        // Holds its hidden drag button: else that stands in the page, not in the list that scrolls,
+        // and the page scrolls by all the list's length (the board on a tablet).
+        dragLabel && 'relative',
         className,
       )}
     >
