@@ -34,9 +34,11 @@ interface MarqueeOptions {
 
 /** Pixels the pointer has to travel before a press becomes a drag. */
 const DRAG_THRESHOLD = 4;
-/** Distance to the window edge where a drag starts scrolling, and the speed at the edge. */
+/** Distance to the window edge where a drag starts scrolling, and the speed at the edge, a 60th of a second. */
 const SCROLL_EDGE = 48;
 const SCROLL_SPEED = 18;
+/** After a longer hang than this (ms) it goes on from there, it does not catch up. */
+const SCROLL_GAP = 200;
 /**
  * Presses here are clicks on something, not the start of a selection box – `data-own-drag`: a
  * surface whose drags are its own (the to-dos' „Zeitplan“: bars moved, lines drawn on).
@@ -197,15 +199,20 @@ export function useMarqueeSelect(
       if (at > high - SCROLL_EDGE) return near(high - at);
       return 0;
     };
-    const autoScroll = () => {
+    let scrolled = 0;
+    const autoScroll = (now: number) => {
       frame = 0;
+      // By the time gone by: as fast at 120 frames a second as at 60, and on a busy computer.
+      const frames = scrolled ? Math.min(now - scrolled, SCROLL_GAP) / (1000 / 60) : 1;
+      scrolled = 0;
       if (!dragging) return;
       const rect = scroller?.getBoundingClientRect();
       const dy = edgeSpeed(pointer.y, rect?.top ?? 0, rect?.bottom ?? window.innerHeight);
       const dx = rect ? edgeSpeed(pointer.x, rect.left, rect.right) : 0;
       if (dx === 0 && dy === 0) return;
-      if (scroller) scroller.scrollBy(dx, dy);
-      else window.scrollBy(0, dy);
+      scrolled = now;
+      if (scroller) scroller.scrollBy(dx * frames, dy * frames);
+      else window.scrollBy(0, dy * frames);
       frame = requestAnimationFrame(autoScroll);
     };
 
