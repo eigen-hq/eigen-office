@@ -4559,6 +4559,22 @@ describe('Chat – the workspace’s messages', () => {
       body: 'Angebot prüfen',
     });
     expect(await waitingCount(ctx.deps, ben.user.id, ctx.workspaceId)).toBe(firstPush.count);
+    // On one of an area closed to him since, he is not told of it (the next push is the mail's).
+    const shutArea = await ok<CloudArea>(
+      send('POST', `/workspaces/${ctx.workspaceId}/cloud/areas`, { name: 'Bald zu', color: 'red' }),
+      201,
+    );
+    const unseen = await ok<{ id: string }>(
+      send('POST', `/workspaces/${ctx.workspaceId}/todos`, {
+        title: 'Nicht für Ben',
+        areaId: shutArea.id,
+        assigneeIds: [ctx.ownerId, ben.user.id],
+      }),
+      201,
+    );
+    await ok(send('PATCH', `/cloud/areas/${shutArea.id}`, { visibility: 'members' }));
+    expect((await send('GET', `/todos/${unseen.id}`, undefined, ben.cookie)).status).toBe(404);
+    await ok(send('PATCH', `/todos/${unseen.id}`, { triage: true }));
     // Mails of one round: one notification – alone by its sender, several by their number; one
     // read on the server already, or old, is no news.
     const pushMail = (

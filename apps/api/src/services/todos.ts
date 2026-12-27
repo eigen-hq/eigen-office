@@ -348,7 +348,8 @@ const waitersOf = (
 /**
  * Web Push to those whose „Eingang“ it newly waits in (`before`: as it was) – not for what one
  * put there oneself, but for what an AI did as one (the user, 2026-12-27). An area's without
- * anyone named waits for all who see it: nobody is rung; nor who does not want to be. Told with a tab open too: no page does.
+ * anyone named waits for all who see it: nobody is rung; nor who does not want to be, or no longer
+ * sees its place. Told with a tab open too: no page does.
  * In the background: the to-do is kept, whatever becomes of it.
  */
 function pushWaiting(
@@ -364,7 +365,15 @@ function pushWaiting(
   if (waiters.length === 0) return;
   void (async () => {
     const about = await notifyAboutOf(deps.db, waiters);
-    const told = waiters.filter((id) => about(id).todos);
+    const told: string[] = [];
+    for (const id of waiters) {
+      if (!about(id).todos) continue;
+      const sees = await cloudContext(deps.db, row.workspaceId, id).then(
+        (theirs) => !!accessTo(theirs, row),
+        refusedAs(() => false),
+      );
+      if (sees) told.push(id);
+    }
     if (told.length === 0) return;
     const author = (await authorsOf(deps.db, [userId])).get(userId) ?? null;
     const who = author?.name ?? 'Jemand';
