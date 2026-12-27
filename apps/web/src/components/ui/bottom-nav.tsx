@@ -296,7 +296,7 @@ function BottomNavItem({
         {icon}
         {mark}
       </span>
-      <span className="pointer-events-none h-4 max-w-full truncate group-data-folded/bottom-nav:opacity-0 group-[[data-folded]:not([data-moving=open])]/bottom-nav:h-0">
+      <span className="pointer-events-none h-4 whitespace-nowrap group-data-folded/bottom-nav:opacity-0 group-[[data-folded]:not([data-moving=open])]/bottom-nav:h-0">
         {children}
       </span>
     </>

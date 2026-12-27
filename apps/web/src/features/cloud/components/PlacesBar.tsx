@@ -1,6 +1,6 @@
 import type { Ref } from 'react';
 import { useLocation } from 'react-router';
-import { CaretLeftIcon, ListIcon, UserIcon } from '@phosphor-icons/react';
+import { CaretLeftIcon, GearSixIcon, ListIcon } from '@phosphor-icons/react';
 import { IconDot } from '@/components/icon-dot';
 import { useBarFold } from '@/components/motion';
 import { BottomNav, BottomNavItem } from '@/components/ui/bottom-nav';
@@ -11,7 +11,6 @@ import { useScreenKeyboard } from '@/hooks/use-screen-keyboard';
 import { pressedBack, pressedTab } from '@/lib/next-move';
 import { PHONE_QUERY } from '@/lib/path-end';
 import { useSettingsPanel } from '@/lib/settings-panel';
-import { cn } from '@/lib/utils';
 import { PreferencesPanel } from '@/shell/PreferencesPanel';
 import { arrangePlaces, useSideBarProfiles } from '@/shell/useSideBarProfiles';
 import { useKeepLastPage } from '../hooks/useLastPages';
@@ -25,8 +24,8 @@ const FIRST = ['mail', 'team', 'todos', 'agents', 'areas'];
  * header there (the user, 2026-12-23): Mail, Team, Aufgaben, Agenten, Bereiche – each opens where one
  * was last in it, the open one at its start, as the side bar's rows. Swiped sideways the bar shows
  * all the other places (the user, 2026-12-26; before: a sheet, the bar held) – those one's side bar
- * has on, in its order – and last „Profil“, here alone: the settings' sheet, on that tab, from it the
- * workspace's. A dot says what is new or not sent yet: Team's unread, „Entwürfe“. Over it floats
+ * has on, in its order – and last „Einstellungen“ (the user, 2026-12-27; before: „Profil“, now its first
+ * tab), as the side bar's gear, from it the workspace's. A dot says what is new or not sent yet: Team's unread, „Entwürfe“. Over it floats
  * the page's search, where it has one (`fieldRef`, `useBarField`; the user, 2026-12-24). A page chosen, both take one row (`useFoldOnScroll`): the
  * bar a circle with the open place's icon, which brings it back – on a page deeper than a place a
  * button back (`back`; the user, 2026-12-25) –, the search beside it – or, on a page
@@ -105,10 +104,7 @@ export function PlacesBar({
               }
               mark={
                 count !== undefined ? (
-                  <IconDot
-                    shown={count > 0}
-                    className={cn('-top-0.5 left-9', isCurrent ? 'ring-primary' : 'ring-popover')}
-                  />
+                  <IconDot shown={count > 0} className="-top-0.5 left-9" />
                 ) : undefined
               }
               isCurrent={isCurrent}
@@ -117,8 +113,8 @@ export function PlacesBar({
             </BottomNavItem>
           );
         })}
-        <BottomNavItem icon={<UserIcon />} onPress={preferences.button.onPress}>
-          Profil
+        <BottomNavItem icon={<GearSixIcon />} onPress={preferences.button.onPress}>
+          Einstellungen
         </BottomNavItem>
       </BottomNav>
       <WorkspacePanel {...workspaces.panel} />

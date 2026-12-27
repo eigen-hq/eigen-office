@@ -1235,7 +1235,7 @@ the sizes in index.css.
 - A phone (`NARROW_QUERY`) has no header, a bar at the lower edge instead (`PlacesBar`, the user,
   2026-12-23): Mail, Team, Aufgaben, Agenten, Bereiche. Swiped sideways it shows all the other places
   (the user, 2026-12-26; before: a sheet, the bar held) – those the side bar's profile has on, in its order (`arrangePlaces`) – and last
-  „Profil“, there alone (no picture at the top left any more): the account's sheet, from it the settings and the workspace's.
+  „Einstellungen“ (the user, 2026-12-27; before: „Profil“, now its first tab), the sheet of the side bar's gear, from it the workspace's.
   Five are seen, as before there were more: at its start it looks no different (the user, 2026-12-26; four and a half with a fade was tried). It stops with
   whole places only (`snap-mandatory`), each one a finger brings by is felt on Android (`stepTick`; an iPhone lets no web page vibrate). An open place out of
   sight comes into it by as little as it takes (`showPlace` in motion.tsx). Folded the row does not scroll and forgets where it stood: `BarFoldMove` puts it back before it measures.
