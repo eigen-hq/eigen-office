@@ -8,6 +8,7 @@ import {
 } from '@/lib/api';
 import { routes } from '@/lib/routes';
 import { useViewChoice } from '@/lib/view-choice';
+import { TabSlide, type TabPlace } from '@/components/motion';
 import { SegmentedControl } from '@/components/segmented-control';
 import { cn } from '@/lib/utils';
 import { pageRowClass, pageRowsClass, rowMarkClass } from '@/lib/page-row';
@@ -359,10 +360,13 @@ export function AgentDesk({
   agent,
   workspaceId,
   notify,
+  tab,
 }: {
   agent: CloudAgentDetail;
   workspaceId: string;
   notify: ShowToast;
+  /** Its place among the panel's tabs, its views within it. */
+  tab: TabPlace;
 }) {
   const take = useTakeCloudAgentDesk(workspaceId, agent.id);
   const [shown, setShown] = useState<CloudAgentFile | null>(null);
@@ -414,23 +418,25 @@ export function AgentDesk({
   ];
   return (
     <>
-      {/* 2px of the room over it inside: the tiles' focus ring, which its edge would cut. */}
-      <PanelBody className="mt-0.5 pt-0.5">
-        <GridList
-          key={view}
-          aria-label="Schreibtisch"
-          layout={view === 'tiles' ? 'grid' : 'stack'}
-          className={
-            view === 'tiles'
-              ? // Its folders show no files, so their flap has nothing to blur – and glass in this
-                // panel's glass loses its round corners in Chrome.
-                cn(TILE_GRID, '**:data-flap-ground:backdrop-filter-none')
-              : pageRowsClass
-          }
-        >
-          {things}
-        </GridList>
-      </PanelBody>
+      <TabSlide fill tab={{ ...tab, at: [...tab.at, DESK_VIEWS.indexOf(view)] }}>
+        {/* 2px of the room over it inside: the tiles' focus ring, which its edge would cut. */}
+        <PanelBody className="mt-0.5 pt-0.5">
+          <GridList
+            key={view}
+            aria-label="Schreibtisch"
+            layout={view === 'tiles' ? 'grid' : 'stack'}
+            className={
+              view === 'tiles'
+                ? // Its folders show no files, so their flap has nothing to blur – and glass in this
+                  // panel's glass loses its round corners in Chrome.
+                  cn(TILE_GRID, '**:data-flap-ground:backdrop-filter-none')
+                : pageRowsClass
+            }
+          >
+            {things}
+          </GridList>
+        </PanelBody>
+      </TabSlide>
       <PanelFoot>
         <SegmentedControl
           label="Ansicht"

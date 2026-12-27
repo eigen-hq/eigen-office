@@ -17,7 +17,7 @@ import { Button } from '@/components/ui/button';
 import { Collapsible, CollapsibleTrigger } from '@/components/ui/collapsible';
 import { Textarea } from '@/components/ui/textarea';
 import { ConfirmDialog } from '@/components/confirm-dialog';
-import { Fold } from '@/components/motion';
+import { Fold, TabSlide } from '@/components/motion';
 import { PanelBody, PanelNote, PanelSection, PanelTabs } from '@/components/panel';
 import { TrashIcon } from '@phosphor-icons/react';
 
@@ -38,22 +38,32 @@ export function AgentWays({ agent, children }: { agent: CloudAgentDetail; childr
   const ui = useCloud();
   const [tab, setTab] = useState<(typeof TABS)[number]['value']>('ways');
   const desk = hasDesk(agent);
+  const of = `agent-panel/${agent.id}`;
   return (
     <>
       {desk && <PanelTabs label="Zum Agenten" segments={TABS} value={tab} onChange={setTab} />}
       {desk && tab === 'desk' ? (
-        <AgentDesk agent={agent} workspaceId={ui.workspace.id} notify={ui.notify} />
+        <AgentDesk
+          agent={agent}
+          workspaceId={ui.workspace.id}
+          notify={ui.notify}
+          tab={{ of, at: [1] }}
+        />
       ) : (
-        <PanelBody key="ways">
-          {children}
-          <AgentInstructions agent={agent} />
-          <AgentMemory agent={agent} />
-          {!desk && (
-            <PanelSection title="Schreibtisch">
-              <PanelNote>Noch leer. Was der Agent anlegt, ändert und findet, steht hier.</PanelNote>
-            </PanelSection>
-          )}
-        </PanelBody>
+        <TabSlide fill tab={{ of, at: [0] }}>
+          <PanelBody>
+            {children}
+            <AgentInstructions agent={agent} />
+            <AgentMemory agent={agent} />
+            {!desk && (
+              <PanelSection title="Schreibtisch">
+                <PanelNote>
+                  Noch leer. Was der Agent anlegt, ändert und findet, steht hier.
+                </PanelNote>
+              </PanelSection>
+            )}
+          </PanelBody>
+        </TabSlide>
       )}
     </>
   );
