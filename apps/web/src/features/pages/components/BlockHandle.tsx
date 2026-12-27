@@ -217,6 +217,8 @@ export function BlockHandle({ editor, sheet }: { editor: Editor; sheet: HTMLElem
   } | null>(null);
   const [drop, setDrop] = useState<Drop | null>(null);
   const dragging = useRef(false);
+  /** Breaks the drag off, while the grip is held. */
+  const breakOff = useRef<(() => void) | null>(null);
   const touch = useMediaQuery('(pointer: coarse)');
   const phone = useMediaQuery(NARROW_QUERY);
   // Bumped as a drag ends: a finger's grip stands by its block again.
@@ -263,6 +265,8 @@ export function BlockHandle({ editor, sheet }: { editor: Editor; sheet: HTMLElem
     };
     const observer = new ResizeObserver(follow);
     observer.observe(sheet);
+    // Zoomed with two fingers only the box around it changes its size.
+    if (sheet.parentElement) observer.observe(sheet.parentElement);
     editor.on('transaction', follow);
     return () => {
       observer.disconnect();
@@ -306,11 +310,17 @@ export function BlockHandle({ editor, sheet }: { editor: Editor; sheet: HTMLElem
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [editor, sheet, touch]);
 
-  // The grip's block has gone (someone else deleted it, it was typed away): the grip goes too.
+  // Gone with the tool one had in hand: nothing would tell of the pointer let go.
+  useEffect(() => () => breakOff.current?.(), []);
+
+  // The grip's block has gone (someone else deleted it, it was typed away): the grip goes too, and
+  // with it a drag.
   useEffect(() => {
     if (!grip) return;
     const check = () => {
-      if (!grip.block.element.isConnected) setGrip(null);
+      if (grip.block.element.isConnected) return;
+      breakOff.current?.();
+      setGrip(null);
     };
     editor.on('update', check);
     return () => {
@@ -457,6 +467,7 @@ export function BlockHandle({ editor, sheet }: { editor: Editor; sheet: HTMLElem
       if (!scrolling) scrolling = requestAnimationFrame(scroll);
     };
     const end = (put: boolean) => {
+      breakOff.current = null;
       handle.removeEventListener('pointermove', onMove);
       handle.removeEventListener('pointerup', onUp);
       handle.removeEventListener('pointercancel', onCancel);
@@ -485,6 +496,7 @@ export function BlockHandle({ editor, sheet }: { editor: Editor; sheet: HTMLElem
     };
     const onUp = () => end(true);
     const onCancel = () => end(false);
+    breakOff.current = onCancel;
     const onKey = (key: KeyboardEvent) => {
       if (key.key !== 'Escape') return;
       key.preventDefault();
