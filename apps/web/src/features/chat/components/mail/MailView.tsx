@@ -550,8 +550,7 @@ export function MailBody({ view }: { view: MailViewState }) {
             : undefined
         }
         className={cn(
-          // `@container`: its head and rows drop columns by its width (`MailInbox`).
-          '@container relative flex min-h-0 flex-col',
+          'relative flex min-h-0 flex-col',
           LIST_AT_FOOT,
           open ? 'shrink-0' : 'min-w-0 flex-1',
         )}

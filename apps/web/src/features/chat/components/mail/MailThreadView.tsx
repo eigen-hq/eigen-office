@@ -1846,7 +1846,7 @@ export function MailThreadView({ threadId }: { threadId: string }) {
         focusReply();
       }}
       // A mail's frame right under the subject's row, as the list's first row under its head.
-      className={cn('@container flex min-h-0 min-w-0 flex-1 flex-col', group ? 'gap-3' : 'gap-0')}
+      className={cn('flex min-h-0 min-w-0 flex-1 flex-col', group ? 'gap-3' : 'gap-0')}
     >
       {/* Its buttons clear of a side panel, as a page's head. */}
       <header style={giveWay.style} className={cn(PAGE_HEADER, giveWay.className, 'empty:hidden')}>
