@@ -18,11 +18,11 @@ condition = "AND"
 paths = ['''(^|/)apps/api/test/integrations\.test\.ts$''']
 regexes = ['''^(unsplash-env-12345678|unsplash-key-12345678|anything-1234|pexels-cell-12345678)$''']
 
-# The calls test's fake TURN secret (turn.example.org). Bound to its path and value, not to a commit:
+# The calls test's fake TURN secret (turn.example.org) and LiveKit key (sfu-office.firma.de). Bound to its path and value, not to a commit:
 # the public repository's commits are new ones, so a fingerprint in .gitleaksignore never holds there.
 [[allowlists]]
-description = "Fake TURN secret in the calls test"
+description = "Fake TURN secret and LiveKit key in the calls test"
 targetRules = ["generic-api-key"]
 condition = "AND"
 paths = ['''(^|/)apps/api/test/calls\.test\.ts$''']
-regexes = ['''^turn-secret-0123456789$''']
+regexes = ['''^(turn-secret-0123456789|API0123456789ab|0123456789abcdef)$''']
