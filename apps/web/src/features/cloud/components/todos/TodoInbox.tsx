@@ -1163,7 +1163,7 @@ function BoardCard({ todo }: { todo: Todo }) {
       {...(todo.canEdit && menuProps)}
       // The card itself shadcn's muted Item as it ships (the user, 2026-12-21): its grey, round,
       // room and rows (header, title, footer); the row round it only what is dragged and focused.
-      className={cn('shrink-0', threeRowsClass, ROW_MENU_CLASS)}
+      className={cn('shrink-0', threeRowsClass, restingRowClass, ROW_MENU_CLASS)}
     >
       <TodoActions todo={todo} {...contextMenu} />
       <Item
