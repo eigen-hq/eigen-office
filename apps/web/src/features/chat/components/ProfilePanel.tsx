@@ -152,7 +152,8 @@ export function ProfilePanel() {
   const person = usePerson(ui.workspace.id, idOf('person'));
   const agent = useCloudAgent(ui.workspace.id, idOf('agent'));
   const contacts = useMailContacts(idOf('contact') ? ui.workspace.id : '');
-  const loading = !!shown && { person, agent, contact: contacts }[shown.kind].isPending;
+  const asked = shown?.kind === 'agent' ? agent : shown?.kind === 'contact' ? contacts : person;
+  const loading = !!shown && asked.isPending;
   return (
     <>
       <PanelPresence loading={loading}>
