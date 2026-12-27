@@ -293,9 +293,14 @@ function OnRows({ className, children }: { className?: string; children: ReactNo
   const [height, setHeight] = useState<number>();
   useLayoutEffect(() => {
     const inner = innerRef.current;
-    if (!inner) return;
+    const outer = inner?.parentElement;
+    if (!inner || !outer) return;
     const measure = () => {
+      // As high as it is itself: a sheet fills the column (`grow`), and measured filled it never got
+      // lower again – a short mail scrolled.
+      outer.style.display = 'block';
       const natural = inner.getBoundingClientRect().height;
+      outer.style.display = '';
       // A row and the gap after it: the grid the heads stand on.
       const { line, gap } = rowSizes();
       setHeight(Math.ceil((natural + gap) / line) * line - gap);
@@ -303,7 +308,13 @@ function OnRows({ className, children }: { className?: string; children: ReactNo
     measure();
     const observer = new ResizeObserver(measure);
     observer.observe(inner);
-    return () => observer.disconnect();
+    // Filling the column, it keeps its size as the sheet in it gets another height.
+    const sheet = new MutationObserver(measure);
+    sheet.observe(inner, { subtree: true, attributeFilter: ['style'] });
+    return () => {
+      observer.disconnect();
+      sheet.disconnect();
+    };
   }, []);
   return (
     <div className={className} style={{ minHeight: height }}>
