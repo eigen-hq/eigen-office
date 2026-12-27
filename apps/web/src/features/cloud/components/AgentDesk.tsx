@@ -428,8 +428,11 @@ export function AgentDesk({
             className={
               view === 'tiles'
                 ? // Its folders show no files, so their flap has nothing to blur – and glass in this
-                  // panel's glass loses its round corners in Chrome.
-                  cn(TILE_GRID, '**:data-flap-ground:backdrop-filter-none')
+                  // panel's glass loses its round corners in Chrome. A phone draws the blur instead.
+                  cn(
+                    TILE_GRID,
+                    '**:data-flap-ground:backdrop-filter-none [&_[data-flap-ground]_span]:filter-none',
+                  )
                 : pageRowsClass
             }
           >
