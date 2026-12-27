@@ -297,45 +297,40 @@ export function AreasList({
   }
   const made = (id: string) => !!before.ids && !before.ids.has(id);
   const listed = sortedAreas(areaDraft ? areas.filter((each) => !made(each.id)) : areas, sort);
+  // Closed, its Unterbereiche shrink away first, as Post's rows (the user, 2026-12-21): still shown.
+  const [closing, setClosing] = useState<ReadonlySet<string>>(() => new Set());
+  const isClosing = (id: string) => closing.has(id) && !keptOpen(id);
   const unsearched = openRows(
     withDraftRow(listedAreaRows(listed), areaDraft),
-    keptOpen,
+    (id) => keptOpen(id) || closing.has(id),
     shownAnyway,
   );
   // Searched: the hits, each under its area, closed or not.
   const shownAreas: typeof unsearched = fold
     ? listedAreaRows(foundAreas(listed, fold))
     : unsearched;
-  // Closed, its Unterbereiche shrink away first, as Post's rows (the user, 2026-12-21).
   const { ms: motionMs, still } = useMotionTiming();
-  const [closing, setClosing] = useState<ReadonlySet<string>>(() => new Set());
   const closingTimers = useRef(new Map<string, number>());
   const toggleArea = (id: string) => {
-    const notClosing = () =>
-      setClosing((was) => {
-        const next = new Set(was);
-        next.delete(id);
-        return next;
-      });
-    const timer = closingTimers.current.get(id);
-    if (timer !== undefined) {
-      // Pressed again while they shrink away: they grow back from where they are.
-      window.clearTimeout(timer);
-      closingTimers.current.delete(id);
-      return notClosing();
+    if (keptOpen(id) && !still) {
+      window.clearTimeout(closingTimers.current.get(id));
+      setClosing((was) => new Set(was).add(id));
+      closingTimers.current.set(
+        id,
+        window.setTimeout(() => {
+          setClosing((was) => {
+            const next = new Set(was);
+            next.delete(id);
+            return next;
+          });
+        }, foldedAfter(motionMs)),
+      );
     }
-    if (!keptOpen(id) || still) return changeArea(id, null);
-    setClosing((was) => new Set(was).add(id));
-    closingTimers.current.set(
-      id,
-      window.setTimeout(() => {
-        closingTimers.current.delete(id);
-        changeArea(id, false);
-        notClosing();
-      }, foldedAfter(motionMs)),
-    );
+    // Kept at once: one may be on another page before they are gone. Pressed again meanwhile they grow
+    // back from where they are.
+    changeArea(id, null);
   };
-  const isOpenArea = (id: string) => (keptOpen(id) && !closing.has(id)) || shownAnyway.has(id);
+  const isOpenArea = (id: string) => keptOpen(id) || shownAnyway.has(id);
   /** Each row's top area: its own, or the one it stands under. */
   const topOf = new Map<string, string>();
   let top = '';
@@ -356,7 +351,7 @@ export function AreasList({
   /** Whether the line above group `at` shows: the group before has Unterbereiche shown, not going. */
   const lineOpen = (at: number) => {
     const before = areaGroups[at - 1];
-    return Boolean(before && before.length > 1 && !closing.has(keyOf(before[0]!.area)));
+    return Boolean(before && before.length > 1 && !isClosing(keyOf(before[0]!.area)));
   };
   // What newly stands there grows in: Unterbereiche opened – not what a search brings back.
   const areasCame = useCameIn(unsearched.map(({ area }) => cameKey(area)));
@@ -364,7 +359,7 @@ export function AreasList({
   const moving = (area: CloudArea | null) => ({
     slide: false,
     appear: areasCame.has(cameKey(area)) && !(area && made(area.id)),
-    leave: closing.has(topOf.get(keyOf(area)) ?? '') && area?.id !== topOf.get(keyOf(area)),
+    leave: isClosing(topOf.get(keyOf(area)) ?? '') && area?.id !== topOf.get(keyOf(area)),
   });
   const nameOf = (area: CloudArea) =>
     areaNaming === area.id ? (
