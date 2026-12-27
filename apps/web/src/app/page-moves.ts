@@ -62,7 +62,10 @@ function pageOf(location: Pick<Location, 'pathname' | 'search'>): Page {
   if (!id) return page(kind, 0);
   if (kind === 'bereich') return page('bereiche', 1, `bereich/${id}`);
   if (kind === 'chat') return page('team', 1);
-  if (kind === 'ordner' || kind === 'seite') return page(null, 2);
+  // One's own page is passed on to „Notizen“ (`PagePage`): the same one.
+  if (kind === 'seite') return page(null, 2, `seite/${id}`);
+  if (kind === 'notizen') return page(kind, 1, `seite/${id}`);
+  if (kind === 'ordner') return page(null, 2);
   return page(kind, more ? 2 : 1);
 }
 
@@ -203,9 +206,10 @@ export function installPageMoves(router: typeof appRouter) {
     }
     const narrow = window.matchMedia(NARROW_QUERY).matches && elsewhere;
     if (narrow) keepScroll(addressOf(left));
-    // A page that writes itself into its own entry as it comes (`useOpenedFrom`) goes nowhere: the
-    // movement to it runs just then, and without its direction it stood still until its time was over.
-    if (next || historyAction !== 'REPLACE' || elsewhere) root.dataset.pageMove = next ?? 'none';
+    // A page that writes itself into its own entry as it comes (`useOpenedFrom`) or passes one on (an
+    // area without a chat) goes nowhere: the movement to it runs just then, and without its direction
+    // it stood still until its time was over.
+    if (next || historyAction !== 'REPLACE') root.dataset.pageMove = next ?? 'none';
     root.style.setProperty('--page-move-ms', `${motionMs()}ms`);
     arrival = {
       state,
