@@ -839,16 +839,17 @@ export function MailInbox({
       ) : (
         <ColumnLabel label="Anhang" search={typeColumn('file')} className={COLUMNS.files} />
       )}
-      {/* As wide as the rows' date and button (`DATE_COLUMN`): every name stands over its column. */}
-      <ColumnLabel
-        label="Datum"
-        sort={byDate}
+      {/* As wide as the rows' date and button (`DATE_COLUMN`): every name stands over its column. The
+          name itself only as wide as its word: from there it goes to its place, the rows turning. */}
+      <span
         className={cn(
-          'ml-auto justify-end',
-          tall ? 'shrink-0' : DATE_COLUMN,
+          'ml-auto flex shrink-0 justify-end',
+          !tall && DATE_COLUMN,
           !tall && folder === INBOX && TICK_ROOM,
         )}
-      />
+      >
+        <ColumnLabel label="Datum" sort={byDate} />
+      </span>
     </ListHeader>
   );
   // Marked spam or not, it moves at once (the server's list follows). In the Posteingang, one with
