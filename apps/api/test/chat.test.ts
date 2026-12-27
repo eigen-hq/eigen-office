@@ -4527,7 +4527,7 @@ describe('Chat – the workspace’s messages', () => {
         send(
           'POST',
           `/workspaces/${ctx.workspaceId}/todos`,
-          { title, areaId: pushArea, assigneeId },
+          { title, areaId: pushArea, assigneeIds: [assigneeId] },
           cookie,
         ),
         201,
@@ -4543,6 +4543,9 @@ describe('Chat – the workspace’s messages', () => {
       url: `/w/${ctx.workspaceId}/dateien/aufgaben?aufgabe=${given.id}`,
       count: (firstPush.count as number) + 1,
     });
+    // Another does it with him, and no longer: he is not told again (counted with the next).
+    for (const assigneeIds of [[ben.user.id, ctx.ownerId], [ben.user.id]])
+      await ok(send('PATCH', `/todos/${given.id}`, { assigneeIds }));
     leaveTab();
     // Declined, it goes back to its writer: told there as given back, no more on Ben's icon.
     await ok(

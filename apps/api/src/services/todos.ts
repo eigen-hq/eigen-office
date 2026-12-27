@@ -335,12 +335,17 @@ async function tellTodos(deps: AppDeps, row: Pick<TodoRow, 'workspaceId' | 'area
   chatLive.publish(row.workspaceId, audience, { type: 'todos' });
 }
 
-/** Whose „Eingang“ it waits in by itself: none's for a sub-task, that waits with its to-do. */
-const waiterOf = (row: Pick<TodoRow, 'triage' | 'parentId' | 'assigneeId' | 'ownerId'>) =>
-  row.triage && !row.parentId ? (row.assigneeId ?? row.ownerId) : null;
+/** Whose „Eingang“ it waits in by itself: no one's for a sub-task, that waits with its to-do. */
+const waitersOf = (
+  row: Pick<TodoRow, 'triage' | 'parentId' | 'assigneeIds' | 'ownerId'>,
+): readonly string[] => {
+  if (!row.triage || row.parentId) return [];
+  if (row.assigneeIds.length > 0) return row.assigneeIds;
+  return row.ownerId ? [row.ownerId] : [];
+};
 
 /**
- * Web Push to the one whose „Eingang“ it newly waits in (`before`: as it was) – not for what one
+ * Web Push to those whose „Eingang“ it newly waits in (`before`: as it was) – not for what one
  * put there oneself, but for what an AI did as one (the user, 2026-12-27). An area's without
  * anyone named waits for all who see it: nobody is rung. Told with a tab open too: no page does.
  * In the background: the to-do is kept, whatever becomes of it.
@@ -351,27 +356,30 @@ function pushWaiting(
   row: TodoRow,
   { before, by, back = false }: { before?: TodoRow; by?: By; back?: boolean } = {},
 ) {
-  const waiter = waiterOf(row);
-  if (!waiter || (before && waiterOf(before) === waiter)) return;
-  if (waiter === userId && !by?.ai) return;
+  const already = before ? waitersOf(before) : [];
+  const waiters = waitersOf(row).filter(
+    (id) => !already.includes(id) && (id !== userId || !!by?.ai),
+  );
+  if (waiters.length === 0) return;
   void (async () => {
     const author = (await authorsOf(deps.db, [userId])).get(userId) ?? null;
     const who = author?.name ?? 'Jemand';
-    pushTo(
-      deps,
-      row.workspaceId,
-      [waiter],
-      {
-        title:
-          waiter === userId
-            ? 'Neue Aufgabe im Eingang'
-            : `${who} gibt dir eine Aufgabe${back ? ' zurück' : ''}`,
-        body: row.title,
-        tag: `todo:${row.id}`,
-        url: `/w/${row.workspaceId}/dateien/aufgaben?aufgabe=${encodeURIComponent(row.id)}`,
-      },
-      waiter === userId ? undefined : () => pushIcon(deps, { author }),
-    );
+    for (const waiter of waiters)
+      pushTo(
+        deps,
+        row.workspaceId,
+        [waiter],
+        {
+          title:
+            waiter === userId
+              ? 'Neue Aufgabe im Eingang'
+              : `${who} gibt dir eine Aufgabe${back ? ' zurück' : ''}`,
+          body: row.title,
+          tag: `todo:${row.id}`,
+          url: `/w/${row.workspaceId}/dateien/aufgaben?aufgabe=${encodeURIComponent(row.id)}`,
+        },
+        waiter === userId ? undefined : () => pushIcon(deps, { author }),
+      );
   })().catch((error: unknown) => deps.log.warn(`Web Push for a to-do: ${String(error)}`));
 }
 

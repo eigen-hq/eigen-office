@@ -257,7 +257,7 @@ export const staysWithOthers = (todo: Pick<Todo, 'assignees'>, userId: string) =
 
 /** How many wait in one's „Eingang“ – „Aufgaben“'s count. */
 export const waitingTodos = (
-  todos: readonly Pick<Todo, 'triage' | 'assignee'>[],
+  todos: readonly Pick<Todo, 'triage' | 'assignees'>[],
   userId: string,
 ): number => todos.filter((todo) => waitsFor(todo, userId)).length;
 
