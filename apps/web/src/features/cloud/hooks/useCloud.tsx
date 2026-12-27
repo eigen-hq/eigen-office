@@ -329,8 +329,15 @@ export function CloudProvider({
   const [barRow, setBarRow] = useState<string | null>(null);
   const [renaming, setRenaming] = useState<CloudUi['renaming']>(null);
   // Each with when the server had it deleted (`null` while asked): only a list fetched later than
-  // that tells it is back.
+  // that tells it is back. The time in a ref: the pages, and every row with them, are drawn again
+  // only as something is gone or back, not once more for the server's answer.
   const [gone, setGone] = useState<ReadonlyMap<string, number | null>>(() => new Map());
+  const goneAt = useRef(gone);
+  const keepGone = useCallback((next: ReadonlyMap<string, number | null>) => {
+    const was = goneAt.current;
+    goneAt.current = next;
+    if (next.size !== was.size || [...next.keys()].some((id) => !was.has(id))) setGone(next);
+  }, []);
   const [refused, setRefused] = useState<ReadonlyMap<string, string>>(() => new Map());
   const trashShown = useRef(false);
   const showRefused = useCallback(() => {
@@ -414,15 +421,13 @@ export function CloudProvider({
         const fetched = event.query.state.dataUpdatedAt;
         const back = (listing?.nodes ?? []).filter((node) => !node.deleted).map((node) => node.id);
         if (back.length === 0) return;
-        setGone((now) => {
-          const ids = back.filter((each) => {
-            const at = now.get(each);
-            return at !== undefined && at !== null && fetched > at + GONE_SETTLE_MS;
-          });
-          return ids.length === 0 ? now : without(now, ids);
+        const ids = back.filter((each) => {
+          const at = goneAt.current.get(each);
+          return at !== undefined && at !== null && fetched > at + GONE_SETTLE_MS;
         });
+        if (ids.length > 0) keepGone(without(goneAt.current, ids));
       }),
-    [client, workspace.id],
+    [client, keepGone, workspace.id],
   );
   const computerChanged = useComputerChanged(workspace.id);
   const onComputer = useOnThisComputer(workspace.id);
@@ -539,20 +544,20 @@ export function CloudProvider({
   const restore = useCallback(
     (nodes: readonly CloudNode[]) => {
       const ids = nodes.map((node) => node.id);
-      setGone((now) => without(now, ids));
+      keepGone(without(goneAt.current, ids));
       dissolve(ids, () => settle(nodes, restoreNodes.mutateAsync, 'wiederhergestellt'));
     },
-    [settle, restoreNodes.mutateAsync],
+    [keepGone, settle, restoreNodes.mutateAsync],
   );
 
   const trashNow = useCallback(
     (asked: readonly CloudNode[]) => {
       // Not those already going (⌫ twice): the second time the server would refuse them.
-      const nodes = asked.filter((node) => gone.get(node.id) !== null);
+      const nodes = asked.filter((node) => goneAt.current.get(node.id) !== null);
       if (nodes.length === 0) return;
       const ids = nodes.map((node) => node.id);
       // Gone at once: their details close and are not asked for again.
-      setGone((now) => new Map([...now, ...ids.map((id) => [id, null] as const)]));
+      keepGone(new Map([...goneAt.current, ...ids.map((id) => [id, null] as const)]));
       // Not `mutate` with its callbacks: of two deletes at once only the last one's come – the first
       // was refused without a word.
       const remove = () =>
@@ -560,17 +565,11 @@ export function CloudProvider({
           (result) => {
             const [skipped] = result.skipped;
             const at = Date.now();
-            setGone(
-              (now) =>
-                new Map(
-                  [
-                    ...without(
-                      now,
-                      result.skipped.map((each) => each.id),
-                    ),
-                  ].map(([id, when]) => [id, ids.includes(id) ? at : when]),
-                ),
+            const left = without(
+              goneAt.current,
+              result.skipped.map((each) => each.id),
             );
+            keepGone(new Map([...left].map(([id, when]) => [id, ids.includes(id) ? at : when])));
             // Gone from the list, no word about it – only about what stayed.
             if (!skipped) return;
             if (result.nodes.length === 0) return showToast(skipped.reason, 'danger');
@@ -578,14 +577,14 @@ export function CloudProvider({
             showToast(withSkipped(named(names, 'gelöscht'), result.skipped), 'danger');
           },
           (error: Error) => {
-            setGone((now) => without(now, ids));
+            keepGone(without(goneAt.current, ids));
             failed(error);
           },
         );
       // Seen going, then the list lets go of them.
       dissolve(ids, remove);
     },
-    [extensions, failed, gone, mutateTrash],
+    [extensions, failed, keepGone, mutateTrash],
   );
 
   const trash = useCallback(
