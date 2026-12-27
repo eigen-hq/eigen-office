@@ -3,6 +3,7 @@ import {
   use,
   useCallback,
   useEffect,
+  useMemo,
   useRef,
   useState,
   type ReactNode,
@@ -77,13 +78,10 @@ export function ChatProvider({
   workspace: Workspace;
   children: ReactNode;
 }) {
-  const pathOf = (channel: ChannelPlace) => routes.cloudChatOf(workspace.id, channel);
-  const agentPath = (agentId: string) => routes.cloudAgent(workspace.id, agentId);
-  const homePath = routes.cloud(workspace.id);
-  const mailPath = routes.cloudMail(workspace.id);
-  const mailThreadPath = (threadId: string) => routes.cloudMailThread(workspace.id, threadId);
-  const mailAccountsPath = routes.cloudMailAccounts(workspace.id);
-  const newMailboxPath = routes.cloudNewMailbox(workspace.id);
+  const pathOf = useCallback(
+    (channel: ChannelPlace) => routes.cloudChatOf(workspace.id, channel),
+    [workspace.id],
+  );
   const me = useMe().data?.viewer.author ?? null;
   const home = useChatHome(workspace.id);
   const open = useRef<string | null>(null);
@@ -127,6 +125,11 @@ export function ChatProvider({
     const timer = window.setInterval(() => {
       const at = Date.now();
       setTyping((now) => {
+        // Nobody done: the same, or all that read the chats' state were drawn every second.
+        if (
+          ![...now.values()].some((people) => [...people.values()].some((one) => one.until <= at))
+        )
+          return now;
         const next = new Map<string, Map<string, { author: Author; until: number }>>();
         for (const [channelId, people] of now) {
           const left = new Map([...people].filter(([, each]) => each.until > at));
@@ -169,8 +172,10 @@ export function ChatProvider({
     (channelId: string) => allChannels(data).find((each) => each.id === channelId),
     [data],
   );
-  const ui: ChatUi | null = me
-    ? {
+  // Another one only when something in it is: every page reads it.
+  const ui = useMemo<ChatUi | null>(
+    () =>
+      me && {
         workspace,
         me,
         home: data,
@@ -179,13 +184,14 @@ export function ChatProvider({
         setOpenChannel,
         channel,
         pathOf,
-        agentPath,
-        homePath,
-        mailPath,
-        mailThreadPath,
-        mailAccountsPath,
-        newMailboxPath,
-      }
-    : null;
+        agentPath: (agentId) => routes.cloudAgent(workspace.id, agentId),
+        homePath: routes.cloud(workspace.id),
+        mailPath: routes.cloudMail(workspace.id),
+        mailThreadPath: (threadId) => routes.cloudMailThread(workspace.id, threadId),
+        mailAccountsPath: routes.cloudMailAccounts(workspace.id),
+        newMailboxPath: routes.cloudNewMailbox(workspace.id),
+      },
+    [workspace, me, data, typingIn, setOpenChannel, channel, pathOf],
+  );
   return <Context value={ui}>{children}</Context>;
 }
