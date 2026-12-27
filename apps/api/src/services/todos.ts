@@ -848,9 +848,11 @@ export async function declineTodo(
     const [one] = await tx
       .update(todos)
       .set({ assigneeIds, updatedAt: now })
-      .where(and(eq(todos.id, row.id), eq(todos.triage, true)))
+      .where(
+        and(eq(todos.id, row.id), eq(todos.triage, true), eq(todos.assigneeIds, row.assigneeIds)),
+      )
       .returning();
-    if (!one) throw badRequest('Diese Aufgabe ist nicht mehr im Eingang.');
+    if (!one) return null;
     // Its sub-tasks wait where it does; one the others do too stays theirs.
     const below = await tx
       .select({ id: todos.id, assigneeIds: todos.assigneeIds })
@@ -875,6 +877,8 @@ export async function declineTodo(
     await say(tx);
     return one;
   });
+  // Another declined it or it was given on meanwhile: declined as it stands now.
+  if (!updated) return declineTodo(deps, userId, todoId, reason);
   await tellTodos(deps, updated);
   pushWaiting(deps, userId, updated, { before: row, back: true });
   const [returned] = await toTodos(deps, ctx, [updated]);

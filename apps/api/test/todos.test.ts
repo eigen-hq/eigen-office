@@ -1170,6 +1170,21 @@ describe('To-dos', () => {
       });
     }
     expect((await send('POST', `/todos/${shared.id}/decline`, {}, ben.cookie)).status).toBe(400);
+    // Both at once: neither gets it back, it goes to who wrote it.
+    const atOnce = await make({
+      title: 'Plakate',
+      areaId: sales.id,
+      assigneeIds: [anna.user.id, ben.user.id],
+    });
+    await Promise.all(
+      [anna, ben].map(({ cookie }) =>
+        ok(send('POST', `/todos/${atOnce.id}/decline`, { reason: 'Keine Zeit' }, cookie)),
+      ),
+    );
+    expect(await ok<Todo>(send('GET', `/todos/${atOnce.id}`))).toMatchObject({
+      triage: true,
+      assignees: [{ id: ctx.ownerId }],
+    });
     // Its sub-task goes along with everyone on it; the history tells of each on their own; one
     // who does not see the area is refused, those on it already stay.
     const people = async (assigneeIds: string[]) =>
