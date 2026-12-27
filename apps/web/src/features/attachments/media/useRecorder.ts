@@ -10,6 +10,7 @@ import {
   SCREEN_BITRATES,
   SCREEN_CONSTRAINTS,
   VIDEO_CONSTRAINTS,
+  VOICE_CONSTRAINTS,
   type VideoSource,
 } from './lib/recording';
 import { holdReload } from '@/lib/app-version';
@@ -134,7 +135,7 @@ export function useRecorder(
     if (!canRecord()) return Promise.resolve(null);
     pendingRef.current = navigator.mediaDevices
       .getUserMedia({
-        audio: AUDIO_CONSTRAINTS,
+        audio: kind === 'audio' ? VOICE_CONSTRAINTS : AUDIO_CONSTRAINTS,
         video: kind === 'video' && source !== 'screen' ? VIDEO_CONSTRAINTS : false,
       })
       .then(

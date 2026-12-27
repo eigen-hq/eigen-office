@@ -7,8 +7,8 @@ import { MAX_MEDIA_PEAKS, type MediaKind } from '@slider/shared';
  */
 
 /**
- * Formats in order of preference. Opus is made for speech: 24 kbit/s mono sounds clear and costs
- * ~180 KB per minute. Video is MP4 (H.264/AAC) wherever the browser records it: Safari records
+ * Formats in order of preference. Opus is made for speech; AAC is for browsers that cannot record
+ * it. Video is MP4 (H.264/AAC) wherever the browser records it: Safari records
  * WebM nowadays but cannot play it back, and a recording must play for every viewer, not only
  * in the browser that made it. WebM is the fallback for browsers without MP4 recording (Firefox).
  */
@@ -27,9 +27,12 @@ const RECORDER_FORMATS: Record<MediaKind, readonly string[]> = {
   ],
 };
 
-/** Bits per second. 720p at 1.5 Mbit/s + audio ≈ 11 MB per minute. */
+/**
+ * Bits per second. A voice message is nothing but its sound: 96 kbit/s mono (≈ 720 KB per minute)
+ * – 24 sounded thin (the user, 2026-12-27). 720p at 1.5 Mbit/s + audio ≈ 11 MB per minute.
+ */
 export const RECORDER_BITRATES: Record<MediaKind, MediaRecorderOptions> = {
-  audio: { audioBitsPerSecond: 24_000 },
+  audio: { audioBitsPerSecond: 96_000 },
   video: { videoBitsPerSecond: 1_500_000, audioBitsPerSecond: 64_000 },
 };
 
@@ -38,6 +41,12 @@ export const AUDIO_CONSTRAINTS: MediaTrackConstraints = {
   echoCancellation: true,
   noiseSuppression: true,
   autoGainControl: true,
+};
+
+/** A voice message: nothing plays that could echo, and the browser's echo filter dulls the voice. */
+export const VOICE_CONSTRAINTS: MediaTrackConstraints = {
+  ...AUDIO_CONSTRAINTS,
+  echoCancellation: false,
 };
 
 /** A face in a message: 720p at 30 fps looks sharp without huge files. */
