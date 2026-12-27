@@ -331,9 +331,15 @@ export function Preview() {
         <header
           className={cn('page-head flex shrink-0 items-center gap-2 pr-3 pl-4', rowHeightClass)}
         >
+          {/* A long name scrolls sideways (the user, 2026-12-27); another one starts at its start.
+            „…“ only there: scrolled, the browsers leave out what it stood for. */}
           <h2
+            key={asked}
             title={node?.name ?? name}
-            className="min-w-0 flex-1 truncate text-lg font-semibold text-foreground"
+            onScroll={({ currentTarget }) =>
+              currentTarget.toggleAttribute('data-scrolled', currentTarget.scrollLeft > 0)
+            }
+            className="no-scrollbar min-w-0 flex-1 overflow-x-auto overflow-y-hidden text-lg font-semibold whitespace-nowrap text-foreground not-data-scrolled:text-ellipsis"
           >
             {node && ui.renaming?.where === 'preview' && ui.renaming.id === node.id ? (
               <NodeNameInput node={node} />
