@@ -159,7 +159,8 @@ export function MailboxTitle({ view }: { view: MailViewState }) {
     <>
       <span
         title={open.address}
-        className={cn(ROW_MENU_CLASS, 'truncate')}
+        // A box of its own, as wide as its words: held, it sinks – a line of text does not.
+        className={cn(ROW_MENU_CLASS, 'block w-fit max-w-full truncate')}
         onDoubleClick={() => setRenaming(open.id)}
         {...menu.props}
       >
