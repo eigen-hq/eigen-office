@@ -104,11 +104,12 @@ export function CalendarStrip({
       if (phase === 'glide') phase = axis ? 'tail' : 'idle';
       if (at === 1) return stay();
       turned = true;
+      toward = at > 1 ? 1 : -1;
       // A turn overtaken (another day asked, the same page again) brings no new middle: the strip
       // does not stay deaf for that.
       window.clearTimeout(unturn);
       unturn = window.setTimeout(() => (turned = false), 1500);
-      step(at > 1 ? 1 : -1);
+      step(toward);
     };
     // Safari before 26 has no `scrollend`: resting is a pause in the scrolling there.
     const hasEnd = 'onscrollend' in window;
@@ -227,7 +228,11 @@ export function CalendarStrip({
     };
     el.addEventListener('wheel', onWheel, { passive: false });
     const resized = new ResizeObserver(() => {
-      el.scrollLeft = el.clientWidth;
+      // Gliding or turned, the new middle not in yet: the page gone to is there now, not the old one.
+      const cut = Boolean(stopGlide);
+      stop();
+      el.scrollLeft = el.clientWidth * (1 + (cut || turned ? toward : 0));
+      if (cut) settle();
     });
     resized.observe(el);
     return () => {
