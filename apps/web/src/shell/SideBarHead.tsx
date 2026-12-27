@@ -1,6 +1,6 @@
 import { SuiteLogo } from '@/features/cloud';
 import { SidebarMenuButton } from '@/components/ui/sidebar';
-import { useActiveWorkspace, WorkspaceButton, WorkspacePanel } from '@/features/workspaces';
+import { useActiveWorkspace, WorkspaceButton } from '@/features/workspaces';
 import { useSettingsPanel } from '@/lib/settings-panel';
 import { ROW_MENU_CLASS, type useRowMenu } from '@/hooks/use-row-menu';
 import { cn } from '@/lib/utils';
@@ -58,13 +58,13 @@ export function SideBarHead({ menu }: { menu: ReturnType<typeof useRowMenu> }) {
 }
 
 /**
- * The bar's foot: the settings and the workspace's picture (its menu), in this order open and
+ * The bar's foot: the settings and the workspace's picture (its tab in them), in this order open and
  * folded. One's own picture is not among them (the user, 2026-12-27): an account belongs to its
  * one workspace; one's profile is the settings' first tab.
  * Open, they stand in the fold button's row, the settings beside it, the picture at the right
  * end – no arrow, no calendar. Folded, they always stand over the fold button as the bar's other
- * icons, no arrow either (the user, 2026-12-22). Each opens the side panel at the right
- * (`MenuPanel`), pressed again it closes; while it is open its button has the primary ground, as the
+ * icons, no arrow either (the user, 2026-12-22). Both open the settings' side panel at the
+ * right (`MenuPanel`), pressed again it closes; while it is open on its tab its button has the primary ground, as the
  * row of the page one is on (the user, 2026-12-22). Folding, they glide from the row to the column
  * and back with the bar (`GlideInBar`, the user, 2026-12-23) – the same buttons in both.
  */
@@ -78,8 +78,7 @@ export function SideBarFoot({
   onFold?: ((folded: boolean) => void) | undefined;
 }) {
   const workspace = useActiveWorkspace();
-  const preferences = useSettingsPanel('preferences');
-  const workspaces = useSettingsPanel('workspace');
+  const { button, workspaceButton, panel } = useSettingsPanel();
   if (!workspace) return null;
   return (
     <div className="mt-auto flex shrink-0 flex-col gap-1 pt-8 pointer-coarse:pt-9">
@@ -97,23 +96,22 @@ export function SideBarFoot({
           <Button
             aria-label="Einstellungen"
             size="icon"
-            variant={preferences.button.open ? 'default' : 'ghost'}
+            variant={button.open ? 'default' : 'ghost'}
             // The bar open, beside the fold button: grey as it.
-            className={cn(!folded && !preferences.button.open && 'text-muted-foreground')}
-            aria-expanded={preferences.button.open}
-            onPress={preferences.button.onPress}
+            className={cn(!folded && !button.open && 'text-muted-foreground')}
+            aria-expanded={button.open}
+            onPress={button.onPress}
           >
             <GearSixIcon />
           </Button>
         </GlideInBar>
         <span className={cn('flex shrink-0 gap-1', folded ? 'flex-col' : 'ml-auto')}>
           <GlideInBar folded={folded}>
-            <WorkspaceButton {...workspaces.button} />
+            <WorkspaceButton {...workspaceButton} />
           </GlideInBar>
         </span>
       </div>
-      <WorkspacePanel {...workspaces.panel} />
-      <PreferencesPanel {...preferences.panel} />
+      <PreferencesPanel {...panel} />
     </div>
   );
 }

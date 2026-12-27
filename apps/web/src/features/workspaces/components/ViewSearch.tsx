@@ -13,11 +13,13 @@ import { Button } from '@/components/ui/button';
 import { InputGroup, InputGroupAddon, InputGroupInput } from '@/components/ui/input-group';
 import { MagnifyingGlassIcon, XIcon } from '@phosphor-icons/react';
 
-/** Over a phone's bar it goes over the keyboard by itself: iOS would push the whole page up for it. */
+/** Floating at a phone's foot it goes over the keyboard by itself: iOS would push the whole page up for it. */
 function typeInto(field: HTMLInputElement | null) {
-  const overBar = !!field?.closest('[data-slot="bottom-nav-field"], [data-slot="bottom-nav-over"]');
-  field?.focus({ preventScroll: overBar });
-  if (overBar) expectKeyboard();
+  const floats = !!field?.closest(
+    '[data-slot="bottom-nav-field"], [data-slot="bottom-nav-over"], [data-slot="panel-search"]',
+  );
+  field?.focus({ preventScroll: floats });
+  if (floats) expectKeyboard();
 }
 
 interface ViewSearchProps {
@@ -66,12 +68,12 @@ export function ViewSearch({
   const phone = useMediaQuery(PHONE_QUERY);
   // In its page's path row, right of the breadcrumbs (`CloudPage`) – on a phone every page's.
   const pathEnd = usePathEnd();
-  // Or on a phone over the bar at the lower edge – never a side panel's.
+  // Or on a phone over the bar at the lower edge – a side panel's at its sheet's (`MenuPanel`).
   const pageRow = useSearchRow();
   const barField = useBarField();
   const barActions = useBarActions();
   const wanted = focused || value !== '';
-  const row = phone && !first ? (pageRow ?? (wanted ? barField : null)) : null;
+  const row = phone ? (pageRow ?? (wanted ? barField : null)) : null;
   // Its magnifier among the page's actions, beside that bar folded.
   const inBar = !row && !first ? barActions : null;
   const inPath = !row && !!pathEnd && (phone || !fill);

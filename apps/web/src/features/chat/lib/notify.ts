@@ -15,7 +15,8 @@ import { mayNotify } from '@/lib/notify-prefs';
 /**
  * What counts on the app's icon: what was written to one in a group or directly, a channel
  * where one was named, an agent's answers – as Slack does, not every channel's chatter. A muted
- * conversation („Stummschalten“) counts only where one was named.
+ * conversation („Stummschalten“) counts only where one was named. What waits in „Post“ and
+ * „Aufgaben“ comes on top (`AppBadge`).
  */
 export function badgeCount(home: ChatHome | undefined): number {
   if (!home) return 0;
@@ -30,7 +31,7 @@ export function badgeCount(home: ChatHome | undefined): number {
   );
 }
 
-/** The count on the installed web app's icon. */
+/** The count on the installed web app's icon; an iPhone shows it only with notifications allowed. */
 export function showBadge(count: number): void {
   if (count > 0) void navigator.setAppBadge?.(count).catch(() => {});
   else void navigator.clearAppBadge?.().catch(() => {});

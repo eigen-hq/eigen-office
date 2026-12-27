@@ -36,7 +36,6 @@ export function MembersSection({
     <SettingGroup
       id="mitglieder"
       title="Mitglieder"
-      named={false}
       note="Wer dazugehört und wer Admin ist, legt eure Firmen-Anmeldung fest."
     >
       {members.isLoadingError ? (

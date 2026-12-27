@@ -3,29 +3,29 @@ import { useActiveWorkspace } from '../hooks/useWorkspace';
 import { InstallationRows } from './InstallationRows';
 import { WorkspaceMark } from './WorkspaceMark';
 import { Button } from '@/components/ui/button';
-import { MenuPanel } from '@/components/menu-panel';
 import { SettingGroup } from '@/components/settings';
 import { awaited, usePanelContent } from '@/hooks/use-panel-content';
 
 const load = () => import('./WorkspaceRows').then((module) => module.WorkspaceRows);
 
 /**
- * The workspace one is in, by its logo alone (its name stands in the panel, the user 2026-12-15) –
- * as Slack's top left. It opens the side panel at the right (the user, 2026-12-22):
- * the workspace with all of its settings, as „Einstellungen“ in theirs, and last the other
+ * The workspace one is in, as one tab of „Einstellungen“ (`PreferencesPanel`; the user, 2026-12-27;
+ * before: a side panel of its own): all of its settings, and last the other
  * workspaces one goes to, each another Eigen Office (one installation, one workspace: another one
  * lies at its own address), a click away; „Workspace beitreten …“ takes an address or an invitation link and goes there. No „Neuer Workspace“: a new
  * one is a new installation (the user, 2026-12-15).
+ * `rows`: `null` till its code is there – none on the desktop app's own pages: this computer's, no
+ * installation. `ready`: what they show is there too.
  */
-export function WorkspacePanel({ open, onClose }: { open: boolean; onClose: () => void }) {
+export function useWorkspaceTab(open: boolean, onClose: () => void) {
   const current = useActiveWorkspace();
   const desktop = useAuthProviders().data?.desktop ?? false;
   const platform = useMe().data?.limits?.platform ?? false;
+  const there = !!current && !desktop;
   // What its rows show, asked for as it opens – only what this person sees.
   const id = current?.id ?? '';
-  const asks = open && !!current;
-  const asksMembers = asks && !platform;
-  const asksFiles = asks && current.role === 'admin';
+  const asksMembers = open && there && !platform;
+  const asksFiles = open && there && current.role === 'admin';
   const members = useMembers(id, asksMembers);
   const files = useCloudOverview(id, asksFiles);
   const { Content, panel } = usePanelContent(
@@ -33,26 +33,21 @@ export function WorkspacePanel({ open, onClose }: { open: boolean; onClose: () =
     load,
     !(asksMembers && awaited(members)) && !(asksFiles && awaited(files)),
   );
-  if (!current) return null;
-
-  const others = desktop ? null : <InstallationRows close={onClose} />;
-
-  return (
-    <MenuPanel {...panel} onClose={onClose} title="Workspace">
-      {Content && (
-        <Content workspace={current}>
-          {others && (
-            <SettingGroup id="andere" title="Andere Workspaces">
-              {others}
-            </SettingGroup>
-          )}
-        </Content>
-      )}
-    </MenuPanel>
-  );
+  const rows =
+    there && Content ? (
+      <Content workspace={current}>
+        <SettingGroup id="andere" title="Andere Workspaces">
+          <InstallationRows close={onClose} />
+        </SettingGroup>
+      </Content>
+    ) : null;
+  return { there, rows, ready: panel.open };
 }
 
-/** Its button, at a side bar's foot (`SideBarFoot`); the bar moves it, the panel stays. */
+/**
+ * Its logo alone at a side bar's foot (`SideBarFoot`; its name stands in the settings, the user
+ * 2026-12-15) – as Slack's top left: one sees which one is open, and it leads to its tab there.
+ */
 export function WorkspaceButton({ open, onPress }: { open: boolean; onPress: () => void }) {
   const current = useActiveWorkspace();
   // None on the desktop app's own pages: this computer's, no installation.

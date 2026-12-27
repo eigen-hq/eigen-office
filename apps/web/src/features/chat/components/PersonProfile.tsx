@@ -88,7 +88,7 @@ export function PersonProfile({
                 {/* One child: the note is a flex box, which would swallow the blanks. */}
                 <span>
                   Telefon und Geburtstag trägst du unter{' '}
-                  <InlineButton onPress={() => openSettings('account')}>
+                  <InlineButton onPress={() => openSettings('profil')}>
                     Einstellungen › Profil
                   </InlineButton>{' '}
                   ein.

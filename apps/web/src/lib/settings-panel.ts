@@ -1,19 +1,24 @@
 import { useSyncExternalStore } from 'react';
-import { BellIcon, FoldersIcon, MailboxIcon, PaletteIcon, UserIcon } from '@phosphor-icons/react';
+import {
+  BellIcon,
+  BuildingsIcon,
+  FoldersIcon,
+  MailboxIcon,
+  PaletteIcon,
+  UserIcon,
+} from '@phosphor-icons/react';
 
 /*
- * The settings are side panels only (the user, 2026-12-22), no pages: one's own („Einstellungen“,
- * one's profile a tab of them, the user, 2026-12-27) and the workspace's. Which is open is known
- * here, and the tab it is on, so that also a place in a page opens one („Telefon … trägst du unter
- * Profil ein“) – the buttons and panels stand in the side bar's foot (`SideBarFoot`), on a phone in
- * the bar at the lower edge.
+ * The settings are one side panel, „Einstellungen“ (the user, 2026-12-22, 2026-12-27), no pages: one's
+ * profile and the workspace are tabs of it. Whether it is open is known here, and the tab it is on, so
+ * that also a place in a page opens one („Telefon … trägst du unter Profil ein“) – the buttons and the
+ * panel stand in the side bar's foot (`SideBarFoot`), on a phone in the bar at the lower edge.
  */
-
-type SettingsPanel = 'preferences' | 'workspace';
 
 /** The tabs of „Einstellungen“, by what is in them, in their order; Post and Dateien with their places' icons. */
 export const PREFERENCE_TABS = [
   { id: 'profil', title: 'Profil', icon: UserIcon },
+  { id: 'workspace', title: 'Workspace', icon: BuildingsIcon },
   { id: 'darstellung', title: 'Darstellung', icon: PaletteIcon },
   { id: 'mitteilungen', title: 'Mitteilungen', icon: BellIcon },
   { id: 'post', title: 'Post', icon: MailboxIcon },
@@ -22,39 +27,41 @@ export const PREFERENCE_TABS = [
 
 export type PreferenceTab = (typeof PREFERENCE_TABS)[number]['id'];
 
-let current: SettingsPanel | null = null;
+let open = false;
 /** Closing leaves it: the panel slides out as it was. */
 let tab: PreferenceTab = 'profil';
 const listeners = new Set<() => void>();
 
-function set(next: SettingsPanel | null, nextTab = tab) {
-  current = next;
+function set(nextOpen: boolean, nextTab = tab) {
+  open = nextOpen;
   tab = nextTab;
   for (const listener of listeners) listener();
 }
 
-/** Opens it – „Einstellungen“ on the first tab, or on the one asked for. `account`: on one's profile. */
-export const openSettings = (panel: SettingsPanel | 'account', on: PreferenceTab = 'profil') =>
-  set(panel === 'account' ? 'preferences' : panel, on);
+/** Opens „Einstellungen“, on the first tab or on the one asked for. */
+export const openSettings = (on: PreferenceTab = 'profil') => set(true, on);
 
-/** Its own only: closed because another took its place, that one stays. */
-const closeSettings = (panel: SettingsPanel) => {
-  if (current === panel) set(null);
-};
+const closeSettings = () => set(false);
 
-const pickTab = (next: PreferenceTab) => set(current, next);
+const pickTab = (next: PreferenceTab) => set(open, next);
 
 const subscribe = (listener: () => void) => {
   listeners.add(listener);
   return () => listeners.delete(listener);
 };
 
-/** A panel's button and the panel itself, each what it takes. */
-export function useSettingsPanel(panel: SettingsPanel) {
-  const open = useSyncExternalStore(subscribe, () => current) === panel;
+/** The panel, and its two buttons: the workspace's is for its tab, the settings' for all others. */
+export function useSettingsPanel() {
+  const isOpen = useSyncExternalStore(subscribe, () => open);
+  const atWorkspace = useSyncExternalStore(subscribe, () => tab === 'workspace');
+  const button = (mine: boolean, on: PreferenceTab) => {
+    const pressed = isOpen && mine;
+    return { open: pressed, onPress: () => (pressed ? closeSettings() : openSettings(on)) };
+  };
   return {
-    button: { open, onPress: () => (open ? closeSettings(panel) : openSettings(panel)) },
-    panel: { open, onClose: () => closeSettings(panel) },
+    button: button(!atWorkspace, 'profil'),
+    workspaceButton: button(atWorkspace, 'workspace'),
+    panel: { open: isOpen, onClose: closeSettings },
   };
 }
 
