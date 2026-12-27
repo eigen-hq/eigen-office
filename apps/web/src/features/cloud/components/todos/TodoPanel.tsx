@@ -102,8 +102,10 @@ export function TodoPanel() {
   const shown = useShownTodo();
   const todos = useTodos(ui.workspace.id, null, shown.id !== null);
   const todo = todos.data?.find((each) => each.id === shown.id) ?? null;
-  // It slides in with it, as a file with its details: nothing pops in on the way.
+  // It slides in with it, as a file with its details: nothing pops in on the way. Failed once it is
+  // not waited for: what the panel shows asks again as it comes, and it went and came without end.
   const activity = useTodoActivity(ui.workspace.id, todo?.id ?? null);
+  const waits = activity.isLoading && activity.errorUpdateCount === 0;
   const change = useChange(todo);
   // Kept from one to-do to the next, as a file's.
   const [tab, setTab] = useState<Tab>('details');
@@ -114,8 +116,8 @@ export function TodoPanel() {
     // eslint-disable-next-line react-hooks/exhaustive-deps -- once it is gone
   }, [missing]);
   useEscapeToClose(!!shown.id, () => shown.close(null));
-  if (!shown.id || !todo || activity.isLoading)
-    return <PanelPresence loading={!!shown.id && (todos.isPending || activity.isLoading)} />;
+  if (!shown.id || !todo || waits)
+    return <PanelPresence loading={!!shown.id && (todos.isPending || waits)} />;
   return (
     <PanelPresence>
       <SidePanel aria-label={`Aufgabe #${todo.number}`} onClose={() => shown.close(null)}>
