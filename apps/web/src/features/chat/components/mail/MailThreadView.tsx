@@ -4,7 +4,7 @@ import { Separator } from '@/components/ui/separator';
 import { useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { useLocation, useNavigate } from 'react-router';
 import { useQueryClient } from '@tanstack/react-query';
-import { Fold } from '@/components/motion';
+import { Fold, useMotionTiming } from '@/components/motion';
 import {
   API_PREFIX,
   bareSubject,
@@ -331,6 +331,25 @@ function useReplyKeys(keys: Partial<Record<'r' | 'a' | 'f' | 'e', () => void>>) 
   }, [keys]);
 }
 
+/**
+ * Puts the scroll right (`put`) as the mails fold and till they stand (`Fold`, `OnRows`): what opens
+ * or closes above a mail moves it all the way – or till one scrolls oneself.
+ */
+function putWhileFolding(scroller: HTMLElement, mails: HTMLElement, put: () => void, ms: number) {
+  put();
+  const observer = new ResizeObserver(put);
+  for (const mail of Array.from(mails.children)) observer.observe(mail);
+  const own = ['wheel', 'touchstart', 'pointerdown', 'keydown'] as const;
+  const stop = () => {
+    observer.disconnect();
+    window.clearTimeout(done);
+    for (const type of own) scroller.removeEventListener(type, stop);
+  };
+  const done = window.setTimeout(stop, ms + 200);
+  for (const type of own) scroller.addEventListener(type, stop, { passive: true });
+  return stop;
+}
+
 /** Words marked: the browser's own menu, to copy them. */
 const hasMarkedWords: RowMenuOptions['unless'] = (_target, _row, by) =>
   by === 'click' && window.getSelection()?.isCollapsed === false;
@@ -371,6 +390,7 @@ function MailCards({
   useReplyKeys(keys);
   const scrollRef = useRef<HTMLDivElement>(null);
   const listRef = useRef<HTMLOListElement>(null);
+  const { ms: foldMs } = useMotionTiming();
   const last = thread.messages.at(-1);
   const several = thread.messages.length > 1;
   const known = knownIn(thread);
@@ -435,16 +455,13 @@ function MailCards({
     const held = anchor.current;
     anchor.current = null;
     const scroller = scrollRef.current;
-    if (!held || !scroller) return;
+    if (!held || !scroller || !listRef.current) return;
     const hold = () => {
       const top = topOf(held.id);
       if (top !== null) scroller.scrollTop += top - held.top;
     };
-    hold();
-    // Once more after the opened ones took their whole rows (`OnRows` sets them a step later).
-    const frame = requestAnimationFrame(hold);
-    return () => cancelAnimationFrame(frame);
-  }, [opened]);
+    return putWhileFolding(scroller, listRef.current, hold, foldMs);
+  }, [opened, foldMs]);
   // The head's button (`MailThreadView`): the mail opened from the list stays where it stands.
   const toggleAll = () => {
     const from = focus;
@@ -470,7 +487,7 @@ function MailCards({
   // comes or is sent. One opened further down: there, with the closed one above it in sight.
   useLayoutEffect(() => {
     const scroller = scrollRef.current;
-    if (!scroller) return;
+    if (!scroller || !listRef.current) return;
     const item =
       focus && focus !== last?.id
         ? listRef.current?.querySelector<HTMLElement>(`[data-mail="${CSS.escape(focus)}"]`)
@@ -486,12 +503,10 @@ function MailCards({
           covered
         : 0;
     };
-    place();
-    // Once more after the mails took their whole rows (`OnRows` sets them a step later): Safari
+    // Not only once: before the mails took their whole rows (`OnRows` sets them a step later) Safari
     // stopped short of it, the line of the mail before at the top edge (the user, 2026-12-24).
-    const frame = requestAnimationFrame(place);
-    return () => cancelAnimationFrame(frame);
-  }, [thread.id, focus, last?.id]);
+    return putWhileFolding(scroller, listRef.current, place, foldMs);
+  }, [thread.id, focus, last?.id, foldMs]);
   // A mail that comes or is sent opens.
   const [lastSeen, setLastSeen] = useState(last?.id);
   if (last && lastSeen !== last.id) {
