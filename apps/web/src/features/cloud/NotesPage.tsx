@@ -259,8 +259,9 @@ export function Component() {
   const fresh = params.has(NEW_PAGE_PARAM);
   // „Papierkorb“: nothing opens there – brought back first.
   const inTrash = !asked && params.get(CLOUD_LIST_PARAM) === TRASH.value;
-  // Deleted here: the next one opens in its place.
-  const pageId = asked && !ui.gone.has(asked) ? asked : null;
+  // Deleted here: the next one opens in its place. Alone in a narrow window it stays till the way back
+  // to the list: that moves the note away, and not a list over the list.
+  const pageId = asked && !(wide && ui.gone.has(asked)) ? asked : null;
 
   const [draft, setDraft] = useState<Draft>({ round: 0, making: false, madeId: null });
   const placeables = withOwnArea(ui.home) ?? [];
