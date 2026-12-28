@@ -1,25 +1,37 @@
 import type { AccentColor } from '@slider/shared';
 import { BRAND_COLORS } from '@slider/shared';
-import { useState, type ReactNode } from 'react';
-import { SIDEBAR_KEY, SIDEBAR_STATES, useStoredChoice } from '@/features/cloud';
+import type { ReactNode } from 'react';
+import { SIDEBAR_DEFAULT, SIDEBAR_KEY, SIDEBAR_STATES, useStoredChoice } from '@/features/cloud';
 import { ACCENT_COLOR_NAMES, accentColor } from '@/lib/accent';
 import { useUpdateMe } from '@/lib/api';
-import { MOTION_MS, storeMotionMs, useMotionMs, type MotionMs } from '@/lib/preferences/motion-ms';
-import { useTileSize, type TileSize } from '@/lib/preferences/tile-size';
-import { writeString } from '@/lib/storage';
-import { useThemePreference, type ThemePreference } from '@/lib/theme';
+import {
+  MOTION_MS,
+  MOTION_MS_DEFAULT,
+  storeMotionMs,
+  useMotionMs,
+  type MotionMs,
+} from '@/lib/preferences/motion-ms';
+import { TILE_SIZE_DEFAULT, useTileSize, type TileSize } from '@/lib/preferences/tile-size';
+import { THEME_DEFAULT, useThemePreference, type ThemePreference } from '@/lib/theme';
 import { showToast } from '@/lib/toast';
-import { readViewDefault, VIEW_DEFAULT_KEY, type ViewDefault } from '@/lib/view-choice';
+import {
+  VIEW_DEFAULT_KEY,
+  VIEW_DEFAULT_UNSET,
+  VIEW_DEFAULTS,
+  type ViewDefault,
+} from '@/lib/view-choice';
 import { MotionSample } from '@/components/motion';
-import { SettingRow } from '@/components/settings';
+import { SettingAction, SettingRow } from '@/components/settings';
 import { ValueChoice } from '@/components/value-choice';
 import {
+  ArrowCounterClockwiseIcon,
   ClockCounterClockwiseIcon,
   DesktopIcon,
   GridFourIcon,
   GridNineIcon,
   ListBulletsIcon,
   MoonIcon,
+  PaintBucketIcon,
   SidebarIcon,
   SidebarSimpleIcon,
   SquareIcon,
@@ -35,6 +47,7 @@ function LookRow<T extends string>({
   words,
   options,
   value,
+  standard,
   onChange,
 }: {
   label: string;
@@ -42,6 +55,8 @@ function LookRow<T extends string>({
   words: string;
   options: readonly { value: T; label: string; icon: ReactNode }[];
   value: T;
+  /** As it comes (`AppearanceReset`). */
+  standard?: T;
   onChange: (value: T) => void;
 }) {
   return (
@@ -50,7 +65,13 @@ function LookRow<T extends string>({
       words={[label, words, ...options.map((option) => option.label)].join(' ')}
       wrap
     >
-      <ValueChoice label={label} segments={options} value={value} onChange={onChange} />
+      <ValueChoice
+        label={label}
+        segments={options}
+        value={value}
+        standard={standard}
+        onChange={onChange}
+      />
     </SettingRow>
   );
 }
@@ -58,12 +79,12 @@ function LookRow<T extends string>({
 const COLORS = BRAND_COLORS.map((color) => ({
   value: color as AccentColor,
   label: ACCENT_COLOR_NAMES[color],
-  icon: <span className="size-3.5 rounded-xs" style={{ background: accentColor(color) }} />,
+  icon: <PaintBucketIcon style={{ color: accentColor(color) }} />,
 }));
 
 /**
  * „Deine Farbe“: the ring of your avatar, your own calendar, your caret in pages. Saved to the
- * account.
+ * account, drawn by lot as that was made (`randomColor`): no default among them.
  */
 export function ColorChoice({ color }: { color: AccentColor }) {
   const updateMe = useUpdateMe();
@@ -98,6 +119,7 @@ export function ThemeChoice() {
       words="Design Theme Modus"
       options={THEMES}
       value={preference}
+      standard={THEME_DEFAULT}
       onChange={setPreference}
     />
   );
@@ -108,25 +130,26 @@ const SIDEBARS: readonly {
   label: string;
   icon: ReactNode;
 }[] = [
-  { value: 'open', label: 'Ausgeklappt', icon: <SidebarIcon /> },
   { value: 'icons', label: 'Eingeklappt', icon: <SidebarSimpleIcon /> },
+  { value: 'open', label: 'Ausgeklappt', icon: <SidebarIcon /> },
 ];
 
 /** The side bar with names or as icons alone, as its own button sets it. */
 export function SidebarChoice() {
-  const [sidebar, setSidebar] = useStoredChoice(SIDEBAR_KEY, SIDEBAR_STATES, 'open');
+  const [sidebar, setSidebar] = useStoredChoice(SIDEBAR_KEY, SIDEBAR_STATES, SIDEBAR_DEFAULT);
   return (
     <LookRow
       label="Seitenleiste"
       words="Navigation Menü"
       options={SIDEBARS}
       value={sidebar}
+      standard={SIDEBAR_DEFAULT}
       onChange={setSidebar}
     />
   );
 }
 
-const VIEW_DEFAULTS: readonly { value: ViewDefault; label: string; icon: ReactNode }[] = [
+const VIEW_OPTIONS: readonly { value: ViewDefault; label: string; icon: ReactNode }[] = [
   { value: 'auto', label: 'Wie zuletzt', icon: <ClockCounterClockwiseIcon /> },
   { value: 'list', label: 'Liste', icon: <ListBulletsIcon /> },
   { value: 'tiles', label: 'Kacheln', icon: <SquaresFourIcon /> },
@@ -137,17 +160,15 @@ const VIEW_DEFAULTS: readonly { value: ViewDefault; label: string; icon: ReactNo
  * there last, or always as rows or tiles – switched on a page, it stays so until one leaves it.
  */
 export function ViewDefaultChoice() {
-  const [choice, setChoice] = useState(readViewDefault);
+  const [choice, setChoice] = useStoredChoice(VIEW_DEFAULT_KEY, VIEW_DEFAULTS, VIEW_DEFAULT_UNSET);
   return (
     <LookRow
       label="Seiten öffnen als"
       words="Ansicht Automatisch"
-      options={VIEW_DEFAULTS}
+      options={VIEW_OPTIONS}
       value={choice}
-      onChange={(next) => {
-        setChoice(next);
-        writeString(VIEW_DEFAULT_KEY, next);
-      }}
+      standard={VIEW_DEFAULT_UNSET}
+      onChange={setChoice}
     />
   );
 }
@@ -167,6 +188,7 @@ export function TileSizeChoice() {
       words="Kacheln Höhe Breite Ordner Vorschau"
       options={TILE_SIZES}
       value={size}
+      standard={TILE_SIZE_DEFAULT}
       onChange={setSize}
     />
   );
@@ -189,8 +211,40 @@ export function MotionChoice({ color }: { color: AccentColor }) {
         label="Animation in ms"
         segments={MOTION_SEGMENTS}
         value={`${ms}`}
+        standard={`${MOTION_MS_DEFAULT}`}
         onChange={(next) => storeMotionMs(Number(next) as MotionMs)}
       />
     </SettingRow>
+  );
+}
+
+/** All of them as they come (each one's `standard`), but one's colour: that one has no default. */
+export function AppearanceReset() {
+  const [theme, setTheme] = useThemePreference();
+  const [sidebar, setSidebar] = useStoredChoice(SIDEBAR_KEY, SIDEBAR_STATES, SIDEBAR_DEFAULT);
+  const [view, setView] = useStoredChoice(VIEW_DEFAULT_KEY, VIEW_DEFAULTS, VIEW_DEFAULT_UNSET);
+  const [size, setSize] = useTileSize();
+  const ms = useMotionMs();
+  return (
+    <SettingAction
+      words="Auf Standard zurücksetzen Default Werkseinstellung"
+      end={<ArrowCounterClockwiseIcon />}
+      isDisabled={
+        theme === THEME_DEFAULT &&
+        sidebar === SIDEBAR_DEFAULT &&
+        view === VIEW_DEFAULT_UNSET &&
+        size === TILE_SIZE_DEFAULT &&
+        ms === MOTION_MS_DEFAULT
+      }
+      onPress={() => {
+        setTheme(THEME_DEFAULT);
+        setSidebar(SIDEBAR_DEFAULT);
+        setView(VIEW_DEFAULT_UNSET);
+        setSize(TILE_SIZE_DEFAULT);
+        storeMotionMs(MOTION_MS_DEFAULT);
+      }}
+    >
+      Auf Standard zurücksetzen
+    </SettingAction>
   );
 }

@@ -104,6 +104,7 @@ export function SettingGroup({
   named = true,
   spaced = false,
   fill = false,
+  foot,
   children,
 }: {
   id: string;
@@ -116,6 +117,8 @@ export function SettingGroup({
   spaced?: boolean;
   /** Down to the panel's last row: what stands there is pushed to it (`mt-auto`). */
   fill?: boolean;
+  /** What is done with all of the group, in the panel's last row (with `fill`). */
+  foot?: ReactNode;
   children: ReactNode;
 }) {
   const search = use(SettingSearchContext);
@@ -138,6 +141,7 @@ export function SettingGroup({
         ) : (
           children
         )}
+        {foot && <div className="mt-auto empty:hidden">{foot}</div>}
       </SettingGroupContext>
     </section>
   );
@@ -283,7 +287,7 @@ export function SettingAction({
   words: string;
   end?: ReactNode;
   children: ReactNode;
-} & Pick<ComponentProps<typeof Button>, 'onPress' | 'aria-label'>) {
+} & Pick<ComponentProps<typeof Button>, 'onPress' | 'isDisabled' | 'aria-label'>) {
   if (!useSettingHit(words)) return null;
   return (
     <Button data-setting-row="" variant="ghost" className={SETTING_ACTION} {...button}>

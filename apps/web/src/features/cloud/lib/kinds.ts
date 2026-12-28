@@ -186,6 +186,8 @@ export function sortAreas(
 /** The side bar's two widths: with names, or folded in to the icons alone. */
 export const SIDEBAR_STATES = ['open', 'icons'] as const;
 export const SIDEBAR_KEY = 'slider.cloud.sidebar';
+/** The page has the room until one unfolds it (the user, 2026-12-28). */
+export const SIDEBAR_DEFAULT = 'icons' satisfies (typeof SIDEBAR_STATES)[number];
 
 /** How an agent made for one thing stands, in a few words. */
 export function agentState(

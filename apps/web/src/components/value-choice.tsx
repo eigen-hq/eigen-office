@@ -7,6 +7,8 @@ interface ValueChoiceProps<T extends string> {
   segments: readonly { value: T; label: string; icon?: ReactNode }[];
   value: T;
   onChange: (value: T) => void;
+  /** The value as it comes, its name bold (the user, 2026-12-28). */
+  standard?: T | undefined;
   /** Accessible name of the group, e.g. "Animationsdauer". */
   label: string;
 }
@@ -20,6 +22,7 @@ export function ValueChoice<T extends string>({
   segments,
   value,
   onChange,
+  standard,
   label,
 }: ValueChoiceProps<T>) {
   const row = usePickedInSight(value);
@@ -41,7 +44,11 @@ export function ValueChoice<T extends string>({
         {segments.map((segment) => (
           <TabsTrigger key={segment.value} id={segment.value} className="flex-none">
             {segment.icon}
-            {segment.label}
+            {segment.value === standard ? (
+              <strong className="font-bold">{segment.label}</strong>
+            ) : (
+              segment.label
+            )}
           </TabsTrigger>
         ))}
       </TabsList>

@@ -26,7 +26,7 @@ import { useCoversAhead } from './hooks/useCoversAhead';
 import { useKeptPanel } from './hooks/useKeptPanel';
 import { useStoredChoice } from './hooks/useStoredChoice';
 import { PageBefore, usePageBefore } from './hooks/useOpenedFrom';
-import { SIDEBAR_KEY, SIDEBAR_STATES } from './lib/kinds';
+import { SIDEBAR_DEFAULT, SIDEBAR_KEY, SIDEBAR_STATES } from './lib/kinds';
 
 /**
  * Cloud – the workspace's files: the side bar with the places (a phone's `PlacesBar`), the
@@ -53,7 +53,7 @@ export function Component() {
   // Where that bar folded leads back to, on a page deeper than a place.
   const [barBack, setBarBack] = useState<string | null>(null);
   // Beside the page it folds in to its icons; how it opens is one's own setting („Einstellungen“).
-  const [sidebar, setSidebar] = useStoredChoice(SIDEBAR_KEY, SIDEBAR_STATES, 'open');
+  const [sidebar, setSidebar] = useStoredChoice(SIDEBAR_KEY, SIDEBAR_STATES, SIDEBAR_DEFAULT);
   // A tablet held across folds it while a page is open (`FoldForPage`), not as one's setting.
   const touch = useMediaQuery('(any-pointer: coarse)');
   const across = useMediaQuery('(orientation: landscape)');

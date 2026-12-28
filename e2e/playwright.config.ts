@@ -41,6 +41,13 @@ export default defineConfig({
     timezoneId: 'Europe/Berlin',
     // The app follows the system's theme; the tests look at the dark one, as always.
     colorScheme: 'dark',
+    // The side bar with its names, as the specs find it; it comes folded.
+    storageState: {
+      cookies: [],
+      origins: [
+        { origin: WEB_ORIGIN, localStorage: [{ name: 'slider.cloud.sidebar', value: 'open' }] },
+      ],
+    },
     trace: 'retain-on-failure',
     screenshot: 'only-on-failure',
   },

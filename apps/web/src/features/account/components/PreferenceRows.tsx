@@ -11,6 +11,7 @@ import { ArrowClockwiseIcon } from '@phosphor-icons/react';
 import { AccountRows } from './AccountRows';
 import {
   ColorChoice,
+  AppearanceReset,
   MotionChoice,
   SidebarChoice,
   ThemeChoice,
@@ -39,7 +40,14 @@ export function PreferenceRows({
     profil: <AccountRows {...account}>{signOut}</AccountRows>,
     workspace,
     darstellung: (
-      <SettingGroup id="darstellung" title="Darstellung" named={false} spaced>
+      <SettingGroup
+        id="darstellung"
+        title="Darstellung"
+        named={false}
+        spaced
+        fill
+        foot={<AppearanceReset />}
+      >
         <ColorChoice color={user.color} />
         <ThemeChoice />
         <SidebarChoice />

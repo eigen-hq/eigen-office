@@ -4,12 +4,14 @@ import { createStoredStore } from '../storage';
 /** How large tiles are, wider and higher together (the user, 2026-12-27). */
 const TILE_SIZES = ['small', 'normal', 'large'] as const;
 export type TileSize = (typeof TILE_SIZES)[number];
+export const TILE_SIZE_DEFAULT: TileSize = 'normal';
 
 /** One size for every page's tiles, kept in this browser („Einstellungen“ → Darstellung). */
 const store = createStoredStore<TileSize>({
   key: 'slider.tileSize',
-  parse: (value) => (TILE_SIZES.includes(value as TileSize) ? (value as TileSize) : 'normal'),
-  fallback: 'normal',
+  parse: (value) =>
+    TILE_SIZES.includes(value as TileSize) ? (value as TileSize) : TILE_SIZE_DEFAULT,
+  fallback: TILE_SIZE_DEFAULT,
   crossTab: true,
 });
 

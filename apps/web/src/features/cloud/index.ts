@@ -5,7 +5,7 @@ export { FilesPreferences } from './components/FilesPreferences';
 export { AccountCalendars } from './components/calendar/CalendarList';
 export { ConnectionNameInput, RemoveCalendarsDialog } from './components/calendar/CalendarAccounts';
 export { DestinationDialog, type Destination } from './components/DestinationDialog';
-export { FILE_KINDS, SIDEBAR_KEY, SIDEBAR_STATES, SORT_TURNS } from './lib/kinds';
+export { FILE_KINDS, SIDEBAR_DEFAULT, SIDEBAR_KEY, SIDEBAR_STATES, SORT_TURNS } from './lib/kinds';
 export { ListToolbar } from './components/ListToolbar';
 export { AgentAvatar } from './components/AgentAvatar';
 export { useAgentPicture } from './hooks/useAgentPicture';

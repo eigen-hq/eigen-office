@@ -3,6 +3,8 @@ import { createStoredStore } from './storage';
 
 /** The account menu's choice: a fixed theme, or the system's. */
 export type ThemePreference = 'light' | 'system' | 'dark';
+/** Nothing chosen: the system's light or dark. */
+export const THEME_DEFAULT: ThemePreference = 'system';
 /** What is shown: light or dark. */
 type ThemeMode = 'light' | 'dark';
 
@@ -16,9 +18,8 @@ const CANVAS: Record<ThemeMode, string> = { dark: '#0a0a0a', light: '#ffffff' };
 const store = createStoredStore<ThemePreference>({
   key: STORAGE_KEY,
   parse: (value) =>
-    PREFERENCES.includes(value as ThemePreference) ? (value as ThemePreference) : 'system',
-  // Nothing chosen: the system's light or dark.
-  fallback: 'system',
+    PREFERENCES.includes(value as ThemePreference) ? (value as ThemePreference) : THEME_DEFAULT,
+  fallback: THEME_DEFAULT,
   crossTab: true,
 });
 

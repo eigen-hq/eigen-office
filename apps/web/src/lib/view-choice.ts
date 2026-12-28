@@ -7,15 +7,16 @@ import { readString, writeString } from './storage';
  * switched on the page, it stays so until one leaves it.
  */
 export const VIEW_DEFAULT_KEY = 'slider.view.default';
-const VIEW_DEFAULTS = ['auto', 'list', 'tiles'] as const;
+export const VIEW_DEFAULTS = ['auto', 'list', 'tiles'] as const;
 export type ViewDefault = (typeof VIEW_DEFAULTS)[number];
+export const VIEW_DEFAULT_UNSET: ViewDefault = 'auto';
 
 const oneOf = <T extends string>(options: readonly T[], value: string | null): value is T =>
   value !== null && (options as readonly string[]).includes(value);
 
 export function readViewDefault(): ViewDefault {
   const stored = readString(VIEW_DEFAULT_KEY);
-  return oneOf(VIEW_DEFAULTS, stored) ? stored : 'auto';
+  return oneOf(VIEW_DEFAULTS, stored) ? stored : VIEW_DEFAULT_UNSET;
 }
 
 /**

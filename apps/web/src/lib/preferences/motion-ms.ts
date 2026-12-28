@@ -4,6 +4,7 @@ import { createStoredStore } from '../storage';
 /** The choices for how long the app's own movements take, in ms – none without (the user, 2026-12-21). */
 export const MOTION_MS = [150, 300, 500, 750, 1000] as const;
 export type MotionMs = (typeof MOTION_MS)[number];
+export const MOTION_MS_DEFAULT: MotionMs = 300;
 
 /**
  * How long the app's own movements take – rows growing in and shrinking away, a list sliding to
@@ -12,8 +13,9 @@ export type MotionMs = (typeof MOTION_MS)[number];
  */
 const store = createStoredStore<MotionMs>({
   key: 'slider.motionMs',
-  parse: (value) => (MOTION_MS.includes(value as MotionMs) ? (value as MotionMs) : 300),
-  fallback: 300,
+  parse: (value) =>
+    MOTION_MS.includes(value as MotionMs) ? (value as MotionMs) : MOTION_MS_DEFAULT,
+  fallback: MOTION_MS_DEFAULT,
   crossTab: true,
 });
 

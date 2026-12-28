@@ -185,12 +185,15 @@ Re-adding one with `npx shadcn add` brings them back.
 
 **„Darstellung“ is one row per setting** (the user, 2026-12-28: small pictures of the app were too much picture):
 one's colour, light or dark, the side bar, rows or tiles, their size – `ValueChoice` with an icon before each name, the
-colour's a small square of it (`AppearanceChoices`). On a phone under the setting's name; wider than the phone the row
+colour's a paint bucket in it, as large and thin as the others (`AppearanceChoices`). On a phone under the setting's name; wider than the phone the row
 scrolls. Only the agents' faces are picked by pictures (`PictureGroup`, `ui/picture-group`, React Aria's radio group;
 shadcn has none), two rows high, each one's name under it. An area's or folder's colour is a flat bar lower than its row
 (`AreaColorPicker`), not a circle. What shows only as it happens has a sample: a press beside its choice („Anhören“, „Ausprobieren“) or, under it over the
 whole row, a picture that moves (`SettingRow sample`: `MotionSample`) – never one that looks like a control (a dot on a
 line). A sample in words is the hint („Dateibeispiel.pdf“).
+
+The value a choice comes with has its name bold (`ValueChoice standard`, the user, 2026-12-28); „Auf Standard zurücksetzen“
+is the panel's last row (`AppearanceReset`, in `SettingGroup foot`).
 
 **A setting takes two rows of the grid** (the user, 2026-12-28), in every tab with things to set (`SettingGroup spaced`):
 its name and control in the first, level with a row of the side bar; its hint small and close under the name, as a chat's
