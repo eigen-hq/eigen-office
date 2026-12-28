@@ -38,6 +38,17 @@ TEST_DATABASE_URL=… bun run test --project api apps/api/test/postgres.test.ts 
   typed while a Startseite is made, a planned message edited at once. Then let the test wait for
   what a person would see, never a fixed time.
 
+## Release
+
+```sh
+bun run release --check    # before the push: cell.yaml's version is new, then e2e:slow
+git push origin main       # only when the user asks for it
+bun run release notes.md   # green CI on that commit (starts it), publishes, waits for the image
+```
+
+`--dry-run` starts and publishes nothing. publish.yml does not repeat a CI that was green on the very
+commit; without one it runs first. In CI each spec file has a runner of its own (`--shard`).
+
 ## Scratch e2e
 
 - A scratch spec: `e2e/specs/zz-*.spec.ts`, run by its name; delete it after. Beside another run it

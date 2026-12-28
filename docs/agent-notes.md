@@ -143,7 +143,7 @@ Rules: [`CLAUDE.md`](../CLAUDE.md); invariants: [`do-not-break.md`](do-not-break
 
 ## eigen-platform – `cell.yaml`, `EIGEN_PLATFORM` (2026-12-10, the user's call)
 
-- A release: raise the version in `cell.yaml` **before** the tag – v0.1.25 was tagged without and has no image.
+- A release: raise the version in `cell.yaml` **before** the tag – v0.1.25 was tagged without and has no image. `bun run release` (docs/testing.md) checks it.
 
 Office is an app of eigen-platform: `cell.yaml` (an `App` of `cell.internal/v1alpha1`) declares
 what it needs, the platform gives it as environment. Plan and the issue texts:
@@ -1792,7 +1792,7 @@ the sizes in index.css.
   after 30 days, unnamed earlier versions after 180, and own files of accounts that are gone.
 - Files count in the workspace's storage (`StorageBreakdown.files`) and show in the
   admins' `…/dateien/uebersicht`.
-- Scratch look at it: copy `e2e/playwright.config.ts` with own ports and data dir; the dev login is the workspace's admin. Open: a member removed from a workspace
+- Scratch look at it: a scratch spec (docs/testing.md); the dev login is the workspace's admin. Open: a member removed from a workspace
   leaves their own files behind unreachable (cleared only with the account); content search;
   realtime (lists refetch every 30 s).
 
@@ -3416,8 +3416,8 @@ bun run desktop`, or type `http://localhost:5173` there. `eigen-office://`
   native shells around the web app, `mobile/ios` (SwiftUI) and `mobile/android` (Kotlin), not yet
   in any release workflow (no Capacitor/React Native/Expo project). The Mac stays Apple
   Silicon only, for every app (Desktop, Cloud): no Intel build is to come back.
-- The release chain: a published GitHub release → publish.yml („Publish“, the full ci.yml on its
-  tag) → on success, by `workflow_run`: release.yml (image and desktop apps). No server of ours
+- The release chain: a published GitHub release → publish.yml („Publish“: `cell.yaml` names the
+  version; the full ci.yml on its tag, unless it was green on that commit before) → on success, by `workflow_run`: release.yml (image and desktop apps). No server of ours
   runs it any more (2026-12-18, the user's call: deploy.yml and `deploy/` deleted); eigen-platform
   pulls the image by `cell.yaml`. release.yml runs on main's workflow files with `TAG` from
   `workflow_run.head_branch` (GITHUB_REF_NAME is main there); the release event itself reads the
