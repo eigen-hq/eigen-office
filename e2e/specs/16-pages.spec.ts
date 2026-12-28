@@ -1107,6 +1107,8 @@ test('a page opens in Ansehen, Schreiben writes back only what changed; areas op
   await expect(path).not.toContainText('Mein Workspace');
   // … in the same area as the note it was made from, wearing its picture until it has its own.
   await expect(page.locator('.page-head h1')).toHaveText('Mein Workspace');
+  // The page before stands there until the new one is ready: what is typed goes on the new one.
+  await expect(body).not.toContainText('Messe');
   await expect(body).toBeFocused();
   await page.keyboard.type('Standplan');
   await expect(notes.getByRole('row', { name: /Standplan/ })).toBeVisible();
