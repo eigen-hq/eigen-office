@@ -44,7 +44,7 @@ export function PreferenceRows({
     ),
     workspace,
     darstellung: (
-      <SettingGroup id="darstellung" title="Darstellung" named={false}>
+      <SettingGroup id="darstellung" title="Darstellung" named={false} spaced>
         <ColorChoice color={user.color} />
         <ThemeChoice />
         <SidebarChoice />

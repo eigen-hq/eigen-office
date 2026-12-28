@@ -190,6 +190,10 @@ scrolls. Only the agents' faces are picked by pictures (`PictureGroup`, `ui/pict
 shadcn has none), two rows high, each one's name under it. An area's or folder's colour is a flat bar lower than its row
 (`AreaColorPicker`), not a circle. What shows only as it happens has a sample beside its choice (`MotionSample`, „Anhören“, „Ausprobieren“).
 
+**A setting takes two rows of the grid** (the user, 2026-12-28), in every tab with things to set (`SettingGroup spaced`):
+its name and control in the first, its hint in the second, else that stays free – every line level with a row of the side
+bar, never a name and hint centred over two rows. Facts and lists (Profil, Workspace) stay row by row.
+
 **Counts are Geist Mono** (the user, 2026-12-19): a badge's number, an avatar group's „+2“, a
 tab's count – `shadcn.css` sets shadcn's count parts (`sidebar-menu-badge`, `avatar-group-count`) in
 `font-mono`, our own counts carry `font-mono` themselves. Dates, times, sizes and free text stay

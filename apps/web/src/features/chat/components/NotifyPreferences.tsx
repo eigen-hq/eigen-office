@@ -46,7 +46,7 @@ export function NotifyPreferences() {
   const on = state === 'on' && !muted;
   return (
     <>
-      <SettingGroup id="benachrichtigungen" title="Benachrichtigungen" named={false}>
+      <SettingGroup id="benachrichtigungen" title="Benachrichtigungen" named={false} spaced>
         {(state === 'on' || state === 'ask') && (
           <SettingRow
             label={LABEL}
@@ -91,6 +91,7 @@ export function NotifyPreferences() {
         id="benachrichtigen-bei"
         title="Benachrichtigen bei"
         note="Gilt auf allen deinen Geräten."
+        spaced
       >
         {KINDS.map(({ id: kind, label, words, hint }) => {
           // Newsletters are mails: none told, none of them either.

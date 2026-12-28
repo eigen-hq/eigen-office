@@ -1097,7 +1097,7 @@ the sizes in index.css.
   under a line that names it (`SettingGroup`; `named={false}` where the tab says it), every value at one right edge without
   a frame (`SettingSelect`, `SettingTextField` with a pencil), a whole row pressed where it does one thing
   (`SettingAction`). No cards, no folding, no ⓘ. A row is 32px, 4px apart; with a hint under its name (`hint`, only where
-  name and choices do not say what follows) two rows. The search in the head (`ViewSearch first`) goes over all tabs: a
+  name and choices do not say what follows) two rows, each on the grid; things one sets are two rows each anyway (`SettingGroup spaced`). The search in the head (`ViewSearch first`) goes over all tabs: a
   `SettingRow` shows where its name, hint or group's name match (`words` where the name is not plain text, or was another
   once), a group without a hit goes. On a phone the sheet hides the head, the tabs stay and scroll sideways, and the search
   floats at the sheet's foot in the look of the pages' (`MenuPanel` › `panel-search`, a `SearchRowProvider`; the user,

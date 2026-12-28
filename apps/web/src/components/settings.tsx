@@ -82,12 +82,19 @@ export function SettingView({
   );
 }
 
+/**
+ * Every setting two rows of the grid: its own, and one left free under it – where its hint stands,
+ * if it has one. So all are the same step apart, each level with every other row of the side bar.
+ */
+const SPACED = cn(pageRowsClass, '*:not-data-hint:mb-9 pointer-coarse:*:not-data-hint:mb-10');
+
 /** Settings that belong together. */
 export function SettingGroup({
   id,
   title,
   note,
   named = true,
+  spaced = false,
   children,
 }: {
   id: string;
@@ -96,6 +103,8 @@ export function SettingGroup({
   note?: string;
   /** `false`: the tab over it says its name already; searched, it says it itself. */
   named?: boolean;
+  /** Things one sets (switches, choices): two rows each (`SPACED`). Facts and lists stay close. */
+  spaced?: boolean;
   children: ReactNode;
 }) {
   const search = use(SettingSearchContext);
@@ -108,14 +117,20 @@ export function SettingGroup({
     >
       {(named || search !== '') && <PanelSectionLine title={title} />}
       {note && search === '' && <PanelNote>{note}</PanelNote>}
-      <SettingGroupContext value={`${view} ${title}`}>{children}</SettingGroupContext>
+      <SettingGroupContext value={`${view} ${title}`}>
+        {spaced ? (
+          <div className={search === '' ? SPACED : pageRowsClass}>{children}</div>
+        ) : (
+          children
+        )}
+      </SettingGroupContext>
     </section>
   );
 }
 
 /**
  * One setting: its name, at the right what one sets. One row; with a `hint` – only what the name
- * does not say – two. The control keeps its place at the end, a long name is cut.
+ * does not say – two, the hint in the second. The control keeps its place at the end, a long name is cut.
  */
 export function SettingRow({
   label,
@@ -144,31 +159,27 @@ export function SettingRow({
   return (
     <Field
       data-setting-row=""
+      data-hint={hint ? '' : undefined}
       orientation="horizontal"
-      className={cn(
-        'gap-x-4 gap-y-1',
-        PAGE_ROW_INSET,
-        hint ? 'min-h-17 pointer-coarse:min-h-19' : rowMinHeightClass,
-        wrap && 'max-sm:flex-wrap',
-      )}
+      className={cn('items-start gap-x-4 gap-y-1', PAGE_ROW_INSET, wrap && 'max-sm:flex-wrap')}
     >
-      <div
-        className={cn(
-          'flex min-w-0 flex-1 flex-col',
-          wrap && 'max-sm:min-h-8 bar-over:min-h-9 max-sm:basis-full max-sm:justify-center',
-        )}
-      >
-        {controlId ? (
-          <FieldLabel htmlFor={controlId} className="font-normal">
-            {label}
-          </FieldLabel>
-        ) : (
-          <FieldTitle id={labelId} className="w-full min-w-0 font-normal">
-            {label}
-          </FieldTitle>
-        )}
+      <div className={cn('flex min-w-0 flex-1 flex-col gap-1', wrap && 'max-sm:basis-full')}>
+        <div className={cn('flex items-center', rowMinHeightClass)}>
+          {controlId ? (
+            <FieldLabel htmlFor={controlId} className="font-normal">
+              {label}
+            </FieldLabel>
+          ) : (
+            <FieldTitle id={labelId} className="w-full min-w-0 font-normal">
+              {label}
+            </FieldTitle>
+          )}
+        </div>
         {hint && (
-          <p id={hintId} className="text-sm text-muted-foreground">
+          <p
+            id={hintId}
+            className={cn('flex items-center text-sm text-muted-foreground', rowMinHeightClass)}
+          >
             {hint}
           </p>
         )}
@@ -177,6 +188,7 @@ export function SettingRow({
         <div
           className={cn(
             'flex shrink-0 items-center gap-2',
+            rowMinHeightClass,
             wrap && 'max-sm:w-full max-sm:justify-end',
           )}
         >
