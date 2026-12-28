@@ -257,6 +257,13 @@ test('Messages: a message is formatted, answered with its quote, found from the 
   await page.route(/\/mail\/inbox-count/, (route) =>
     route.fulfill({ json: { count: 6, unread: 2 } }),
   );
+  // The message field comes late here: typing elsewhere by then keeps the focus.
+  let fieldComes = () => {};
+  const held = new Promise<void>((come) => (fieldComes = come));
+  await page.route(/\/RichField[.-]/, async (route) => {
+    await held;
+    await route.continue();
+  });
   await page.goto(`/w/${workspace!.id}/dateien`);
   await expect(page).toHaveURL(/\/dateien\/bereich\/[^/]+\/chat$/);
   const bar = page.getByRole('navigation', { name: 'Workspace' });
@@ -285,6 +292,9 @@ test('Messages: a message is formatted, answered with its quote, found from the 
   await expect(quick.getByRole('menuitemradio')).toHaveText(['Standard']);
   await quick.getByRole('menuitem', { name: 'Neues Profil' }).click();
   const profileName = bar.getByRole('textbox', { name: 'Name des Profils' });
+  await expect(profileName).toBeFocused();
+  fieldComes();
+  await expect(field).toBeVisible();
   await expect(profileName).toBeFocused();
   await profileName.fill('Fokus');
   await profileName.press('Enter');
