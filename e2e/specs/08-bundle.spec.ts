@@ -209,9 +209,15 @@ test.describe('without a connection', () => {
     await page.goto(at.todos);
     await expect(todo('Steuer machen')).toBeVisible();
     await page.getByRole('button', { name: 'Neue Aufgabe', exact: true }).first().click();
-    await page.getByPlaceholder('Neue Aufgabe …').fill('Fahrkarte einreichen');
-    await page.keyboard.press('Enter');
+    // In the panel beside the page: its row stands in the list and says what is typed.
+    const fresh = page.getByRole('complementary', { name: 'Neue Aufgabe' });
+    await expect(fresh.getByLabel('Titel')).toBeFocused();
+    await expect(todo('Neue Aufgabe')).toBeVisible();
+    await page.keyboard.type('Fahrkarte einreichen');
     await expect(todo('Fahrkarte einreichen')).toBeVisible();
+    await page.keyboard.press('Enter');
+    await expect(fresh).toHaveCount(0);
+    await expect(todo('Fahrkarte einreichen')).toHaveCount(1);
     await page.reload();
     await expect(todo('Fahrkarte einreichen')).toBeVisible();
     await shot(page, 'offline-todos');

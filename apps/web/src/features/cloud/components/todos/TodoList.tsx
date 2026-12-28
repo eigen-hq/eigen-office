@@ -68,6 +68,7 @@ import { DueCalendar } from './DueCalendar';
 import { PriorityMark, StatusMark } from './TodoMarks';
 import type { CloudItems } from '../FileBrowser';
 import { heldUpBy } from './timeline';
+import { isTodoDraft, useNewTodo } from './useNewTodo';
 import { Button } from '@/components/ui/button';
 import { Collapsible, CollapsibleTrigger } from '@/components/ui/collapsible';
 import { TextField } from '@/components/ui/text-field';
@@ -129,13 +130,19 @@ export function todosSaying(todos: readonly Todo[], query: string) {
 export function useShownTodo() {
   const [params, setParams] = useSearchParams();
   const id = params.get(CLOUD_TODO_PARAM);
-  const set = (next: string | null, replace = false) =>
+  const set = (
+    next: string | null,
+    replace = false,
+    /** What else the address says from now on – a second way right after this one would undo it. */
+    also?: (after: URLSearchParams) => void,
+  ) =>
     setParams(
       (current) => {
         const after = new URLSearchParams(current);
         // One panel beside the page: a file's details or an event make way.
         for (const each of SIDE_PANEL_PARAMS) after.delete(each);
         if (next) after.set(CLOUD_TODO_PARAM, next);
+        also?.(after);
         return after;
       },
       { replace },
@@ -221,7 +228,7 @@ export function useTodoScope() {
   return scopeTabs(ui.home?.areas ?? [], useScope(), ui.workspace.name, ui.ownFiles.name);
 }
 
-/** To-dos under one heading („Eingang“, a status): a click on it folds them, its „+“ types one in. */
+/** To-dos under one heading („Eingang“, a status): a click on it folds them, its „+“ begins one in it. */
 export function Group({
   lead,
   title,
@@ -232,17 +239,12 @@ export function Group({
   lead: ReactNode;
   title: string;
   count: number;
-  /** Its „+“: a new one typed as its first row, put in with Enter. */
-  add?: ((title: string) => void) | undefined;
+  /** Its „+“: a new one, in the panel beside the page and as its first row. */
+  add?: (() => void) | undefined;
   /** Its to-dos as a list of their own (a GridList), drawn with the group's look. */
   list: (className: string) => ReactNode;
 }) {
   const [shut, setShut] = useState(false);
-  const [typing, setTyping] = useState(false);
-  const startTyping = () => {
-    setShut(false);
-    setTyping(true);
-  };
   return (
     // Its rows 4px apart, as the side bar's – each level with one of the bar's.
     <section className="flex flex-col gap-1">
@@ -270,7 +272,10 @@ export function Group({
             aria-label={`Neue Aufgabe in „${title}“`}
             // 4px from the row's edges all round, as the Bereiche rows' buttons (the user, 2026-12-21).
             size="icon-xs"
-            onPress={startTyping}
+            onPress={() => {
+              setShut(false);
+              add();
+            }}
             variant="ghost"
             title={`Neue Aufgabe in „${title}“`}
             className="shrink-0"
@@ -279,13 +284,6 @@ export function Group({
           </Button>
         )}
       </Collapsible>
-      {!shut && typing && add && (
-        <NewTodoRow
-          placeholder={`Neue Aufgabe in „${title}“ …`}
-          onAdd={add}
-          onClose={() => setTyping(false)}
-        />
-      )}
       {/* Folded and unfolded: Aufklappen as everywhere (`Fold`, the user, 2026-12-21). */}
       <Fold open={!shut}>{list(pageRowsClass)}</Fold>
     </section>
@@ -293,27 +291,26 @@ export function Group({
 }
 
 /**
- * A new to-do typed where it goes, as its group's first row: Enter puts it in and stays for the
- * next one; Esc, or leaving it empty, closes it.
+ * A sub-task typed where it goes: Enter puts it in and stays for the next one; Esc, or leaving it
+ * empty, closes it.
  */
 export function NewTodoRow({
   placeholder,
   onAdd,
   onClose,
-  lead,
 }: {
   placeholder: string;
   onAdd: (title: string) => void;
   onClose: () => void;
-  /** In front of the title instead of its plus: where it goes, picked before (`NewTodoFields`). */
-  lead?: ReactNode;
 }) {
   const [title, setTitle] = useState('');
-  // Over its group's list, not in it: a field among the items would lose its keys to the list.
+  // Under the list, not in it: a field among the items would lose its keys to the list.
   return (
     <div>
       <InputGroup>
-        <InputGroupAddon>{lead ?? <PlusIcon />}</InputGroupAddon>
+        <InputGroupAddon>
+          <PlusIcon />
+        </InputGroupAddon>
         <InputGroupInput
           autoFocus
           value={title}
@@ -334,12 +331,7 @@ export function NewTodoRow({
             setTitle('');
             onAdd(text);
           }}
-          onBlur={(event) => {
-            // To one of its pickers in front: still writing it.
-            if (
-              event.currentTarget.closest('[data-slot=input-group]')?.contains(event.relatedTarget)
-            )
-              return;
+          onBlur={() => {
             if (!title.trim()) onClose();
           }}
         />
@@ -390,20 +382,22 @@ export function useListItem(
 export function useChange(todo: Todo | null) {
   const ui = useCloud();
   const update = useUpdateTodo(ui.workspace.id);
-  return (change: TodoChange, files?: Attachment[]) =>
-    todo &&
+  const { change: changeDraft } = useNewTodo();
+  return (change: TodoChange, files?: Attachment[]) => {
+    if (!todo) return;
+    if (isTodoDraft(todo.id)) return changeDraft(change, files);
     update.mutate(
       { id: todo.id, change, files },
       { onError: (error) => ui.notify(error.message, 'danger') },
     );
+  };
 }
 
 /**
  * How pickers look where they stand: `value` – beside their name in a side panel's row (`PanelFact`),
- * their words level with the other rows'; `chip` – a hairline round them (in front of a new to-do's
- * title). Elsewhere (`plain`) they sit small in a row of the list.
+ * their words level with the other rows'. Elsewhere (`plain`) they sit small in a row of the list.
  */
-type PickerLookKind = 'plain' | 'chip' | 'value';
+type PickerLookKind = 'plain' | 'value';
 export const PickerLook = createContext<PickerLookKind>('plain');
 
 /** A property's button, in the look of where it stands (`PickerLook`). */
@@ -432,7 +426,7 @@ export function PickerButton({
   return (
     <Button
       {...props}
-      variant={look === 'chip' ? 'outline' : 'ghost'}
+      variant="ghost"
       size={look === 'value' ? 'default' : icon ? 'icon-sm' : 'sm'}
       isDisabled={disabled}
       aria-label={label}
@@ -837,7 +831,10 @@ export function WhoPicker({
               onChange({ assigneeAgentId: id }),
             )}
           >
-            {makes && <PickItem id={NEW_AGENT} label="Neuer Agent" trailing={<RobotIcon />} />}
+            {/* Made for one the server has. */}
+            {makes && todo.number > 0 && (
+              <PickItem id={NEW_AGENT} label="Neuer Agent" trailing={<RobotIcon />} />
+            )}
             {todo.assigneeAgent && <PickItem id={NO_AGENT} label="Kein Agent" icon={<XIcon />} />}
             {sendable.map((agent) => (
               <PickItem

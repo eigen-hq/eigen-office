@@ -281,9 +281,11 @@ const todoKind = <Input extends object, Answer>(
   lay: Lay<Input>,
   send: (entry: Unsent<TodoArgs, Input>) => Promise<Answer>,
   placed: (list: Todo[], answer: Answer, areaId: string | null) => Todo[],
+  idOf?: (input: Input) => string | undefined,
 ) =>
   unsentKind<TodoArgs, Input, Answer>({
     name,
+    ...(idOf && { idOf }),
     scope: ({ workspaceId }) => `todos ${workspaceId}`,
     send,
     show: (queryClient, entry) =>
@@ -304,7 +306,10 @@ const todoKind = <Input extends object, Answer>(
     },
   });
 
-const todoCreate = todoKind<TodoInput, Todo>(
+/** `id`: made up before, for one that stood on the page as a draft (`draftTodo`). */
+type TodoMade = TodoInput & { id?: string };
+
+const todoCreate = todoKind<TodoMade, Todo>(
   'todo-create',
   layCreated,
   ({ id, args, input }) =>
@@ -315,7 +320,49 @@ const todoCreate = todoKind<TodoInput, Todo>(
       : areaId === null || areaId === todo.areaId
         ? [todo, ...list]
         : list,
+  (input) => input.id,
 );
+
+/** One not made yet, as the lists would show it: no title, an id of its own. */
+export const draftTodo = (
+  queryClient: QueryClient,
+  workspaceId: string,
+  input: Omit<TodoInput, 'title'>,
+): Todo =>
+  layCreated(
+    queryClient,
+    {
+      id: crypto.randomUUID(),
+      kind: 'todo-create',
+      at: Date.now(),
+      tab: '',
+      args: { workspaceId },
+      input: { ...input, title: '' },
+    },
+    [],
+    null,
+  )[0]!;
+
+/** A to-do as a change would leave it, nothing sent. */
+export const changedTodo = (
+  queryClient: QueryClient,
+  todo: Todo,
+  change: TodoChange,
+  files?: Attachment[],
+): Todo =>
+  layChanged(
+    queryClient,
+    {
+      id: todo.id,
+      kind: 'todo-update',
+      at: Date.now(),
+      tab: '',
+      args: { workspaceId: todo.workspaceId },
+      input: { id: todo.id, change, ...(files && { files }) },
+    },
+    [todo],
+    null,
+  )[0]!;
 
 const todoUpdate = todoKind<TodoEdit, Todo>(
   'todo-update',

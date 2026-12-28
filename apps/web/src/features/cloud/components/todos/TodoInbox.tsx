@@ -9,7 +9,6 @@ import {
   waitsFor,
   type CloudArea,
   type Todo,
-  type TodoChange,
   type TodoProject,
   type TodoStatus,
 } from '@slider/shared';
@@ -61,15 +60,7 @@ import { SwipeRow } from '@/components/ui/swipe-row';
 import { Toggle } from '@/components/ui/toggle';
 import { Item, ItemFooter, ItemHeader, ItemTitle } from '@/components/ui/item';
 import { Empty as UiEmpty } from '@/components/ui/empty';
-import {
-  useCloudPeople,
-  useCreateTodo,
-  useDeleteProject,
-  useProjects,
-  useTodos,
-  todoNumber,
-  useUpdateTodo,
-} from '@/lib/api';
+import { useDeleteProject, useTodos, todoNumber, useUpdateTodo } from '@/lib/api';
 import { askAt } from '@/lib/asked-at';
 import { useBarMenu, useInBar } from '@/lib/path-end';
 import { useViewChoice } from '@/lib/view-choice';
@@ -110,13 +101,9 @@ import {
   Group,
   MeAvatar,
   NewProjectField,
-  NewTodoRow,
-  PickerLook,
-  PlacePicker,
   AssigneeFaces,
   assigneeNames,
   ProjectNameField,
-  ProjectPicker,
   StatusPicker,
   today,
   todosSaying,
@@ -125,8 +112,8 @@ import {
   useShownTodo,
   useTodoPlace,
   useTodoScope,
-  WhoPicker,
 } from './TodoList';
+import { useNewTodo, useTodosAsWritten } from './useNewTodo';
 
 /**
  * „Aufgaben“ laid out as Post (the user, 2026-12-21): in the row under the title the views as
@@ -187,10 +174,16 @@ const COLUMNS = {
   due: 'w-16 shrink-0 @max-lg:hidden',
 };
 
-/**
- * What the page's head row and its view share: the view, the statuses shown, the search, a new
- * one being typed.
- */
+/** The filter in the address: the open ones say nothing. */
+function sayStatuses(after: URLSearchParams, next: readonly TodoStatus[], triage: boolean) {
+  const same = next.length === OPEN.length && OPEN.every((status) => next.includes(status));
+  if (same) after.delete(STATUS_PARAM);
+  else after.set(STATUS_PARAM, TODO_STATUSES.filter((status) => next.includes(status)).join(','));
+  if (triage) after.delete(TRIAGE_PARAM);
+  else after.set(TRIAGE_PARAM, 'aus');
+}
+
+/** What the page's head row and its view share: the view, the statuses shown, the search. */
 export function useTodoInbox(area: CloudArea | null = null) {
   const [chosen, setView] = useViewChoice<TodoView>('slider.cloud.todos-tabs', VIEWS, 'list');
   const { project, projectComes } = useTodoPlace(area);
@@ -233,27 +226,12 @@ export function useTodoInbox(area: CloudArea | null = null) {
     setParams(
       (current) => {
         const after = new URLSearchParams(current);
-        const same = next.length === OPEN.length && OPEN.every((status) => next.includes(status));
-        if (same) after.delete(STATUS_PARAM);
-        else
-          after.set(
-            STATUS_PARAM,
-            TODO_STATUSES.filter((status) => next.includes(status)).join(','),
-          );
-        if (nextTriage) after.delete(TRIAGE_PARAM);
-        else after.set(TRIAGE_PARAM, 'aus');
+        sayStatuses(after, next, nextTriage);
         return after;
       },
       { replace: true },
     );
   const [query, setQuery] = useState('');
-  const [adding, setAdding] = useState(false);
-  // A new one is „Zu tun“: filtered away, „Zu tun“ is shown again, else it would leave as made.
-  const add = () => {
-    if (!statuses.includes(FIRST)) setStatuses([...statuses, FIRST]);
-    setQuery('');
-    setAdding(true);
-  };
   return {
     view,
     /** Where it stands among the views' tabs (`TabSlide`). */
@@ -266,9 +244,6 @@ export function useTodoInbox(area: CloudArea | null = null) {
     setStatuses,
     query,
     setQuery,
-    adding,
-    setAdding,
-    add,
   };
 }
 export type TodoInboxState = ReturnType<typeof useTodoInbox>;
@@ -283,7 +258,7 @@ function usePlaced(area: CloudArea | null) {
   const { everywhere, target, lost, projectPlace, projectId, allProjects, milestones } =
     useTodoPlace(area);
   const [assignedOnly] = useAssignedOnly();
-  const all = todos.data;
+  const all = useTodosAsWritten(todos.data);
   const placed = !all
     ? undefined
     : everywhere
@@ -580,6 +555,7 @@ export function TodoToolbar({
   area?: CloudArea | null;
 }) {
   const { canAdd } = usePlaced(area);
+  const add = useAddTodo(inbox, area);
   return (
     <div className="flex min-w-0 shrink-0 items-center gap-2">
       <TodoViews inbox={inbox} />
@@ -592,97 +568,45 @@ export function TodoToolbar({
         />
         <MineToggle />
         <TodoFilter inbox={inbox} />
-        {canAdd && <HeadButton label="Neue Aufgabe" icon={ListPlusIcon} onPress={inbox.add} />}
+        {canAdd && <HeadButton label="Neue Aufgabe" icon={ListPlusIcon} onPress={() => add()} />}
       </PageTools>
     </div>
   );
 }
 
-interface NewTodoStart {
-  status: TodoStatus;
-  areaId: string | null;
-  projectId: string | null;
-  assigneeIds: string[];
-}
-
 /**
- * „Neue Aufgabe“: its status, place, project and who does it picked in front of its title, as on
- * a to-do's own (the same pickers) – the place and project one is in, picked already (the user,
- * 2026-12-21). Another place: no project.
+ * „Neue Aufgabe“: in the panel beside the page, its row in the view at once and changing with it (the
+ * user, 2026-12-28) – where the title points, given to oneself under „Mir zugeteilt“.
  */
-function NewTodoFields({
-  start,
-  placeFixed,
-  onAdd,
-  onClose,
-}: {
-  start: NewTodoStart;
-  /** On an area's own page: it goes there, no place to pick. */
-  placeFixed: boolean;
-  onAdd: (title: string, fields: NewTodoStart) => void;
-  onClose: () => void;
-}) {
+function useAddTodo(inbox: TodoInboxState, area: CloudArea | null) {
   const ui = useCloud();
-  const [fields, setFields] = useState(start);
-  const projects = useProjects(ui.workspace.id, fields.areaId).data ?? [];
-  const people = useCloudPeople(ui.workspace.id).data ?? [];
-  const project = projects.find((each) => each.id === fields.projectId);
-  // The to-do it will be, for the pickers it shares with one that is.
-  const draft: Todo = {
-    id: '',
-    workspaceId: ui.workspace.id,
-    areaId: fields.areaId,
-    project: project ? { id: project.id, name: project.name } : null,
-    number: 0,
-    title: '',
-    description: '',
-    status: fields.status,
-    priority: 0,
-    assignees: fields.assigneeIds.flatMap((id) => people.find((person) => person.id === id) ?? []),
-    assigneeAgent: null,
-    startOn: null,
-    dueOn: null,
-    milestone: null,
-    position: 0,
-    blockedBy: [],
-    source: null,
-    createdBy: null,
-    agent: null,
-    canEdit: true,
-    parentId: null,
-    triage: false,
-    completedAt: null,
-    createdAt: '',
-    updatedAt: '',
-  };
-  const change = (next: TodoChange) =>
-    setFields((was) => ({
-      status: next.status ?? was.status,
-      areaId: next.areaId !== undefined ? next.areaId : was.areaId,
-      // Moved to another place: no project, as a to-do moved there.
-      projectId:
-        next.projectId !== undefined
-          ? next.projectId
-          : next.areaId !== undefined && next.areaId !== was.areaId
-            ? null
-            : was.projectId,
-      assigneeIds: next.assigneeIds ?? was.assigneeIds,
-    }));
+  const { target, assignedOnly, projectId } = usePlaced(area);
+  const { start } = useNewTodo();
+  const panel = useShownTodo();
   return (
-    <NewTodoRow
-      placeholder="Neue Aufgabe …"
-      onClose={onClose}
-      onAdd={(title) => onAdd(title, fields)}
-      lead={
-        <PickerLook value="chip">
-          <StatusPicker todo={draft} onChange={change} labelled />
-          {!placeFixed && <PlacePicker todo={draft} onChange={change} />}
-          <ProjectPicker todo={draft} onChange={change} />
-          <WhoPicker todo={draft} onChange={change} part="person" />
-        </PickerLook>
-      }
-    />
-  );
+    fields: {
+      status?: TodoStatus;
+      areaId?: string | null;
+      projectId?: string | null;
+      milestoneId?: string | null;
+    } = {},
+  ) => {
+    const status = fields.status ?? FIRST;
+    const id = start({
+      areaId: placeIdOf(target),
+      projectId,
+      milestoneId: null,
+      assigneeIds: assignedOnly ? [ui.userId] : [],
+      ...fields,
+      status,
+    });
+    inbox.setQuery('');
+    // Filtered away, its status is shown again: its row would be nowhere.
+    panel.close(id, !!panel.id, (after) => {
+      if (!inbox.statuses.includes(status))
+        sayStatuses(after, [...inbox.statuses, status], inbox.triage);
+    });
+  };
 }
 
 /** The view under it – list, board or timeline – of the to-dos the filter and search leave. */
@@ -697,7 +621,7 @@ export function TodoInbox({
   const ui = useCloud();
   const { todos, target, assignedOnly, projectId, milestones, everywhere, canAdd } =
     usePlaced(area);
-  const create = useCreateTodo(ui.workspace.id);
+  const add = useAddTodo(inbox, area);
   const panel = useShownTodo();
   // The „Eingang“ shown by its own choice in the filter, the others by their status.
   const shown = (todos ?? []).filter((todo) =>
@@ -766,45 +690,6 @@ export function TodoInbox({
       </UiEmpty>
     );
   const addable = canAdd && !inbox.query.trim();
-  // Made here: where the title points, given to oneself under „Mir zugeteilt“.
-  const addTodo = (
-    title: string,
-    fields: {
-      status?: TodoStatus;
-      areaId?: string | null;
-      projectId?: string | null;
-      milestoneId?: string | null;
-      assigneeIds?: string[];
-    } = {},
-  ) =>
-    create.mutate(
-      {
-        title,
-        status: FIRST,
-        areaId: placeIdOf(target),
-        projectId,
-        milestoneId: null,
-        ...(assignedOnly ? { assigneeIds: [ui.userId] } : {}),
-        ...fields,
-      },
-      { onError: (error) => ui.notify(error.message, 'danger') },
-    );
-  const newRow = inbox.adding && (
-    // Over the view, not in it: a field among the items would lose its keys to the list.
-    <div className="mb-1 shrink-0">
-      <NewTodoFields
-        start={{
-          status: FIRST,
-          areaId: placeIdOf(target),
-          projectId,
-          assigneeIds: assignedOnly ? [ui.userId] : [],
-        }}
-        placeFixed={!!area}
-        onClose={() => inbox.setAdding(false)}
-        onAdd={addTodo}
-      />
-    </div>
-  );
   // A timeline with milestones shows even with no to-do: its lines are typed into.
   const timelineStands = inbox.view === 'timeline' && milestones.length > 0;
   const empty =
@@ -832,15 +717,14 @@ export function TodoInbox({
   if (inbox.view === 'board')
     return (
       <div className={cn('flex min-h-0 flex-1 flex-col', LIST_AT_FOOT)}>
-        {newRow}
-        {!inbox.adding && empty && inbox.query.trim() ? (
+        {empty && inbox.query.trim() ? (
           empty
         ) : (
           <TodoBoard
             todos={list}
             statuses={inbox.statuses}
             onOpen={openTodo}
-            add={addable ? (status, title) => addTodo(title, { status }) : undefined}
+            add={addable ? (status) => add({ status }) : undefined}
           />
         )}
       </div>
@@ -853,8 +737,7 @@ export function TodoInbox({
           LIST_AT_FOOT,
         )}
       >
-        {newRow && <UnderHead>{newRow}</UnderHead>}
-        {empty && !inbox.adding ? (
+        {empty ? (
           empty
         ) : (
           <TodoTimeline
@@ -865,9 +748,8 @@ export function TodoInbox({
             newIn={canAdd ? { areaId: placeIdOf(target), projectId } : undefined}
             addTo={
               addable
-                ? (milestone) => (title) =>
-                    addTodo(
-                      title,
+                ? (milestone) => () =>
+                    add(
                       milestone
                         ? {
                             areaId: milestone.areaId,
@@ -960,8 +842,7 @@ export function TodoInbox({
             LIST_FOOT_ROOM,
           )}
         >
-          {newRow}
-          {empty && !inbox.adding
+          {empty
             ? empty
             : [
                 waiting.length > 0 && (
@@ -978,17 +859,13 @@ export function TodoInbox({
                   if (here.length === 0) return null;
                   const name = TODO_STATUS_LABELS[status];
                   return (
-                    // By status, as the board's columns (the user, 2026-12-21): its „+“ types one in.
+                    // By status, as the board's columns (the user, 2026-12-21): its „+“ begins one in it.
                     <Group
                       key={status}
                       lead={<StatusMark status={status} />}
                       title={name}
                       count={here.length}
-                      add={
-                        addable && isOpenTodo(status)
-                          ? (title) => addTodo(title, { status })
-                          : undefined
-                      }
+                      add={addable && isOpenTodo(status) ? () => add({ status }) : undefined}
                       list={rows(name, here)}
                     />
                   );
@@ -1023,7 +900,7 @@ function TodoBoard({
   statuses: readonly TodoStatus[];
   /** A card's press or Enter opens it beside the page. */
   onOpen: (id: string) => void;
-  add: ((status: TodoStatus, title: string) => void) | undefined;
+  add: ((status: TodoStatus) => void) | undefined;
 }) {
   const ui = useCloud();
   const update = useUpdateTodo(ui.workspace.id);
@@ -1061,7 +938,7 @@ function TodoBoard({
           todos={todos.filter((todo) => !waiting.includes(todo) && todo.status === status)}
           onMove={move}
           onOpen={onOpen}
-          add={add && isOpenTodo(status) ? (title) => add(status, title) : undefined}
+          add={add && isOpenTodo(status) ? () => add(status) : undefined}
         />
       ))}
     </div>
@@ -1080,10 +957,9 @@ function BoardColumn({
   todos: readonly Todo[];
   onMove: (id: string, status: TodoStatus) => void;
   onOpen: (id: string) => void;
-  add: ((title: string) => void) | undefined;
+  add: (() => void) | undefined;
 }) {
   const ui = useCloud();
-  const [typing, setTyping] = useState(false);
   const name = column === 'triage' ? 'Eingang' : TODO_STATUS_LABELS[column];
   const dropped = async (items: readonly DropItem[]) => {
     if (column === 'triage') return;
@@ -1134,20 +1010,13 @@ function BoardColumn({
             title={`Neue Aufgabe in „${name}“`}
             size="icon"
             variant="ghost"
-            onPress={() => setTyping(true)}
+            onPress={add}
             className="ml-auto shrink-0"
           >
             <PlusIcon />
           </Button>
         )}
       </div>
-      {typing && add && (
-        <NewTodoRow
-          placeholder={`Neue Aufgabe in „${name}“ …`}
-          onAdd={add}
-          onClose={() => setTyping(false)}
-        />
-      )}
       <GridList
         aria-label={name}
         items={todos}

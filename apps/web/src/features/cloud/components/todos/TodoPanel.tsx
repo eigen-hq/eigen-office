@@ -1,4 +1,4 @@
-import { useEffect, useState, type ReactNode } from 'react';
+import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from 'react';
 import { useLocation, useNavigate } from 'react-router';
 import {
   inInbox,
@@ -90,6 +90,13 @@ import {
 import { DeleteTodosDialog } from './TodoActions';
 import { subtasksOf } from './TodoSubtasks';
 import { TodoThread } from './TodoThread';
+import {
+  todoDraftListed,
+  todoDraftOpened,
+  typeTodoTitle,
+  useNewTodo,
+  useTodoDraft,
+} from './useNewTodo';
 import { useTodoTriage } from './useTodoTriage';
 
 type Tab = 'details' | 'activity';
@@ -102,33 +109,57 @@ type Tab = 'details' | 'activity';
 export function TodoPanel() {
   const ui = useCloud();
   const shown = useShownTodo();
-  const todos = useTodos(ui.workspace.id, null, shown.id !== null);
-  const todo = todos.data?.find((each) => each.id === shown.id) ?? null;
+  // A new one: a draft here until it has a title (`useNewTodo`).
+  const { draft, opening } = useTodoDraft();
+  const { leave } = useNewTodo();
+  const id = opening && draft ? draft.id : shown.id;
+  const todos = useTodos(ui.workspace.id, null, id !== null);
+  const listed = todos.data?.find((each) => each.id === id) ?? null;
+  const drafted = !listed && draft?.id === id && draft.workspaceId === ui.workspace.id;
+  const todo = listed ?? (drafted ? draft : null);
   // It slides in with it, as a file with its details: nothing pops in on the way. Failed once it is
   // not waited for: what the panel shows asks again as it comes, and it went and came without end.
-  const activity = useTodoActivity(ui.workspace.id, todo?.id ?? null);
-  const waits = activity.isLoading && activity.errorUpdateCount === 0;
+  const activity = useTodoActivity(ui.workspace.id, todo && todo.number > 0 ? todo.id : null);
   const change = useChange(todo);
   // Kept from one to-do to the next, as a file's.
   const [tab, setTab] = useState<Tab>('details');
-  const missing = shown.id !== null && todos.data !== undefined && !todo;
+  // It stood here as a draft: made, it goes on standing.
+  const [stood, setStood] = useState<string | null>(null);
+  if (drafted && stood !== id) {
+    setStood(id);
+    setTab('details');
+  }
+  const waits = activity.isLoading && activity.errorUpdateCount === 0 && stood !== id;
+  const missing = id !== null && todos.data !== undefined && !todo;
+  useEffect(() => {
+    if (opening && draft?.id === shown.id) todoDraftOpened();
+  }, [opening, draft?.id, shown.id]);
+  const isListed = !!listed && draft?.id === listed.id;
+  useEffect(() => {
+    if (isListed) todoDraftListed();
+  }, [isListed]);
+  useEffect(() => {
+    const left = shown.id;
+    return left ? () => leave(left) : undefined;
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- once another one, or none, is shown
+  }, [shown.id]);
   useEffect(() => {
     // Deleted (here or by someone else) or never seen: nothing to show.
     if (missing) shown.close(null, true);
     // eslint-disable-next-line react-hooks/exhaustive-deps -- once it is gone
   }, [missing]);
-  useEscapeToClose(!!shown.id, () => shown.close(null));
-  if (!shown.id || !todo || waits)
-    return <PanelPresence loading={!!shown.id && (todos.isPending || waits)} />;
+  useEscapeToClose(!!id, () => shown.close(null));
+  if (!id || !todo || waits) return <PanelPresence loading={!!id && (todos.isPending || waits)} />;
   return (
     <PanelPresence>
       <SidePanel
-        aria-label={`Aufgabe ${todoNumber(todo) || todo.title}`}
+        aria-label={drafted ? 'Neue Aufgabe' : `Aufgabe ${todoNumber(todo) || todo.title}`}
         onClose={() => shown.close(null)}
       >
         <TodoDetail
           key={todo.id}
           todo={todo}
+          draft={drafted}
           tab={tab}
           onTab={setTab}
           onChange={change}
@@ -141,21 +172,25 @@ export function TodoPanel() {
 
 function TodoDetail({
   todo,
+  draft,
   tab,
   onTab,
   onChange,
   onClose,
 }: {
   todo: Todo;
+  /** Not made yet (`useNewTodo`): it is with its title. */
+  draft: boolean;
   tab: Tab;
   onTab: (tab: Tab) => void;
   onChange: (change: TodoChange, files?: Attachment[]) => void;
   onClose: () => void;
 }) {
   const ui = useCloud();
-  const said = (useTodoActivity(ui.workspace.id, todo.id).data ?? []).filter(
-    (each) => each.kind === 'comment',
-  ).length;
+  const { make, drop } = useNewTodo();
+  const said = (
+    useTodoActivity(ui.workspace.id, todo.number > 0 ? todo.id : null).data ?? []
+  ).filter((each) => each.kind === 'comment').length;
   const [title, setTitle] = useState(todo.title);
   const [words, setWords] = useState(todo.description);
   // Changed elsewhere (live, an agent): the fields follow.
@@ -165,7 +200,17 @@ function TodoDetail({
     if (seen.title !== todo.title) setTitle(todo.title);
     if (seen.description !== todo.description) setWords(todo.description);
   }
+  // A new one's title takes the focus as it comes: within the press, else a phone keeps its keyboard.
+  const titleRef = useRef<HTMLInputElement>(null);
+  useLayoutEffect(() => {
+    if (draft) titleRef.current?.focus({ preventScroll: true });
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- once, as it comes
+  }, []);
+  // Its row says it as it is typed.
+  useEffect(() => () => typeTodoTitle(todo.id, null), [todo.id]);
   const saveTitle = () => {
+    if (draft) return make();
+    typeTodoTitle(todo.id, null);
     const text = title.trim();
     if (!text) setTitle(todo.title);
     else if (text !== todo.title) onChange({ title: text });
@@ -199,8 +244,12 @@ function TodoDetail({
         typed={
           todo.canEdit ? (
             <PanelTitleInput
+              ref={titleRef}
               value={title}
-              onChange={(event) => setTitle(event.target.value)}
+              onChange={(event) => {
+                setTitle(event.target.value);
+                typeTodoTitle(todo.id, event.target.value);
+              }}
               onBlur={saveTitle}
               onKeyDown={(event) => {
                 if (event.key !== 'Enter' || event.nativeEvent.isComposing) return;
@@ -208,6 +257,7 @@ function TodoDetail({
                 event.currentTarget.blur();
               }}
               maxLength={300}
+              placeholder="Neue Aufgabe"
               aria-label="Titel"
             />
           ) : undefined
@@ -219,7 +269,15 @@ function TodoDetail({
         label="Zur Aufgabe"
         segments={[
           { value: 'details', label: 'Details' },
-          { value: 'activity', label: 'Aktivität', ...(said > 0 && { count: said }) },
+          ...(draft
+            ? []
+            : [
+                {
+                  value: 'activity' as const,
+                  label: 'Aktivität',
+                  ...(said > 0 && { count: said }),
+                },
+              ]),
         ]}
         value={tab}
         onChange={onTab}
@@ -256,7 +314,7 @@ function TodoDetail({
               />
               <AttachmentChips files={attach} />
             </PanelSection>
-            <Subtasks todo={todo} />
+            <Subtasks todo={todo} draft={draft} />
           </PanelBody>
         ) : (
           <TodoThread todo={todo} onClose={onClose} />
@@ -272,7 +330,15 @@ function TodoDetail({
             </PanelTool>
           ))}
           {todo.canEdit && (
-            <PanelTool label="Löschen" apart onPress={() => setDeleting(true)}>
+            <PanelTool
+              label="Löschen"
+              apart
+              onPress={() => {
+                if (!draft) return setDeleting(true);
+                drop();
+                onClose();
+              }}
+            >
               <TrashIcon />
             </PanelTool>
           )}
@@ -398,7 +464,8 @@ function Facts({ todo, onChange }: { todo: Todo; onChange: (change: TodoChange) 
           )}
         </PanelFact>
       )}
-      <PanelFact label="Nummer">#{todo.number}</PanelFact>
+      {/* Its row from the start: the panel does not grow under the pointer as a new one is made. */}
+      <PanelFact label="Nummer">{todoNumber(todo) || 'Noch keine'}</PanelFact>
     </PickerLook>
   );
 }
@@ -446,7 +513,7 @@ function TriageQuestion({ todo }: { todo: Todo }) {
 /** Given back to one: by whom and why, from its thread. */
 function useReturned(todo: Todo) {
   const ui = useCloud();
-  const thread = useTodoActivity(ui.workspace.id, todo.id).data ?? [];
+  const thread = useTodoActivity(ui.workspace.id, todo.number > 0 ? todo.id : null).data ?? [];
   const at = thread.findLastIndex((each) => each.kind === 'event' && each.field === 'triage');
   const event = thread[at];
   if (event?.kind !== 'event' || event.to !== 'returned' || todo.createdBy?.id !== ui.userId)
@@ -460,7 +527,7 @@ function useReturned(todo: Todo) {
  * Its sub-tasks, as Linear's sub-issues: how far they are, each opened by a click, a new one typed in
  * under them. A sub-task has none of its own (one level deep), the one it belongs to is among its rows.
  */
-function Subtasks({ todo }: { todo: Todo }) {
+function Subtasks({ todo, draft }: { todo: Todo; draft: boolean }) {
   const ui = useCloud();
   const todos = useTodos(ui.workspace.id, null).data ?? [];
   const create = useCreateTodo(ui.workspace.id);
@@ -480,6 +547,8 @@ function Subtasks({ todo }: { todo: Todo }) {
             size="icon-sm"
             aria-label="Unteraufgabe hinzufügen"
             title="Unteraufgabe hinzufügen"
+            // Of one that is: the press itself leaves the title and makes it.
+            isDisabled={draft && !todo.title.trim()}
             onPress={() => setAdding(true)}
           >
             <PlusIcon />

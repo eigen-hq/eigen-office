@@ -200,7 +200,7 @@ export function TodoTimeline({
   /** Where a new milestone goes (the place shown); `undefined`: none can be made here. */
   newIn: { areaId: string | null; projectId: string | null } | undefined;
   /** A line's „+“: a new to-do typed into that milestone (`null`: without one) – where it may go. */
-  addTo?: (milestone: TodoMilestone | null) => ((title: string) => void) | undefined;
+  addTo?: ((milestone: TodoMilestone | null) => () => void) | undefined;
   /** Its place's mark beside a milestone – on the overview, where places mix. */
   lead?: (areaId: string | null) => ReactNode;
 }) {
@@ -1373,7 +1373,7 @@ function MilestoneLine({
 }: {
   milestone: TodoMilestone | null;
   /** Its „+“: a new to-do typed in its name's place, put into it with Enter. */
-  onAdd?: ((title: string) => void) | undefined;
+  onAdd?: (() => void) | undefined;
   folded: boolean;
   onFold: () => void;
   count: string;
@@ -1385,13 +1385,6 @@ function MilestoneLine({
   const [naming, setNaming] = useState(false);
   const [name, setName] = useState(milestone?.name ?? '');
   const [deleting, setDeleting] = useState(false);
-  const [adding, setAdding] = useState(false);
-  const [title, setTitle] = useState('');
-  const startAdding = () => {
-    if (folded) onFold();
-    setNaming(false);
-    setAdding(true);
-  };
   // Its name as it is now (renamed elsewhere meanwhile), not as it was when the line came.
   const startNaming = () => {
     setName(milestone?.name ?? '');
@@ -1410,32 +1403,7 @@ function MilestoneLine({
     <div className={cn(pageRowClass, PLAIN_ROW_INSET, 'flex shrink-0 gap-2')}>
       {lead}
       <FlagIcon className="size-3.5 shrink-0 text-muted-foreground" />
-      {adding && onAdd ? (
-        <Input
-          autoFocus
-          value={title}
-          maxLength={300}
-          placeholder="Neue Aufgabe …"
-          aria-label={`Neue Aufgabe in „${milestone?.name ?? 'Ohne Meilenstein'}“`}
-          onChange={(event) => setTitle(event.target.value)}
-          onBlur={() => {
-            if (!title.trim()) setAdding(false);
-          }}
-          onKeyDown={(event) => {
-            if (event.key === 'Escape') {
-              event.preventDefault();
-              setTitle('');
-              setAdding(false);
-            }
-            if (event.key !== 'Enter' || event.nativeEvent.isComposing) return;
-            const text = title.trim();
-            if (!text) return;
-            setTitle('');
-            onAdd(text);
-          }}
-          className="min-w-0 flex-1"
-        />
-      ) : naming && milestone ? (
+      {naming && milestone ? (
         <Input
           autoFocus
           value={name}
@@ -1502,11 +1470,14 @@ function MilestoneLine({
       >
         <CaretRightIcon className={cn('text-muted-foreground', !folded && 'rotate-90')} />
       </Button>
-      {onAdd && !adding && (
+      {onAdd && (
         <Button
           aria-label={`Neue Aufgabe in „${milestone?.name ?? 'Ohne Meilenstein'}“`}
           size="icon-xs"
-          onPress={startAdding}
+          onPress={() => {
+            if (folded) onFold();
+            onAdd();
+          }}
           variant="ghost"
           title={`Neue Aufgabe in „${milestone?.name ?? 'Ohne Meilenstein'}“`}
           className="shrink-0"

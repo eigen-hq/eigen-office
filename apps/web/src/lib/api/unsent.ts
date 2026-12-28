@@ -21,7 +21,7 @@ interface UnsentKind<Args, Input extends object, Answer> {
   /** Those of one scope go one after the other, in the order they were made. */
   scope: (args: Args) => string;
   /** Its own id, where it names one. */
-  idOf?: (input: Input) => string;
+  idOf?: (input: Input) => string | undefined;
   /** Sent more than once if an answer got lost: the server has to take it as one (`entry.id`). */
   send: (entry: Unsent<Args, Input>) => Promise<Answer>;
   /** Shows it at once – again after a reload. */
