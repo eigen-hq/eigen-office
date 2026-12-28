@@ -10,7 +10,7 @@ edits, access boundaries, corrupted documents and concurrency.
 ```sh
 bun run test               # all Vitest projects (CI: API split in 5 via scripts/api-test-group.ts)
 bun run e2e                # Playwright, dev server
-bun run e2e:bundle         # Playwright, production bundle (+ service worker)
+bun run e2e:bundle         # Playwright, production bundle (+ service worker), „without a connection“ on an instance of its own
 bunx vitest list --no-staticParse --json                     # inventory incl. each variant
 bunx playwright test -c e2e/playwright.config.ts --list
 TEST_DATABASE_URL=… bun run test --project api apps/api/test/postgres.test.ts  # disposable Postgres

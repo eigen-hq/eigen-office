@@ -20,9 +20,46 @@ const WEB_PORT = 15173;
 const BUNDLE = !!process.env.E2E_BUNDLE;
 const API_ORIGIN = `http://localhost:${API_PORT}`;
 const WEB_ORIGIN = BUNDLE ? API_ORIGIN : `http://localhost:${WEB_PORT}`;
+/**
+ * „Without a connection“ (`08-bundle`) leaves messages, notes and to-dos behind, which the specs
+ * after it do not expect: it has an instance of its own, serving the same build.
+ */
+const OFFLINE = /without a connection/;
+const OFFLINE_PORT = 18789;
+const OFFLINE_ORIGIN = `http://localhost:${OFFLINE_PORT}`;
 const repoRoot = fileURLToPath(new URL('..', import.meta.url));
 const dataDir = fileURLToPath(new URL('./.data', import.meta.url));
+const offlineDataDir = fileURLToPath(new URL('./.data-offline', import.meta.url));
 const CI = !!process.env.CI;
+
+/** The side bar with its names, as the specs find it; it comes folded. */
+const opened = (origin: string) => ({
+  cookies: [],
+  origins: [{ origin, localStorage: [{ name: 'slider.cloud.sidebar', value: 'open' }] }],
+});
+
+// Locally the installed Google Chrome; CI installs Playwright's chromium.
+const browser = {
+  ...devices['Desktop Chrome'],
+  ...(CI ? {} : { channel: 'chrome' }),
+  // Only localhost is visited; without this, Chrome's proxy auto-detection can stall the
+  // first navigation for a minute on some machines.
+  launchOptions: { args: ['--no-proxy-server'] },
+};
+
+const apiEnv = (port: number, data: string, origin: string) => ({
+  NODE_ENV: 'development',
+  PORT: String(port),
+  DATA_DIR: data,
+  // Fresh per run: the data folder is wiped anyway, so nothing signed outlives it.
+  OFFICE_SECRET: randomBytes(32).toString('base64url'),
+  OFFICE_URL: origin,
+  AUTH_DEV_LOGIN: 'true',
+  // Mails logged, never sent (the repo's .env may hold a real SMTP server; set, it is kept).
+  SMTP_URL: '',
+  MAIL_FROM: '',
+  ...(BUNDLE ? { WEB_DIST_DIR: 'apps/web/dist' } : {}),
+});
 
 export default defineConfig({
   testDir: './specs',
@@ -41,28 +78,21 @@ export default defineConfig({
     timezoneId: 'Europe/Berlin',
     // The app follows the system's theme; the tests look at the dark one, as always.
     colorScheme: 'dark',
-    // The side bar with its names, as the specs find it; it comes folded.
-    storageState: {
-      cookies: [],
-      origins: [
-        { origin: WEB_ORIGIN, localStorage: [{ name: 'slider.cloud.sidebar', value: 'open' }] },
-      ],
-    },
+    storageState: opened(WEB_ORIGIN),
     trace: 'retain-on-failure',
     screenshot: 'only-on-failure',
   },
   projects: [
-    {
-      name: 'chromium',
-      // Locally the installed Google Chrome; CI installs Playwright's chromium.
-      use: {
-        ...devices['Desktop Chrome'],
-        ...(CI ? {} : { channel: 'chrome' }),
-        // Only localhost is visited; without this, Chrome's proxy auto-detection can stall the
-        // first navigation for a minute on some machines.
-        launchOptions: { args: ['--no-proxy-server'] },
-      },
-    },
+    { name: 'chromium', use: browser, ...(BUNDLE ? { grepInvert: OFFLINE } : {}) },
+    ...(BUNDLE
+      ? [
+          {
+            name: 'offline',
+            grep: OFFLINE,
+            use: { ...browser, baseURL: OFFLINE_ORIGIN, storageState: opened(OFFLINE_ORIGIN) },
+          },
+        ]
+      : []),
   ],
   webServer: [
     {
@@ -81,22 +111,26 @@ export default defineConfig({
       reuseExistingServer: false,
       timeout: BUNDLE ? 240_000 : 60_000,
       stdout: 'ignore',
-      env: {
-        NODE_ENV: 'development',
-        PORT: String(API_PORT),
-        DATA_DIR: dataDir,
-        // Fresh per run: the data folder is wiped anyway, so nothing signed outlives it.
-        OFFICE_SECRET: randomBytes(32).toString('base64url'),
-        OFFICE_URL: WEB_ORIGIN,
-        AUTH_DEV_LOGIN: 'true',
-        // Mails logged, never sent (the repo's .env may hold a real SMTP server; set, it is kept).
-        SMTP_URL: '',
-        MAIL_FROM: '',
-        ...(BUNDLE ? { WEB_DIST_DIR: 'apps/web/dist' } : {}),
-      },
+      env: apiEnv(API_PORT, dataDir, WEB_ORIGIN),
     },
     ...(BUNDLE
-      ? []
+      ? [
+          {
+            // Once the first one answers, the app is built.
+            command: [
+              `rm -rf "${offlineDataDir}"`,
+              `mkdir -p "${offlineDataDir}"`,
+              `until curl -sf ${API_ORIGIN}/api/health > /dev/null; do sleep 0.5; done`,
+              `bun apps/api/src/server.ts > "${offlineDataDir}/api.log"`,
+            ].join(' && '),
+            cwd: repoRoot,
+            url: `${OFFLINE_ORIGIN}/api/health`,
+            reuseExistingServer: false,
+            timeout: 270_000,
+            stdout: 'ignore' as const,
+            env: apiEnv(OFFLINE_PORT, offlineDataDir, OFFLINE_ORIGIN),
+          },
+        ]
       : [
           {
             command: `bun run --cwd apps/web vite --port ${WEB_PORT} --strictPort`,
