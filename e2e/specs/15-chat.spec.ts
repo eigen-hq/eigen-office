@@ -34,18 +34,10 @@ test('Messages: a message is formatted, answered with its quote, found from the 
   await expect(sent.locator('li')).toHaveText(['Banner', 'Kabel']);
 
   // „Antworten“: the quote above the field, then above the answer – it survives a reload.
-  await sent.hover();
-  const reply = sent.getByRole('button', { name: 'Antworten' });
-  // The tools stand beside the message, level with its middle: they lie on nothing.
-  const [tools, time] = [await reply.boundingBox(), await sent.locator('time').boundingBox()];
-  const words = await sent.locator('.select-text').boundingBox();
-  expect(tools!.x + tools!.width).toBeLessThan(words!.x);
-  expect(tools!.y).toBeGreaterThanOrEqual(time!.y + time!.height);
-  const first = await sent.getByRole('button', { name: 'Reagieren' }).boundingBox();
-  const beside = await sent.locator('[aria-pressed]').first().boundingBox();
-  const middle = (beside!.y + first!.y + first!.height) / 2;
-  expect(Math.abs(middle - (words!.y + words!.height / 2))).toBeLessThanOrEqual(1);
-  await reply.click();
+  // Its menu by a right click, beside it in its row too: nothing else stands by a message.
+  const [box, log] = [await sent.boundingBox(), await page.getByRole('log').boundingBox()];
+  await page.mouse.click(log!.x + 20, box!.y + box!.height / 2, { button: 'right' });
+  await page.getByRole('menuitem', { name: 'Antworten', exact: true }).click();
   await expect(page.getByRole('button', { name: 'Nicht antworten' })).toBeVisible();
   // Typed Markdown turns into its formatting at once; ⌘B formats too.
   await field.pressSequentially('Ich bringe die **Kabel** ');
@@ -146,8 +138,8 @@ test('Messages: a message is formatted, answered with its quote, found from the 
   ).toBeVisible();
   // The workspace's own emoji: added in „Bibliothek“, then in the picker and in the text.
   const here = page.url();
-  await answer.hover();
-  await answer.getByRole('button', { name: 'Reagieren' }).click();
+  await answer.getByText('Ich bringe die').click({ button: 'right' });
+  await page.getByRole('menuitem', { name: 'Alle Emoji' }).click();
   await page.getByRole('button', { name: 'Eigenes Emoji hinzufügen' }).click();
   await expect(page).toHaveURL(/\/bibliothek\?liste=emojis$/);
   const choosing = page.waitForEvent('filechooser');
@@ -165,8 +157,8 @@ test('Messages: a message is formatted, answered with its quote, found from the 
     page.getByRole('grid', { name: 'Emojis' }).getByText(':grünes-licht:'),
   ).toBeVisible();
   await page.goto(here);
-  await answer.hover();
-  await answer.getByRole('button', { name: 'Reagieren' }).click();
+  await answer.getByText('Ich bringe die').click({ button: 'right' });
+  await page.getByRole('menuitem', { name: 'Alle Emoji' }).click();
   await page.getByRole('gridcell', { name: 'grünes-licht' }).click();
   await expect(
     answer.getByRole('button', { name: ':grünes-licht: (1)' }).getByAltText(':grünes-licht:'),

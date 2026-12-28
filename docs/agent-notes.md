@@ -2281,8 +2281,8 @@ list is asked anew each time „Zuletzt“ opens.
   a row high, there without the focus too; a press shows one large (`AttachmentPictures`; the user, 2026-12-28), other files
   are chips in the field. `leading` (whom it goes to) stays in the field.
   `MessageList foot` has no ground of its own: what stands in it brings one (`bg-background`); a message's menu (`MessageBox` in `MessageList.tsx`:
-  right click, long press, „Mehr“) – the browser's own menu stays on marked words, links and
-  pictures (Safari marks the word under a right click before `contextmenu`, Chrome after it: ask `markedWords()`,
+  right click – beside it in its row too –, long press; no tools beside it any more, the user, 2026-12-28) – the browser's
+  own menu stays on marked words and links, not on pictures (Safari marks the word under a right click before `contextmenu`, Chrome after it: ask `markedWords()`,
   never `getSelection()`); any emoji as a reaction (`chat_reactions.kind` is the emoji itself since 0222,
   `isEmoji`). The picker's names and search words are ours, not a CDN's:
   `apps/web/public/emoji/18/{de,en}` (emojibase-data, trimmed) – new data goes into a new folder number

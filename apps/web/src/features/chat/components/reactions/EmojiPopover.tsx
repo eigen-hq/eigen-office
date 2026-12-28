@@ -26,6 +26,11 @@ export function EmojiPopover({
 >) {
   const { workspace } = useChat();
   const navigate = useNavigate();
+  // Held open by who shows it (a message's menu), a dialog's `close` does nothing.
+  const leave = (close: () => void) => {
+    close();
+    props.onOpenChange?.(false);
+  };
   return (
     <Popover {...props} className="w-auto p-0">
       <Dialog aria-label={label} className="h-80 w-65 outline-hidden">
@@ -34,11 +39,11 @@ export function EmojiPopover({
             <EmojiPanel
               own={own}
               onPick={(emoji) => {
-                close();
+                leave(close);
                 onPick(emoji);
               }}
               onAdd={() => {
-                close();
+                leave(close);
                 void navigate(`${routes.cloudLibrary(workspace.id)}?${CLOUD_LIST_PARAM}=emojis`);
               }}
             />
