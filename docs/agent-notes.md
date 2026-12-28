@@ -339,7 +339,7 @@ a scratch clone) plus Office's tests.
 
 ## Without a connection (2026-12-28)
 
-Four parts, all per account and gone with a sign-out (`forgetOffline`; a session that merely ended keeps
+Five parts, all per account and gone with a sign-out (`forgetOffline`; a session that merely ended keeps
 what was not sent):
 
 - **The app itself**: the service worker (`public/sw.js`, not in dev) – shell, code, `/me`, members.
@@ -360,9 +360,20 @@ what was not sent):
   sends its own, holding a Web Lock; whoever gets the lock takes over a closed tab's. Lists come from the
   server with what waits laid over them (`withUnsent`). The app makes the ids (`chatSendSchema`,
   `todoCreateSchema`), so one sent twice is there once. New kinds: `unsentKind`, and the server must take a repeat.
+  - Edits, reactions, pins and deletions of messages go in the conversation's scope, after the message itself.
+    One still waiting is changed or taken back before it goes (`changeUnsent`, `withdrawUnsent`; not while its
+    request is on its way, `flying`).
+  - Mails (`mail-reply`, `mail-new` in `lib/api/mail.ts`; `newMailId` in the schemas) stand in „Postausgang“,
+    „Rückgängig“ gives them back as a draft. Two sends of one at once: the second gets 429 and tries again.
+    New attachments need the server, the text does not.
+- **New pages** (`features/pages/lib/make-page.ts`, `lib/api/waiting-pages.ts`): the server out of reach,
+  `useCreatePage` keeps the page as `KeptPage` with `make` (place, title). Lists, the page's own reads,
+  rename, move and delete go by that (`versionId: null` tells one). Back online: the file made under the app's
+  id (`id` in `cloudUploadQuerySchema`, repeatable), then `page/adopt`, then the usual sync. Its place gone, or a
+  Startseite there by now: into „Notizen“ with a toast, never dropped.
 
-Not kept: files, mails to send (drafts are), agents' chats, edits and reactions, new pages. Check: `bun run
-e2e:bundle` (`08-bundle`) – under Vite there is no worker.
+Not kept: files and uploads, agents' chats. Check: `bun run e2e:bundle` (`08-bundle`) – under Vite there is no
+worker. A Playwright route that answers itself does so offline too: let it abort meanwhile.
 
 ## What made movements stutter (measured 2026-12-27, production build, 4× slowed CPU)
 

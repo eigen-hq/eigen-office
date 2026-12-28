@@ -1,4 +1,5 @@
 import {
+  API_PREFIX,
   type CloudArea,
   type CloudAreaColor,
   type CloudAreaCreate,
@@ -17,6 +18,7 @@ import {
   type CloudShare,
   type CloudShareInput,
   type CloudShareUpdate,
+  type CloudUploadResult,
   type CloudVersion,
   type MailboxCover,
   type WriterOpened,
@@ -27,8 +29,20 @@ import {
   useQuery,
   useQueryClient,
   type QueryClient,
+  type UseMutationResult,
 } from '@tanstack/react-query';
-import { api, apiRequest } from '../api-client';
+import { useCallback } from 'react';
+import { accountHeader, api, apiErrorFromText, apiRequest, unreachableError } from '../api-client';
+import type { PagePlaceAndName } from '../kept-pages';
+import {
+  changeWaitingPage,
+  isPageWaiting,
+  openedPage,
+  trashWaitingPage,
+  waitingCard,
+  waitingDetail,
+  withWaitingPages,
+} from './waiting-pages';
 import { writerKeys } from './writer';
 
 /**
@@ -92,10 +106,26 @@ export const useCloudHome = (workspaceId: string) =>
 /** One list – for `useQuery`, or several side by side with `useQueries` (the columns). */
 export const cloudListQuery = (workspaceId: string, place: CloudPlace) => ({
   queryKey: cloudKeys.list(workspaceId, place),
-  queryFn: () =>
-    api.get<CloudListing>(
-      `${base(workspaceId)}/nodes${queryOf({ scope: place.scope, folder: place.folder, area: place.area, app: place.app })}`,
+  queryFn: async () =>
+    withWaitingPages(
+      await api.get<CloudListing>(
+        `${base(workspaceId)}/nodes${queryOf({ scope: place.scope, folder: place.folder, area: place.area, app: place.app })}`,
+      ),
+      workspaceId,
+      place.scope,
+      place.folder ?? place.area ?? '',
+      place.app,
     ),
+  meta: {
+    withWaiting: (list: unknown) =>
+      withWaitingPages(
+        list as CloudListing,
+        workspaceId,
+        place.scope,
+        place.folder ?? place.area ?? '',
+        place.app,
+      ),
+  },
   // Others work here too: what they change shows without a reload.
   refetchInterval: 30_000,
 });
@@ -112,7 +142,9 @@ export const prefetchCloudList = (
 
 const nodeQuery = (workspaceId: string, nodeId: string) => ({
   queryKey: cloudKeys.node(workspaceId, nodeId),
-  queryFn: () => api.get<CloudNodeDetail>(`/cloud/nodes/${encodeURIComponent(nodeId)}`),
+  queryFn: async () =>
+    waitingDetail(nodeId) ??
+    (await api.get<CloudNodeDetail>(`/cloud/nodes/${encodeURIComponent(nodeId)}`)),
 });
 
 export const useCloudNode = (workspaceId: string, nodeId: string | null) =>
@@ -169,6 +201,106 @@ function useListPatch(workspaceId: string) {
   };
 }
 
+/** What waits here, laid anew over the kept lists. */
+export function layWaitingPages(queryClient: QueryClient, workspaceId: string) {
+  for (const [key, list] of queryClient.getQueriesData<CloudListing>({
+    queryKey: cloudKeys.lists(workspaceId),
+  }))
+    if (list)
+      queryClient.setQueryData(
+        key,
+        withWaitingPages(
+          list,
+          workspaceId,
+          String(key[3]),
+          String(key[4]),
+          key[5] as string | undefined,
+        ),
+      );
+}
+
+/**
+ * A change that for pages the server has no file of yet (`isPageWaiting`) is made here, without
+ * it; the others go to the server as `change` sends them.
+ */
+function useWaitingToo<Data, Input>(
+  change: UseMutationResult<Data, Error, Input>,
+  waits: (input: Input) => boolean,
+  here: (input: Input) => Data,
+  workspaceId: string,
+) {
+  const queryClient = useQueryClient();
+  const local = useMutation({
+    // Not `async` work, but asked for as any change – offline too.
+    networkMode: 'always',
+    mutationFn: (input: Input) => Promise.resolve(here(input)),
+    onSuccess: () => layWaitingPages(queryClient, workspaceId),
+  });
+  const { mutate, mutateAsync } = change;
+  const { mutate: mutateHere, mutateAsync: mutateHereAsync } = local;
+  // The same functions at every render, as a mutation's own are.
+  return {
+    ...change,
+    mutate: useCallback(
+      (input: Input, options?: Parameters<typeof mutate>[1]) =>
+        (waits(input) ? mutateHere : mutate)(input, options),
+      [waits, mutateHere, mutate],
+    ),
+    mutateAsync: useCallback(
+      (input: Input, options?: Parameters<typeof mutateAsync>[1]) =>
+        (waits(input) ? mutateHereAsync : mutateAsync)(input, options),
+      [waits, mutateHereAsync, mutateAsync],
+    ),
+  };
+}
+const oneWaits = ({ id }: { id: string }) => isPageWaiting(id);
+const allWait = (ids: string[]) => ids.every(isPageWaiting);
+const allOfWait = ({ ids }: { ids: string[] }) => allWait(ids);
+
+/** The server neither answers nor is gone (a bad connection): taken for out of reach after this. */
+const PAGE_MS = 8000;
+
+/**
+ * A new page, its Markdown sent as a file: beside the others of its name (`keepBoth`: „Neue Seite
+ * 2.md“), in a folder, at an area's top or in one's own files – `path` makes folders on the way.
+ * `id`: its own, so sent again after a lost answer it is there once.
+ */
+export async function postPage(
+  workspaceId: string,
+  id: string,
+  { title, parentId, areaId, path, onlyNew }: PagePlaceAndName,
+  markdown: string,
+): Promise<CloudNode> {
+  const params = new URLSearchParams({ id, name: `${title.trim() || 'Neue Seite'}.md` });
+  // A page, not a file among the files (and „Notizen“ made on the way with it).
+  params.set('app', 'pages');
+  if (onlyNew) params.set('ifVersion', 'none');
+  else params.set('keepBoth', '1');
+  if (parentId) params.set('parentId', parentId);
+  if (areaId) params.set('areaId', areaId);
+  if (path) params.set('path', path);
+  let response: Response;
+  let text: string;
+  try {
+    response = await fetch(`${API_PREFIX}${base(workspaceId)}/files?${params}`, {
+      method: 'POST',
+      credentials: 'same-origin',
+      headers: {
+        ...accountHeader(),
+        Accept: 'application/json',
+        'Content-Type': 'text/markdown; charset=utf-8',
+      },
+      body: markdown,
+      signal: AbortSignal.timeout(PAGE_MS),
+    });
+    text = await response.text();
+  } catch {
+    throw unreachableError();
+  }
+  if (!response.ok) throw apiErrorFromText(response.status, text);
+  return (JSON.parse(text) as CloudUploadResult).node;
+}
+
 export function useCreateCloudFolder(workspaceId: string) {
   const { refresh } = useListPatch(workspaceId);
   return useMutation({
@@ -185,7 +317,7 @@ export function useCreateCloudFolder(workspaceId: string) {
 
 export function useRenameCloudNode(workspaceId: string) {
   const { patch, refresh, queryClient } = useListPatch(workspaceId);
-  return useMutation({
+  const rename = useMutation({
     // `fromText`: a note called by its first heading or line, not by hand.
     mutationFn: ({ id, name, fromText }: { id: string; name: string; fromText?: boolean }) =>
       api.patch<CloudNode>(`/cloud/nodes/${id}`, { name, fromText }),
@@ -204,6 +336,20 @@ export function useRenameCloudNode(workspaceId: string) {
       ),
     onSettled: refresh,
   });
+  return useWaitingToo(
+    rename,
+    oneWaits,
+    ({ id, name, fromText }) => {
+      const node = changeWaitingPage(id, {
+        title: name.replace(/\.md$/i, ''),
+        namedByHand: !fromText,
+      })!;
+      queryClient.setQueryData(cloudKeys.node(workspaceId, id), waitingDetail(id));
+      queryClient.setQueryData(writerKeys.document(id), openedPage(node));
+      return node;
+    },
+    workspaceId,
+  );
 }
 
 /** „Anpinnen“ / „Lösen“: a folder in the side bar – shown at once, the side bar follows. */
@@ -304,7 +450,7 @@ export function leavingLists(
 /** Moved: the rows leave the folder's list they were in at once, the answer brings the rest. */
 export function useMoveCloudNodes(workspaceId: string) {
   const { refresh, queryClient } = useListPatch(workspaceId);
-  return useMutation({
+  const move = useMutation({
     mutationFn: (input: { ids: string[] } & Target) =>
       api.post<CloudBatchResult>('/cloud/nodes/move', input),
     onMutate: ({ ids, parentId, areaId }) => {
@@ -327,6 +473,23 @@ export function useMoveCloudNodes(workspaceId: string) {
     },
     onSettled: refresh,
   });
+  return useWaitingToo(
+    move,
+    allOfWait,
+    ({ ids, parentId, areaId }) => ({
+      nodes: ids.flatMap(
+        (id) =>
+          changeWaitingPage(id, {
+            areaId: areaId ?? null,
+            parentId: parentId ?? null,
+            // A note stays one: into the area's „Notizen“, as the server puts it.
+            ...(parentId && { path: undefined }),
+          }) ?? [],
+      ),
+      skipped: [],
+    }),
+    workspaceId,
+  );
 }
 
 export function useCopyCloudNodes(workspaceId: string) {
@@ -341,11 +504,26 @@ export function useCopyCloudNodes(workspaceId: string) {
 /** Into „Gelöscht“ – the rows leave their lists at once. */
 export function useTrashCloudNodes(workspaceId: string) {
   const { patch, refresh } = useListPatch(workspaceId);
-  return useMutation({
-    mutationFn: (ids: string[]) => api.post<CloudBatchResult>('/cloud/nodes/trash', { ids }),
-    onMutate: (ids) => patch((node) => (ids.includes(node.id) ? null : node)),
+  const trash = useMutation({
+    mutationFn: (ids: string[]) => {
+      const sent = ids.filter((id) => !isPageWaiting(id));
+      return api.post<CloudBatchResult>('/cloud/nodes/trash', { ids: sent });
+    },
+    onMutate: (ids) => {
+      ids.forEach(trashWaitingPage);
+      patch((node) => (ids.includes(node.id) ? null : node));
+    },
     onSettled: refresh,
   });
+  return useWaitingToo(
+    trash,
+    allWait,
+    (ids) => {
+      ids.forEach(trashWaitingPage);
+      return { nodes: [], skipped: [] };
+    },
+    workspaceId,
+  );
 }
 
 export function useRestoreCloudNodes(workspaceId: string) {
@@ -501,7 +679,9 @@ export function useSetCloudAreaCover(workspaceId: string) {
 export const usePageCard = (workspaceId: string, nodeId: string | null) =>
   useQuery({
     queryKey: cloudKeys.card(workspaceId, nodeId ?? ''),
-    queryFn: () => api.get<CloudPageCard>(`/cloud/nodes/${encodeURIComponent(nodeId ?? '')}/card`),
+    queryFn: async () =>
+      waitingCard(nodeId ?? '') ??
+      (await api.get<CloudPageCard>(`/cloud/nodes/${encodeURIComponent(nodeId ?? '')}/card`)),
     enabled: Boolean(nodeId),
     // Deleted or not one's to see: it stays so.
     retry: false,

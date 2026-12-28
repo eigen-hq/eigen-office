@@ -1,3 +1,28 @@
+import type { Author } from '@slider/shared';
+
+/** Where a new page goes, and what it is called. */
+export interface PagePlaceAndName {
+  title: string;
+  parentId?: string | null;
+  areaId?: string | null;
+  path?: string;
+  /**
+   * Only as a new file: one of that name there already is refused (409, nothing stored) instead
+   * of a „… 2.md“ beside it – an area's Startseite is one file.
+   */
+  onlyNew?: boolean;
+}
+
+/** A page made here that the server has no file of yet: what the file is made with. */
+export interface PageToMake extends PagePlaceAndName {
+  workspaceId: string;
+  by: Author;
+  /** When it was made here. */
+  madeAt: string;
+  /** Its title given by hand, not by its first line. */
+  namedByHand?: boolean;
+}
+
 /**
  * The pages this browser keeps (`features/pages/lib/collab.ts`): each opened page's Yjs document
  * in an IndexedDB database of its own (`y-indexeddb`), so it opens without a connection and what
@@ -11,6 +36,12 @@ export interface KeptPage {
   at: number;
   /** Typed here and not on the server yet. */
   unsent: boolean;
+  /** Made here: no file on the server yet. */
+  make?: PageToMake;
+  /** Its file is there, made from this document: that one is to become the page's (`page/adopt`). */
+  adopt?: true;
+  /** Deleted before the server had it: there it goes into the „Papierkorb“. */
+  trash?: true;
 }
 
 const PREFIX = 'slider.page:';
@@ -57,6 +88,31 @@ export function setKeptPage(account: string, documentId: string, kept: KeptPage)
     // No room or no storage: not kept.
   }
 }
+
+/** The database of a lineage the page had before. */
+export function dropPageDatabase(account: string, documentId: string, lineage: string): void {
+  if (typeof indexedDB !== 'undefined')
+    indexedDB.deleteDatabase(pageDatabase(account, documentId, lineage));
+}
+
+/** The pages of the account made here that wait for the server, the last made first. */
+export const pagesToMake = (account: string): { id: string; make: PageToMake; trash: boolean }[] =>
+  allKept()
+    .flatMap(({ account: whose, documentId, kept }) =>
+      whose === account && kept.make
+        ? [{ id: documentId, make: kept.make, trash: !!kept.trash }]
+        : [],
+    )
+    .sort((a, b) => b.make.madeAt.localeCompare(a.make.madeAt));
+
+/** Told the workspace once a page made here is on the server – or is made somewhere else. */
+const madeListeners = new Set<(workspaceId: string) => void>();
+export function onPageMade(listener: (workspaceId: string) => void): () => void {
+  madeListeners.add(listener);
+  return () => void madeListeners.delete(listener);
+}
+export const tellPageMade = (workspaceId: string) =>
+  madeListeners.forEach((listener) => listener(workspaceId));
 
 function drop(key: string, lineage: string): void {
   try {

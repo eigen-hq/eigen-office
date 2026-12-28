@@ -70,8 +70,8 @@ test. Made something new perfect the user cares about → add a line here.
   them); the file changed elsewhere meanwhile (an app, a version brought back) is
   merged in and what is typed and not written yet stays; a restart goes on with the same
   document. Without a connection an opened page opens from this browser, is typed on, and goes up
-  later. Where: `apps/api/src/services/page-live.ts`, `packages/shared/src/page/`,
-  `features/pages/lib/collab.ts`, `lib/kept-pages.ts`. Check: `bun run e2e:bundle` `08-bundle`, e2e `16-pages` (two browsers on one page: typing both
+  later; a new one is made there and is on the server once, whatever answer got lost. Where: `apps/api/src/services/page-live.ts`, `packages/shared/src/page/`,
+  `features/pages/lib/{collab,make-page}.ts`, `lib/kept-pages.ts`. Check: `bun run e2e:bundle` `08-bundle`, e2e `16-pages` (two browsers on one page: typing both
   ways, the caret shown at once and gone when the tab closes; someone's step while the pen is
   down), api `documents.test.ts` (`has a page open live`), shared `page.test.ts` (`mergeFile`).
 

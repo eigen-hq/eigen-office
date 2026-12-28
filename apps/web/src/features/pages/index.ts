@@ -8,3 +8,4 @@ export {
 } from './components/PageHost';
 export { type LiveKind, type PageLinkKind } from '@slider/shared/page';
 export { sendKeptPages, type PageSyncState } from './lib/collab';
+export { keepNewPage } from './lib/make-page';

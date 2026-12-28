@@ -1,15 +1,15 @@
 import {
-  API_PREFIX,
   CLOUD_NOTES_FOLDER,
   inCloudNotes,
   isWriterMarkdown,
   type CloudNode,
-  type CloudUploadResult,
+  type MeResponse,
 } from '@slider/shared';
 import { useQueryClient } from '@tanstack/react-query';
 import { useCallback } from 'react';
-import { cloudKeys } from '@/lib/api';
-import { accountHeader, apiErrorFromText, unreachableError } from '@/lib/api-client';
+import { cloudKeys, layWaitingPages, postPage, queryKeys, waitingPage } from '@/lib/api';
+import type { PagePlaceAndName } from '@/lib/kept-pages';
+import { sendOutcome } from '@/lib/outbox';
 
 /*
  * Pages: Markdown files read as Notion pages (`features/pages`). They lie in folders and areas and
@@ -44,63 +44,38 @@ export const isNoteIn = (
 /** `?neu` on a page's address: just made, it opens to be written in. */
 export const NEW_PAGE_PARAM = 'neu';
 
+type NewPage = PagePlaceAndName & { markdown?: string };
+
 /**
- * A new page, its Markdown sent as a file: beside the others of its name (`keepBoth`: „Neue Seite
- * 2.md“), in a folder, at an area's top or in one's own files – `path` makes folders on the way.
+ * A new page, and Cloud's lists know it at once (a new „Notizen“ folder too). Without a
+ * connection it is made here and goes to the server as that is back (`keepNewPage`).
  */
-interface NewPage {
-  title: string;
-  parentId?: string | null;
-  areaId?: string | null;
-  path?: string;
-  markdown?: string;
-  /**
-   * Only as a new file: one of that name there already is refused (409, nothing stored) instead
-   * of a „… 2.md“ beside it – an area's Startseite is one file.
-   */
-  onlyNew?: boolean;
-}
-
-async function createPage(workspaceId: string, input: NewPage): Promise<CloudNode> {
-  const params = new URLSearchParams({ name: `${input.title.trim() || 'Neue Seite'}.md` });
-  // A page, not a file among the files (and „Notizen“ made on the way with it).
-  params.set('app', 'pages');
-  if (input.onlyNew) params.set('ifVersion', 'none');
-  else params.set('keepBoth', '1');
-  if (input.parentId) params.set('parentId', input.parentId);
-  if (input.areaId) params.set('areaId', input.areaId);
-  if (input.path) params.set('path', input.path);
-  let response: Response;
-  try {
-    response = await fetch(
-      `${API_PREFIX}/workspaces/${encodeURIComponent(workspaceId)}/cloud/files?${params}`,
-      {
-        method: 'POST',
-        credentials: 'same-origin',
-        headers: {
-          ...accountHeader(),
-          Accept: 'application/json',
-          'Content-Type': 'text/markdown; charset=utf-8',
-        },
-        body: input.markdown ?? '',
-      },
-    );
-  } catch {
-    throw unreachableError();
-  }
-  const text = await response.text();
-  if (!response.ok) throw apiErrorFromText(response.status, text);
-  return (JSON.parse(text) as CloudUploadResult).node;
-}
-
-/** `createPage`, and Cloud's lists know it at once (a new „Notizen“ folder too). */
 export function useCreatePage(workspaceId: string) {
   const queryClient = useQueryClient();
   return useCallback(
-    async (input: NewPage) => {
-      const node = await createPage(workspaceId, input);
-      void queryClient.invalidateQueries({ queryKey: cloudKeys.all(workspaceId) });
-      return node;
+    async ({ markdown = '', ...input }: NewPage) => {
+      const id = crypto.randomUUID();
+      try {
+        const node = await postPage(workspaceId, id, input, markdown);
+        void queryClient.invalidateQueries({ queryKey: cloudKeys.all(workspaceId) });
+        return node;
+      } catch (error) {
+        const by = queryClient.getQueryData<MeResponse>(queryKeys.me)?.viewer.author;
+        if (sendOutcome(error) !== 'unreachable' || !by) throw error;
+        const { keepNewPage } = await import('@/features/pages');
+        const make = {
+          ...input,
+          title: input.title.trim() || 'Neue Seite',
+          workspaceId,
+          by,
+          madeAt: new Date().toISOString(),
+        };
+        const node = (await keepNewPage(id, make, markdown)) ? waitingPage(id) : null;
+        // No room for it in this browser.
+        if (!node) throw error;
+        layWaitingPages(queryClient, workspaceId);
+        return node;
+      }
     },
     [workspaceId, queryClient],
   );

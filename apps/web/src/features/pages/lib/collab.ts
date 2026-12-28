@@ -17,8 +17,16 @@ import * as Y from 'yjs';
 import { IndexeddbPersistence } from 'y-indexeddb';
 import { ApiError, api, apiRequest, currentAccount, signedInAs } from '@/lib/api-client';
 import { documentLiveUrl } from '@/lib/api/writer';
-import { dropKeptPage, keptPage, setKeptPage, trimKeptPages, unsentPages } from '@/lib/kept-pages';
+import {
+  dropKeptPage,
+  dropPageDatabase,
+  keptPage,
+  setKeptPage,
+  trimKeptPages,
+  unsentPages,
+} from '@/lib/kept-pages';
 import { retryDelay, sendOutcome } from '@/lib/outbox';
+import { bringPage, isToBring } from './make-page';
 import { openPageStore } from './page-store';
 import { penBusy, subscribePen } from './pen';
 import { PRODUCT_NAME } from '@slider/shared';
@@ -38,7 +46,8 @@ import { PRODUCT_NAME } from '@slider/shared';
  * Each page opened is kept in this browser too (`lib/kept-pages.ts`), with what is typed as it is
  * typed. It is read first: the server is asked only for what it lacks, and out of reach the kept
  * page is shown and typed on. What was typed and not sent goes as the page is opened again – or
- * without it (`sendKeptPages`).
+ * without it (`sendKeptPages`). A page made without the server is brought to it first
+ * (`make-page.ts`).
  */
 
 export type PageSyncState = 'saved' | 'saving' | 'offline' | 'signedOut';
@@ -132,6 +141,8 @@ export class PageCollab {
   private showTimer = 0;
   /** Kept with something unsent from before: the first sync sends all the server lacks. */
   private leftUnsent = false;
+  /** The server has no document of it yet: brought there first (`arrive`), nothing sent before. */
+  private coming = false;
   private gone = false;
   private state: PageSyncState = 'saved';
   /** Updates that came while the first answer was awaited, applied after it (same lineage). */
@@ -189,8 +200,38 @@ export class PageCollab {
     }
     // This browser's copy first: the server is asked for what it lacks alone.
     if (this.lineage === null && !this.ready) {
-      void this.openKept(this.documentId).then(() => this.listen());
-    } else this.listen();
+      void this.openKept(this.documentId).then(() => {
+        if (!this.coming) return this.listen();
+        this.showKept();
+        void this.arrive();
+      });
+    } else if (this.coming) void this.arrive();
+    else this.listen();
+  }
+
+  /** Brings the page made here to the server, again and again while that is out of reach. */
+  private async arrive() {
+    const account = currentAccount();
+    const { documentId: id, lineage, doc } = this;
+    if (this.gone || !account || !id || !lineage) return;
+    try {
+      if (!(await bringPage(account, id, lineage, doc))) return;
+    } catch (error) {
+      if (this.gone) return;
+      this.tries += 1;
+      const outcome = sendOutcome(error, this.tries);
+      this.set(outcome === 'signedOut' ? 'signedOut' : 'offline');
+      // Kept still; asked again as the page is opened, or without it.
+      if (outcome === 'refused') this.options.onRefused((error as Error).message);
+      else if (outcome !== 'signedOut')
+        this.retryTimer = window.setTimeout(() => void this.arrive(), RECONNECT_MS);
+      return;
+    }
+    this.tries = 0;
+    this.coming = false;
+    // The sync sends all the server lacks.
+    this.pending = [];
+    this.listen();
   }
 
   private listen() {
@@ -231,6 +272,7 @@ export class PageCollab {
     this.store = store;
     this.lineage = kept.lineage;
     this.leftUnsent = kept.unsent;
+    this.coming = isToBring(kept);
     setKeptPage(account, id, { ...kept, at: Date.now() });
     this.showTimer = window.setTimeout(() => this.showKept(), SHOW_KEPT_MS);
   }
@@ -251,11 +293,19 @@ export class PageCollab {
     const store = await openPageStore(account, id, lineage, doc);
     if (!store) return;
     // Left meanwhile, or another document by now.
-    if (this.gone || this.store || this.doc !== doc) return void store.destroy();
-    this.store = store;
-    const unsent = this.sending || this.pending.length > 0;
-    setKeptPage(account, id, { lineage, at: Date.now(), unsent });
+    if ((this.gone && !this.coming) || this.store || this.doc !== doc) return void store.destroy();
+    const unsent = this.coming || this.sending || this.pending.length > 0;
+    const before = keptPage(account, id);
+    setKeptPage(account, id, {
+      ...(this.coming && { ...before, adopt: true }),
+      lineage,
+      at: Date.now(),
+      unsent,
+    });
+    if (before && before.lineage !== lineage) dropPageDatabase(account, id, before.lineage);
     trimKeptPages(account);
+    if (this.gone) return void store.destroy();
+    this.store = store;
   }
 
   /** Said beside the kept page: whether something in it waits for the server. */
@@ -277,19 +327,26 @@ export class PageCollab {
   /**
    * The page got its file (a Startseite typed in before): its document goes to the server as the
    * page's (`page/adopt`), then on as any page open. Refused (someone else's got there first):
-   * the server's is taken.
+   * the server's is taken. Out of reach, or its file not made yet: kept here until it can go.
    */
   async adopt(documentId: string) {
     if (this.documentId) return;
     this.documentId = documentId;
-    try {
-      await api.post<void>(`${pagePath(documentId)}/adopt`, {
-        lineage: this.lineage,
-        state: toBase64(Y.encodeStateAsUpdate(this.doc)),
-      });
-    } catch {
-      // Another document was there first: the sync takes it (another lineage).
+    this.coming = true;
+    const account = currentAccount();
+    if (!account || !isToBring(keptPage(account, documentId))) {
+      try {
+        await api.post<void>(`${pagePath(documentId)}/adopt`, {
+          lineage: this.lineage,
+          state: toBase64(Y.encodeStateAsUpdate(this.doc)),
+        });
+        this.coming = false;
+      } catch (error) {
+        // Another document was there first: the sync takes it (another lineage).
+        if (sendOutcome(error) === 'refused') this.coming = false;
+      }
     }
+    if (this.coming) await this.keep();
     this.pending = [];
     this.start();
   }
@@ -304,7 +361,13 @@ export class PageCollab {
     window.clearTimeout(this.awarenessTimer);
     window.clearTimeout(this.showTimer);
     this.source?.close();
-    if (this.documentId && this.canSend && this.pending.length > 0 && this.lineage) {
+    if (
+      this.documentId &&
+      this.canSend &&
+      this.pending.length > 0 &&
+      this.lineage &&
+      !this.coming
+    ) {
       // Sent as the page leaves, without waiting for an answer. Refused or out of reach, it is
       // still kept as unsent (`sendKeptPages`).
       const id = this.documentId;
@@ -347,6 +410,7 @@ export class PageCollab {
   private hideCaret() {
     const id = this.documentId;
     if (!id || !this.canSend || !this.lineage || this.awareness.getLocalState() === null) return;
+    if (this.coming) return;
     window.clearTimeout(this.awarenessTimer);
     this.awarenessTimer = 0;
     removeAwarenessStates(this.awareness, [this.doc.clientID], 'leave');
@@ -544,7 +608,7 @@ export class PageCollab {
 
   private async pump() {
     const id = this.documentId;
-    if (!id || this.sending || this.gone || !this.ready || this.syncing) return;
+    if (!id || this.coming || this.sending || this.gone || !this.ready || this.syncing) return;
     if (this.pending.length === 0 || !this.canSend || !this.lineage) return;
     this.sending = true;
     const update = Y.mergeUpdates(this.pending);
@@ -590,6 +654,7 @@ export class PageCollab {
   private sendAwarenessSoon() {
     const id = this.documentId;
     if (!id || !this.canSend || !this.ready || this.awarenessTimer || this.gone) return;
+    if (this.coming) return;
     this.awarenessTimer = window.setTimeout(() => {
       this.awarenessTimer = 0;
       if (this.gone) return;
@@ -653,6 +718,7 @@ async function sendKeptPage(account: string, id: string): Promise<void> {
   const store = await openPageStore(account, id, kept.lineage, doc);
   if (!store) return doc.destroy();
   try {
+    if (isToBring(kept) && !(await bringPage(account, id, kept.lineage, doc))) return;
     const answer = await api.post<PageSyncAnswer>(`${pagePath(id)}/sync`, {
       lineage: kept.lineage,
       sv: toBase64(Y.encodeStateVector(doc)),
@@ -670,9 +736,12 @@ async function sendKeptPage(account: string, id: string): Promise<void> {
         client: doc.clientID,
       });
     // Opened meanwhile, it says itself what waits.
-    if (!openPages.has(id)) setKeptPage(account, id, { ...kept, unsent: false });
+    const now = keptPage(account, id);
+    if (now && !openPages.has(id)) setKeptPage(account, id, { ...now, unsent: false });
   } catch (error) {
-    // Deleted, or not one's to change any more: nothing to send it to.
+    // Deleted, or not one's to change any more: nothing to send it to – but one made here that
+    // found no place yet is all there is of it.
+    if (isToBring(keptPage(account, id))) return;
     if (error instanceof ApiError && (error.status === 403 || error.status === 404))
       dropKeptPage(account, id);
   } finally {

@@ -4,7 +4,8 @@ import { useRef, useState, type ReactNode } from 'react';
 import { Navigate } from 'react-router';
 import { useCloudList } from '@/lib/api';
 import { ApiError } from '@/lib/api-client';
-import { fetchDocument, writerKeys } from '@/lib/api/writer';
+import { openedPage } from '@/lib/api/waiting-pages';
+import { writerKeys } from '@/lib/api/writer';
 import { routes } from '@/lib/routes';
 import { useCloud } from '../hooks/useCloud';
 import { withOwnArea } from '../lib/areas';
@@ -98,7 +99,7 @@ export function PlaceHome({
     setCreating(true);
     try {
       const node = await make(markdown());
-      queryClient.setQueryData(writerKeys.document(node.id), await fetchDocument(node.id));
+      queryClient.setQueryData(writerKeys.document(node.id), openedPage(node));
       setMade({ id: node.id, parentId: node.parentId });
     } catch (error) {
       making.current = false;

@@ -18,7 +18,8 @@ import {
 } from 'react';
 import { Navigate, useNavigate, useParams, useSearchParams } from 'react-router';
 import { useCloudList, useMoveCloudNodes } from '@/lib/api';
-import { fetchDocument, writerKeys } from '@/lib/api/writer';
+import { openedPage } from '@/lib/api/waiting-pages';
+import { writerKeys } from '@/lib/api/writer';
 import { CLOUD_LIST_PARAM, routes } from '@/lib/routes';
 import { SPLIT_QUERY } from '@/features/chat';
 import { PageTools, ViewSearch } from '@/features/workspaces';
@@ -759,7 +760,7 @@ function NewNote({
         areaId,
         path: NOTES_FOLDER,
       });
-      queryClient.setQueryData(writerKeys.document(node.id), await fetchDocument(node.id));
+      queryClient.setQueryData(writerKeys.document(node.id), openedPage(node));
       if (!here.current) return;
       setMade(node);
       onMade(node.id);

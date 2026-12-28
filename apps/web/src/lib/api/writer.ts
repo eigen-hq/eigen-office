@@ -1,6 +1,7 @@
 import { API_PREFIX, type WriterOpened } from '@slider/shared';
 import { useQuery } from '@tanstack/react-query';
 import { api } from '../api-client';
+import { waitingDocument } from './waiting-pages';
 
 /**
  * Text documents – Cloud's pages. A document is a file in Cloud: its text and its comments are
@@ -13,8 +14,8 @@ export const writerKeys = {
 const documentPath = (documentId: string) => `/documents/${encodeURIComponent(documentId)}`;
 
 /** The document with its text, read anew each time it is opened. */
-export const fetchDocument = (documentId: string) =>
-  api.get<WriterOpened>(documentPath(documentId));
+const fetchDocument = async (documentId: string) =>
+  waitingDocument(documentId) ?? (await api.get<WriterOpened>(documentPath(documentId)));
 
 export const useDocument = (documentId: string | null) =>
   useQuery({

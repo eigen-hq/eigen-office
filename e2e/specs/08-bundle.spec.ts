@@ -1,3 +1,4 @@
+import type { BrowserContext } from '@playwright/test';
 import { expect, shot, test } from '../support';
 
 // Only in bundle mode (`bun run e2e:bundle`): the API serves the production build itself, as in
@@ -38,7 +39,10 @@ test('the API serves the built app with its document headers', async ({ page }) 
 test.describe('without a connection', () => {
   test.describe.configure({ timeout: 180_000 });
   // The browser says itself what it could not reach.
-  test.use({ allowConsoleErrors: [/ERR_INTERNET_DISCONNECTED|ERR_FAILED|status of 50[234]/] });
+  test.use({
+    actionTimeout: 15_000,
+    allowConsoleErrors: [/ERR_INTERNET_DISCONNECTED|ERR_FAILED|status of 50[234]/],
+  });
 
   test('what was opened opens again and is typed on; message, to-do and page go as the server is back, once each', async ({
     page,
@@ -54,6 +58,17 @@ test.describe('without a connection', () => {
     const root = home.areas.find((area) => area.root)!;
     const messages = `/api/chat/channels/${root.channels[0]!.id}/messages`;
     await page.request.post(messages, { data: { text: 'Vor dem Tunnel' } });
+    // What a route answers itself comes offline too, unless it is told.
+    let offline = false;
+    const mails = await mailServer(context, base, () => offline);
+    // A new page's first answer gets lost, the server has it by then.
+    let made = 0;
+    await context.route(`**${base}/cloud/files?**`, async (route) => {
+      if (offline) return route.abort('internetdisconnected');
+      made += 1;
+      const answer = await route.fetch();
+      return made === 1 ? route.abort() : route.fulfill({ response: answer });
+    });
     await page.request.post(`${base}/todos`, { data: { title: 'Steuer machen' } });
     const file = await page.request.post(`${base}/cloud/files?name=Unterwegs.md`, {
       data: '# Unterwegs\n\nAnfang\n',
@@ -65,6 +80,8 @@ test.describe('without a connection', () => {
       chat: `/w/${workspace!.id}/dateien/bereich/${root.id}/chat`,
       todos: `/w/${workspace!.id}/dateien/aufgaben`,
       page: `/w/${workspace!.id}/dateien/seite/${pageId}`,
+      mail: `/w/${workspace!.id}/dateien/mail`,
+      notes: `/w/${workspace!.id}/dateien/notizen`,
     };
     const bubble = page.locator('[data-message]');
     const todo = (title: string) => page.getByRole('row', { name: title });
@@ -79,12 +96,19 @@ test.describe('without a connection', () => {
     await page.goto(at.todos);
     await expect(todo('Steuer machen')).toBeVisible();
     await page.waitForTimeout(1500);
+    await page.goto(at.mail);
+    await expect(page.getByRole('tab', { name: 'Gesendet' })).toBeVisible();
+    await page.waitForTimeout(1500);
+    await page.goto(at.notes);
+    await expect(body).toBeVisible();
+    await page.waitForTimeout(1500);
     await page.goto(at.page);
     await expect(body).toContainText('Anfang');
     // The other pages' code is fetched when idle.
     await page.waitForTimeout(6000);
 
     await context.setOffline(true);
+    offline = true;
     // The page: opened anew, typed on, there after a reload.
     await page.reload();
     await expect(body).toContainText('Anfang');
@@ -109,7 +133,58 @@ test.describe('without a connection', () => {
     await page.reload();
     await expect(bubble.last()).toContainText('Aus dem Tunnel');
     await expect(page.getByText('Nicht gesendet')).toHaveCount(0);
+    // Edited while it waits, it goes as it is then; one there already is edited and reacted to.
+    const edit = async (from: string, to: string) => {
+      await bubble.filter({ hasText: from }).click({ button: 'right' });
+      await page.getByRole('menuitem', { name: 'Bearbeiten' }).click();
+      const editing = page.getByRole('textbox', { name: 'Nachricht ändern' });
+      await editing.fill(to);
+      await editing.press('Enter');
+      await expect(bubble.filter({ hasText: to })).toHaveCount(1);
+    };
+    await edit('Aus dem Tunnel', 'Mitten im Tunnel');
+    await edit('Vor dem Tunnel', 'Kurz vor dem Tunnel');
+    await bubble.filter({ hasText: 'Kurz vor' }).click({ button: 'right' });
+    await page.getByRole('menuitem', { name: /Daumen hoch/ }).click();
+    await page.reload();
+    await expect(bubble.filter({ hasText: 'Kurz vor dem Tunnel' })).toContainText('👍');
+    await expect(bubble.last()).toContainText('Mitten im Tunnel');
     await shot(page, 'offline-chat');
+
+    // A mail: in „Postausgang“, there after a reload too.
+    await page.goto(`${at.mail}/neu`);
+    await page.getByRole('textbox', { name: 'An', exact: true }).fill('kunde@acme.com');
+    await page.keyboard.press('Enter');
+    await page.getByRole('textbox', { name: 'Betreff' }).fill('Verspätung');
+    await page.getByRole('textbox', { name: 'Text' }).fill('Der Zug steht.');
+    await page.keyboard.press('ControlOrMeta+Enter');
+    const outbox = page.getByRole('tab', { name: /Postausgang/ });
+    await outbox.click();
+    await page.reload();
+    await page.getByRole('row', { name: 'kunde@acme.com' }).click();
+    await expect(page.getByText('Wartet auf Verbindung')).toBeVisible();
+    await shot(page, 'offline-mail');
+
+    // A new note, called by its first line: there after a reload, typed on.
+    await page.goto(at.notes);
+    await body.click();
+    await page.keyboard.type('Packliste');
+    await page.keyboard.press('Enter');
+    await page.keyboard.type('Zahnbürste');
+    const note = page.getByRole('row', { name: /Packliste/ });
+    await expect(note).toBeVisible();
+    // Named a moment after the last key.
+    await page.waitForTimeout(2500);
+    await page.goto(at.notes);
+    await expect(note).toBeVisible();
+    await expect(body).toContainText('Zahnbürste');
+    await body.getByText('Zahnbürste').click();
+    await page.keyboard.press('End');
+    await page.keyboard.type(' und Buch');
+    await page.waitForTimeout(300);
+    await page.reload();
+    await expect(body).toContainText('Zahnbürste und Buch');
+    await shot(page, 'offline-note');
 
     // The to-dos: a new one among them.
     await page.goto(at.todos);
@@ -123,22 +198,50 @@ test.describe('without a connection', () => {
     await shot(page, 'offline-todos');
 
     // Back: everything goes by itself, from the page one is on – and is there once.
+    offline = false;
     await context.setOffline(false);
     const texts = async () =>
       (
-        (await (await page.request.get(messages)).json()) as { messages: { text: string }[] }
-      ).messages.filter((each) => each.text === 'Aus dem Tunnel').length;
+        (await (await page.request.get(messages)).json()) as {
+          messages: { text: string; reactions?: unknown[] }[];
+        }
+      ).messages.map(({ text, reactions }) => [text, reactions?.length ?? 0]);
     const titles = async () =>
       ((await (await page.request.get(`${base}/todos`)).json()) as { title: string }[]).filter(
         (each) => each.title === 'Fahrkarte einreichen',
       ).length;
     const words = async () =>
       JSON.stringify(await (await page.request.get(`/api/documents/${pageId}`)).json());
-    await expect.poll(texts, { timeout: 30_000 }).toBe(1);
+    await expect.poll(texts, { timeout: 30_000 }).toEqual([
+      ['Kurz vor dem Tunnel', 1],
+      ['Mitten im Tunnel', 0],
+    ]);
+    // Its first answer got lost: asked again under the same id.
+    await expect.poll(() => mails.length, { timeout: 45_000 }).toBe(2);
+    expect(mails[0]).toMatchObject({ subject: 'Verspätung', to: ['kunde@acme.com'] });
+    expect(mails[1]).toEqual(mails[0]);
     await expect.poll(titles, { timeout: 30_000 }).toBe(1);
     await expect.poll(words, { timeout: 45_000 }).toContain('Anfang im Zug');
+    const notes = async () => {
+      const { nodes } = (await (
+        await page.request.get(`${base}/cloud/nodes?scope=notes`)
+      ).json()) as { nodes: { id: string; name: string }[] };
+      return Promise.all(
+        nodes.map(async ({ id, name }) => [
+          name,
+          JSON.stringify(await (await page.request.get(`/api/documents/${id}`)).json()).includes(
+            'Zahnbürste und Buch',
+          ),
+        ]),
+      );
+    };
+    await expect.poll(notes, { timeout: 60_000 }).toEqual([['Packliste.md', true]]);
+    expect(made).toBeGreaterThan(1);
+    await page.goto(at.notes);
+    await expect(note).toHaveCount(1);
+    await expect(body).toContainText('Zahnbürste und Buch');
     await page.goto(at.chat);
-    await expect(bubble.filter({ hasText: 'Aus dem Tunnel' })).toHaveCount(1);
+    await expect(bubble.filter({ hasText: 'Mitten im Tunnel' })).toHaveCount(1);
     expect(
       await page.evaluate(() =>
         Object.keys(localStorage).filter((key) => key.startsWith('slider.unsent:')),
@@ -146,3 +249,63 @@ test.describe('without a connection', () => {
     ).toEqual([]);
   });
 });
+
+/**
+ * A mailbox as the server tells of it – the tests have no mail server – and what was sent to it.
+ * The first mail's answer gets lost.
+ */
+async function mailServer(context: BrowserContext, base: string, offline: () => boolean) {
+  const sent: Record<string, unknown>[] = [];
+  const account = {
+    id: 'postfach',
+    address: 'ich@firma.de',
+    name: 'Ich',
+    label: null,
+    signature: null,
+    signatureId: null,
+    imapHost: 'imap.firma.de',
+    imapPort: 993,
+    imapSecure: true,
+    smtpHost: 'smtp.firma.de',
+    smtpPort: 465,
+    smtpSecure: true,
+    username: 'ich@firma.de',
+    signIn: 'password',
+    state: 'ok',
+    error: null,
+    lastSyncAt: null,
+    folders: [
+      { key: 'inbox', name: 'Posteingang', role: 'inbox' },
+      { key: 'sent', name: 'Gesendet', role: 'sent' },
+    ],
+    calendars: false,
+  };
+  await context.route(`**${base}/mail/accounts`, (route) =>
+    offline() ? route.abort('internetdisconnected') : route.fulfill({ json: [account] }),
+  );
+  await context.route(`**${base}/mail/send`, async (route) => {
+    if (offline()) return route.abort('internetdisconnected');
+    const mail = route.request().postDataJSON() as Record<string, unknown>;
+    sent.push(mail);
+    if (sent.length === 1) return route.abort();
+    await route.fulfill({
+      status: 201,
+      json: {
+        threadId: mail.id,
+        message: {
+          id: mail.id,
+          from: { address: account.address, name: account.name },
+          to: [{ address: 'kunde@acme.com', name: '' }],
+          cc: [],
+          subject: mail.subject,
+          text: mail.text,
+          sentAt: new Date().toISOString(),
+          outgoing: true,
+          auth: 'pass',
+          attachments: [],
+        },
+      },
+    });
+  });
+  return sent;
+}

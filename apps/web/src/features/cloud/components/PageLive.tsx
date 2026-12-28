@@ -1,7 +1,14 @@
 import { isOpenTodo, type CloudNode } from '@slider/shared';
 import { useMemo, type ReactNode } from 'react';
 import { Link } from 'react-router';
-import { useCalendarEvents, useCloudList, useProjects, useTodos, type CloudPlace } from '@/lib/api';
+import {
+  useCalendarEvents,
+  useCloudList,
+  useProjects,
+  useTodos,
+  waitingPath,
+  type CloudPlace,
+} from '@/lib/api';
 import { DAY, formatDay, formatTime } from '@/lib/format';
 import { routes } from '@/lib/routes';
 import type { LiveKind, PageHost, PageLinkKind, PageTarget } from '@/features/pages';
@@ -288,6 +295,8 @@ export function useCloudPageHost(place: PagePlace): PageHost {
             title,
             parentId,
             areaId: parentId ? null : areaId,
+            // Beside a note whose folder is made with it, once the server is back.
+            path: parentId || !selfId ? undefined : waitingPath(selfId),
           });
           // The file's whole name: the link opens it as a page by its ending.
           const href = namedHref(workspaceId, { kind: 'file', id: node.id, name: node.name });
