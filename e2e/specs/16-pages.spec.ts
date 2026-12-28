@@ -440,6 +440,7 @@ test('a page opens in Ansehen, Schreiben writes back only what changed; areas op
   await expect(body).toBeFocused();
   await page.keyboard.type('blau');
   await tools.getByRole('button', { name: 'Farbe Text' }).click();
+  await expect(body).toBeFocused();
   await page.keyboard.type(' schwarz');
   await expect(body.locator('[data-text-color="blue"]')).toHaveText('blau');
   // Words picked: their bar gives them a ground too, and keeps them picked for the next.
