@@ -6,6 +6,7 @@ import {
   watchBackgroundY,
   type PageBackground,
 } from '@slider/shared/page';
+import { useQueryClient } from '@tanstack/react-query';
 import type { Editor } from '@tiptap/core';
 import type { Transaction } from '@tiptap/pm/state';
 import { EditorContent, useEditor } from '@tiptap/react';
@@ -20,6 +21,7 @@ import {
 import { createPortal } from 'react-dom';
 import { useNavigate } from 'react-router';
 import { useMe } from '@/lib/api';
+import { writerKeys } from '@/lib/api/writer';
 import { isTextTarget, tabStep } from '@/lib/dom';
 import { PageCollab, pageUser, type PageSyncState } from '../lib/collab';
 import { watchEditable } from '../lib/ink-edit';
@@ -114,6 +116,16 @@ function PageBody(props: PageEditorProps) {
   const [generation, setGeneration] = useState(0);
 
   const onState = useEffectEvent((state: PageSyncState) => onSync?.(state));
+  const about = useEffectEvent(() =>
+    opened && me
+      ? { workspaceId: opened.document.workspaceId, title: opened.document.title, by: me }
+      : null,
+  );
+  // Asked for anew, the page says that it is gone – nobody types on where nothing is kept.
+  const queryClient = useQueryClient();
+  const onGone = useEffectEvent(() => {
+    if (id) void queryClient.resetQueries({ queryKey: writerKeys.document(id) });
+  });
   const onRefused = useEffectEvent((message: string) => host.notify(message, 'danger'));
 
   // ── The page's document ───────────────────────────────────────────────────
@@ -123,6 +135,8 @@ function PageBody(props: PageEditorProps) {
       me: null,
       onState,
       onRefused,
+      about,
+      onGone,
       // There (first, or another lineage): shown, the editor made anew on it.
       onDoc: () => {
         setCollab(page);

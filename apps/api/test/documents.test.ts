@@ -214,5 +214,10 @@ describe('pages', () => {
     expect(backgroundOfY(browser)).toBe('dots');
     expect((await ground('none')).status).toBe(204);
     await expect.poll(content, { timeout: 5_000 }).toBe(written);
+
+    // Deleted a moment after: what is typed then is refused, not taken and written nowhere.
+    const trash = { method: 'POST', json: { ids: [page.id] } };
+    expect((await ctx.request('/api/cloud/nodes/trash', trash)).status).toBe(200);
+    expect((await ground('dots')).status).toBe(404);
   });
 });

@@ -24,9 +24,10 @@ import {
   setKeptPage,
   trimKeptPages,
   unsentPages,
+  type KeptPageAbout,
 } from '@/lib/kept-pages';
 import { retryDelay, sendOutcome } from '@/lib/outbox';
-import { bringPage, isToBring } from './make-page';
+import { bringPage, isToBring, keepAsNote } from './make-page';
 import { openPageStore } from './page-store';
 import { penBusy, subscribePen } from './pen';
 import { PRODUCT_NAME } from '@slider/shared';
@@ -72,6 +73,10 @@ interface PageCollabOptions {
   me: PageUser | null;
   onState: (state: PageSyncState) => void;
   onRefused: (message: string) => void;
+  /** What the page is, kept beside it (`KeptPage.page`); null while that is not known. */
+  about: () => KeptPageAbout | null;
+  /** Not on the server any more, or not one's to see. */
+  onGone: () => void;
   /** The document was replaced (first loaded, or the server's taken over): show this one. */
   onDoc: () => void;
 }
@@ -249,6 +254,8 @@ export class PageCollab {
       this.showKept();
       if (stream.readyState !== EventSource.CLOSED || this.gone) return;
       this.set('offline');
+      // The stream does not say why it was refused: the page may be gone.
+      void this.sync();
       this.reconnect = window.setTimeout(() => this.listen(), RECONNECT_MS);
     });
   }
@@ -273,7 +280,7 @@ export class PageCollab {
     this.lineage = kept.lineage;
     this.leftUnsent = kept.unsent;
     this.coming = isToBring(kept);
-    setKeptPage(account, id, { ...kept, at: Date.now() });
+    setKeptPage(account, id, { ...kept, ...this.about(), at: Date.now() });
     this.showTimer = window.setTimeout(() => this.showKept(), SHOW_KEPT_MS);
   }
 
@@ -298,6 +305,7 @@ export class PageCollab {
     const before = keptPage(account, id);
     setKeptPage(account, id, {
       ...(this.coming && { ...before, adopt: true }),
+      ...this.about(),
       lineage,
       at: Date.now(),
       unsent,
@@ -308,12 +316,27 @@ export class PageCollab {
     this.store = store;
   }
 
+  private about() {
+    const page = this.options.about();
+    return page && { page };
+  }
+
   /** Said beside the kept page: whether something in it waits for the server. */
   private markUnsent(unsent: boolean) {
     const account = currentAccount();
     const kept = account && this.documentId ? keptPage(account, this.documentId) : null;
     if (!account || !this.documentId || !kept || kept.unsent === unsent) return;
     if (kept.lineage === this.lineage) setKeptPage(account, this.documentId, { ...kept, unsent });
+  }
+
+  /** Gone, or not one's to see: not from this browser's copy either – but what was typed stays. */
+  private async lose(account: string, id: string, gone: boolean) {
+    const waits = keptPage(account, id)?.unsent;
+    const note = waits ? await keepAsNote(account, id, this.doc, gone) : null;
+    // Could not be kept as a note: it waits as it is.
+    if (!keptPage(account, id)?.unsent) this.dropKept();
+    if (note) void sendKeptPages();
+    if (!this.gone) this.options.onGone();
   }
 
   /** Not kept any more: gone, not one's to see, or the server has another one. */
@@ -546,10 +569,12 @@ export class PageCollab {
       });
     } catch (error) {
       const outcome = sendOutcome(error);
-      // Deleted, or not one's to see any more: not from this browser's copy either.
-      if (error instanceof ApiError && (error.status === 403 || error.status === 404))
-        this.dropKept();
-      else if (outcome !== 'signedOut') this.showKept();
+      const account = currentAccount();
+      if (account && isGone(error)) {
+        await this.lose(account, id, error.status === 404);
+        return false;
+      }
+      if (outcome !== 'signedOut') this.showKept();
       this.set(outcome === 'signedOut' ? 'signedOut' : 'offline');
       if (outcome === 'refused') this.options.onRefused((error as Error).message);
       else if (outcome !== 'signedOut') {
@@ -627,7 +652,9 @@ export class PageCollab {
       }
       const outcome = sendOutcome(error, this.tries);
       if (outcome === 'refused') {
-        this.options.onRefused((error as Error).message);
+        // Gone: the sync after it says so, and where what was typed is now (`lose`).
+        if (!(error instanceof ApiError && error.status === 404))
+          this.options.onRefused((error as Error).message);
         // What the server has is what counts: read anew (what was typed here is undone there).
         this.tries = 0;
         this.refused = true;
@@ -671,6 +698,10 @@ export class PageCollab {
     this.options.onState(state);
   }
 }
+
+/** Deleted, or not one's to see or change any more. */
+const isGone = (error: unknown): error is ApiError =>
+  error instanceof ApiError && (error.status === 403 || error.status === 404);
 
 /** The document has something the server's (state vector `sv`) lacks. */
 function aheadOf(doc: Y.Doc, sv: Uint8Array): boolean {
@@ -739,11 +770,10 @@ async function sendKeptPage(account: string, id: string): Promise<void> {
     const now = keptPage(account, id);
     if (now && !openPages.has(id)) setKeptPage(account, id, { ...now, unsent: false });
   } catch (error) {
-    // Deleted, or not one's to change any more: nothing to send it to – but one made here that
-    // found no place yet is all there is of it.
-    if (isToBring(keptPage(account, id))) return;
-    if (error instanceof ApiError && (error.status === 403 || error.status === 404))
-      dropKeptPage(account, id);
+    // One made here that found no place yet waits on; else there is nothing to send it to: a note.
+    if (!isGone(error) || openPages.has(id) || isToBring(keptPage(account, id))) return;
+    const note = await keepAsNote(account, id, doc, error.status === 404);
+    if (note) await sendKeptPage(account, note);
   } finally {
     // Its database is closed with it.
     doc.destroy();

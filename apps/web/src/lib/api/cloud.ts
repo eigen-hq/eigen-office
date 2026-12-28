@@ -33,8 +33,15 @@ import {
   type UseMutationResult,
 } from '@tanstack/react-query';
 import { useCallback } from 'react';
-import { accountHeader, api, apiErrorFromText, apiRequest, unreachableError } from '../api-client';
-import type { PagePlaceAndName } from '../kept-pages';
+import {
+  accountHeader,
+  api,
+  apiErrorFromText,
+  apiRequest,
+  currentAccount,
+  unreachableError,
+} from '../api-client';
+import { dropKeptPage, type PagePlaceAndName } from '../kept-pages';
 import {
   changeWaitingPage,
   isPageWaiting,
@@ -519,9 +526,13 @@ export function useCopyCloudNodes(workspaceId: string) {
 export function useTrashCloudNodes(workspaceId: string) {
   const { patch, refresh } = useListPatch(workspaceId);
   const trash = useMutation({
-    mutationFn: (ids: string[]) => {
+    mutationFn: async (ids: string[]) => {
       const sent = ids.filter((id) => !isPageWaiting(id));
-      return api.post<CloudBatchResult>('/cloud/nodes/trash', { ids: sent });
+      const result = await api.post<CloudBatchResult>('/cloud/nodes/trash', { ids: sent });
+      // Deleted by oneself: what was still to be sent of it is not wanted as a note either.
+      const account = currentAccount();
+      if (account) result.nodes.forEach(({ id }) => dropKeptPage(account, id));
+      return result;
     },
     onMutate: (ids) => {
       ids.forEach(trashWaitingPage);

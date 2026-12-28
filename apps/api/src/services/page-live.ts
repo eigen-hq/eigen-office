@@ -26,6 +26,7 @@ import * as Y from 'yjs';
 import { ApiError, badRequest, forbidden } from '../http/errors';
 import { blobKeys } from '../storage/blob-storage';
 import {
+  documentNotFound,
   documentOf,
   editDocument,
   FileMovedOn,
@@ -164,6 +165,8 @@ export class PageLive {
   /** Typed into the page in a browser. */
   async update(userId: string, documentId: string, input: PageUpdateInput): Promise<void> {
     await this.mayWrite(userId, documentId);
+    // Deleted while the right is still believed: taken, it would be written nowhere.
+    if ((await pageFileVersion(this.deps, documentId)) === null) throw documentNotFound();
     const session = await this.session(documentId);
     session.usedAt = Date.now();
     if (input.lineage !== session.lineage) throw pageReset();

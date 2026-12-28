@@ -42,6 +42,64 @@ export async function keepNewPage(
   return keptPage(account, id) !== null;
 }
 
+/**
+ * The page is gone from the server, or not one's to change any more, and something typed here never
+ * got there: all that stands on it becomes a new page in one's own „Notizen“, brought there as any
+ * made here. The page itself is let go only once the note is kept. The note's id – null: nothing
+ * waited (another tab was first), or it could not be kept, then the page stays as it is.
+ */
+export async function keepAsNote(
+  account: string,
+  id: string,
+  typed: Y.Doc,
+  gone: boolean,
+): Promise<string | null> {
+  const save = async () => {
+    const kept = keptPage(account, id);
+    if (!kept?.unsent || !kept.page || kept.make || kept.adopt || kept.trash) return null;
+    const { page } = kept;
+    const doc = new Y.Doc();
+    try {
+      Y.applyUpdate(doc, Y.encodeStateAsUpdate(typed));
+      // What another tab typed on it is in its database.
+      await (await openPageStore(account, id, kept.lineage, doc))?.destroy();
+      const note = crypto.randomUUID();
+      const lineage = crypto.randomUUID();
+      const store = await openPageStore(account, note, lineage, doc);
+      if (!store) return null;
+      await store.destroy();
+      const now = Date.now();
+      setKeptPage(account, note, {
+        lineage,
+        at: now,
+        unsent: true,
+        make: {
+          ...page,
+          areaId: null,
+          path: CLOUD_NOTES_FOLDER,
+          madeAt: new Date(now).toISOString(),
+        },
+      });
+      if (!keptPage(account, note)) return null;
+      dropKeptPage(account, id);
+      showToast(
+        `${gone ? `„${page.title}“ gibt es nicht mehr` : `„${page.title}“ darfst du nicht mehr ändern`} – dein Text liegt jetzt in deinen „Notizen“.`,
+        'danger',
+      );
+      tellPageMade(page.workspaceId);
+      return note;
+    } finally {
+      doc.destroy();
+    }
+  };
+  // Every tab hears of it as the server is back: one note, not one each.
+  return inTurn(`slider-page-note:${id}`, save);
+}
+
+/** One after the other, in every tab. */
+const inTurn = <T>(name: string, work: () => Promise<T>): Promise<T> =>
+  navigator.locks ? navigator.locks.request(name, work) : work();
+
 /** Whether the page's file or document is still to be brought to the server. */
 export const isToBring = (kept: KeptPage | null): kept is KeptPage =>
   !!kept && !!(kept.make ?? kept.adopt ?? kept.trash);
@@ -100,7 +158,19 @@ async function rename(id: string, name: string, fromText: boolean) {
  * Brings a page made here to the server, `doc` as it stands now. Throws where the server is out of
  * reach or refuses it: it stays kept, and to be brought. False: it went into the „Papierkorb“.
  */
-export async function bringPage(
+export const bringPage = (
+  account: string,
+  id: string,
+  lineage: string,
+  doc: Y.Doc,
+): Promise<boolean> =>
+  inTurn(`slider-page-make:${id}`, async () => {
+    // The page open and `sendKeptPages` both bring it: the second finds it there.
+    const kept = keptPage(account, id);
+    return kept && !isToBring(kept) ? true : bringNow(account, id, lineage, doc);
+  });
+
+async function bringNow(
   account: string,
   id: string,
   lineage: string,
@@ -119,7 +189,8 @@ export async function bringPage(
     // As it is called there now, it stays: the number a taken name got too.
     if (now.namedByHand && called) await rename(id, name, false);
     const { make: _, ...kept } = keptPage(account, id) ?? { lineage, at: Date.now() };
-    setKeptPage(account, id, { ...kept, unsent: true, adopt: true });
+    const page = { workspaceId: now.workspaceId, title: now.title, by: now.by };
+    setKeptPage(account, id, { ...kept, page, unsent: true, adopt: true });
   }
   if (keptPage(account, id)?.adopt || !make) {
     try {

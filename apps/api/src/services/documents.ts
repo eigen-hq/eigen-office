@@ -59,7 +59,7 @@ import { atLeast } from './workspaces/roles';
 
 export type DocumentDeps = CloudDeps;
 
-const documentNotFound = () => notFound('Dieses Dokument gibt es nicht (mehr).');
+export const documentNotFound = () => notFound('Dieses Dokument gibt es nicht (mehr).');
 /** The largest text file opened here: it is read whole for every step. */
 const MAX_DOCUMENT_FILE_BYTES = 60 * 1024 ** 2;
 /** Typing by one person within this long is one version of the file. */

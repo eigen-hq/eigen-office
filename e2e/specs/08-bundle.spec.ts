@@ -264,6 +264,25 @@ test.describe('without a connection', () => {
     await expect(body).toContainText('Zahnbürste und Buch');
     await page.goto(at.chat);
     await expect(bubble.filter({ hasText: 'Mitten im Tunnel' })).toHaveCount(1);
+
+    // Typed into a page that is deleted meanwhile: its text is a note, and it says so.
+    await page.goto(at.page);
+    await page.getByRole('tab', { name: 'Schreiben', exact: true }).click();
+    offline = true;
+    await context.setOffline(true);
+    await body.getByText('Anfang im Zug').click();
+    await page.keyboard.press('End');
+    await page.keyboard.type(' nach Hause');
+    await page.waitForTimeout(300);
+    await page.request.post('/api/cloud/nodes/trash', { data: { ids: [pageId] } });
+    offline = false;
+    await context.setOffline(false);
+    await expect(page.getByText('„Unterwegs“ gibt es nicht mehr')).toBeVisible({ timeout: 30_000 });
+    await expect(page.getByText('Seite nicht gefunden')).toBeVisible();
+    await page.goto(at.notes);
+    await page.getByRole('row', { name: /Unterwegs/ }).click();
+    await expect(body).toContainText('Anfang im Zug nach Hause');
+    await shot(page, 'offline-gone');
     expect(
       await page.evaluate(() =>
         Object.keys(localStorage).filter((key) => key.startsWith('slider.unsent:')),

@@ -23,6 +23,8 @@ export interface PageToMake extends PagePlaceAndName {
   namedByHand?: boolean;
 }
 
+export type KeptPageAbout = Pick<PageToMake, 'workspaceId' | 'title' | 'by'>;
+
 /**
  * The pages this browser keeps (`features/pages/lib/collab.ts`): each opened page's Yjs document
  * in an IndexedDB database of its own (`y-indexeddb`), so it opens without a connection and what
@@ -36,6 +38,8 @@ export interface KeptPage {
   at: number;
   /** Typed here and not on the server yet. */
   unsent: boolean;
+  /** What it is: gone from the server, what was typed becomes a note called so (`keepAsNote`). */
+  page?: KeptPageAbout;
   /** Made here: no file on the server yet. */
   make?: PageToMake;
   /** Its file is there, made from this document: that one is to become the page's (`page/adopt`). */
