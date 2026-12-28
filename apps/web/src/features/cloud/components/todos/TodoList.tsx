@@ -1,5 +1,6 @@
 import {
   cloudAccessAtLeast,
+  inInbox,
   isOpenTodo,
   MAX_MILESTONE_NAME,
   MAX_PROJECT_NAME,
@@ -640,6 +641,7 @@ export function StatusPicker({
   onChange: (change: TodoChange) => void;
   labelled?: boolean;
 }) {
+  const ui = useCloud();
   return (
     <Picker
       label={`Status: ${TODO_STATUS_LABELS[todo.status]}`}
@@ -647,7 +649,7 @@ export function StatusPicker({
       icon={!labelled}
       trigger={
         <>
-          <StatusMark status={todo.status} triage={todo.triage} />
+          <StatusMark status={todo.status} triage={inInbox(todo, ui.userId)} />
           {labelled && <span>{TODO_STATUS_LABELS[todo.status]}</span>}
         </>
       }

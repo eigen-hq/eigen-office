@@ -577,7 +577,9 @@ Card Generated` and the two moderated ones end a task. Our own 502s show to the 
   list they stand folded under it, `useOpenSubtasks`, while searched each hit alone), „Eingang“ (`todos.triage`: made by an agent or
   for another person, not by an app over MCP for oneself – a sub-task takes its to-do's state, and
   goes with it when that one is taken in or declined). One's own only (`waitsFor`: given to one – alone
-  or with others – or to no one; another's stands by its status, its mark violet). The user, 2026-12-24: taken in it goes to the
+  or with others – or to no one: „Aufgaben“'s count, taking in, declining, dragging out of it). List and
+  board show in it what waits for another too, below one's own (`inInbox`, the user, 2026-12-28: every violet
+  mark stands there) – while open: done or dropped before it was taken in, another's stands by its status, its mark not violet. The user, 2026-12-24: taken in it goes to the
   backlog (`TAKEN_IN`); declined (`POST /todos/:id/decline`, `declinedTo`) what a person wrote goes back
   into their „Eingang“ with a reason (event `returned`, the reason the comment after it), what an
   agent wrote or is one's own is „Verworfen“ (undone: `PATCH {triage:true}`). Web: `useTodoTriage` for

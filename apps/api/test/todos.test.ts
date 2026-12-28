@@ -22,6 +22,7 @@ import {
   readTaskAnswer,
   TASK_SCHEMAS,
   taskToolsOf,
+  inInbox,
   waitsFor,
 } from '@slider/shared';
 import { createCanvas } from '@napi-rs/canvas';
@@ -1172,6 +1173,10 @@ describe('To-dos', () => {
       true,
       false,
     ]);
+    // Seen in the „Eingang“ by who does not do it too, until it is done.
+    expect(inInbox(shared, ctx.ownerId)).toBe(true);
+    expect(inInbox({ ...shared, status: 'done' }, ctx.ownerId)).toBe(false);
+    expect(inInbox({ ...shared, status: 'done' }, ben.user.id)).toBe(true);
     const bothStep = await make({ title: 'Fotos', areaId: sales.id, parentId: shared.id });
     expect(bothStep.assignees).toHaveLength(2);
     for (const id of [shared.id, bothStep.id]) {
