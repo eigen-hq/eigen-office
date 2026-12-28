@@ -1,19 +1,15 @@
-import { readdirSync, readFileSync } from 'node:fs';
-import { join } from 'node:path';
 import ts from 'typescript';
 import { describe, expect, it } from 'vitest';
 import enServer from '@/locales/en-server.json';
 import en from '@/locales/en.json';
 import { language, said, t } from './i18n';
 
-const SRC = join(import.meta.dirname, '..');
-const files = readdirSync(SRC, { recursive: true, encoding: 'utf8' }).filter(
-  (path) => /\.tsx?$/.test(path) && !/\.test\./.test(path),
-);
+const files = Object.entries(
+  import.meta.glob<string>('../**/*.{ts,tsx}', { query: '?raw', import: 'default', eager: true }),
+).filter(([path]) => !path.includes('.test.'));
 
 /** Every text asked for by `t('…')`, with its `context`. */
-function askedFor(path: string): string[] {
-  const text = readFileSync(join(SRC, path), 'utf8');
+function askedFor([path, text]: [string, string]): string[] {
   if (!text.includes('/i18n')) return [];
   const file = ts.createSourceFile(path, text, ts.ScriptTarget.Latest, true);
   const keys: string[] = [];
