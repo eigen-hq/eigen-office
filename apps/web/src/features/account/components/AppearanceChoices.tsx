@@ -234,8 +234,8 @@ export function ArchiveChoice() {
   const [days, setDays] = useArchiveDays();
   return (
     <LookRow
-      label={t('Erledigte Aufgaben ins Archiv nach')}
-      words={t('Archivieren Verworfen Aufräumen')}
+      label={t('Aufgaben ins Archiv nach')}
+      words={t('Archivieren Erledigt Verworfen Aufräumen')}
       options={ARCHIVE_SEGMENTS}
       value={`${days}`}
       standard={`${ARCHIVE_DAYS_DEFAULT}`}
