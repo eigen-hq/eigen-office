@@ -12,6 +12,8 @@ import {
   XIcon,
   type Icon as PhosphorIcon,
 } from '@phosphor-icons/react';
+import { PAGE_ROW_INSET, pageRowsClass, rowHeightClass, rowMarkClass } from '@/lib/page-row';
+import { cn } from '@/lib/utils';
 import { markupPlain } from '../lib/markup';
 import { t } from '@/lib/i18n';
 import { DELETED_ACCOUNT_NAME } from '@/lib/labels';
@@ -51,12 +53,17 @@ function MessageLines({
       : markupPlain(message.text).replace(/\s+/g, ' ') ||
         (message.attachments ?? []).map((file) => file.name).join(', ');
     return (
-      <li key={message.id} className="flex min-h-6 min-w-0 items-center gap-2 px-1">
-        <Icon className="size-4 shrink-0 text-muted-foreground" />
+      <li
+        key={message.id}
+        className={cn('flex min-w-0 items-center gap-3', rowHeightClass, PAGE_ROW_INSET)}
+      >
+        <span className={rowMarkClass}>
+          <Icon className="size-4 text-muted-foreground" />
+        </span>
         <InlineButton
           title={hint}
           onPress={() => onShow(message)}
-          className="min-w-0 flex-1 truncate text-left text-xs text-muted-foreground"
+          className="min-w-0 flex-1 truncate text-left text-sm text-muted-foreground"
         >
           <span className="font-medium">{lead(message)}</span>
           {' | '}
@@ -65,7 +72,7 @@ function MessageLines({
         {toggle && (
           <Button
             variant="ghost"
-            size="xs"
+            size="sm"
             aria-expanded={open}
             onPress={() => setOpen(!open)}
             className="shrink-0"
@@ -81,7 +88,7 @@ function MessageLines({
         {drop && (
           <Button
             variant="ghost"
-            size="icon-xs"
+            size="icon-sm"
             aria-label={drop.label}
             title={drop.label}
             onPress={() => drop.run(message)}
@@ -97,7 +104,9 @@ function MessageLines({
       <section aria-label={label}>
         <ul>{line(first, others.length > 0)}</ul>
         <Fold open={open && others.length > 0}>
-          <ul>{(others.length > 0 ? others : kept.slice(1)).map((each) => line(each))}</ul>
+          <ul className={cn(pageRowsClass, 'pt-1')}>
+            {(others.length > 0 ? others : kept.slice(1)).map((each) => line(each))}
+          </ul>
         </Fold>
       </section>
     </UnderHead>
