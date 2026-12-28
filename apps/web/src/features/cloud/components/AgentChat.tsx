@@ -19,7 +19,7 @@ import {
 } from '@/lib/api';
 import { draftKeys } from '@/lib/drafts';
 import { routes } from '@/lib/routes';
-import { CameraAction, FileDropHint, useFileDrop } from '@/features/attachments';
+import { BarFiles, FileDropHint, useFileDrop } from '@/features/attachments';
 import { AnswerBody } from './chat/ChatPanel';
 import {
   ForwardDialog,
@@ -180,6 +180,7 @@ export function AgentChat({
         }
         workspaceId={ui.workspaceId}
         attach={attach}
+        filesInBar
         onTyping={chat ? () => tellTypingInCloudAgent(agent.id, chat.id) : undefined}
         onEditLast={lastOwn ? () => setEditing(lastOwn.id) : undefined}
         onSend={send}
@@ -197,7 +198,7 @@ export function AgentChat({
       className="relative flex min-h-0 min-w-0 flex-1 flex-col gap-3"
     >
       {drop.over && <FileDropHint />}
-      {canWrite && <CameraAction files={attach} />}
+      {canWrite && <BarFiles files={attach} />}
       <PinnedLines
         pins={pinnedOf(messages)}
         onShow={(each) => {

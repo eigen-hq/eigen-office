@@ -2260,7 +2260,7 @@ list is asked anew each time „Zuletzt“ opens.
   with one line both a row high; over a phone's bar (`float`) the field in a round box on the bar's ground, as the page's
   search, the button a circle of its own beside it (`pill`; the user, 2026-12-25)
   (`ONE_ROW`), as the memo's bar in its place and the side bar's last row –, „+“ at the field's left for good
-  (file, video, @, formatting) – on a phone the clip in the field instead, at its last row's end (both the user, 2026-12-28) –,
+  (file, video, @, formatting) – on a phone the clip instead, in the page's bar where there is one, else at the field's last row's end (all the user, 2026-12-28) –,
   and the tools (the emoji before the format bar; on a phone only pictures and the format bar – video is the bar's camera, the user, 2026-12-28) float over it, outside it, on a menu's ground (the user,
   2026-12-24): faded in while one is in the field, gone as a finger or a wheel scrolls what it stands in, back as the
   field is tapped or typed in (`useToolsOnFocus`). In a conversation their room is always kept, so nothing moves as
@@ -2745,7 +2745,8 @@ allow-popups-to-escape-sandbox">`: no scripts ever run; same origin only so the 
   the parent keeps `Attachment[]` in its own sealed jsonb and calls `deleteAttachments` when it
   goes. Unsent ones are swept after 7 days. Web: `useAttachments` + `AttachButton`,
   `AttachmentChips`, `SentAttachments` – paste (`onPaste`) and the paper clip in every field.
-- On a phone a chat's and an agent's own page have the camera in the bar beside the folded one (`CameraAction`). It opens live
+- On a phone a chat's and an agent's own page have the camera and the clip in the bar beside the folded one (`BarFiles`, the user, 2026-12-25 and 28);
+  the field then has no clip (`filesInBar`) – a thread's, a profile's and Post's keep theirs. The camera opens live
   under the field, as Claude's app has it (the user, 2026-12-25): `CameraTray`, pressed a photo, held a video – slid right onto the
   lock and let go there it films on till pressed again (the user, 2026-12-27) –, both on the message at once. By the browser itself (`useCamera`: `getUserMedia`, `MediaRecorder`; no library has more for it), the microphone asked for
   by the first video only. It stands in the keyboard's place, as high as the last one: `useInKeyboardPlace` says so to

@@ -45,7 +45,7 @@ import { PageTools, ViewSearch } from '@/features/workspaces';
 import { cn } from '@/lib/utils';
 import { AddPeople } from './components/AddPeople';
 import { Composer, type TagAgent } from './components/Composer';
-import { CameraAction, FileDropHint, useAttachments, useFileDrop } from '@/features/attachments';
+import { BarFiles, FileDropHint, useAttachments, useFileDrop } from '@/features/attachments';
 import { ForwardDialog } from './components/ForwardDialog';
 import { LOG_UNDER_TABS, MessageList } from './components/MessageList';
 import { NotFound } from './components/NotFound';
@@ -536,7 +536,7 @@ export function Conversation({
       )}
       <div {...drop.props} className="relative flex min-h-0 min-w-0 flex-1 flex-col gap-3">
         {drop.over && <FileDropHint />}
-        {reads && channel.canWrite && <CameraAction files={attach} />}
+        {reads && channel.canWrite && <BarFiles files={attach} />}
         {tab === 'files' ? (
           <ChatFiles
             channelId={channelId}
@@ -613,6 +613,7 @@ export function Conversation({
                         <ReplyBar message={replying} onCancel={() => setReplyingTo(null)} />
                       )}
                       <Composer
+                        filesInBar
                         conversationId={channelId}
                         ownEmoji
                         target={{ kind: 'conversation', workspaceId }}

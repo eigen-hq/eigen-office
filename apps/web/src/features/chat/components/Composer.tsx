@@ -38,6 +38,7 @@ import { isApplePlatform } from '@/lib/platform';
 import { createPortal } from 'react-dom';
 import { cn } from '@/lib/utils';
 import { useFocusLoop } from '@/hooks/use-focus-loop';
+import { useBarActions } from '@/lib/path-end';
 import { useMediaQuery } from '@/hooks/use-media-query';
 import { useToolsOnFocus } from '@/hooks/use-tools-on-focus';
 import { laterChoices } from '../lib/later';
@@ -135,6 +136,7 @@ export function Composer({
   onFiles,
   attach,
   variant = 'float',
+  filesInBar = false,
   headTools = null,
   formatBar = null,
   headToolsAfter,
@@ -216,6 +218,8 @@ export function Composer({
    * (a mail's draft beside it, whose „Senden“ is the page's): no row under the words then.
    */
   headTools?: HTMLElement | null;
+  /** Its page has the clip in the phone's bar (`BarFiles`): none in the field there. */
+  filesInBar?: boolean;
   /** Where its format bar stands instead of under the words (`RichField` `barTarget`). */
   formatBar?: HTMLElement | null;
   /** What follows its own buttons there, in the same group (a draft's „Löschen“). */
@@ -279,7 +283,7 @@ export function Composer({
   // A video message (the camera, the screen or both): the recorder floats over the field on its
   // own – the field stays as it was. Only its discard or the camera button close it (a press
   // beside it would lose a take). Out of the page's boxes: a widget or side panel doesn't cut it.
-  // Opened by „+“, on a phone from the camera in the bar (`CameraAction`): the files' own.
+  // Opened by „+“, on a phone from the camera in the bar (`BarFiles`): the files' own.
   const filming = !!attach?.filming;
   const endFilming = attach?.setFilming;
   // The field gone (another tab of the page): the recorder went with it.
@@ -593,7 +597,7 @@ export function Composer({
   const afterMenu = (run: () => void) =>
     void requestAnimationFrame(() => requestAnimationFrame(run));
   const canMention = agents.length > 0 || people.length > 0;
-  // Files are put on by the clip in the head (`headTools`), in the field on a phone, else in „+“.
+  // Files are put on by the clip in the head (`headTools`), in the field or the bar on a phone, else in „+“.
   const putFiles = attach?.enabled ? attach.add : headTools ? undefined : onFiles;
   const tools: MenuAction[] = [
     ...(putFiles
@@ -678,8 +682,10 @@ export function Composer({
       </Button>
     </FileTrigger>
   );
-  // On a phone it stands in the field for good, at its last row's end (the user, 2026-12-28).
-  const clip = phone && putFiles && !voice && (
+  // On a phone it stands in the field for good, at its last row's end (the user, 2026-12-28) – with
+  // a bar for the page's actions in that one, beside the camera (`filesInBar`; the same day).
+  const inBar = useBarActions() !== null;
+  const clip = phone && !(filesInBar && inBar) && putFiles && !voice && (
     <div className="flex h-[calc(var(--row-height)-2px)] shrink-0 items-center self-end pr-1">
       <FileTrigger multiple onFiles={putFiles}>
         <Button

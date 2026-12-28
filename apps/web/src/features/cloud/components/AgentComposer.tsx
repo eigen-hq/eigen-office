@@ -46,6 +46,8 @@ export function AgentComposer({
    * whole chat go there. Otherwise its own.
    */
   attach?: Attachments;
+  /** The clip stands in the phone's bar (`BarFiles`), as in every conversation. */
+  filesInBar?: boolean;
 }) {
   const own = useAgentAttachments(given ? undefined : workspaceId, keep?.key);
   const attach = given ?? own;
