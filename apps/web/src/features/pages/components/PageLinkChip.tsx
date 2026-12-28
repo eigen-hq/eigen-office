@@ -82,7 +82,15 @@ function WithPageMenu({
   return (
     <>
       {children(props)}
-      <LinkedPage id={id} name={name} size={null} actions={actions} at={at} onClose={close} />
+      <LinkedPage
+        id={id}
+        name={name}
+        href={href}
+        size={null}
+        actions={actions}
+        at={at}
+        onClose={close}
+      />
     </>
   );
 }

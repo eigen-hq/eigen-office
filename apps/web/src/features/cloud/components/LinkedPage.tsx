@@ -8,40 +8,37 @@ import { cn } from '@/lib/utils';
 import type { LinkedPageProps } from '@/features/pages';
 import { useCloud } from '../hooks/useCloud';
 import { usePageCover } from '../hooks/usePageCover';
-import { namedHref } from '../lib/named';
+import { placeCover } from '../hooks/useScopeCover';
 import { pageTitle } from '../lib/pages';
 import { CoverPicture } from './CloudPage';
 
-/** On the lists' rows: as wide as one of them (`COLUMN_WIDTH`), or as the page; two or four high. */
-const SIZES: Record<PageCardSize, string> = {
-  small: `w-64 ${twoRowsClass}`,
-  wide: `w-full ${twoRowsClass}`,
-  large: 'w-full h-35 pointer-coarse:h-39',
-};
+/** On the lists' rows, two high: as wide as one of them (`COLUMN_WIDTH`), or as the page. */
+const widthOf = (size: PageCardSize) => (size === 'small' ? 'w-64' : 'w-full');
 
 /**
  * Another page named on a page: its widget, drawn as an area's row in „Bereiche“ – its own picture,
- * its mark and name in the last row (the user, 2026-12-25) –, and the menu of its widget or link:
+ * else its area's (the user, 2026-12-28), its mark and name in the last row (the user, 2026-12-25) –, and the menu of its widget or link:
  * how it is shown (`actions`), and its picture for who may write it.
  */
-export function LinkedPage({ id, name, size, frame, actions, at, onClose }: LinkedPageProps) {
-  const { workspace } = useCloud();
+export function LinkedPage({ id, name, href, size, frame, actions, at, onClose }: LinkedPageProps) {
+  const { workspace, home } = useCloud();
   // A link asks only once its menu opens.
   const card = usePageCard(workspace.id, size || at ? id : null).data;
   const picture = usePageCover(id, card);
   const title = pageTitle(card?.name ?? name);
-  const cover = picture.preview ?? card?.cover ?? null;
+  const cover = picture.preview ?? card?.cover ?? (card && placeCover(home, card.areaId));
   return (
     <>
       {size && (
         <div {...frame}>
           <Link
-            to={namedHref(workspace.id, { kind: 'file', id, name: card?.name ?? name })}
+            to={href}
             draggable={false}
             className={cn(
               pageRowClass,
               'isolate flex max-w-full items-end gap-3 overflow-hidden bg-background text-foreground outline-none focus-visible:ring-3 focus-visible:ring-ring/50',
-              SIZES[size],
+              twoRowsClass,
+              widthOf(size),
               !cover && 'border',
             )}
           >

@@ -4,7 +4,10 @@ import { useSetPageCover } from '@/lib/api';
 import { useCloud } from './useCloud';
 
 /** „Bild“ in a page's menus, for who may write it – as an area's (`useAreaSettings`). */
-export function usePageCover(pageId: string | null, card: CloudPageCard | undefined) {
+export function usePageCover(
+  pageId: string | null,
+  card: Pick<CloudPageCard, 'cover' | 'canEdit'> | undefined,
+) {
   const ui = useCloud();
   const setCover = useSetPageCover(ui.workspace.id);
   const cover = useCoverActions(!!card?.cover, (choice) => {

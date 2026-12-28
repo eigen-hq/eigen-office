@@ -7,12 +7,13 @@ import { routes } from '@/lib/routes';
 import type { LiveKind, PageHost, PageLinkKind, PageTarget } from '@/features/pages';
 import { useCloud } from '../hooks/useCloud';
 import { namedHref } from '../lib/named';
-import { listedAreas, ownAreaName, withOwnArea } from '../lib/areas';
+import { listedAreas, noteInAreas, ownAreaName, withOwnArea } from '../lib/areas';
 import {
   isHomePage,
   isNoteIn,
   isPageName,
   NEW_PAGE_PARAM,
+  NOTES_FOLDER,
   pageTitle,
   useCreatePage,
 } from '../lib/pages';
@@ -35,6 +36,11 @@ export interface PagePlace {
   parentId: string | null;
   /** The page itself, left out of its place's pages. */
   selfId: string | null;
+  /**
+   * It is a note: where another opens from it – on the way one came, „Notizen“ or „Bereiche“ (the
+   * user, 2026-12-28), not where that note's own address leads (`PagePage`).
+   */
+  noteHref?: ((note: { id: string; areaId: string | null }) => string) | undefined;
 }
 
 const listPlace = (place: PagePlace): CloudPlace =>
@@ -100,7 +106,12 @@ function Pages({ place }: { place: PagePlace }) {
       {pages.map((page) => (
         <Row
           key={page.id}
-          to={routes.cloudPage(place.workspaceId, page.id)}
+          // Beside a note, in its folder, lie notes.
+          to={
+            place.noteHref && place.parentId
+              ? place.noteHref(page)
+              : routes.cloudPage(place.workspaceId, page.id)
+          }
           icon={<FileTextIcon className="size-4 shrink-0" />}
           label={pageTitle(page.name)}
         />
@@ -267,31 +278,46 @@ function useTargets(pages: readonly CloudNode[] | undefined, selfId: string | nu
 /** The page's host in Cloud: its links lead where Cloud opens them, its live blocks show the place. */
 export function useCloudPageHost(place: PagePlace): PageHost {
   const ui = useCloud();
-  const { notify } = ui;
-  const { workspaceId, areaId, parentId, selfId } = place;
+  const { notify, home } = ui;
+  const { workspaceId, areaId, parentId, selfId, noteHref } = place;
   const createPage = useCreatePage(workspaceId);
   // Every page one reaches: what may be linked, and a linked one's name as it is now.
   const pages = useCloudList(workspaceId, { scope: 'pages' }).data?.nodes;
   const targets = useTargets(pages, selfId);
-  return useMemo<PageHost>(
-    () => ({
+  return useMemo<PageHost>(() => {
+    // On an area's page one came through „Bereiche“: a note linked there opens there too.
+    const inAreas = home?.areas.some((area) => area.id === areaId);
+    const openNote =
+      noteHref ??
+      (inAreas
+        ? (note: { id: string; areaId: string | null }) => noteInAreas(workspaceId, home, note)
+        : null);
+    return {
       // An area named on a page is its own page, not its chat.
-      linkTo: (kind: PageLinkKind, id: string, name: string) =>
-        kind === 'area'
-          ? routes.cloudAreaPage(workspaceId, id)
-          : namedHref(workspaceId, { kind, id, name }),
-      live: (kind) => LIVE[kind]({ workspaceId, areaId, parentId, selfId }),
+      linkTo: (kind: PageLinkKind, id: string, name: string) => {
+        if (kind === 'area') return routes.cloudAreaPage(workspaceId, id);
+        const note =
+          openNote &&
+          kind === 'file' &&
+          pages?.find((each) => each.id === id && isNoteIn(each, each.location?.folders ?? []));
+        return note ? openNote(note) : namedHref(workspaceId, { kind, id, name });
+      },
+      live: (kind) => LIVE[kind]({ workspaceId, areaId, parentId, selfId, noteHref }),
       notify,
       createPage: async (title) => {
         try {
-          const node = await createPage({
-            title,
-            parentId,
-            areaId: parentId ? null : areaId,
-          });
+          // Made from a note it is one, among the same place's.
+          const node = await createPage(
+            noteHref
+              ? { title, areaId, path: NOTES_FOLDER }
+              : { title, parentId, areaId: parentId ? null : areaId },
+          );
           // The file's whole name: the link opens it as a page by its ending.
-          const href = namedHref(workspaceId, { kind: 'file', id: node.id, name: node.name });
-          return { id: node.id, name: node.name, href: `${href}?${NEW_PAGE_PARAM}` };
+          const href = noteHref
+            ? noteHref(node)
+            : namedHref(workspaceId, { kind: 'file', id: node.id, name: node.name });
+          const fresh = `${href.includes('?') ? '&' : '?'}${NEW_PAGE_PARAM}`;
+          return { id: node.id, name: node.name, href: `${href}${fresh}` };
         } catch (error) {
           notify(error instanceof Error ? error.message : 'Seite nicht angelegt', 'danger');
           return null;
@@ -303,7 +329,6 @@ export function useCloudPageHost(place: PagePlace): PageHost {
         pages?.find((node) => node.id === id)?.name ??
         targets.find((each) => each.id === id)?.name ??
         null,
-    }),
-    [workspaceId, areaId, parentId, selfId, notify, createPage, pages, targets],
-  );
+    };
+  }, [workspaceId, areaId, parentId, selfId, noteHref, home, notify, createPage, pages, targets]);
 }

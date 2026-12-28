@@ -57,7 +57,7 @@ interface PageScreenProps {
   title?: ReactNode;
   /** Under the title (an area's views as tabs). */
   subtitle?: ReactNode;
-  /** A picture over the head (an area's Startseite). */
+  /** The picture over the head: an area's Startseite's, a page's own, else its area's (`placeCover`). */
   cover?: HeadCover | null;
   /** Which of the tabs over it the page is (`CloudPage`). */
   tab?: TabPlace | undefined;
@@ -127,8 +127,9 @@ export function PageScreen({
   // (`foldForPage` changes with it) – unless unfolded by hand this session (`page-fold.ts`).
   const foldForPage = use(FoldForPage);
   const { pathname } = useLocation();
-  // Its own picture over its head – not a note beside its list, nor under an area's.
-  const ownHead = cover === undefined && title === undefined && !beside;
+  // Its own picture over its head – not under an area's title; a note beside its list has it in the
+  // list's menu (`NoteList`).
+  const ownHead = title === undefined && !beside;
   const card = usePageCard(workspace.id, ownHead ? pageId : null).data;
   const picture = usePageCover(pageId, card);
   useEffect(() => {
@@ -361,8 +362,7 @@ export function PageScreen({
       docTitle={docTitle ?? (name || 'Seite')}
       title={heading}
       subtitle={subtitle}
-      {...(cover !== undefined && { cover })}
-      {...(ownHead && { cover: picture.preview ?? card?.cover ?? null })}
+      {...(cover !== undefined && { cover: (ownHead ? picture.preview : null) ?? cover })}
       lead={lead}
       crumbs={crumbs?.(name)}
       barRow={barRow}

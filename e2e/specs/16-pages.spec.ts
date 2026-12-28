@@ -1080,4 +1080,48 @@ test('a page opens in Ansehen, Schreiben writes back only what changed; areas op
   await expect(page.locator('.page-head h1')).toHaveText('Messe Mein Workspace');
   await body.locator('.page-link-chip').click();
   await expect(page).toHaveURL(new RegExp(`${areaAt}/seite$`));
+  // A note of an area is reached on two ways, and what opens from it stays on the one taken (the
+  // user, 2026-12-28): among „Notizen“ a page made from it opens there …
+  await page.goto(`/w/${workspace!.id}/dateien/notizen`);
+  const path = page.getByRole('navigation', { name: 'Pfad' });
+  await expect(body).toContainText('Messe');
+  await tools.getByRole('tab', { name: 'Schreiben', exact: true }).click();
+  await body.locator('> *').last().click();
+  await page.keyboard.press(LINE_END);
+  await page.keyboard.press('Enter');
+  await page.keyboard.type('/Seite');
+  await page.keyboard.press('Enter');
+  await expect(page).toHaveURL(/\/dateien\/notizen\/[^/?]+\?neu/);
+  await expect(path).not.toContainText('Mein Workspace');
+  // … in the same area as the note it was made from, wearing its picture until it has its own.
+  await expect(page.locator('.page-head h1')).toHaveText('Mein Workspace');
+  await expect(body).toBeFocused();
+  await page.keyboard.type('Standplan');
+  await expect(notes.getByRole('row', { name: /Standplan/ })).toBeVisible();
+  await notes.getByRole('row', { name: /Standplan/ }).click({ button: 'right' });
+  await page.getByRole('menuitem', { name: 'Bild', exact: true }).click();
+  const setTo = page.waitForResponse((response) => /\/cover$/.test(response.url()));
+  await page.getByRole('menuitem', { name: 'Zeppelin' }).click();
+  expect((await setTo).status()).toBe(200);
+  await shot(page, 'note-own-picture');
+  // … and from the area's tab the same link opens in that tab.
+  await page.goto(`${areaAt}/notizen`);
+  await notes.getByRole('row', { name: /Messe/ }).dblclick();
+  await expect(page).toHaveURL(new RegExp(`${areaAt}/notizen/[^/?]+$`));
+  const link = body.locator('.page-link-chip', { hasText: 'Standplan' });
+  await shot(page, 'area-note');
+  // Shown as a widget it wears that picture; two kinds, no large one.
+  await link.click({ button: 'right' });
+  await expect(page.getByRole('menuitemradio', { name: /Widget$/ })).toHaveText([
+    'Widget',
+    'Breites Widget',
+  ]);
+  await page.getByRole('menuitemradio', { name: 'Widget', exact: true }).click();
+  await expect(body.locator('.page-card img').first()).toBeAttached();
+  await shot(page, 'note-widget');
+  await body.locator('.page-card').dblclick();
+  await expect(page).toHaveURL(new RegExp(`${areaAt}/notizen/[^/?]+$`));
+  await expect(body).toContainText('Standplan');
+  await expect(path).toContainText('Mein Workspace');
+  await shot(page, 'area-note-own-picture');
 });

@@ -1,5 +1,6 @@
-import { cloudBaseName, type CloudNode } from '@slider/shared';
-import { GridList, GridListItem } from '@/components/ui/grid-list';
+import { cloudAccessAtLeast, cloudBaseName, type CloudNode } from '@slider/shared';
+import { useEffect } from 'react';
+import { GridList, GridListItem, itemControlProps } from '@/components/ui/grid-list';
 import {
   pageRowClass,
   pageRowsClass,
@@ -11,9 +12,11 @@ import { openRowClass, selectedRowClass } from '@/lib/selection-classes';
 import { ROW_MENU_CLASS } from '@/hooks/use-row-menu';
 import { cn } from '@/lib/utils';
 import { useCloud } from '../hooks/useCloud';
+import { usePageCover } from '../hooks/usePageCover';
 import { areaOfNote } from '../lib/areas';
 import { useOpenNote } from '../lib/open-note';
 import { AreaMark } from './AreaMark';
+import type { HeadCover } from './CloudPage';
 import { NoHits } from './ColumnFrame';
 import {
   ItemControls,
@@ -36,6 +39,7 @@ export function NoteList({
   selection,
   openId = null,
   onPicked,
+  onCover,
 }: {
   notes: readonly CloudNode[];
   selection: CloudItems;
@@ -43,6 +47,8 @@ export function NoteList({
   openId?: string | null;
   /** Picked alone: opened beside the list, where there is room. */
   onPicked?: ((note: CloudNode) => void) | undefined;
+  /** The picture the open one's menu goes through („Bild“), over the head meanwhile; `null`: none. */
+  onCover?: ((cover: HeadCover | null) => void) | undefined;
 }) {
   const list = useFileList(notes, selection, {
     onPicked,
@@ -56,7 +62,13 @@ export function NoteList({
       className={cn('w-full', pageRowsClass)}
     >
       {notes.map((note) => (
-        <NoteRow key={note.id} note={note} selection={selection} open={note.id === openId} />
+        <NoteRow
+          key={note.id}
+          note={note}
+          selection={selection}
+          open={note.id === openId}
+          onCover={note.id === openId ? onCover : undefined}
+        />
       ))}
     </GridList>
   );
@@ -80,10 +92,12 @@ function NoteRow({
   note: listed,
   selection,
   open,
+  onCover,
 }: {
   note: CloudNode;
   selection: CloudItems;
   open: boolean;
+  onCover: ((cover: HeadCover | null) => void) | undefined;
 }) {
   // The one open beside the list says here what is typed there, as it is typed.
   const now = useOpenNote(listed.id);
@@ -95,7 +109,24 @@ function NoteRow({
         excerpt: now.words,
       }
     : listed;
-  const { selected, alone, props, menu } = useItem(note, selection);
+  const ui = useCloud();
+  // „Bild“ among what a file's menu has, before „Löschen“ (the user, 2026-12-28).
+  const picture = usePageCover(note.id, {
+    cover: note.cover ?? null,
+    canEdit: !note.deleted && cloudAccessAtLeast(note.access, 'edit'),
+  });
+  const actions = () => {
+    const file = ui.actionsFor([note]);
+    return [...file.slice(0, -1), ...picture.actions, ...file.slice(-1)];
+  };
+  const preset = picture.preview?.preset ?? null;
+  const url = picture.preview?.url;
+  useEffect(() => {
+    if (!onCover || !preset || !url) return;
+    onCover({ url, preset });
+    return () => onCover(null);
+  }, [onCover, preset, url]);
+  const { selected, alone, props, menu } = useItem(note, selection, actions);
   return (
     <GridListItem
       {...props}
@@ -125,12 +156,17 @@ function NoteRow({
       <ItemControls
         node={note}
         menu
+        actions={actions}
         className={cn(
           'absolute top-0 right-1 opacity-0 group-hover:opacity-100 group-data-focus-visible:opacity-100 has-[:focus-visible]:opacity-100 has-[[aria-expanded=true]]:opacity-100 pointer-coarse:opacity-100',
           rowHeightClass,
         )}
       />
       {menu}
+      {/* The hidden file picker: its click is not the row's. */}
+      <span {...itemControlProps} onClick={(event) => event.stopPropagation()} className="contents">
+        {picture.picker}
+      </span>
     </GridListItem>
   );
 }

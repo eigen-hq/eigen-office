@@ -17,7 +17,7 @@ import {
   type ReactNode,
 } from 'react';
 import { Navigate, useNavigate, useParams, useSearchParams } from 'react-router';
-import { useCloudList, useMoveCloudNodes } from '@/lib/api';
+import { useCloudList, useCloudNode, useMoveCloudNodes } from '@/lib/api';
 import { fetchDocument, writerKeys } from '@/lib/api/writer';
 import { CLOUD_LIST_PARAM, routes } from '@/lib/routes';
 import { SPLIT_QUERY } from '@/features/chat';
@@ -29,7 +29,7 @@ import { TabSlide } from '@/components/motion';
 import { SegmentedControl } from '@/components/segmented-control';
 import { TitleChoice } from '@/components/title-choice';
 import type { useAreaHead } from './components/AreaViews';
-import { CloudPage, LIST_AT_FOOT } from './components/CloudPage';
+import { CloudPage, LIST_AT_FOOT, type HeadCover } from './components/CloudPage';
 import { COLUMN_WIDTH, ColumnFrame, NewRow } from './components/ColumnFrame';
 import { ColumnSearch } from './components/ColumnSearch';
 import { Empty, LoadFailed } from './components/Empty';
@@ -40,13 +40,20 @@ import { NoteList } from './components/NoteList';
 import { PlaceFilter } from './components/PlaceTitle';
 import { useAreaChoices } from './hooks/useAreaChoices';
 import { OpensHere, useCloud } from './hooks/useCloud';
-import { useScopeCover } from './hooks/useScopeCover';
+import { placeCover, useScopeCover } from './hooks/useScopeCover';
 import { useStoredChoice } from './hooks/useStoredChoice';
 import { PHONE_QUERY } from '@/lib/path-end';
 import { cn } from '@/lib/utils';
 import { EMPTY_LIST, FILE_LISTS } from './lib/file-lists';
 import { sortNodes } from './lib/kinds';
-import { areaOfNote, areaTrail, isWorkspaceOwn, placeIdOf, withOwnArea } from './lib/areas';
+import {
+  areaOfNote,
+  areaTrail,
+  isWorkspaceOwn,
+  noteInAreas,
+  placeIdOf,
+  withOwnArea,
+} from './lib/areas';
 import {
   isNoteIn,
   isPageName,
@@ -246,7 +253,7 @@ export function NotesView({
         b.updatedAt.localeCompare(a.updatedAt),
       )
     : all.notes;
-  const cover = useScopeCover(at.current);
+  const listCover = useScopeCover(at.current);
   // Wide enough for a note beside the list, as for Post's mails.
   const wide = useMediaQuery(within ? AREA_SPLIT_QUERY : SPLIT_QUERY);
   const base = within
@@ -254,6 +261,20 @@ export function NotesView({
     : routes.cloudNotes(workspace.id);
   const home = `${base}${at.search}`;
   const hrefOf = (id: string) => `${base}/${id}${at.search}`;
+  // Where a note linked on the open one, or made from it, opens: on the way one came – the same
+  // list, all of them where it is not among those filtered, or its area's tab.
+  const { home: cloudHome } = ui;
+  const inAreas = !!within;
+  const listedArea = at.scope === ALL_SCOPE ? undefined : (at.area?.id ?? null);
+  const noteHref = useCallback(
+    (note: { id: string; areaId: string | null }) =>
+      inAreas
+        ? noteInAreas(workspace.id, cloudHome, note)
+        : `${routes.cloudNote(workspace.id, note.id)}${
+            listedArea === undefined || listedArea === note.areaId ? at.search : ''
+          }`,
+    [inAreas, workspace.id, cloudHome, listedArea, at.search],
+  );
   const fresh = params.has(NEW_PAGE_PARAM);
   // „Papierkorb“: nothing opens there – brought back first.
   const inTrash = !asked && params.get(CLOUD_LIST_PARAM) === TRASH.value;
@@ -328,6 +349,39 @@ export function NotesView({
     return element;
   });
 
+  const listed = notes.find((each) => each.id === openId);
+  // Just made from another, or in an area not listed: known by itself until the list has it.
+  const lookedUp = openId && !listed && !listing.isPending ? openId : null;
+  const detail = useCloudNode(workspace.id, lookedUp);
+  const found = detail.data;
+  const unlisted =
+    found &&
+    !found.node.deleted &&
+    isNoteIn(
+      found.node,
+      found.path.filter((each) => each.id !== found.node.id),
+    )
+      ? found.node
+      : undefined;
+  const opened = listed ?? unlisted;
+  // The area the open note lies in, or a new one goes to.
+  const lies = opened ?? (drafting ? place : null);
+  // The open note's picture, else its area's (the user, 2026-12-28) – the one its menu goes through
+  // meanwhile.
+  const [preview, setPreview] = useState<HeadCover | null>(null);
+  const settled =
+    opened?.cover ??
+    (within ? (within.head.cover ?? null) : lies ? placeCover(ui.home, lies.areaId) : listCover);
+  // Which note it is not read yet: the picture before it stays (none at first), or it would change twice.
+  const reading =
+    !opened &&
+    !drafting &&
+    !inTrash &&
+    (openId ? listing.isPending || detail.isLoading : wide && listing.isPending);
+  const [held, setHeld] = useState<HeadCover | null>(null);
+  if (!reading && held?.url !== settled?.url) setHeld(settled);
+  const cover = preview ?? (reading ? held : settled);
+
   const screen = {
     beside: wide ? headEnd : null,
     cover,
@@ -339,9 +393,6 @@ export function NotesView({
     ],
     barRow: within ? routes.cloudArea(workspace.id, within.area.id) : home,
   };
-  const opened = notes.find((each) => each.id === openId);
-  // The area the open note lies in, or a new one goes to.
-  const lies = opened ?? (drafting ? place : null);
   const words = lies
     ? (areaOfNote(ui.home, lies.areaId)?.name ?? ui.ownFiles.name)
     : inTrash
@@ -423,6 +474,7 @@ export function NotesView({
         titleFrom={titleFrom}
         namedByHand={opened?.namedByHand}
         screen={screen}
+        noteHref={noteHref}
         onMaking={(making) => setDraft((now) => ({ ...now, making }))}
         onMade={(id) => {
           setDraft((now) => ({ ...now, making: false, madeId: id }));
@@ -437,6 +489,7 @@ export function NotesView({
           workspaceId: workspace.id,
           areaId: opened ? opened.areaId : null,
           parentId: opened ? opened.parentId : null,
+          noteHref,
         }}
         fresh={fresh}
         titleFrom={(line) => (opened ? titleFrom(line, opened) : null)}
@@ -461,6 +514,7 @@ export function NotesView({
           note={wide ? (note ?? (listing.isPending ? <div /> : null)) : null}
           wide={wide}
           headEnd={headEnd}
+          onCover={setPreview}
           onNew={() => {
             setDraft((now) => ({ round: now.round + 1, making: false, madeId: null }));
             void navigate(`${home}${at.search ? '&' : '?'}${NEW_PAGE_PARAM}`, { replace: fresh });
@@ -495,12 +549,13 @@ function Overview({
   note,
   wide,
   headEnd,
+  onCover,
   onNew,
 }: {
   all: Notes;
   within: ComponentProps<typeof NotesView>['within'];
   home: string;
-  cover: ReturnType<typeof useScopeCover>;
+  cover: HeadCover | null;
   openId: string | null;
   inTrash: boolean;
   /** Over the open note: the area it lies in, the choice of another. */
@@ -510,6 +565,8 @@ function Overview({
   wide: boolean;
   /** The open note's tools, in the last row of the head over it. */
   headEnd: HTMLElement;
+  /** `NoteList`'s. */
+  onCover: (cover: HeadCover | null) => void;
   onNew: () => void;
 }) {
   const ui = useCloud();
@@ -574,6 +631,7 @@ function Overview({
         openId={openId}
         // Beside the list a click opens, as Post's mails; alone it picks, a double click opens.
         onPicked={note ? ui.open : undefined}
+        onCover={onCover}
       />
     );
   };
@@ -659,6 +717,8 @@ function Overview({
       barRow={home}
       {...(within && {
         ...within.head,
+        // The open note's own over the area's.
+        cover: cover ?? undefined,
         // The area's name first: the Cloud app names the tab by it, and this is the area's tab still.
         docTitle: `${within.area.name} | ${inTrash ? TRASH.label : title}`,
         barRow: routes.cloudArea(within.area.workspaceId, within.area.id),
@@ -718,6 +778,7 @@ function NewNote({
   titleFrom,
   namedByHand,
   screen,
+  noteHref,
   onMaking,
   onMade,
 }: {
@@ -729,6 +790,7 @@ function NewNote({
   titleFrom: (line: string, self: CloudNode | null) => string | null;
   namedByHand: boolean | undefined;
   screen: Pick<ComponentProps<typeof PageScreen>, 'beside' | 'cover' | 'crumbs' | 'barRow'>;
+  noteHref: ComponentProps<typeof PageScreen>['place']['noteHref'];
   onMaking: (making: boolean) => void;
   onMade: (id: string) => void;
 }) {
@@ -779,6 +841,7 @@ function NewNote({
         workspaceId: workspace.id,
         areaId: lies ? lies.areaId : areaId,
         parentId: lies ? lies.parentId : parentId,
+        noteHref,
       }}
       fresh
       onTyped={made ? undefined : (markdown) => void start(UNNAMED, markdown())}

@@ -396,6 +396,10 @@ export const cloudNodeSchema = z.object({
   recentAt: z.iso.datetime().optional(),
   /** A place's pages (`app=pages` lists): the start of what a page says, as plain words. */
   excerpt: z.string().optional(),
+  /** There too: a page's own picture (`CloudPageCard.cover`); none: its area's. */
+  cover: z
+    .object({ url: z.string(), dark: z.boolean().nullable(), preset: z.string().nullish() })
+    .nullish(),
   /** Who changed it last. */
   updatedBy: authorSchema,
   /** Whose it is: who put it there. */
@@ -742,6 +746,8 @@ export type CloudNodeDetail = z.infer<typeof cloudNodeDetailSchema>;
 /** `GET /cloud/nodes/:id/card`: a page as its widget on another page shows it. */
 export interface CloudPageCard {
   name: string;
+  /** The area it lies in, whose picture it wears without one of its own; `null`: one's own files. */
+  areaId: string | null;
   /** Its own picture, as an area's (`CloudArea.cover`); `null`: none. */
   cover: CloudArea['cover'];
   /** Whether the caller may change its picture. */

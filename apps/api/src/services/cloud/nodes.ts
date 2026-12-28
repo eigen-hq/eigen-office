@@ -62,7 +62,7 @@ import {
   looksOnly,
 } from './context';
 import { recordEvent } from './events';
-import { dropPageCovers } from './page-covers';
+import { dropPageCovers, pageCovers } from './page-covers';
 import { healThumbnails, searchText } from './pictures';
 import {
   asFile,
@@ -400,7 +400,7 @@ async function listFolder(
     access: (row) => strongerCloudAccess(target.access, own.get(row.id) ?? null) ?? target.access,
   });
   // A place's pages with the start of their words – the notes' rows and tiles show it.
-  const nodes = query.app === 'pages' ? await withExcerpts(deps, rows, dtos) : dtos;
+  const nodes = query.app === 'pages' ? await withPageLooks(deps, rows, dtos) : dtos;
   // Above the shared folder nothing is the caller's to see – the path starts there.
   const above = target.folder ? [...target.chain].reverse().concat(target.folder) : [];
   const line = ctx.among ? (await withAccess(deps, ctx, above)).rows : above;
@@ -446,8 +446,8 @@ const plainExcerpt = (text: string) =>
     .trim()
     .slice(0, EXCERPT_CHARS);
 
-/** The pages among `nodes` with the start of their words (`searchText`, kept per version). */
-async function withExcerpts(
+/** The pages among `nodes` with the start of their words (`searchText`, kept per version) and their own picture. */
+async function withPageLooks(
   deps: CloudDeps,
   rows: readonly CloudNodeRow[],
   nodes: CloudNode[],
@@ -456,7 +456,9 @@ async function withExcerpts(
     (row) => row.kind === 'file' && row.currentVersionId && isWriterMarkdown(row.name),
   );
   const versionIds = pages.flatMap((row) => (row.currentVersionId ? [row.currentVersionId] : []));
-  if (versionIds.length === 0) return nodes;
+  const [first] = pages;
+  if (!first) return nodes;
+  const covers = await pageCovers(deps, first.workspaceId);
   const versions = new Map(
     (await deps.db.select().from(cloudVersions).where(inArray(cloudVersions.id, versionIds))).map(
       (version) => [version.id, version],
@@ -471,7 +473,9 @@ async function withExcerpts(
     }),
   );
   return nodes.map((node) =>
-    excerpts.has(node.id) ? { ...node, excerpt: excerpts.get(node.id) } : node,
+    excerpts.has(node.id) || covers[node.id]
+      ? { ...node, excerpt: excerpts.get(node.id), cover: covers[node.id] }
+      : node,
   );
 }
 
@@ -563,7 +567,7 @@ async function listNotes(deps: CloudDeps, ctx: CloudCtx, area?: string): Promise
   const nodes = await toNodeDtos(deps, ctx, seen.rows, {
     access: (row) => seen.access.get(row.id) ?? 'view',
   });
-  return withExcerpts(deps, seen.rows, nodes);
+  return withPageLooks(deps, seen.rows, nodes);
 }
 
 /** What a page may link: every note and every page of an area, the last changed first. */
