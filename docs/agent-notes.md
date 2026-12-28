@@ -2176,7 +2176,7 @@ list is asked anew each time „Zuletzt“ opens.
   search, the button a circle of its own beside it (`pill`; the user, 2026-12-25)
   (`ONE_ROW`), as the memo's bar in its place and the side bar's last row –, „+“ at the field's left for good
   (file, video, @, formatting) – on a phone the clip in the field instead, at its last row's end (both the user, 2026-12-28) –,
-  and the tools (the emoji before the format bar; a phone's camera) float over it, outside it, on a menu's ground (the user,
+  and the tools (the emoji before the format bar; on a phone only pictures and the format bar – video is the bar's camera, the user, 2026-12-28) float over it, outside it, on a menu's ground (the user,
   2026-12-24): faded in while one is in the field, gone as a finger or a wheel scrolls what it stands in, back as the
   field is tapped or typed in (`useToolsOnFocus`). In a conversation their room is always kept, so nothing moves as
   they come; at a page's top (`top`) and in a column (`inline`) they stand under the field, with room only then. Pictures and videos on the message stand at that row's start,
@@ -2670,6 +2670,13 @@ allow-popups-to-escape-sandbox">`: no scripts ever run; same origin only so the 
   they were a second movement beside or after it. The live picture is put in only once the tray stands (`arrived`).
 - Refused, the tray offers the system's camera (`<input capture>`), which needs no leave. The simulator has no camera: look at it in
   Chromium with `--use-fake-device-for-media-stream --use-fake-ui-for-media-stream`.
+- The tray's screen button (the user, 2026-12-28) opens the `RecorderPanel` over the field once the tray is out (`PanelPresence`
+  `onGone`; earlier it stands where the field was): „Bildschirm“ or „Mit Kamera“. Only where the browser has `getDisplayMedia`
+  (`canShareScreen`): iPhone and iPad from iOS 27 (the whole screen, in other apps too), no Android browser. The simulator
+  has the function but shows no picker: the promise stays open. iOS mutes camera **and canvas** tracks as soon as the page
+  is hidden, the screen's not (WebKit `Document.cpp`, `updateCaptureSourceToPageMutedState`), so there nothing is composed
+  (`recordsBareScreen`): the bare screen is recorded, the face is in it by standing on the screen, gone in other apps.
+  Read in WebKit's source, not yet tried on a device (2026-12-28).
 - An iPhone films QuickTime (`video/quicktime`), which `isVideoAttachment` does not take: `useAttachments` packs it into an
   MP4 first, nothing encoded anew (`quickTimeToMp4`); where that fails it goes up as a plain file. HEVC stays HEVC.
 - AI input: `attachmentBlocks` (pictures as image blocks, documents as `<datei>` text) plus
@@ -2698,8 +2705,8 @@ allow-popups-to-escape-sandbox">`: no scripts ever run; same origin only so the 
 - Videos (`isVideoAttachment`: mp4/webm) go up to 200 MB (`attachmentLimit`), the rest 25 MB;
   the route serves them inline with byte ranges (206/416), `?download=1` still downloads.
   `SentAttachments` plays them in the message (own `<video>`). Mail skips attachments over 25 MB anyway.
-- Recorded video (Sender's composer: the camera button in the field's tools, `RecorderPanel` with
-  `editor`; alone in the field it goes at once as a voice memo does, beside words or files it is
+- Recorded video (Sender's composer: „Videonachricht aufnehmen“ in „+“, on a phone the screen button in the bar's camera; `RecorderPanel` with
+  `editor`, open while `Attachments.filming`; alone in the field it goes at once as a voice memo does, beside words or files it is
   put on them) is
   cut in the browser (`attachments/media/lib/cut-video.ts`, Mediabunny over WebCodecs: decode the
   kept parts, encode one MP4 again – no ffmpeg on the server, cut parts never leave the device).

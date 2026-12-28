@@ -11,7 +11,7 @@ import {
 import { SegmentedControl, type Segment } from '@/components/segmented-control';
 import { cn } from '@/lib/utils';
 import { formatDuration } from '@/lib/format';
-import { canShareScreen, PICTURE_BOX, type VideoSource } from './lib/recording';
+import { canShareScreen, PICTURE_BOX, recordsBareScreen, type VideoSource } from './lib/recording';
 import { useRecorder, type Recording } from './useRecorder';
 import { VideoEditor } from './VideoEditor';
 import { isModKey } from '@/lib/keyboard';
@@ -33,6 +33,8 @@ import {
 } from '@phosphor-icons/react';
 
 interface RecorderPanelProps {
+  /** What it is opened for; the camera unless asked. */
+  initialSource?: VideoSource;
   /** The finished recording, or `null` while there is none (again). */
   onChange: (recording: Recording | null) => void;
   /** Whether a recording is running or paused – it isn't finished (`onChange`) until stopped. */
@@ -66,6 +68,12 @@ const VIDEO_SOURCES: readonly Segment<VideoSource>[] = [
   },
 ];
 
+/** Opened for the screen, from the phone's camera: that one is there already – with oneself or not. */
+const SCREEN_SOURCES: readonly Segment<VideoSource>[] = [
+  { value: 'screen', label: 'Bildschirm', icon: ScreencastIcon },
+  { value: 'both', label: 'Mit Kamera', icon: PictureInPictureIcon },
+];
+
 /** What the start button records – told by its icon alone, the label is always „Aufnahme starten“. */
 const IDLE_ICONS = {
   camera: VideoCameraIcon,
@@ -81,10 +89,18 @@ const IDLE_ICONS = {
  * It picks its picture first: the camera (the default), the shared screen or both (camera
  * bubble in the corner).
  */
-export function RecorderPanel(props: RecorderPanelProps) {
-  const [source, setSource] = useState<VideoSource>('camera');
+export function RecorderPanel({ initialSource = 'camera', ...props }: RecorderPanelProps) {
+  const [source, setSource] = useState<VideoSource>(initialSource);
   // Remount per source: the previous camera or screen goes off.
-  return <RecorderBody key={source} {...props} source={source} onSourceChange={setSource} />;
+  return (
+    <RecorderBody
+      key={source}
+      {...props}
+      sources={initialSource === 'screen' ? SCREEN_SOURCES : VIDEO_SOURCES}
+      source={source}
+      onSourceChange={setSource}
+    />
+  );
 }
 
 function RecorderBody({
@@ -93,9 +109,11 @@ function RecorderBody({
   onDiscard,
   onSend,
   editor,
+  sources,
   source,
   onSourceChange,
-}: RecorderPanelProps & {
+}: Omit<RecorderPanelProps, 'initialSource'> & {
+  sources: readonly Segment<VideoSource>[];
   source: VideoSource;
   onSourceChange: (source: VideoSource) => void;
 }) {
@@ -208,14 +226,14 @@ function RecorderBody({
       className="flex flex-col gap-2 rounded-lg outline-none"
     >
       {/* The head, one row in every state: what is filmed, then what it is – and the way out. No
-          choice where there is only the camera (phones and tablets share no screen). */}
+          choice where there is only the camera (`canShareScreen`). */}
       <div className="flex items-center gap-2">
         {hasTake || !screenSupported ? (
           <PopoverTitle>Videonachricht</PopoverTitle>
         ) : (
           <SegmentedControl
             label="Bildquelle"
-            segments={VIDEO_SOURCES}
+            segments={sources}
             value={source}
             onChange={onSourceChange}
           />
@@ -253,6 +271,7 @@ function RecorderBody({
           durationMs={recording.durationMs}
           peaks={recording.peaks}
           doneLabel={editor.doneLabel}
+          whole={source !== 'camera'}
           onDone={editor.onDone}
           actions={again}
         />
@@ -349,6 +368,16 @@ export function LiveLevels({ levels, paused }: { levels: readonly number[]; paus
   );
 }
 
+/** What the screen's place says while its picture does not show. */
+function screenHint(source: VideoSource, bare: boolean, recording: boolean) {
+  if (!bare) return 'Bildschirm wählst du beim Start';
+  if (source === 'both')
+    return 'Du bist mit im Bild, solange du hier bleibst. In anderen Apps laufen nur Bildschirm und Ton weiter.';
+  return recording
+    ? 'Dein Bildschirm wird aufgenommen, auch in anderen Apps. Zum Beenden komm hierher zurück.'
+    : 'Dein ganzer Bildschirm, auch in anderen Apps';
+}
+
 /**
  * The picture to come: the camera live (alone or as the bubble of „Beides“), the screen only once
  * it is picked at the start.
@@ -371,8 +400,11 @@ function CameraPreview({
   );
   // Before recording, "Beides" shows the layout: the screen to come, the camera as its bubble.
   const bubbleOnly = source === 'both' && !recording;
-  const screenToCome = bubbleOnly || (source === 'screen' && !recording);
-  const showsScreen = source !== 'camera' && recording;
+  const [bare] = useState(recordsBareScreen);
+  // On the screen it records (`recordsBareScreen`) none shows: words in its place.
+  const noPicture = source === 'screen' && (!recording || bare);
+  const screenToCome = bubbleOnly || noPicture;
+  const showsScreen = source !== 'camera' && recording && !bare;
 
   return (
     <div className={cn('relative overflow-hidden rounded-lg bg-background', PICTURE_BOX)}>
@@ -402,13 +434,13 @@ function CameraPreview({
       {screenToCome && (
         <div
           className={cn(
-            'absolute inset-0 flex flex-col items-center gap-1.5 text-muted-foreground',
+            'absolute inset-0 flex flex-col items-center gap-1.5 px-4 text-center text-muted-foreground',
             // Above the bubble of „Beides“, in the middle otherwise.
             bubbleOnly ? 'justify-start pt-[12%]' : 'justify-center',
           )}
         >
           <ScreencastIcon className="size-4 shrink-0" />
-          <span className="text-xs">Bildschirm wählst du beim Start</span>
+          <span className="text-xs">{screenHint(source, bare, recording)}</span>
         </div>
       )}
     </div>

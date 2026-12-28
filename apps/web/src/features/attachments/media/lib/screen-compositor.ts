@@ -1,5 +1,5 @@
 import { CANVAS, FLOAT_SHADOW_ALPHA, HAIRLINE_STRONG_ALPHA } from '@/lib/palette';
-import { SCREEN_FRAME_RATE, SCREEN_MAX_SIZE } from './recording';
+import { SCREEN_FRAME_RATE, screenBox } from './recording';
 
 interface Size {
   width: number;
@@ -12,7 +12,7 @@ interface Rect extends Size {
 }
 
 /** `source` scaled down (never up) to fit into `max`, in even pixels – encoders want those. */
-function fitWithin(source: Size, max: Size = SCREEN_MAX_SIZE): Size {
+function fitWithin(source: Size, max: Size = screenBox(source)): Size {
   if (source.width <= 0 || source.height <= 0) return max;
   const scale = Math.min(1, max.width / source.width, max.height / source.height);
   const even = (value: number) => Math.max(2, Math.round((value * scale) / 2) * 2);

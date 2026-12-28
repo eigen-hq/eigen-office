@@ -4,6 +4,7 @@ import {
   CameraRotateIcon,
   ImageIcon,
   LockSimpleIcon,
+  ScreencastIcon,
   XIcon,
 } from '@phosphor-icons/react';
 import { usePanelSlide, usePanelStay, usePanelSwipe, WayHint } from '@/components/motion';
@@ -30,11 +31,14 @@ export function CameraTray({
   onFiles,
   onClose,
   onSystem,
+  onScreen,
 }: {
   onFiles: (files: File[]) => void;
   onClose: () => void;
   /** Refused here: the phone's own camera, which needs no leave. */
   onSystem: () => void;
+  /** The screen instead, with oneself or without (`RecorderPanel`) – where the browser can. */
+  onScreen?: () => void;
 }) {
   const tray = useRef<HTMLElement>(null);
   const there = usePanelStay(tray);
@@ -127,6 +131,17 @@ export function CameraTray({
                 <ImageIcon />
               </Button>
             </FileTrigger>
+            {onScreen && (
+              <Button
+                variant="secondary"
+                size="icon-lg"
+                aria-label="Bildschirm aufnehmen"
+                onPress={onScreen}
+                className="absolute right-4 bottom-[calc(var(--bottom-nav-gap)+1.5rem)] rounded-full"
+              >
+                <ScreencastIcon />
+              </Button>
+            )}
           </>
         )}
         {/* No button: the shutter is slid onto it. */}

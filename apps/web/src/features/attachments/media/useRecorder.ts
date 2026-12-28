@@ -8,8 +8,9 @@ import {
   meterHeight,
   pickRecorderFormat,
   RECORDER_BITRATES,
+  recordsBareScreen,
   SCREEN_BITRATES,
-  SCREEN_CONSTRAINTS,
+  screenConstraints,
   VIDEO_CONSTRAINTS,
   voiceConstraints,
   type VideoSource,
@@ -170,7 +171,7 @@ export function useRecorder(
   const acquireScreen = useCallback(async (): Promise<MediaStream | null> => {
     let display: MediaStream;
     try {
-      display = await navigator.mediaDevices.getDisplayMedia(SCREEN_CONSTRAINTS);
+      display = await navigator.mediaDevices.getDisplayMedia(screenConstraints());
     } catch (error) {
       const message = describeScreenError(error);
       setState(
@@ -191,7 +192,8 @@ export function useRecorder(
     }
     let composed: ReturnType<typeof composeScreenAndCamera> | null = null;
     try {
-      composed = source === 'both' ? composeScreenAndCamera(display, base) : null;
+      composed =
+        source === 'both' && !recordsBareScreen() ? composeScreenAndCamera(display, base) : null;
     } catch {
       stopDisplay();
       setState({ status: 'error', message: 'Bildschirm teilen ist fehlgeschlagen.' });
@@ -203,7 +205,8 @@ export function useRecorder(
     };
     const picture = composed ? composed.stream : display;
     const media = new MediaStream([...picture.getVideoTracks(), ...base.getAudioTracks()]);
-    setStream(media);
+    // Shown on the very screen being recorded it would be a tunnel: the camera stays, or nothing.
+    if (!recordsBareScreen()) setStream(media);
     return media;
   }, [acquire, source]);
 
