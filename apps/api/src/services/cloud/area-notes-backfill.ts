@@ -17,7 +17,9 @@ import { findByName, nameKeys, placeOf, siblingsIn } from './tree';
  * An area's notes lay among its pages, at its top, until 2026-12-28; now they lie in its „Notizen“
  * and the top holds its Startseite and the pages under it. Told apart once, as the server starts: a
  * page made from another one („/Seite“, an agent's) is linked there, a note is linked nowhere. An
- * area whose own page lists its pages (`{{unterseiten}}`) keeps them all: they are reached there.
+ * area whose own page lists its pages (`{{unterseiten}}`) keeps them all: they are reached there. So
+ * does one with a page whose file is gone: what it linked is not known. A deleted one goes along –
+ * the notes' „Papierkorb“ has it, brought back it is a note.
  */
 
 const DONE = 'area_notes_apart';
@@ -48,13 +50,17 @@ export async function backfillAreaNotes({
     .where(and(eq(cloudNodes.app, 'pages'), eq(cloudNodes.kind, 'file')));
 
   const linked = new Set<string>();
-  /** The areas with a page that lists the pages beside it. */
+  /** The areas with a page that lists the pages beside it, or may. */
   const listing = new Set<string>();
   for (const { node, storageKey } of pages) {
     if (!storageKey || !isWriterMarkdown(node.name)) continue;
     // Storage that does not answer ends it here: asked again at the next start, nothing guessed.
     const bytes = await storage.get(storageKey);
-    const text = bytes ? new TextDecoder().decode(bytes) : '';
+    if (!bytes) {
+      if (node.areaId) listing.add(node.areaId);
+      continue;
+    }
+    const text = new TextDecoder().decode(bytes);
     for (const [, id] of text.matchAll(LINKED)) if (id && id !== node.id) linked.add(id);
     if (node.areaId && !node.parentId && !node.deletedAt && LISTS_PAGES.test(text))
       listing.add(node.areaId);

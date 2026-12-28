@@ -521,12 +521,22 @@ describe('Cloud – the workspace’s files', () => {
     await uploaded('Zettel.md', 'Schrauben', { areaId: depot.id, app: 'pages' });
     await uploaded('Startseite.md', '{{unterseiten}}', { areaId: listed.id, app: 'pages' });
     await uploaded('Kiste.md', '', { areaId: listed.id, app: 'pages' });
+    // One's file is gone: what it linked is not known, its area keeps its pages.
+    const torn = await area('Depotrest');
+    const lost = (await uploaded('Verloren.md', 'x', { areaId: torn.id, app: 'pages' })).node;
+    await uploaded('Rest.md', '', { areaId: torn.id, app: 'pages' });
+    const [gone] = await ctx.deps.db
+      .select()
+      .from(cloudVersions)
+      .where(eq(cloudVersions.nodeId, lost.id));
+    await ctx.deps.storage.delete(gone!.storageKey);
     const apart = { db: ctx.deps.db, storage: ctx.deps.storage, log: ctx.deps.log };
     await backfillAreaNotes(apart);
     await uploaded('Später.md', '', { areaId: depot.id, app: 'pages' });
     await backfillAreaNotes(apart);
     expect(await notesOf({ area: depot.id })).toEqual(['Zettel.md']);
     expect(await notesOf({ area: listed.id })).toEqual([]);
+    expect(await notesOf({ area: torn.id })).toEqual([]);
     const linkable = (await list({ scope: 'pages' })).nodes.map((n) => [
       n.name,
       n.location?.areaName,
@@ -539,6 +549,18 @@ describe('Cloud – the workspace’s files', () => {
         ['Zettel.md', 'Depot', ['Notizen']],
       ]),
     );
+    // Deleted, a note is in no list and nothing to link; the trash says it lay among the notes.
+    const [slip] = (await list({ scope: 'notes', area: depot.id })).nodes;
+    await post('/cloud/nodes/trash', { ids: [slip!.id] });
+    expect(await notesOf({ area: depot.id })).toEqual([]);
+    expect((await list({ scope: 'pages' })).nodes.map((n) => n.id)).not.toContain(slip!.id);
+    const thrown = (await list({ scope: 'trash' })).nodes.find((n) => n.id === slip!.id);
+    expect([thrown?.areaId, thrown?.location?.folders.map((each) => each.name)]).toEqual([
+      depot.id,
+      ['Notizen'],
+    ]);
+    await post('/cloud/nodes/restore', { ids: [slip!.id] });
+    expect(await notesOf({ area: depot.id })).toEqual(['Zettel.md']);
     // A page's front matter (a `cover:` from its old „Hintergrundbild“ too) is no word of it.
     await uploaded('Baum.md', '---\ncover: {"fileId":"f1"}\n---\n\n# Baum\n\nAst', {
       parentId: notes,

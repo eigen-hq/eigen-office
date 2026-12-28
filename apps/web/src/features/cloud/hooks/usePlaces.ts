@@ -192,13 +192,12 @@ export function usePlaces() {
       available: home?.ownFiles !== false,
     },
     {
-      // One's own notes – a folder in one's own files, so only where there are those
+      // One's own notes and the areas' – these also who has no files of their own
       // (the id from when they were „Seiten“, so kept orders keep them).
       id: 'pages',
       route: routes.cloudNotes(workspace.id),
       label: 'Notizen',
       icon: NotepadIcon,
-      available: home?.ownFiles !== false,
     },
     {
       // Mail from outside – a colleague's lands in the chat with them.
