@@ -352,6 +352,16 @@ export function useRenameCloudNode(workspaceId: string) {
   );
 }
 
+/** A page's name by its first line as the tab goes: sent on without it, nobody hears the answer. */
+export function nameLeftPage(id: string, name: string): void {
+  if (changeWaitingPage(id, { title: name.replace(/\.md$/i, ''), namedByHand: false })) return;
+  void apiRequest(`/cloud/nodes/${encodeURIComponent(id)}`, {
+    method: 'PATCH',
+    body: { name, fromText: true },
+    keepalive: true,
+  }).catch(() => {});
+}
+
 /** „Anpinnen“ / „Lösen“: a folder in the side bar – shown at once, the side bar follows. */
 export function usePinCloudNode(workspaceId: string) {
   const { patch, refresh } = useListPatch(workspaceId);

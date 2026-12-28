@@ -3,7 +3,14 @@ import { use, useEffect, useEffectEvent, useRef, useState, type ReactNode } from
 import { useLocation, useNavigate } from 'react-router';
 import { createPortal } from 'react-dom';
 import { useQueryClient } from '@tanstack/react-query';
-import { cloudKeys, useCloudNode, useDocument, usePageCard, useRenameCloudNode } from '@/lib/api';
+import {
+  cloudKeys,
+  nameLeftPage,
+  useCloudNode,
+  useDocument,
+  usePageCard,
+  useRenameCloudNode,
+} from '@/lib/api';
 import { ApiError } from '@/lib/api-client';
 import { routes } from '@/lib/routes';
 import { PageEditor, PageHostProvider, type PageSyncState } from '@/features/pages';
@@ -218,6 +225,16 @@ export function PageScreen({
     const still = setTimeout(nameByLine, NAME_AFTER_MS);
     return () => clearTimeout(still);
   }, [documentId, changes]);
+  // The tab gone before that (reloaded, closed): the name goes with it.
+  const leaving = useEffectEvent(() => {
+    const line = nameNow()?.trim();
+    if (document && line) nameLeftPage(document.id, `${line}.md`);
+  });
+  useEffect(() => {
+    const leave = () => leaving();
+    window.addEventListener('pagehide', leave);
+    return () => window.removeEventListener('pagehide', leave);
+  }, []);
   // Another one opened: the name typed just before is given, and its row says what was typed last
   // until the list has read it from the file.
   const left = useEffectEvent(() => {

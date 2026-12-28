@@ -953,6 +953,18 @@ test('a page opens in Ansehen, Schreiben writes back only what changed; areas op
   await page.keyboard.press('ControlOrMeta+z');
   await expect(column.getByRole('row', { name: /^Weiter unten(\.md)?$/ })).toBeVisible();
   await back;
+  // Reloaded right after the last key: it is called by its line all the same.
+  await body.getByText('Weiter unten').click();
+  await page.keyboard.press('End');
+  await page.keyboard.type('!');
+  await page.reload();
+  await expect(notes.getByRole('row', { name: /^Weiter unten!(\.md)?$/ })).toBeVisible();
+  await tools.getByRole('tab', { name: 'Schreiben', exact: true }).click();
+  await body.getByText('Weiter unten!').click();
+  await page.keyboard.press('End');
+  const again = fileNamed('Weiter unten.md');
+  await page.keyboard.press('Backspace');
+  await again;
   // Renamed in the list (the menu gives the field the keys): it keeps that name,
   // whatever is written on it.
   await column.getByRole('row', { name: /^Weiter unten(\.md)?$/ }).click({ button: 'right' });
