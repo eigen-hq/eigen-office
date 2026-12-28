@@ -5,8 +5,9 @@ import { Switch } from '@/components/ui/switch';
 import { SettingAction, SettingGroup, SettingRow, SettingValue } from '@/components/settings';
 import { BellIcon } from '@phosphor-icons/react';
 
-const LABEL = 'Benachrichtigungen zeigen';
-const WORDS = `${LABEL} Mitteilungen am Computer Handy melden Browser blockiert erlauben`;
+/** The tab says of what (the user, 2026-12-28): the name says where. */
+const LABEL = 'Auf diesem Gerät anzeigen';
+const WORDS = `${LABEL} Benachrichtigungen zeigen Mitteilungen am Computer Handy melden Browser blockiert erlauben`;
 
 /** What one may be told of, in the bars' order: people first, then Post and Aufgaben. */
 const KINDS: readonly { id: keyof NotifyAbout; label: string; words: string; hint?: string }[] = [
@@ -48,13 +49,7 @@ export function NotifyPreferences() {
     <>
       <SettingGroup id="benachrichtigungen" title="Benachrichtigungen" named={false} spaced>
         {(state === 'on' || state === 'ask') && (
-          <SettingRow
-            label={LABEL}
-            words={WORDS}
-            controlId={id}
-            hint="Gilt nur für dieses Gerät."
-            hintId={`${id}-hint`}
-          >
+          <SettingRow label={LABEL} words={WORDS} controlId={id}>
             <Switch
               id={id}
               isSelected={on}
@@ -63,7 +58,6 @@ export function NotifyPreferences() {
                 setMuted(!next);
                 if (next && state === 'ask') void askToNotify();
               }}
-              aria-describedby={`${id}-hint`}
             />
           </SettingRow>
         )}
