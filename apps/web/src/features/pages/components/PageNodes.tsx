@@ -112,7 +112,8 @@ const VIEWS: Record<string, ReturnType<typeof view>> = {
     <PageCard
       id={String(node.attrs.target)}
       name={String(node.attrs.name)}
-      size={node.attrs.size as PageCardSize}
+      // The large one is gone (the user, 2026-12-28): where a page still says so, it is a wide one.
+      size={node.attrs.size === 'large' ? 'wide' : (node.attrs.size as PageCardSize)}
     />
   )),
   rawBlock: view(({ node }) => {

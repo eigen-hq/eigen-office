@@ -57,7 +57,7 @@ export const isLiveKind = (value: string): value is LiveKind =>
 
 /**
  * How large a page's widget is: `small` as wide as a list, `wide` as the page – both two rows high –,
- * `large` as wide and four rows high.
+ * `large` from before 2026-12-28, still read, drawn as `wide` and no longer offered.
  */
 export const PAGE_CARD_SIZES = ['small', 'wide', 'large'] as const;
 export type PageCardSize = (typeof PAGE_CARD_SIZES)[number];
