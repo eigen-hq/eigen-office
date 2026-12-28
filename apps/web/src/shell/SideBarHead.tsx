@@ -7,6 +7,7 @@ import { cn } from '@/lib/utils';
 import { GlideInBar } from '@/components/motion';
 import { PreferencesPanel } from './PreferencesPanel';
 import { SideBarFoldButton, sideBarEdge, useSideBarFolded } from './SideBar';
+import { Tooltip, TooltipTrigger } from '@/components/ui/tooltip';
 import { useSideBarProfiles } from './useSideBarProfiles';
 import { Button } from '@/components/ui/button';
 import { GearSixIcon } from '@phosphor-icons/react';
@@ -93,21 +94,24 @@ export function SideBarFoot({
           </span>
         )}
         <GlideInBar folded={folded}>
-          <Button
-            aria-label="Einstellungen"
-            size="icon"
-            variant={button.open ? 'default' : 'ghost'}
-            // The bar open, beside the fold button: grey as it.
-            className={cn(!folded && !button.open && 'text-muted-foreground')}
-            aria-expanded={button.open}
-            onPress={button.onPress}
-          >
-            <GearSixIcon />
-          </Button>
+          <TooltipTrigger isDisabled={!folded}>
+            <Button
+              aria-label="Einstellungen"
+              size="icon"
+              variant={button.open ? 'default' : 'ghost'}
+              // The bar open, beside the fold button: grey as it.
+              className={cn(!folded && !button.open && 'text-muted-foreground')}
+              aria-expanded={button.open}
+              onPress={button.onPress}
+            >
+              <GearSixIcon />
+            </Button>
+            <Tooltip placement="right">Einstellungen</Tooltip>
+          </TooltipTrigger>
         </GlideInBar>
         <span className={cn('flex shrink-0 gap-1', folded ? 'flex-col' : 'ml-auto')}>
           <GlideInBar folded={folded}>
-            <WorkspaceButton {...workspaceButton} />
+            <WorkspaceButton {...workspaceButton} tip={folded} />
           </GlideInBar>
         </span>
       </div>

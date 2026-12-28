@@ -4,6 +4,7 @@ import { cn } from '@/lib/utils';
 import { GLIDE_CLASS, groundColorClass } from '@/components/motion';
 import { Button } from '@/components/ui/button';
 import { sidebarMenuButtonVariants } from '@/components/ui/sidebar';
+import { Tooltip, TooltipTrigger } from '@/components/ui/tooltip';
 import { SidebarSimpleIcon } from '@phosphor-icons/react';
 
 /*
@@ -125,20 +126,24 @@ export function SideBarFoldButton({
   folded: boolean;
   onFold: (folded: boolean) => void;
 }) {
+  const name = folded ? 'Seitenleiste ausklappen' : 'Seitenleiste einklappen';
   return (
-    <Button
-      aria-label={folded ? 'Seitenleiste ausklappen' : 'Seitenleiste einklappen'}
-      size="icon"
-      variant="ghost"
-      aria-expanded={!folded}
-      onPress={() => onFold(!folded)}
-      title={folded ? 'Seitenleiste ausklappen' : 'Seitenleiste einklappen'}
-      // `aria-expanded` is the bar's, open as it rests – not a menu shown: no open look (ghost's
-      // `aria-expanded:bg-muted` would back it always); ghost's hover stays. Grey as the rows'
-      // icons at rest (`sideBarRow`), dark under the pointer.
-      className="shrink-0 text-muted-foreground bar-over:hidden aria-expanded:not-hover:bg-transparent aria-expanded:not-hover:text-muted-foreground"
-    >
-      <SidebarSimpleIcon />
-    </Button>
+    <TooltipTrigger isDisabled={!folded}>
+      <Button
+        aria-label={name}
+        title={folded ? undefined : name}
+        size="icon"
+        variant="ghost"
+        aria-expanded={!folded}
+        onPress={() => onFold(!folded)}
+        // `aria-expanded` is the bar's, open as it rests – not a menu shown: no open look (ghost's
+        // `aria-expanded:bg-muted` would back it always); ghost's hover stays. Grey as the rows'
+        // icons at rest (`sideBarRow`), dark under the pointer.
+        className="shrink-0 text-muted-foreground bar-over:hidden aria-expanded:not-hover:bg-transparent aria-expanded:not-hover:text-muted-foreground"
+      >
+        <SidebarSimpleIcon />
+      </Button>
+      <Tooltip placement="right">{name}</Tooltip>
+    </TooltipTrigger>
   );
 }

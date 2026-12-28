@@ -24,6 +24,7 @@ import {
 import { mailGroupName, PinnedMark, Unread, useChatOrNull } from '@/features/chat';
 import { IconDot } from '@/components/icon-dot';
 import { SidebarGroupLabel } from '@/components/ui/sidebar';
+import { Tooltip, TooltipTrigger } from '@/components/ui/tooltip';
 import {
   Tree,
   TreeCount,
@@ -123,28 +124,46 @@ const barItemClass =
 const barLinkClass = 'flex min-w-0 flex-1 items-center gap-2 self-stretch';
 
 /**
+ * A row's link; folded, its name stands beside it under the pointer (shadcn's tooltip; the user,
+ * 2026-12-28) – over the whole row, so the link fills it, padding and all.
+ */
+function BarLink({
+  name,
+  tip = true,
+  className,
+  ...props
+}: ComponentProps<typeof TreeLink> & {
+  name: string;
+  /** None where something else opens beside the row under the pointer. */
+  tip?: boolean;
+}) {
+  const folded = use(Folded);
+  return (
+    <TooltipTrigger isDisabled={!folded || !tip}>
+      <TreeLink {...props} className={cn(barLinkClass, folded && '-m-2 p-2', className)} />
+      <Tooltip placement="right">{name}</Tooltip>
+    </TooltipTrigger>
+  );
+}
+
+/**
  * What a row of the bar holds, filling it: a place to drop onto (`useRowDrop`'s handlers – React
- * Aria passes no drag events on), its name for the pointer when folded, a menu's handlers.
+ * Aria passes no drag events on), a menu's handlers.
  */
 function BarRow({
   isCurrent,
   drop,
-  title,
   children,
   ...rest
 }: Omit<HTMLAttributes<HTMLDivElement>, 'title' | 'className'> & {
   /** Where one is: the ground is in it. */
   isCurrent: boolean;
   drop?: ReturnType<typeof useRowDrop>;
-  /** Folded: the name under the pointer. */
-  title?: string;
 }) {
-  const folded = use(Folded);
   return (
     <div
       {...rest}
       {...drop?.handlers}
-      title={folded ? title : undefined}
       className={cn(
         'flex min-w-0 flex-1 items-center gap-2 self-stretch rounded-[inherit] p-2',
         drop?.over && overClass,
@@ -235,9 +254,11 @@ function NavRowBody({
   const folded = use(Folded);
   const floating = useCommunityFloat().on && areas;
   const link = (
-    <TreeLink
+    <BarLink
+      name={label}
+      tip={!floating}
       // „Bereiche“'s fills its row, padding and all: the pointer anywhere on it brings the column.
-      className={cn(barLinkClass, areas && '-m-2 p-2')}
+      className={cn(areas && '-m-2 p-2')}
       aria-label={folded ? placeName(label, count, unread) : undefined}
     >
       <Icon className={sideBarIcon} />
@@ -252,10 +273,10 @@ function NavRowBody({
           className="left-5.5 bar-over:hidden"
         />
       )}
-    </TreeLink>
+    </BarLink>
   );
   return (
-    <BarRow isCurrent={isCurrent} drop={drop} title={floating ? undefined : label}>
+    <BarRow isCurrent={isCurrent} drop={drop}>
       {areas ? <CommunityFloatCard>{link}</CommunityFloatCard> : link}
     </BarRow>
   );
@@ -290,14 +311,14 @@ function PinRow({ pin, isCurrent }: { pin: CloudPin; isCurrent: boolean }) {
   const folded = use(Folded);
   return (
     <>
-      <BarRow isCurrent={isCurrent} drop={drop} title={pin.name} {...menu.captureProps}>
-        <TreeLink className={barLinkClass} aria-label={folded ? pin.name : undefined}>
+      <BarRow isCurrent={isCurrent} drop={drop} {...menu.captureProps}>
+        <BarLink name={pin.name} aria-label={folded ? pin.name : undefined}>
           <FolderIcon
             className={sideBarIcon}
             style={pin.color ? { color: areaColor(pin.color) } : undefined}
           />
           <span className={cn('min-w-0 flex-1 truncate', folded && foldedHide)}>{pin.name}</span>
-        </TreeLink>
+        </BarLink>
       </BarRow>
       {menu.at && (
         <ActionContextMenu
@@ -348,15 +369,15 @@ function ChatRow({ chat, isCurrent }: { chat: MailThreadSummary; isCurrent: bool
   const name = chatName(chat);
   return (
     <>
-      <BarRow isCurrent={isCurrent} title={name} {...menu.captureProps}>
-        <TreeLink className={barLinkClass} aria-label={folded ? name : undefined}>
+      <BarRow isCurrent={isCurrent} {...menu.captureProps}>
+        <BarLink name={name} aria-label={folded ? name : undefined}>
           {mark}
           <span className={cn('min-w-0 flex-1 truncate', folded && foldedHide)}>{name}</span>
           {chat.pinnedAt && <PinnedMark className={cn(folded && foldedHide)} />}
           <span className={cn('flex', folded && foldedHide)}>
             <Unread count={chat.unread} mentioned={false} />
           </span>
-        </TreeLink>
+        </BarLink>
       </BarRow>
       {menu.at && (
         <ActionContextMenu

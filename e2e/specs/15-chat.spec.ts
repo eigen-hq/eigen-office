@@ -345,6 +345,8 @@ test('Messages: a message is formatted, answered with its quote, found from the 
   await expect(news).toHaveCSS('height', '20px');
   await expect(news).toHaveText('6');
   await expect(news).toBeInViewport({ ratio: 1 });
+  // Folded, a row's name stands beside its icon.
+  await expect(page.getByRole('tooltip')).toHaveText('Post');
   await page.getByRole('button', { name: 'Seitenleiste ausklappen' }).click();
   // The areas: one entry „Bereiche“ in the bar, the column lists them, the one open last in it.
   await bar.getByRole('link', { name: 'Bereiche', exact: true }).click();

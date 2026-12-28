@@ -3,6 +3,7 @@ import { useActiveWorkspace } from '../hooks/useWorkspace';
 import { InstallationRows } from './InstallationRows';
 import { WorkspaceMark } from './WorkspaceMark';
 import { Button } from '@/components/ui/button';
+import { Tooltip, TooltipTrigger } from '@/components/ui/tooltip';
 import { SettingGroup } from '@/components/settings';
 import { awaited, usePanelContent } from '@/hooks/use-panel-content';
 
@@ -48,20 +49,32 @@ export function useWorkspaceTab(open: boolean, onClose: () => void) {
  * Its logo alone at a side bar's foot (`SideBarFoot`; its name stands in the settings, the user
  * 2026-12-15) – as Slack's top left: one sees which one is open, and it leads to its tab there.
  */
-export function WorkspaceButton({ open, onPress }: { open: boolean; onPress: () => void }) {
+export function WorkspaceButton({
+  open,
+  onPress,
+  tip = false,
+}: {
+  open: boolean;
+  onPress: () => void;
+  /** Its name beside it under the pointer: the bar folded to its icons. */
+  tip?: boolean;
+}) {
   const current = useActiveWorkspace();
   // None on the desktop app's own pages: this computer's, no installation.
   const desktop = useAuthProviders().data?.desktop ?? false;
   if (!current || desktop) return null;
   return (
-    <Button
-      variant={open ? 'default' : 'ghost'}
-      size="icon"
-      aria-label={`Workspace: ${current.name}`}
-      aria-expanded={open}
-      onPress={onPress}
-    >
-      <WorkspaceMark name={current.name} logoUrl={current.logoUrl} />
-    </Button>
+    <TooltipTrigger isDisabled={!tip}>
+      <Button
+        variant={open ? 'default' : 'ghost'}
+        size="icon"
+        aria-label={`Workspace: ${current.name}`}
+        aria-expanded={open}
+        onPress={onPress}
+      >
+        <WorkspaceMark name={current.name} logoUrl={current.logoUrl} />
+      </Button>
+      <Tooltip placement="right">{current.name}</Tooltip>
+    </TooltipTrigger>
   );
 }
