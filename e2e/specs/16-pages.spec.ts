@@ -965,6 +965,12 @@ test('a page opens in Ansehen, Schreiben writes back only what changed; areas op
   await tools.getByRole('tab', { name: 'Schreiben', exact: true }).click();
   await body.getByText('Weiter unten!').click();
   await page.keyboard.press('End');
+  // The file has that name before it changes back: else there is nothing to rename.
+  await expect
+    .poll(async () =>
+      (await page.request.get(`/api/workspaces/${workspace!.id}/cloud/nodes?scope=notes`)).text(),
+    )
+    .toContain('"Weiter unten!.md"');
   const again = fileNamed('Weiter unten.md');
   await page.keyboard.press('Backspace');
   await again;
