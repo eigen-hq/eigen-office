@@ -1,4 +1,4 @@
-import { and, eq, inArray, isNull, or, sql } from 'drizzle-orm';
+import { and, eq, inArray, isNull, notInArray, or, sql } from 'drizzle-orm';
 import {
   declinedTo,
   DEFAULT_PROJECT_NAME,
@@ -62,7 +62,7 @@ import { stillMembers } from './workspaces/roles';
  * name. Every change tells those who see it (`chatLive`, `todos`): their lists refetch.
  */
 
-/** As many as one list holds – a project plan's worth, not a database. */
+/** As many as one list holds – a project plan's worth, not a database (to-dos: of the finished ones). */
 const MAX_LISTED = 2000;
 
 /**
@@ -184,6 +184,7 @@ function seenIn(
 /**
  * The caller's to-dos: one area's (`areaId`), or – the side bar's overview – their own and those
  * of every area they see. Open ones first by priority (none last) and due date, then the latest.
+ * Every open one, however many are finished: only those are cut, the longest untouched first.
  */
 export async function listTodos(
   deps: AppDeps,
@@ -192,13 +193,21 @@ export async function listTodos(
   options: { areaId?: string } = {},
 ): Promise<Todo[]> {
   const ctx = await cloudContext(deps.db, workspaceId, userId);
-  const rows = await deps.db
-    .select()
-    .from(todos)
-    .where(seenIn(ctx, todos, options.areaId))
-    .orderBy(sql`${todos.updatedAt} desc`)
-    .limit(MAX_LISTED);
-  return sortTodos(await toTodos(deps, ctx, rows));
+  const here = seenIn(ctx, todos, options.areaId);
+  const openOnes = TODO_STATUSES.filter(isOpenTodo);
+  const [open, finished] = await Promise.all([
+    deps.db
+      .select()
+      .from(todos)
+      .where(and(here, inArray(todos.status, openOnes))),
+    deps.db
+      .select()
+      .from(todos)
+      .where(and(here, notInArray(todos.status, openOnes)))
+      .orderBy(sql`${todos.updatedAt} desc`)
+      .limit(MAX_LISTED),
+  ]);
+  return sortTodos(await toTodos(deps, ctx, [...open, ...finished]));
 }
 
 const STATUS_ORDER: Record<TodoStatus, number> = {

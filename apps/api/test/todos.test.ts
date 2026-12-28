@@ -1,4 +1,4 @@
-import { and, eq, sql } from 'drizzle-orm';
+import { and, eq, gte, sql } from 'drizzle-orm';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import type {
   CloudAgentDetail,
@@ -23,6 +23,7 @@ import {
   TASK_SCHEMAS,
   taskToolsOf,
   inInbox,
+  isArchivedTodo,
   waitsFor,
 } from '@slider/shared';
 import { createCanvas } from '@napi-rs/canvas';
@@ -200,6 +201,32 @@ describe('To-dos', () => {
     );
     expect(done.completedAt).toEqual(expect.any(String));
     expect((await list(`?area=${sales.id}`)).at(-1)?.title).toBe('Angebot Acme');
+    // Finished so many days ago it is in the „Archiv“ – open again not, whenever it was finished.
+    const finishedAt = Date.parse(done.completedAt!);
+    const after = (days: number) => finishedAt + days * 86_400_000;
+    expect(isArchivedTodo(done, 14, after(14))).toBe(true);
+    expect(isArchivedTodo(done, 14, after(14) - 1)).toBe(false);
+    expect(isArchivedTodo(done, 7, after(8))).toBe(true);
+    expect(isArchivedTodo({ ...done, status: 'todo' }, 14, after(30))).toBe(false);
+    // However many are finished after it, an open one stays in the list: only those are cut.
+    const finishedLater = new Date(Date.now() + 60_000);
+    await ctx.deps.db.insert(todos).values(
+      Array.from({ length: 2001 }, (_, index) => ({
+        id: crypto.randomUUID(),
+        workspaceId: ctx.workspaceId,
+        ownerId: ctx.ownerId,
+        number: 10_000 + index,
+        title: 'Alt',
+        description: '',
+        status: 'done' as const,
+        completedAt: finishedLater,
+        updatedAt: finishedLater,
+      })),
+    );
+    const many = await list();
+    expect(many.some((one) => one.id === mine.id)).toBe(true);
+    expect(many.filter((one) => one.status === 'done')).toHaveLength(2000);
+    await ctx.deps.db.delete(todos).where(gte(todos.number, 10_000));
     // Moved to one's own, the one doing it goes when they would not see it.
     const moved = await ok<Todo>(send('PATCH', `/todos/${offer.id}`, { areaId: null }));
     expect(moved).toMatchObject({ areaId: null, assignees: [] });
