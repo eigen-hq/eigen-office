@@ -15,8 +15,9 @@ import { t } from '@/lib/i18n';
 
 /**
  * „Filter“ as Aufgaben's and Post's (`TodoFilter`): the calendars shown, each with its colour, and
- * the to-dos. Some hidden, the icon stands on its ground – which ones, its tooltip says. Made,
- * renamed, coloured and deleted they are in Post's „Einstellungen“ (`CalendarList`).
+ * the to-dos. Some hidden, the icon stays without a ground, as the head's other buttons (the user,
+ * 2026-12-28) – which ones, its tooltip says. Made, renamed, coloured and deleted they are in Post's
+ * „Einstellungen“ (`CalendarList`).
  */
 export function CalendarFilter({
   calendars,
@@ -67,7 +68,6 @@ export function CalendarFilter({
         icon={<FunnelIcon />}
         label={named ?? t('Filtern')}
         word={t('Filter')}
-        on={named !== null}
         className="shrink-0"
       />
       <DropdownMenu placement="bottom end" className="w-auto" {...barMenu}>
