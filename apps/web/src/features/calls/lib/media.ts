@@ -1,4 +1,5 @@
 import { t } from '@/lib/i18n';
+
 /** Why a microphone, camera or screen could not be had – said in a toast. */
 export class MediaRefused extends Error {}
 

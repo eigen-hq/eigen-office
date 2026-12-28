@@ -6,10 +6,9 @@ import {
   type EmojiPickerListRowProps,
 } from 'frimousse';
 import { EmojiMark } from '@/components/own-emoji';
-import { language } from '@/lib/i18n';
+import { language, t } from '@/lib/i18n';
 import { cn } from '@/lib/utils';
 import { MagnifyingGlassIcon } from '@phosphor-icons/react';
-import { t } from '@/lib/i18n';
 
 /*
  * shadcn's emoji picker (registry: frimousse.liveblocks.io/r/emoji-picker) – in the language chosen, its data

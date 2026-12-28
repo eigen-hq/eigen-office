@@ -1,4 +1,5 @@
 import { t } from '@/lib/i18n';
+
 /**
  * The end of a recording's file name by its type – the server (Bun) takes a file's type from it,
  * not from what the browser says: `.webm` would be a video.

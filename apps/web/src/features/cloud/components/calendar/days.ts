@@ -1,4 +1,5 @@
 import { locale, t } from '@/lib/i18n';
+
 /** Days as kept and shown: `YYYY-MM-DD` in local time, weeks from Monday (as in Germany). */
 
 export const iso = (day: Date) => day.toLocaleDateString('sv-SE');

@@ -1,4 +1,5 @@
 import { t } from '@/lib/i18n';
+
 /*
  * What an iPhone films is QuickTime (`.MOV`), which not every browser plays – and nothing here
  * knows as a video. Before it goes up it is put into an MP4: the same pictures and sound, only

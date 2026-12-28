@@ -1,4 +1,5 @@
 import { t } from '@/lib/i18n';
+
 /*
  * A flow diagram as a page writes it: a ```mermaid block in Mermaid's flowchart language, which
  * the agents write fluently and a person can type. Only flowcharts are read here (`flowchart` /

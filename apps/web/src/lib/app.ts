@@ -1,4 +1,5 @@
 import { t } from '@/lib/i18n';
+
 /** The app's name – beside Eigen's mark, and the end of its pages' tab titles („Anmelden | Workspace“). */
 export const APP_NAME = t('Workspace');
 

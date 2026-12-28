@@ -1,5 +1,6 @@
 import { locale, t } from '@/lib/i18n';
-/** German UI copy helpers – short, relative, like the Figma design ("vor 5 Min.", "gestern"). */
+
+/** Times, days, sizes and counts in words – short, relative, like the Figma design ("vor 5 Min.", "gestern"). */
 
 const MINUTE = 60_000;
 const HOUR = 60 * MINUTE;

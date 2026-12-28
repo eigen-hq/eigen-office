@@ -1,4 +1,5 @@
 import { t } from '@/lib/i18n';
+
 /**
  * The part of a picture a square frame shows (a workspace's logo, one's own picture): `zoom` 1
  * is the whole picture in the frame (contain), `x`/`y` how far its centre lies off the frame's,

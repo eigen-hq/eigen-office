@@ -1,4 +1,5 @@
 import { locale } from '@/lib/i18n';
+
 /** „12. März 2024“ – the day of a moment the server stored, in UTC. */
 export const longDay = new Intl.DateTimeFormat(locale, {
   day: 'numeric',

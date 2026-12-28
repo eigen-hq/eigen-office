@@ -1,4 +1,5 @@
 import { t } from '@/lib/i18n';
+
 /*
  * A recorded video cut in the browser: the parts kept are decoded and encoded again into one MP4
  * (WebCodecs, through Mediabunny) – what was cut never leaves the device, and the server needs no

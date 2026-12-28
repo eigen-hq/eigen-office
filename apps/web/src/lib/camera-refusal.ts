@@ -1,4 +1,5 @@
 import { t } from '@/lib/i18n';
+
 /** Why the camera did not start (`getUserMedia`), in words. */
 export function cameraRefusal(error: unknown): string {
   const name = error instanceof DOMException ? error.name : '';

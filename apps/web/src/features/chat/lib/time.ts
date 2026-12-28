@@ -1,7 +1,7 @@
 import { dayFormat, formatTime, fullDayFormat } from '@/lib/format';
 import { t } from '@/lib/i18n';
 
-/** Times and days of messages, in German. */
+/** Times and days of messages. */
 export const timeOf = (iso: string) => formatTime(iso);
 
 const MONTHS = [
