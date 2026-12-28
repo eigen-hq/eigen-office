@@ -2979,6 +2979,8 @@ const reSubject = (subject: string) =>
 
 /** A mail written here, as it goes into the outbox. */
 interface Outgoing {
+  /** Its own id, where the app gave it one (`sentAlready`). */
+  id?: string;
   to: MailPerson[];
   cc: MailPerson[];
   bcc: MailPerson[];
@@ -3061,7 +3063,7 @@ async function queueMail(
   const [row] = await deps.db
     .insert(mailMessages)
     .values({
-      id: crypto.randomUUID(),
+      id: mail.id ?? crypto.randomUUID(),
       accountId: account.id,
       threadId,
       folder: 'sent',
@@ -3303,12 +3305,35 @@ const answeredIn = (rows: readonly MailMessageRow[], id?: string | null) =>
 /** Whom an answer to it reaches, nobody else named. */
 const answersTo = (row: MailMessageRow) => (row.outgoing ? row.to : [row.from]);
 
+/**
+ * The mail of that id, there already: sent again by an app that never got the answer. One going out
+ * right now may still be refused (then it is gone): asked again in a moment.
+ */
+async function sentAlready(
+  deps: AppDeps,
+  userId: string,
+  id: string | undefined,
+): Promise<MailMessageRow | null> {
+  if (!id) return null;
+  const [found] = await deps.db
+    .select({ message: mailMessages, userId: mailAccounts.userId })
+    .from(mailMessages)
+    .innerJoin(mailAccounts, eq(mailAccounts.id, mailMessages.accountId))
+    .where(eq(mailMessages.id, id));
+  if (!found) return null;
+  if (found.userId !== userId) throw badRequest('Diese Mail gibt es schon.');
+  if (found.message.sendState === 'sending')
+    throw new ApiError(429, 'rate_limited', 'Diese Mail geht gerade raus.');
+  return found.message;
+}
+
 /** Answers a mail conversation – its last mail's sender, or everyone on it, or whom one set. */
 export async function replyMail(
   deps: AppDeps,
   userId: string,
   threadId: string,
   input: {
+    id?: string;
     text: string;
     all: boolean;
     to?: string[];
@@ -3327,6 +3352,8 @@ export async function replyMail(
   },
 ): Promise<MailMessage> {
   const { thread, account } = await ownThread(deps, userId, threadId);
+  const already = await sentAlready(deps, userId, input.id);
+  if (already) return messageDto(already);
   const signature = await signatureFor(deps, userId, account, input.signatureId);
   const rows = await threadMessages(deps, thread.id);
   const last = answeredIn(rows, input.answers);
@@ -3357,6 +3384,7 @@ export async function replyMail(
       account,
       thread.id,
       {
+        id: input.id,
         to,
         cc,
         bcc: peopleFor(input.bcc ?? [], known),
@@ -3519,6 +3547,8 @@ export async function sendNewMail(
   userId: string,
   workspaceId: string,
   input: {
+    /** The mail's, and its conversation's. */
+    id?: string;
     accountId: string;
     to: string[];
     cc: string[];
@@ -3538,6 +3568,8 @@ export async function sendNewMail(
   await cloudContext(deps.db, workspaceId, userId);
   const account = await ownAccount(deps, userId, input.accountId);
   if (account.workspaceId !== workspaceId) throw notFound('Dieses Postfach gibt es nicht.');
+  const already = await sentAlready(deps, userId, input.id);
+  if (already) return { threadId: already.threadId ?? already.id, message: messageDto(already) };
   const signature = await signatureFor(deps, userId, account, input.signatureId);
   const uploaded = await takeUploads(deps, account, input.uploads ?? []);
   const forwarded = input.forward
@@ -3555,7 +3587,7 @@ export async function sendNewMail(
     throw badRequest('Die Anhänge sind zusammen zu groß – höchstens 25 MB.');
   }
   const now = deps.clock.now();
-  const threadId = crypto.randomUUID();
+  const threadId = input.id ?? crypto.randomUUID();
   await deps.db.insert(mailThreads).values({
     id: threadId,
     accountId: account.id,
@@ -3571,6 +3603,7 @@ export async function sendNewMail(
       account,
       threadId,
       {
+        id: input.id,
         to,
         cc: peopleFor(input.cc, []).filter((one) => !to.some((t) => t.address === one.address)),
         bcc: peopleFor(input.bcc, []),

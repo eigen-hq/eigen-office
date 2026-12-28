@@ -775,7 +775,11 @@ const mailSubject = z
   .max(500)
   .refine((subject) => !CONTROL.test(subject), 'Der Betreff hat nur eine Zeile.');
 
+/** Given by the app: the mail's own id – sent again after a lost answer, it is there once. */
+const newMailId = z.uuid().optional();
+
 export const mailReplySchema = z.object({
+  id: newMailId,
   text: z.string().trim().min(1, 'Schreib etwas.').max(MAX_MAIL_TEXT),
   /** To everyone on the last mail, not only its sender. */
   all: z.boolean().default(false),
@@ -812,6 +816,8 @@ export const mailReplySchema = z.object({
 const CONTROL = /[\u0000-\u001f\u007f]/;
 
 export const mailSendSchema = z.object({
+  /** Its conversation, begun by it, has the same id. */
+  id: newMailId,
   accountId: z.string().min(1).max(200),
   to: mailAddresses.min(1, 'Gib an, an wen sie geht.'),
   cc: mailAddresses.default([]),

@@ -1905,6 +1905,26 @@ describe('Chat – the workspace’s messages', () => {
       snippet: 'Gern, anbei.',
       unread: 0,
     });
+    // Sent again under the same id (its answer got lost), a mail is there once and goes once.
+    const answerOnce = { id: crypto.randomUUID(), text: 'Nur einmal.', delay: 30 };
+    const twice = [
+      await ok<{ id: string }>(send('POST', `/mail/threads/${offer.id}/reply`, answerOnce), 201),
+      await ok<{ id: string }>(send('POST', `/mail/threads/${offer.id}/reply`, answerOnce), 201),
+    ];
+    expect(twice.map((one) => one.id)).toEqual([answerOnce.id, answerOnce.id]);
+    await ok(send('DELETE', `/mail/threads/${offer.id}/messages/${answerOnce.id}/outbox`));
+    const begunOnce = {
+      id: crypto.randomUUID(),
+      accountId: account.id,
+      to: ['kunde@acme.com'],
+      text: 'Neu, einmal.',
+    };
+    for (let i = 0; i < 2; i += 1)
+      expect(
+        await ok(send('POST', `/workspaces/${ctx.workspaceId}/mail/send`, begunOnce), 201),
+      ).toMatchObject({ threadId: begunOnce.id, message: { id: begunOnce.id } });
+    expect(sent.splice(1)).toHaveLength(1);
+    await ok(send('DELETE', `/mail/threads/${begunOnce.id}`), 204);
     // An older mail picked to answer (`answers`): its subject and its place in the thread.
     const [firstMail] = await ctx.deps.db
       .select()
