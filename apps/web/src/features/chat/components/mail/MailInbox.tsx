@@ -251,6 +251,7 @@ import { useNavigate } from 'react-router';
 import { useQueryClient } from '@tanstack/react-query';
 import {
   ALL_MAILBOXES,
+  MAIL_OUTBOX,
   MAIL_LISTED_FILES,
   mailThreadKind,
   type MailThread,
@@ -1759,7 +1760,8 @@ export function MailInbox({
           </GridList>
         </MailRows>
         {searchingLine}
-        {!query && (
+        {/* What waits to go has nothing older on the mail server. */}
+        {!query && folder !== MAIL_OUTBOX && (
           <ListEnd
             key={listKey}
             accountId={scope}
