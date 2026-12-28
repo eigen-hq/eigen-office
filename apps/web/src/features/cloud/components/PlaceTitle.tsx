@@ -1,6 +1,7 @@
 import { useNavigate, useSearchParams } from 'react-router';
 import { FunnelIcon } from '@phosphor-icons/react';
 import { ChoiceGroup } from '@/components/choice-group';
+import { FilterReset } from '@/components/filter-reset';
 import { PageAction } from '@/components/page-action';
 import { useBarMenu } from '@/lib/path-end';
 import { DropdownMenu, DropdownMenuTrigger } from '@/components/ui/dropdown-menu';
@@ -84,7 +85,7 @@ export function PlaceTitle(choice: PlaceChoice) {
 
 /**
  * The same choice as a list's filter, beside its order („Notizen“; the user, 2026-12-26): on a place
- * its icon stands on its ground, as every „Filter“ – which one, its tooltip says.
+ * its icon is filled, as every „Filter“ – which one, its tooltip says.
  */
 export function PlaceFilter(choice: PlaceChoice) {
   const { options, current, onPick } = usePlaceChoice(choice);
@@ -94,14 +95,14 @@ export function PlaceFilter(choice: PlaceChoice) {
   return (
     <DropdownMenuTrigger>
       <PageAction
-        icon={<FunnelIcon />}
+        icon={<FunnelIcon weight={picked ? 'fill' : 'regular'} />}
         label={picked ? t('Filter: {{picked}}', { picked }) : t('Nach Bereich filtern')}
         word={t('Filter')}
-        on={picked !== undefined}
         className="shrink-0"
       />
       <DropdownMenu placement="bottom end" className="w-auto" {...barMenu}>
         <ChoiceGroup label={t('Bereiche')} options={options} current={current} onPick={onPick} />
+        {picked && <FilterReset onReset={() => onPick(ALL_SCOPE)} />}
       </DropdownMenu>
     </DropdownMenuTrigger>
   );

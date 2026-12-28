@@ -1,4 +1,5 @@
 import { FunnelIcon } from '@phosphor-icons/react';
+import { FilterReset } from '@/components/filter-reset';
 import { PageAction } from '@/components/page-action';
 import {
   DropdownMenu,
@@ -13,8 +14,8 @@ import { t } from '@/lib/i18n';
 
 /**
  * „Filter“ beside „Neue Mail“ (the user, 2026-12-20): only the mails of the labels picked – several
- * at once, picked again to let go (the user, 2026-12-20). Picked, the icon alone stands on its
- * ground, as the to-dos' (`TodoFilter`; the user, 2026-12-22) – which ones, its tooltip says.
+ * at once, picked again to let go (the user, 2026-12-20). Picked, the icon is filled, no
+ * ground, as the to-dos' (`TodoFilter`; the user, 2026-12-28) – which ones, its tooltip says.
  */
 export function MailLabelFilter({ view }: { view: MailViewState }) {
   const barMenu = useBarMenu();
@@ -23,10 +24,9 @@ export function MailLabelFilter({ view }: { view: MailViewState }) {
   return (
     <DropdownMenuTrigger>
       <PageAction
-        icon={<FunnelIcon />}
+        icon={<FunnelIcon weight={named ? 'fill' : 'regular'} />}
         label={named ?? t('Nach Label filtern')}
         word={t('Filter')}
-        on={named !== null}
         className="shrink-0"
       />
       <DropdownMenu placement="bottom end" className="w-auto" {...barMenu}>
@@ -47,6 +47,7 @@ export function MailLabelFilter({ view }: { view: MailViewState }) {
             </DropdownMenuItem>
           ))}
         </DropdownMenuGroup>
+        {named && <FilterReset onReset={() => view.setKinds([])} />}
       </DropdownMenu>
     </DropdownMenuTrigger>
   );

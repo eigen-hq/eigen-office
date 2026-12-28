@@ -1,5 +1,6 @@
 import { FunnelIcon, ListChecksIcon } from '@phosphor-icons/react';
 import type { Calendar } from '@slider/shared';
+import { FilterReset } from '@/components/filter-reset';
 import { PageAction } from '@/components/page-action';
 import {
   DropdownMenu,
@@ -15,8 +16,8 @@ import { t } from '@/lib/i18n';
 
 /**
  * „Filter“ as Aufgaben's and Post's (`TodoFilter`): the calendars shown, each with its colour, and
- * the to-dos. Some hidden, the icon stays without a ground, as the head's other buttons (the user,
- * 2026-12-28) – which ones, its tooltip says. Made, renamed, coloured and deleted they are in Post's
+ * the to-dos. Some hidden, the icon is filled, as every „Filter“ (the user, 2026-12-28: no ground,
+ * as the head's other buttons) – which ones, its tooltip says. Made, renamed, coloured and deleted they are in Post's
  * „Einstellungen“ (`CalendarList`).
  */
 export function CalendarFilter({
@@ -65,7 +66,7 @@ export function CalendarFilter({
   return (
     <DropdownMenuTrigger>
       <PageAction
-        icon={<FunnelIcon />}
+        icon={<FunnelIcon weight={named ? 'fill' : 'regular'} />}
         label={named ?? t('Filtern')}
         word={t('Filter')}
         className="shrink-0"
@@ -91,6 +92,7 @@ export function CalendarFilter({
             ))}
           </DropdownMenuGroup>
         ))}
+        {named && <FilterReset onReset={() => dropped.forEach(({ id }) => onToggle(id))} />}
       </DropdownMenu>
     </DropdownMenuTrigger>
   );
