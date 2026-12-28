@@ -249,8 +249,8 @@ test.describe('without a connection', () => {
         ]),
       );
     };
-    // Its answer lost, it is sent again.
-    await expect.poll(() => made, { timeout: 45_000 }).toBeGreaterThan(1);
+    // Of the two made here the first's answer got lost: it is sent again.
+    await expect.poll(() => made, { timeout: 45_000 }).toBeGreaterThan(2);
     await expect.poll(notes).toEqual([['Packliste.md', true]]);
     const trashed = async () => {
       const { nodes } = (await (
