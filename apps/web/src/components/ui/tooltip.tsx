@@ -1,4 +1,5 @@
 import * as React from 'react';
+import { mergeProps } from 'react-aria';
 import { cn } from '@/lib/utils';
 import {
   Focusable,
@@ -6,6 +7,28 @@ import {
   Tooltip as TooltipPrimitive,
   TooltipTrigger as TooltipTriggerPrimitive,
 } from 'react-aria-components';
+
+type KeyDown = (event: React.KeyboardEvent & { continuePropagation?: () => void }) => void;
+
+/**
+ * Ours: the tooltip only listens to the keys of what it names. React Aria's buttons and links end
+ * every key they are given a listener for: Tab stopped at each row of a tree, the page's shortcuts
+ * did nothing with the focus there.
+ */
+function KeysGoOn({
+  children,
+  onKeyDown,
+  ...props
+}: {
+  children: React.ReactElement<object>;
+  onKeyDown?: KeyDown;
+}) {
+  const listen: KeyDown = (event) => {
+    onKeyDown?.(event);
+    event.continuePropagation?.();
+  };
+  return React.cloneElement(children, mergeProps({ ...props, onKeyDown: listen }, children.props));
+}
 
 function TooltipTrigger({
   delay = 0,
@@ -16,7 +39,9 @@ function TooltipTrigger({
 
   return (
     <TooltipTriggerPrimitive data-slot="tooltip-trigger" delay={delay} {...props}>
-      <Focusable>{trigger as React.ComponentProps<typeof Focusable>['children']}</Focusable>
+      <Focusable>
+        <KeysGoOn>{trigger as React.ReactElement<object>}</KeysGoOn>
+      </Focusable>
       {tooltip}
     </TooltipTriggerPrimitive>
   );

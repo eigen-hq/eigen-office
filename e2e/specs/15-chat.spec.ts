@@ -347,7 +347,18 @@ test('Messages: a message is formatted, answered with its quote, found from the 
   await expect(news).toBeInViewport({ ratio: 1 });
   // Folded, a row's name stands beside its icon.
   await expect(page.getByRole('tooltip')).toHaveText('Post');
+  // The places are one stop for Tab, their names shown or not: from the row on past them all.
+  await bar.getByRole('link', { name: /^Post/ }).focus();
+  await page.keyboard.press('Tab');
+  await expect(bar.getByRole('grid').or(bar.getByRole('treegrid')).locator(':focus')).toHaveCount(
+    0,
+  );
+  // Folded each leads where it does open, „Bereiche“ with its floating column too.
+  await bar.getByRole('link', { name: 'Bereiche', exact: true }).click();
+  await expect(page).toHaveURL(/\/dateien\/bereich\/[^/]+\/chat$/);
   await page.getByRole('button', { name: 'Seitenleiste ausklappen' }).click();
+  await bar.getByRole('link', { name: 'Agenten' }).click();
+  await expect(page).toHaveURL(/\/dateien\/agenten$/);
   // The areas: one entry „Bereiche“ in the bar, the column lists them, the one open last in it.
   await bar.getByRole('link', { name: 'Bereiche', exact: true }).click();
   await expect(page).toHaveURL(/\/dateien\/bereich\/[^/]+\/chat$/);
@@ -372,6 +383,12 @@ test('Messages: a message is formatted, answered with its quote, found from the 
   const areaColumn = page.getByRole('complementary', { name: 'Bereiche' });
   await page.getByRole('button', { name: 'Vergrößern', exact: true }).click();
   await expect(areaColumn).toHaveCount(0);
+  // Meanwhile it floats out of the bar under the pointer on „Bereiche“, and goes as that leaves.
+  const floating = page.locator('[data-slot=hover-card-content]');
+  await bar.getByRole('link', { name: 'Bereiche', exact: true }).hover();
+  await expect(floating.getByRole('complementary', { name: 'Bereiche' })).toBeVisible();
+  await page.mouse.move(900, 500, { steps: 4 });
+  await expect(floating).toHaveCount(0);
   await page.getByRole('button', { name: 'Verkleinern', exact: true }).click();
   await expect(areaColumn).toBeVisible();
   await views.getByRole('tab', { name: 'Seite' }).click();

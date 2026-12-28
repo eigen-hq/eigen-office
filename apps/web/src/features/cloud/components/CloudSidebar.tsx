@@ -124,6 +124,14 @@ const barItemClass =
 const barLinkClass = 'flex min-w-0 flex-1 items-center gap-2 self-stretch';
 
 /**
+ * What the tooltip gives its hold on to. No click among it: the card around „Bereiche“
+ * (`CommunityFloatCard`) refuses each while it is off – the row led nowhere, folded.
+ */
+const HeldLink = (props: ComponentProps<typeof TreeLink>) => (
+  <TreeLink {...props} onClick={undefined} />
+);
+
+/**
  * A row's link; folded, its name stands beside it under the pointer (shadcn's tooltip; the user,
  * 2026-12-28) – over the whole row, so the link fills it, padding and all.
  */
@@ -141,9 +149,14 @@ function BarLink({
   counted?: boolean;
 }) {
   const folded = use(Folded);
+  const link = (
+    <HeldLink {...props} className={cn(barLinkClass, folded && '-m-2 p-2', className)} />
+  );
+  // Not a tooltip switched off: React Aria's would still take the link from what opens there.
+  if (!tip) return link;
   return (
-    <TooltipTrigger isDisabled={!folded || !tip}>
-      <TreeLink {...props} className={cn(barLinkClass, folded && '-m-2 p-2', className)} />
+    <TooltipTrigger isDisabled={!folded}>
+      {link}
       {/* The number reaches 10px out of the row: as far from it as else from the row. */}
       <Tooltip placement="right" offset={counted ? 14 : 4}>
         {name}
