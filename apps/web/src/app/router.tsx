@@ -6,6 +6,7 @@ import { AriaRouter } from './AriaRouter';
 import { LinkScope } from './LinkScope';
 import { OldAreaFiles } from './OldAreaFiles';
 import { installPageMoves } from './page-moves';
+import { OfflineSync } from './OfflineSync';
 import { PeoplePicturesSync } from './PeoplePicturesSync';
 import { RouteError } from './RouteError';
 
@@ -114,6 +115,7 @@ export const router = createBrowserRouter([
           <Outlet />
         </LinkScope>
         <PeoplePicturesSync />
+        <OfflineSync />
         <InstallationArrival />
       </AriaRouter>
     ),

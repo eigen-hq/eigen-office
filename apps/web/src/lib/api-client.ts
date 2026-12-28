@@ -134,6 +134,9 @@ export function onAccountChanged(tell: () => void): void {
   accountChanged.add(tell);
 }
 
+/** The account signed in on this page; `null` until `/me` has said so. */
+export const signedInAs = (): string | null => pageAccount;
+
 /** `ACCOUNT_HEADER` for requests made without `apiRequest` (uploads, streams, live posts). */
 export const accountHeader = (): Record<string, string> =>
   pageAccount ? { [ACCOUNT_HEADER]: pageAccount } : {};
@@ -151,7 +154,7 @@ export const accountKey = (key: string): string => {
 };
 
 /** The account this page is for – or, not known yet, the one this browser was last on. */
-const currentAccount = (): string | null => pageAccount ?? readString(LAST_ACCOUNT_KEY);
+export const currentAccount = (): string | null => pageAccount ?? readString(LAST_ACCOUNT_KEY);
 
 function startOver(): void {
   if (startingOver) return;

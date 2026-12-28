@@ -2,4 +2,4 @@
 export { PageEditor } from './components/PageEditor';
 export { PageHostProvider, type LinkedPageProps, type PageHost } from './components/PageHost';
 export { type LiveKind, type PageLinkKind } from '@slider/shared/page';
-export type { PageSyncState } from './lib/collab';
+export { sendKeptPages, type PageSyncState } from './lib/collab';

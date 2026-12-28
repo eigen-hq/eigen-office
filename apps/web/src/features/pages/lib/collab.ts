@@ -14,9 +14,12 @@ import {
   removeAwarenessStates,
 } from 'y-protocols/awareness';
 import * as Y from 'yjs';
-import { api, apiRequest } from '@/lib/api-client';
+import { IndexeddbPersistence } from 'y-indexeddb';
+import { ApiError, api, apiRequest, currentAccount, signedInAs } from '@/lib/api-client';
 import { documentLiveUrl } from '@/lib/api/writer';
+import { dropKeptPage, keptPage, setKeptPage, trimKeptPages, unsentPages } from '@/lib/kept-pages';
 import { retryDelay, sendOutcome } from '@/lib/outbox';
+import { openPageStore } from './page-store';
 import { penBusy, subscribePen } from './pen';
 import { PRODUCT_NAME } from '@slider/shared';
 
@@ -31,6 +34,11 @@ import { PRODUCT_NAME } from '@slider/shared';
  * One lineage per document: the server made it (or took the browser's, `adopt`); another lineage
  * in an answer means the server's document is another one (its kept state lost) – the browser
  * drops its own and takes the server's (`onDoc`).
+ *
+ * Each page opened is kept in this browser too (`lib/kept-pages.ts`), with what is typed as it is
+ * typed. It is read first: the server is asked only for what it lacks, and out of reach the kept
+ * page is shown and typed on. What was typed and not sent goes as the page is opened again – or
+ * without it (`sendKeptPages`).
  */
 
 export type PageSyncState = 'saved' | 'saving' | 'offline' | 'signedOut';
@@ -72,6 +80,8 @@ const REMOTE = Symbol('page-remote');
 const SEND_MS = 40;
 const AWARENESS_MS = 250;
 const RECONNECT_MS = 3000;
+/** The server neither there nor gone (a bad connection): the kept page is shown after this. */
+const SHOW_KEPT_MS = 3000;
 
 const pagePath = (id: string) => `/documents/${encodeURIComponent(id)}/page`;
 
@@ -83,6 +93,14 @@ const send = (path: string, body: Record<string, unknown>) =>
     body,
     keepalive: JSON.stringify(body).length < KEEPALIVE_CHARS,
   });
+
+/** The pages open in this tab, how often: each sends what is typed itself. */
+const openPages = new Map<string, number>();
+function countOpen(id: string, by: 1 | -1) {
+  const count = (openPages.get(id) ?? 0) + by;
+  if (count > 0) openPages.set(id, count);
+  else openPages.delete(id);
+}
 
 export class PageCollab {
   doc = new Y.Doc();
@@ -107,6 +125,13 @@ export class PageCollab {
   /** The server refused what was sent: the sync after it does not send it again by itself. */
   private refused = false;
   private awarenessTimer = 0;
+  /** Counted among the pages open here (`openPages`), under its file's id. */
+  private counted: string | null = null;
+  /** This browser's copy, once there is one (`keep`). */
+  private store: IndexeddbPersistence | null = null;
+  private showTimer = 0;
+  /** Kept with something unsent from before: the first sync sends all the server lacks. */
+  private leftUnsent = false;
   private gone = false;
   private state: PageSyncState = 'saved';
   /** Updates that came while the first answer was awaited, applied after it (same lineage). */
@@ -158,6 +183,18 @@ export class PageCollab {
       });
       return;
     }
+    if (!this.counted) {
+      this.counted = this.documentId;
+      countOpen(this.documentId, 1);
+    }
+    // This browser's copy first: the server is asked for what it lacks alone.
+    if (this.lineage === null && !this.ready) {
+      void this.openKept(this.documentId).then(() => this.listen());
+    } else this.listen();
+  }
+
+  private listen() {
+    if (this.gone || !this.documentId) return;
     const url = documentLiveUrl(this.documentId);
     const stream = new EventSource(`${url}${url.includes('?') ? '&' : '?'}tab=${this.tab}`, {
       withCredentials: true,
@@ -168,10 +205,73 @@ export class PageCollab {
       this.heard(JSON.parse((message as MessageEvent<string>).data) as LiveEvent);
     });
     stream.addEventListener('error', () => {
+      this.showKept();
       if (stream.readyState !== EventSource.CLOSED || this.gone) return;
       this.set('offline');
-      this.reconnect = window.setTimeout(() => this.start(), RECONNECT_MS);
+      this.reconnect = window.setTimeout(() => this.listen(), RECONNECT_MS);
     });
+  }
+
+  // ── This browser's copy ───────────────────────────────────────────────────
+
+  /** Reads the kept page into the document, not shown yet: the server's answer comes first. */
+  private async openKept(id: string) {
+    const account = currentAccount();
+    const kept = account && keptPage(account, id);
+    if (!account || !kept) return;
+    const { doc } = this;
+    const store = await openPageStore(account, id, kept.lineage, doc);
+    if (!store) return;
+    if (this.gone) return void store.destroy();
+    // Its database emptied by the browser: as if never kept.
+    if (doc.store.clients.size === 0) {
+      void store.destroy();
+      return;
+    }
+    this.store = store;
+    this.lineage = kept.lineage;
+    this.leftUnsent = kept.unsent;
+    setKeptPage(account, id, { ...kept, at: Date.now() });
+    this.showTimer = window.setTimeout(() => this.showKept(), SHOW_KEPT_MS);
+  }
+
+  /** The server out of reach: the kept page is what there is – typed on, sent once it is back. */
+  private showKept() {
+    if (this.ready || this.gone || !this.store) return;
+    this.ready = true;
+    this.set('offline');
+    this.options.onDoc();
+  }
+
+  /** Keeps the document from now on, as the server has it. */
+  private async keep() {
+    const account = currentAccount();
+    const { documentId: id, lineage, doc } = this;
+    if (!account || !id || !lineage || this.store) return;
+    const store = await openPageStore(account, id, lineage, doc);
+    if (!store) return;
+    // Left meanwhile, or another document by now.
+    if (this.gone || this.store || this.doc !== doc) return void store.destroy();
+    this.store = store;
+    const unsent = this.sending || this.pending.length > 0;
+    setKeptPage(account, id, { lineage, at: Date.now(), unsent });
+    trimKeptPages(account);
+  }
+
+  /** Said beside the kept page: whether something in it waits for the server. */
+  private markUnsent(unsent: boolean) {
+    const account = currentAccount();
+    const kept = account && this.documentId ? keptPage(account, this.documentId) : null;
+    if (!account || !this.documentId || !kept || kept.unsent === unsent) return;
+    if (kept.lineage === this.lineage) setKeptPage(account, this.documentId, { ...kept, unsent });
+  }
+
+  /** Not kept any more: gone, not one's to see, or the server has another one. */
+  private dropKept() {
+    void this.store?.destroy();
+    this.store = null;
+    const account = currentAccount();
+    if (account && this.documentId) dropKeptPage(account, this.documentId);
   }
 
   /**
@@ -202,14 +302,24 @@ export class PageCollab {
     window.clearTimeout(this.retryTimer);
     window.clearTimeout(this.reconnect);
     window.clearTimeout(this.awarenessTimer);
+    window.clearTimeout(this.showTimer);
     this.source?.close();
     if (this.documentId && this.canSend && this.pending.length > 0 && this.lineage) {
-      // Sent as the page leaves, without waiting for an answer.
-      void send(
-        `${pagePath(this.documentId)}/update`,
-        this.updateBody(Y.mergeUpdates(this.pending)),
-      ).catch(() => {});
+      // Sent as the page leaves, without waiting for an answer. Refused or out of reach, it is
+      // still kept as unsent (`sendKeptPages`).
+      const id = this.documentId;
+      const last = !this.sending;
+      void send(`${pagePath(id)}/update`, this.updateBody(Y.mergeUpdates(this.pending))).then(
+        () => {
+          // Opened again meanwhile, it says itself what waits.
+          if (last && !openPages.has(id)) this.markUnsent(false);
+        },
+        () => {},
+      );
     }
+    if (this.counted) countOpen(this.counted, -1);
+    void this.store?.destroy();
+    this.store = null;
     this.pending = [];
     this.hideCaret();
     this.offDoc();
@@ -256,8 +366,10 @@ export class PageCollab {
 
   private bind() {
     const onUpdate = (update: Uint8Array, origin: unknown) => {
-      if (origin === REMOTE || !this.canSend) return;
+      // Read from this browser's copy: nothing typed.
+      if (origin === REMOTE || !this.canSend || origin instanceof IndexeddbPersistence) return;
       this.pending.push(update);
+      this.markUnsent(true);
       this.set('saving');
       if (!this.documentId) return;
       window.clearTimeout(this.sendTimer);
@@ -283,6 +395,8 @@ export class PageCollab {
 
   /** Another document in place of this one (the server's, of another lineage). */
   private replace(lineage: string, update: Uint8Array) {
+    this.dropKept();
+    this.leftUnsent = false;
     this.offDoc();
     this.awareness.destroy();
     this.doc.destroy();
@@ -368,6 +482,10 @@ export class PageCollab {
       });
     } catch (error) {
       const outcome = sendOutcome(error);
+      // Deleted, or not one's to see any more: not from this browser's copy either.
+      if (error instanceof ApiError && (error.status === 403 || error.status === 404))
+        this.dropKept();
+      else if (outcome !== 'signedOut') this.showKept();
       this.set(outcome === 'signedOut' ? 'signedOut' : 'offline');
       if (outcome === 'refused') this.options.onRefused((error as Error).message);
       else if (outcome !== 'signedOut') {
@@ -403,10 +521,18 @@ export class PageCollab {
     // What the server lacks (typed while away): sent as one update.
     // Compared by state vector: an update always carries every deletion, so it is never empty.
     // Deletions alone stay in `pending` until sent.
-    if (this.canSend && aheadOf(this.doc, fromBase64(answer.sv))) {
+    // Kept unsent from before, `pending` was not: a deletion alone shows in the documents.
+    if (
+      this.canSend &&
+      (aheadOf(this.doc, fromBase64(answer.sv)) ||
+        (this.leftUnsent && deletedMore(this.doc, update)))
+    ) {
       this.pending = [Y.encodeStateAsUpdate(this.doc, fromBase64(answer.sv))];
     }
+    this.leftUnsent = false;
+    void this.keep();
     // Sent once this sync is done (`sync`).
+    if (this.pending.length === 0 && !this.sending) this.markUnsent(false);
     if (this.pending.length === 0 && this.state !== 'signedOut') this.set('saved');
     this.sendAwarenessSoon();
     return true;
@@ -454,7 +580,11 @@ export class PageCollab {
     }
     this.sending = false;
     if (this.pending.length > 0) void this.pump();
-    else this.set('saved');
+    else {
+      // Left meanwhile: what went last is told as it left (`dispose`).
+      if (!this.gone) this.markUnsent(false);
+      this.set('saved');
+    }
   }
 
   private sendAwarenessSoon() {
@@ -484,4 +614,69 @@ function aheadOf(doc: Y.Doc, sv: Uint8Array): boolean {
     if (clock > (theirs.get(client) ?? 0)) return true;
   }
   return false;
+}
+
+/**
+ * Something is deleted in the document that is not on the server: its answer (`theirs`, applied
+ * already) names every deletion it knows, whatever was asked for.
+ */
+function deletedMore(doc: Y.Doc, theirs: Uint8Array): boolean {
+  const none = new Map<number, number>();
+  return !Y.equalSnapshots(
+    Y.createSnapshot(Y.createDeleteSetFromStructStore(doc.store), none),
+    Y.createSnapshot(Y.decodeUpdate(theirs).ds, none),
+  );
+}
+
+let sendingKept = false;
+
+/**
+ * What was typed into pages not open any more and never reached the server goes now, page by page
+ * (the app started, the connection is back). Out of reach still: kept for the next time.
+ */
+export async function sendKeptPages(): Promise<void> {
+  const account = signedInAs();
+  if (!account || sendingKept) return;
+  sendingKept = true;
+  try {
+    for (const id of unsentPages(account)) await sendKeptPage(account, id);
+  } finally {
+    sendingKept = false;
+  }
+}
+
+async function sendKeptPage(account: string, id: string): Promise<void> {
+  const kept = keptPage(account, id);
+  // One open here sends its own.
+  if (!kept || openPages.has(id)) return;
+  const doc = new Y.Doc();
+  const store = await openPageStore(account, id, kept.lineage, doc);
+  if (!store) return doc.destroy();
+  try {
+    const answer = await api.post<PageSyncAnswer>(`${pagePath(id)}/sync`, {
+      lineage: kept.lineage,
+      sv: toBase64(Y.encodeStateVector(doc)),
+    });
+    if (openPages.has(id) || answer.schema !== PAGE_SCHEMA_VERSION) return;
+    // The server's document is another one now: this one belongs nowhere.
+    if (answer.reset) return dropKeptPage(account, id);
+    const update = fromBase64(answer.update);
+    const sv = fromBase64(answer.sv);
+    Y.applyUpdate(doc, update);
+    if (aheadOf(doc, sv) || deletedMore(doc, update))
+      await send(`${pagePath(id)}/update`, {
+        lineage: kept.lineage,
+        update: toBase64(Y.encodeStateAsUpdate(doc, sv)),
+        client: doc.clientID,
+      });
+    // Opened meanwhile, it says itself what waits.
+    if (!openPages.has(id)) setKeptPage(account, id, { ...kept, unsent: false });
+  } catch (error) {
+    // Deleted, or not one's to change any more: nothing to send it to.
+    if (error instanceof ApiError && (error.status === 403 || error.status === 404))
+      dropKeptPage(account, id);
+  } finally {
+    // Its database is closed with it.
+    doc.destroy();
+  }
 }
