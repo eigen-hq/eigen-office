@@ -180,17 +180,10 @@ export function MotionChoice({ color }: { color: AccentColor }) {
   const ms = useMotionMs();
   return (
     <SettingRow
-      label={
-        <>
-          Animation in ms
-          {/* With the name: a phone's row is full with the choices. */}
-          <span className="ml-auto">
-            <MotionSample color={color} />
-          </span>
-        </>
-      }
+      label="Animation in ms"
       words="Animation in ms Animationsdauer Millisekunden Animationen Bewegung Tempo schnell kurz lang"
       wrap
+      sample={<MotionSample color={color} />}
     >
       <ValueChoice
         label="Animation in ms"

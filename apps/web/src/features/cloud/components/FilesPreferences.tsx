@@ -4,7 +4,7 @@ import { useShowExtensions } from '../hooks/useShowExtensions';
 import { useStoredChoice } from '../hooks/useStoredChoice';
 import { CLOUD_SORTS, SORT_OPTIONS } from '../lib/kinds';
 import { Switch } from '@/components/ui/switch';
-import { SettingGroup, SettingRow, SettingSelect, SettingValue } from '@/components/settings';
+import { SettingGroup, SettingRow, SettingSelect } from '@/components/settings';
 import { showToast } from '@/lib/toast';
 
 /**
@@ -27,12 +27,17 @@ export function FilesPreferences() {
           onChange={setSort}
         />
       </SettingRow>
-      <SettingRow label="Dateiendungen zeigen" controlId={switchId}>
-        {/* What it does to a name, as it is set. */}
-        <SettingValue>{extensions ? 'Bericht.pdf' : 'Bericht'}</SettingValue>
+      <SettingRow
+        label="Dateiendungen zeigen"
+        controlId={switchId}
+        // What it does to a name, as it is set.
+        hint={extensions ? 'Dateibeispiel.pdf' : 'Dateibeispiel'}
+        hintId={`${switchId}-hint`}
+      >
         <Switch
           id={switchId}
           isSelected={extensions}
+          aria-describedby={`${switchId}-hint`}
           onChange={(shown) =>
             setExtensions.mutate(shown, {
               onError: () => showToast('Einstellung konnte nicht gespeichert werden.', 'danger'),

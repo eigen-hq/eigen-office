@@ -1108,8 +1108,8 @@ the sizes in index.css.
   2026-12-27) – over the keyboard as that comes, gone while another field is typed in.
   The side bar's state is both apps' („Darstellung“).
   Made for who sets them (the user, 2026-12-22): a choice shows what it does – an icon before its
-  name (`ValueChoice`), else a sample beside it (`MotionSample`, a file's name with or without
-  its ending, „Ausprobieren“ → `tryNotify`, „Anhören“); a single voice is said, not offered in a select.
+  name (`ValueChoice`), else a sample (`MotionSample` in the row under it, a file's name with or without
+  its ending as the hint, „Ausprobieren“ → `tryNotify`, „Anhören“); a single voice is said, not offered in a select.
   Profil and workspace open with who it is (`SettingHero`: picture, name, one line, its buttons), each fact said
   once; a text is kept as its field is left (no „Speichern“); a role is picked in the member's row; the storage's
   rows are `CloudOverview.storage` (its parts add up), one bar in its parts; the areas are a group of their own. The overview's sums

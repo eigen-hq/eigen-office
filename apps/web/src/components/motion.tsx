@@ -34,7 +34,9 @@ import { SharedElement } from 'react-aria-components';
 import { GridListItem, SELECT_ID } from '@/components/ui/grid-list';
 import { cn } from '@/lib/utils';
 import type { AccentColor } from '@slider/shared';
+import { PaperPlaneRightIcon } from '@phosphor-icons/react';
 import { accentColor } from '@/lib/accent';
+import { rowHeightClass } from '@/lib/page-row';
 import { motionMs, oneFaster, useMotionMs } from '@/lib/preferences/motion-ms';
 import { NARROW_QUERY } from '@/lib/narrow-query';
 import { atRest, cancelPress, LONG_PRESS_SLOP, seenOf } from '@/lib/press';
@@ -3351,25 +3353,70 @@ export function WayHint({ className, children }: { className?: string; children:
   );
 }
 
+/** The way the plane of `MotionSample` flies: up and down in waves, level at both ends (-1 to 1). */
+const FLIGHT_WAVES = 1.5;
+const flightAt = (part: number) => Math.sin(part * FLIGHT_WAVES * 2 * Math.PI);
+/** How far up and down, in % of the row's height, and how far its nose turns, in degrees. */
+const FLIGHT = { swing: 20, turn: 14 };
+/** Its trail, over a box of 100 by 100. */
+const FLIGHT_TRAIL = `M${Array.from(
+  { length: 101 },
+  (_, at) => `${at} ${(50 - FLIGHT.swing * flightAt(at / 100)).toFixed(2)}`,
+).join('L')}`;
+
 /**
- * How long a movement takes, to look at beside the choice of it: a dot in one's colour crossing its
- * track each time another is picked, in that time, on the curve of all.
+ * How long a movement takes, to look at under the choice of it: a paper plane in one's colour crosses
+ * the whole row each time another is picked, in that time, on the curve of all, its trail behind it. A
+ * picture, nothing one could take hold of: a dot on a line looked like a slider (the user, 2026-12-28).
  */
 export function MotionSample({ color }: { color: AccentColor }) {
-  const { ms, transition } = useMotionTiming();
-  const [at, setAt] = useState({ ms, end: false });
-  if (at.ms !== ms) setAt({ ms, end: !at.end });
+  const { ms, still } = useMotionTiming();
+  const way = useMotionValue(1);
+  const flown = useRef(ms);
+  useEffect(() => {
+    if (flown.current === ms) return;
+    flown.current = ms;
+    if (still) return;
+    way.set(0);
+    const flight = animate(way, 1, { duration: ms / 1000, ease: MOTION_EASE });
+    return () => flight.complete();
+  }, [ms, still, way]);
+  const across = useTransform(way, (part) => `translateX(${part * 100}%)`);
+  const swing = useTransform(way, (part) => {
+    const slope = Math.cos(part * FLIGHT_WAVES * 2 * Math.PI);
+    return `translateY(${-FLIGHT.swing * flightAt(part)}%) rotate(${-FLIGHT.turn * slope}deg)`;
+  });
+  const behind = useTransform(way, (part) => `inset(0 ${(1 - part) * 100}% 0 0)`);
   return (
-    <span aria-hidden className="relative flex h-3 w-12 shrink-0 items-center">
-      <span className="h-px w-full bg-foreground/25" />
-      <motion.span
-        className="absolute top-0 left-0 size-3 rounded-full"
-        style={{ background: accentColor(color) }}
-        initial={false}
-        animate={{ x: at.end ? 36 : 0 }}
-        transition={transition}
-      />
-    </span>
+    <div aria-hidden className={cn('pointer-events-none w-full pr-5', rowHeightClass)}>
+      <div className="relative size-full">
+        <motion.svg
+          viewBox="0 0 100 100"
+          preserveAspectRatio="none"
+          className="absolute inset-0 size-full text-muted-foreground"
+          style={{ clipPath: behind }}
+        >
+          <path
+            d={FLIGHT_TRAIL}
+            fill="none"
+            stroke="currentColor"
+            strokeWidth={1.5}
+            strokeLinecap="round"
+            strokeDasharray="1 6"
+            vectorEffect="non-scaling-stroke"
+          />
+        </motion.svg>
+        <motion.div className="absolute inset-0" style={{ transform: across }}>
+          <motion.div className="flex h-full w-5 items-center" style={{ transform: swing }}>
+            <PaperPlaneRightIcon
+              weight="fill"
+              className="size-5"
+              style={{ color: accentColor(color) }}
+            />
+          </motion.div>
+        </motion.div>
+      </div>
+    </div>
   );
 }
 

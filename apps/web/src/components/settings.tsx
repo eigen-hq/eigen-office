@@ -156,6 +156,7 @@ export function SettingRow({
   hint,
   hintId,
   wrap = false,
+  sample,
   children,
 }: {
   label: ReactNode;
@@ -169,15 +170,22 @@ export function SettingRow({
   hintId?: string;
   /** A wide control: in a row of its own where the panel is narrow. */
   wrap?: boolean;
+  /** What the choice does, to look at: one row high, over the whole width under all else. */
+  sample?: ReactNode;
   children?: ReactNode;
 }) {
   if (!useSettingHit(`${words} ${hint ?? ''}`)) return null;
   return (
     <Field
       data-setting-row=""
-      data-hint={hint ? '' : undefined}
+      data-hint={hint || sample ? '' : undefined}
       orientation="horizontal"
-      className={cn('items-start gap-x-4 gap-y-1', PAGE_ROW_INSET, wrap && 'max-sm:flex-wrap')}
+      className={cn(
+        'items-start gap-x-4 gap-y-1',
+        PAGE_ROW_INSET,
+        wrap && 'max-sm:flex-wrap',
+        sample && 'flex-wrap',
+      )}
     >
       <div
         className={cn(
@@ -215,6 +223,7 @@ export function SettingRow({
           {children}
         </div>
       )}
+      {sample && <div className="basis-full">{sample}</div>}
     </Field>
   );
 }
