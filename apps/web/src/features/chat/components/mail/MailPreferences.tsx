@@ -23,11 +23,12 @@ const SYNCS = [
 
 /**
  * „Post“ in „Einstellungen“: whether an open mail's pictures from outside load at once, how
- * long a mail waits before it goes, how often mail is fetched (the account's; the
- * other two are kept in this browser).
+ * a conversation opens, how long a mail waits before it goes, how often mail is fetched (the
+ * account's; the others are kept in this browser).
  */
 export function MailPreferences() {
   const picturesId = useId();
+  const threadsId = useId();
   const [look, setLook] = useMailListLook();
   const sync = useMailSync().data;
   const setSync = useSetMailSync();
@@ -38,7 +39,7 @@ export function MailPreferences() {
         label="Externe Bilder automatisch laden"
         words="Externe Bilder automatisch gleich von außen laden nachfragen"
         controlId={picturesId}
-        hint="Der Absender kann dadurch sehen, dass du die Mail geöffnet hast."
+        hint="Kann dem Absender verraten, dass du die Mail geöffnet hast."
         hintId={`${picturesId}-hint`}
       >
         <Switch
@@ -46,6 +47,17 @@ export function MailPreferences() {
           aria-describedby={`${picturesId}-hint`}
           isSelected={look.pictures === 'always'}
           onChange={(on) => setLook({ pictures: on ? 'always' : 'ask' })}
+        />
+      </SettingRow>
+      <SettingRow
+        label="Verläufe aufgeklappt öffnen"
+        words="Verläufe aufgeklappt öffnen Unterhaltung Konversation Thread zugeklappt"
+        controlId={threadsId}
+      >
+        <Switch
+          id={threadsId}
+          isSelected={look.threads === 'open'}
+          onChange={(on) => setLook({ threads: on ? 'open' : 'latest' })}
         />
       </SettingRow>
       <SettingRow

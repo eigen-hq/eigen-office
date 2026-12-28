@@ -5,14 +5,13 @@ import {
   MailToolbar,
   useMailboxCover,
   useMailboxCoverActions,
-  useMailListLook,
   useMailView,
 } from '@/features/chat';
 import { routes } from '@/lib/routes';
 import { CloudPage } from './components/CloudPage';
 import { useCloud } from './hooks/useCloud';
 import { ActionMenu, asGroup } from '@/components/action-menu';
-import { CaretUpDownIcon, GearSixIcon } from '@phosphor-icons/react';
+import { GearSixIcon } from '@phosphor-icons/react';
 
 /**
  * Cloud's „Post“: the mailboxes as the title, the open one's folders, its mail
@@ -24,7 +23,6 @@ export function Component() {
   const cover = useMailboxCover(view);
   const coverActions = useMailboxCoverActions(view);
   const navigate = useNavigate();
-  const [look, setLook] = useMailListLook();
   if (view.threadId && !view.wide) return <Outlet />;
   return (
     <CloudPage
@@ -47,15 +45,7 @@ export function Component() {
                 onSelect: () => navigate(routes.cloudMailAccounts(ui.workspace.id)),
               },
               // „Automatisch“ is a tab of „Einstellungen“: not here as well (the user, 2026-12-21).
-              // How a conversation opens – all its mails open, else the one opened alone; kept in
-              // this browser (out of „Filter“ into here, the user, 2026-12-21).
-              {
-                label: 'Verläufe aufgeklappt öffnen',
-                icon: <CaretUpDownIcon />,
-                checked: look.threads === 'open',
-                divider: true,
-                onSelect: () => setLook({ threads: look.threads === 'open' ? 'latest' : 'open' }),
-              },
+              // How a conversation opens is set in „Einstellungen“ › Post (the user, 2026-12-28).
               ...asGroup(coverActions.actions),
             ]}
           />
