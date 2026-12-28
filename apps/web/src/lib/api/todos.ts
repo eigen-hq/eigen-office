@@ -194,7 +194,7 @@ const layCreated: Lay<TodoInput> = (queryClient, { id, at, args, input }, list, 
   return [made, ...list];
 };
 
-const layChanged: Lay<TodoEdit> = (queryClient, { args: { workspaceId }, input }, list) => {
+const layChanged: Lay<TodoEdit> = (queryClient, { at, args: { workspaceId }, input }, list) => {
   const { id, change, files } = input;
   const each = list.find((one) => one.id === id);
   if (!each) return list;
@@ -213,6 +213,11 @@ const layChanged: Lay<TodoEdit> = (queryClient, { args: { workspaceId }, input }
   return withChanged(list, {
     ...each,
     ...rest,
+    ...(rest.status !== undefined && {
+      completedAt: isOpenTodo(rest.status)
+        ? null
+        : (each.completedAt ?? new Date(at).toISOString()),
+    }),
     project,
     ...(replaced && milestoneId === undefined ? { milestone: null } : {}),
     // A place's to-dos wait on each other alone: another place, its links go.

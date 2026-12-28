@@ -655,6 +655,11 @@ Card Generated` and the two moderated ones end a task. Our own 502s show to the 
   stays shown, empty, where one may add.
 - The to-dos' filter starts by view (`TodoInbox.tsx`, `usual`; the user, 2026-12-28): the board with „Zu tun“, „In Arbeit“,
   „Erledigt“ (`ON_BOARD`), list and timeline with the open ones; `?status=` only says what differs from it.
+- „Archiv“ of the to-dos (the user, 2026-12-28): done or dropped 14 days ago or longer (`isArchivedTodo`, from
+  `completedAt`) – no status, nothing moves it: opened again it is out. The days (7, 14, 30) are picked in
+  „Darstellung“ (`lib/preferences/archive-days.ts`, this browser's). An entry of the filter, off (`?archiv=an`), a group in
+  the list, a column on the board nothing is dropped into; a search always goes through it. `listTodos` sends
+  every open to-do and the 2000 finished ones changed last.
 - Settings (`services/agent-settings.ts`): only what the server keeps – name, colour (comments
   follow), call voice, mail check interval; mailbox settings are `update_mailbox`, an area's
   `update_area`. Look, notifications, how things open live in the browser – the tool says so.

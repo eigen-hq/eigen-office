@@ -5,6 +5,12 @@ import { SIDEBAR_DEFAULT, SIDEBAR_KEY, SIDEBAR_STATES, useStoredChoice } from '@
 import { ACCENT_COLOR_NAMES, accentColor } from '@/lib/accent';
 import { useUpdateMe } from '@/lib/api';
 import {
+  ARCHIVE_DAYS,
+  ARCHIVE_DAYS_DEFAULT,
+  useArchiveDays,
+  type ArchiveDays,
+} from '@/lib/preferences/archive-days';
+import {
   MOTION_MS,
   MOTION_MS_DEFAULT,
   storeMotionMs,
@@ -24,6 +30,7 @@ import { MotionSample } from '@/components/motion';
 import { SettingAction, SettingRow } from '@/components/settings';
 import { ValueChoice } from '@/components/value-choice';
 import {
+  ArchiveIcon,
   ArrowCounterClockwiseIcon,
   ClockCounterClockwiseIcon,
   DesktopIcon,
@@ -216,6 +223,27 @@ export function TileSizeChoice() {
   );
 }
 
+const ARCHIVE_SEGMENTS = ARCHIVE_DAYS.map((days) => ({
+  value: `${days}` as const,
+  label: t('{{days}} Tage', { days }),
+  icon: <ArchiveIcon />,
+}));
+
+/** After how many days a finished to-do goes into the „Archiv“ of „Aufgaben“, in this browser. */
+export function ArchiveChoice() {
+  const [days, setDays] = useArchiveDays();
+  return (
+    <LookRow
+      label={t('Erledigte Aufgaben ins Archiv nach')}
+      words={t('Archivieren Verworfen Aufräumen')}
+      options={ARCHIVE_SEGMENTS}
+      value={`${days}`}
+      standard={`${ARCHIVE_DAYS_DEFAULT}`}
+      onChange={(next) => setDays(Number(next) as ArchiveDays)}
+    />
+  );
+}
+
 /** By their numbers: five words were wider than a phone (the user's fifth, 2026-12-24). */
 const MOTION_SEGMENTS = MOTION_MS.map((ms) => ({ value: `${ms}` as const, label: `${ms}` }));
 
@@ -248,6 +276,7 @@ export function AppearanceReset() {
   const [sidebar, setSidebar] = useStoredChoice(SIDEBAR_KEY, SIDEBAR_STATES, SIDEBAR_DEFAULT);
   const [view, setView] = useStoredChoice(VIEW_DEFAULT_KEY, VIEW_DEFAULTS, VIEW_DEFAULT_UNSET);
   const [size, setSize] = useTileSize();
+  const [archiveDays, setArchiveDays] = useArchiveDays();
   const ms = useMotionMs();
   return (
     <SettingAction
@@ -258,6 +287,7 @@ export function AppearanceReset() {
         sidebar === SIDEBAR_DEFAULT &&
         view === VIEW_DEFAULT_UNSET &&
         size === TILE_SIZE_DEFAULT &&
+        archiveDays === ARCHIVE_DAYS_DEFAULT &&
         ms === MOTION_MS_DEFAULT
       }
       onPress={() => {
@@ -265,6 +295,7 @@ export function AppearanceReset() {
         setSidebar(SIDEBAR_DEFAULT);
         setView(VIEW_DEFAULT_UNSET);
         setSize(TILE_SIZE_DEFAULT);
+        setArchiveDays(ARCHIVE_DAYS_DEFAULT);
         storeMotionMs(MOTION_MS_DEFAULT);
       }}
     >

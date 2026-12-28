@@ -12,6 +12,7 @@ import { AccountRows } from './AccountRows';
 import {
   ColorChoice,
   AppearanceReset,
+  ArchiveChoice,
   MotionChoice,
   SidebarChoice,
   ThemeChoice,
@@ -56,6 +57,7 @@ export function PreferenceRows({
         <SidebarChoice />
         <ViewDefaultChoice />
         <TileSizeChoice />
+        <ArchiveChoice />
         <MotionChoice color={user.color} />
       </SettingGroup>
     ),

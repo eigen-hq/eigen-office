@@ -3,6 +3,7 @@ import { useSearchParams } from 'react-router';
 import {
   cloudAccessAtLeast,
   inInbox,
+  isArchivedTodo,
   isOpenTodo,
   TODO_STATUSES,
   waitsFor,
@@ -12,6 +13,7 @@ import {
   type TodoStatus,
 } from '@slider/shared';
 import {
+  ArchiveIcon,
   CaretDownIcon,
   CheckIcon,
   ChartBarHorizontalIcon,
@@ -62,6 +64,7 @@ import { Empty as UiEmpty } from '@/components/ui/empty';
 import { useDeleteProject, useTodos, todoNumber, useUpdateTodo } from '@/lib/api';
 import { askAt } from '@/lib/asked-at';
 import { useBarMenu, useInBar } from '@/lib/path-end';
+import { useArchiveDays } from '@/lib/preferences/archive-days';
 import { useViewChoice } from '@/lib/view-choice';
 import {
   pageRowClass,
@@ -162,6 +165,15 @@ const FIRST: TodoStatus = 'todo';
 const STATUS_PARAM = 'status';
 /** The „Eingang“ hidden by the filter: `eingang=aus` (shown unless said). */
 const TRIAGE_PARAM = 'eingang';
+/** The „Archiv“ shown by the filter: `archiv=an` (hidden unless said). */
+const ARCHIVE_PARAM = 'archiv';
+
+/** What the filter shows: the statuses, the „Eingang“ and the „Archiv“ beside them. */
+interface Shown {
+  statuses: readonly TodoStatus[];
+  triage: boolean;
+  archive: boolean;
+}
 
 /** The date and the row's menu, as Post's (`MailInbox`): „17. Dez 26 08:25“. */
 // Narrow, only its menu stays.
@@ -178,17 +190,20 @@ const COLUMNS = {
 };
 
 /** The filter in the address: what the view shows anyway (`usual`) says nothing. */
-function sayStatuses(
+function sayShown(
   after: URLSearchParams,
-  next: readonly TodoStatus[],
-  triage: boolean,
+  { statuses, triage, archive }: Shown,
   usual: readonly TodoStatus[],
 ) {
-  const same = next.length === usual.length && usual.every((status) => next.includes(status));
+  const same =
+    statuses.length === usual.length && usual.every((status) => statuses.includes(status));
   if (same) after.delete(STATUS_PARAM);
-  else after.set(STATUS_PARAM, TODO_STATUSES.filter((status) => next.includes(status)).join(','));
+  else
+    after.set(STATUS_PARAM, TODO_STATUSES.filter((status) => statuses.includes(status)).join(','));
   if (triage) after.delete(TRIAGE_PARAM);
   else after.set(TRIAGE_PARAM, 'aus');
+  if (archive) after.set(ARCHIVE_PARAM, 'an');
+  else after.delete(ARCHIVE_PARAM);
 }
 
 /** What the page's head row and its view share: the view, the statuses shown, the search. */
@@ -232,11 +247,12 @@ export function useTodoInbox(area: CloudArea | null = null) {
     said === null ? usual : TODO_STATUSES.filter((status) => said.split(',').includes(status));
   // The „Eingang“ in the filter beside the statuses (the user, 2026-12-21): its column shown or not.
   const triage = params.get(TRIAGE_PARAM) === null;
-  const setStatuses = (next: readonly TodoStatus[], nextTriage = triage) =>
+  const archive = params.get(ARCHIVE_PARAM) !== null;
+  const setShown = (next: Shown) =>
     setParams(
       (current) => {
         const after = new URLSearchParams(current);
-        sayStatuses(after, next, nextTriage, usual);
+        sayShown(after, next, usual);
         return after;
       },
       { replace: true },
@@ -252,7 +268,8 @@ export function useTodoInbox(area: CloudArea | null = null) {
     statuses,
     usual,
     triage,
-    setStatuses,
+    archive,
+    setShown,
     query,
     setQuery,
   };
@@ -475,7 +492,12 @@ export function TodoTitle({ area = null }: { area?: CloudArea | null }) {
 function TodoFilter({ inbox }: { inbox: TodoInboxState }) {
   const barMenu = useBarMenu();
   // Only what differs from the view's usual ones (the user, 2026-12-21): „+ Erledigt“, „ohne Backlog“.
-  const added = inbox.statuses.filter((status) => !inbox.usual.includes(status));
+  const added = [
+    ...inbox.statuses
+      .filter((status) => !inbox.usual.includes(status))
+      .map((status) => TODO_STATUS_LABELS[status]),
+    ...(inbox.archive ? [t('Archiv')] : []),
+  ];
   const dropped = [
     ...(inbox.triage ? [] : [t('Eingang')]),
     ...inbox.usual
@@ -483,9 +505,7 @@ function TodoFilter({ inbox }: { inbox: TodoInboxState }) {
       .map((status) => TODO_STATUS_LABELS[status]),
   ];
   const picked = [
-    ...(added.length > 0
-      ? [`+ ${added.map((status) => TODO_STATUS_LABELS[status]).join(', ')}`]
-      : []),
+    ...(added.length > 0 ? [`+ ${added.join(', ')}`] : []),
     ...(dropped.length > 0 ? [t('ohne {{dropped}}', { dropped: dropped.join(', ') })] : []),
   ];
   const named = picked.length > 0 ? t('Filter: {{picked}}', { picked: picked.join(' | ') }) : null;
@@ -502,14 +522,17 @@ function TodoFilter({ inbox }: { inbox: TodoInboxState }) {
         <DropdownMenuGroup
           aria-label={t('Status')}
           selectionMode="multiple"
-          selectedKeys={[...(inbox.triage ? [TRIAGE_PARAM] : []), ...inbox.statuses]}
+          selectedKeys={[
+            ...(inbox.triage ? [TRIAGE_PARAM] : []),
+            ...inbox.statuses,
+            ...(inbox.archive ? [ARCHIVE_PARAM] : []),
+          ]}
           onSelectionChange={(keys) =>
-            keys === 'all'
-              ? inbox.setStatuses(TODO_STATUSES, true)
-              : inbox.setStatuses(
-                  TODO_STATUSES.filter((status) => keys.has(status)),
-                  keys.has(TRIAGE_PARAM),
-                )
+            inbox.setShown({
+              statuses: TODO_STATUSES.filter((status) => keys === 'all' || keys.has(status)),
+              triage: keys === 'all' || keys.has(TRIAGE_PARAM),
+              archive: keys === 'all' || keys.has(ARCHIVE_PARAM),
+            })
           }
         >
           <DropdownMenuItem id={TRIAGE_PARAM} textValue={t('Eingang')}>
@@ -522,6 +545,10 @@ function TodoFilter({ inbox }: { inbox: TodoInboxState }) {
               <span>{TODO_STATUS_LABELS[status]}</span>
             </DropdownMenuItem>
           ))}
+          <DropdownMenuItem id={ARCHIVE_PARAM} textValue={t('Archiv')}>
+            <ArchiveIcon />
+            <span>{t('Archiv')}</span>
+          </DropdownMenuItem>
         </DropdownMenuGroup>
       </DropdownMenu>
     </DropdownMenuTrigger>
@@ -630,7 +657,7 @@ function useAddTodo(inbox: TodoInboxState, area: CloudArea | null) {
     // Filtered away, its status is shown again: its row would be nowhere.
     panel.close(id, !!panel.id, (after) => {
       if (!inbox.statuses.includes(status))
-        sayStatuses(after, [...inbox.statuses, status], inbox.triage, inbox.usual);
+        sayShown(after, { ...inbox, statuses: [...inbox.statuses, status] }, inbox.usual);
     });
   };
 }
@@ -649,16 +676,26 @@ export function TodoInbox({
     usePlaced(area);
   const add = useAddTodo(inbox, area);
   const panel = useShownTodo();
-  // The „Eingang“ shown by its own choice in the filter, the others by their status.
-  const shown = (todos ?? []).filter((todo) =>
-    inInbox(todo, ui.userId) ? inbox.triage : inbox.statuses.includes(todo.status),
-  );
   // Its columns' heads searched in, as Post's (the user, 2026-12-21): what each holds narrows it.
   const {
     column: typeColumn,
     within,
     searching,
   } = useColumnSearch(NO_TODO_COLUMNS, `${area?.id ?? ''}:${target?.id ?? ''}:${projectId ?? ''}`);
+  // The „Archiv“ (the user, 2026-12-28): finished as long ago as the settings say, its own group
+  // and column; what waits in the „Eingang“ stays there.
+  const [archiveDays] = useArchiveDays();
+  const archived = (todo: Todo) => !inInbox(todo, ui.userId) && isArchivedTodo(todo, archiveDays);
+  // Searched through always: hidden, an old one would seem deleted.
+  const archive = inbox.archive || !!inbox.query.trim() || (inbox.view === 'list' && searching);
+  // „Eingang“ and „Archiv“ shown by their own choice in the filter, the others by their status.
+  const shown = (todos ?? []).filter((todo) =>
+    inInbox(todo, ui.userId)
+      ? inbox.triage
+      : archived(todo)
+        ? archive
+        : inbox.statuses.includes(todo.status),
+  );
   const placeName = (todo: Todo) =>
     ui.home?.areas.find((each) => each.id === todo.areaId)?.name ?? ui.ownFiles.name;
   const said = todosSaying(shown, inbox.query);
@@ -691,12 +728,14 @@ export function TodoInbox({
     here.flatMap((todo) => [todo, ...(subtasks.shown(todo.id) ? under(todo) : [])]);
   const waiting = ownFirst(top.filter(waits), ui.userId);
   const byStatus = (status: TodoStatus) =>
-    top.filter((todo) => !waits(todo) && todo.status === status);
+    top.filter((todo) => !waits(todo) && !archived(todo) && todo.status === status);
+  const old = top.filter(archived);
   const ordered =
     inbox.view === 'list'
       ? withOpen([
           ...waiting,
           ...LIST_ORDER.filter((status) => inbox.statuses.includes(status)).flatMap(byStatus),
+          ...old,
         ])
       : [];
   const { picks, dialog } = useTodoPicks(ordered);
@@ -729,7 +768,7 @@ export function TodoInbox({
       <Empty
         icon={FunnelIcon}
         title={t('Nichts im Filter')}
-        message={t('Keine Aufgabe hier hat einen der Status, die der Filter zeigt.')}
+        message={t('Keine Aufgabe hier passt zum Filter.')}
       />
     ) : (
       <Empty
@@ -751,6 +790,8 @@ export function TodoInbox({
           <TodoBoard
             todos={list}
             statuses={inbox.statuses}
+            archived={archived}
+            archive={inbox.archive}
             onOpen={openTodo}
             add={addable ? (status) => add({ status }) : undefined}
           />
@@ -907,6 +948,15 @@ export function TodoInbox({
                     />
                   );
                 }),
+                old.length > 0 && (
+                  <Group
+                    key="archiv"
+                    lead={<ArchiveIcon className="size-3.5 shrink-0 text-muted-foreground" />}
+                    title={t('Archiv')}
+                    count={old.length}
+                    list={rows(t('Archiv'), old)}
+                  />
+                ),
               ]}
         </div>
       </div>
@@ -930,11 +980,17 @@ const TODO_DRAG = 'application/x-eigen-todo';
 function TodoBoard({
   todos,
   statuses,
+  archived,
+  archive,
   onOpen,
   add,
 }: {
   todos: readonly Todo[];
   statuses: readonly TodoStatus[];
+  /** Whether it stands in the „Archiv“. */
+  archived: (todo: Todo) => boolean;
+  /** Its column stands even empty: the filter asks for it (else only with what a search found). */
+  archive: boolean;
   /** A card's press or Enter opens it beside the page. */
   onOpen: (id: string) => void;
   add: ((status: TodoStatus) => void) | undefined;
@@ -956,6 +1012,7 @@ function TodoBoard({
     todos.filter((todo) => inInbox(todo, ui.userId)),
     ui.userId,
   );
+  const old = todos.filter(archived);
   return (
     <div className="flex min-h-0 flex-1 gap-4 overflow-x-auto overscroll-x-contain pb-4">
       {/* New from outside first, as the list's group – taken in by a drag, or in its panel. */}
@@ -972,12 +1029,17 @@ function TodoBoard({
         <BoardColumn
           key={status}
           column={status}
-          todos={todos.filter((todo) => !waiting.includes(todo) && todo.status === status)}
+          todos={todos.filter(
+            (todo) => !waiting.includes(todo) && !archived(todo) && todo.status === status,
+          )}
           onMove={move}
           onOpen={onOpen}
           add={add && isOpenTodo(status) ? () => add(status) : undefined}
         />
       ))}
+      {(archive || old.length > 0) && (
+        <BoardColumn column="archive" todos={old} onMove={move} onOpen={onOpen} add={undefined} />
+      )}
     </div>
   );
 }
@@ -989,20 +1051,25 @@ function BoardColumn({
   onOpen,
   add,
 }: {
-  /** A status, or the „Eingang“ (nothing is dropped into it). */
-  column: TodoStatus | 'triage';
+  /** A status, or the „Eingang“ or „Archiv“ (nothing is dropped into them). */
+  column: TodoStatus | 'triage' | 'archive';
   todos: readonly Todo[];
   onMove: (id: string, status: TodoStatus) => void;
   onOpen: (id: string) => void;
   add: (() => void) | undefined;
 }) {
   const ui = useCloud();
-  const name = column === 'triage' ? t('Eingang') : TODO_STATUS_LABELS[column];
+  const status = column === 'triage' || column === 'archive' ? null : column;
+  const name = status
+    ? TODO_STATUS_LABELS[status]
+    : column === 'triage'
+      ? t('Eingang')
+      : t('Archiv');
   const dropped = async (items: readonly DropItem[]) => {
-    if (column === 'triage') return;
+    if (!status) return;
     for (const item of items)
       if (item.kind === 'text' && item.types.has(TODO_DRAG))
-        onMove(await item.getText(TODO_DRAG), column);
+        onMove(await item.getText(TODO_DRAG), status);
   };
   const phone = useMediaQuery(NARROW_QUERY);
   const { dragAndDropHooks } = useDragAndDrop({
@@ -1018,7 +1085,7 @@ function BoardColumn({
             (column !== 'triage' || waitsFor(todo, ui.userId)),
         )
         .map((todo) => ({ [TODO_DRAG]: todo.id, 'text/plain': todo.title })),
-    acceptedDragTypes: column === 'triage' ? [] : [TODO_DRAG],
+    acceptedDragTypes: status ? [TODO_DRAG] : [],
     getDropOperation: () => 'move',
     // An empty card where it would land, not a line (the user, 2026-12-21).
     renderDropIndicator: (target) => (
@@ -1034,10 +1101,12 @@ function BoardColumn({
       {/* One row high with or without its „+“: the columns' heads stand level; its mark 8px in, as
           the cards' marks. */}
       <div className={cn('flex items-center gap-2 pl-2', rowHeightClass)}>
-        {column === 'triage' ? (
+        {status ? (
+          <StatusMark status={status} />
+        ) : column === 'triage' ? (
           <TicketIcon className="size-3.5 shrink-0 text-accent-violet" />
         ) : (
-          <StatusMark status={column} />
+          <ArchiveIcon className="size-3.5 shrink-0 text-muted-foreground" />
         )}
         <span className="truncate text-sm font-medium">{name}</span>
         <span className="font-mono text-sm text-muted-foreground tabular-nums">{todos.length}</span>
