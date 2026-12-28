@@ -16,7 +16,7 @@ interface Writing {
   draft: Todo | null;
   /** Its panel shown before the address says so: the keyboard comes only within the press. */
   opening: boolean;
-  /** Made: it goes once the lists have it. */
+  /** Made, its panel still open: it goes once the lists have it. */
   made: boolean;
   typed: { id: string; title: string } | null;
 }
@@ -136,11 +136,11 @@ export function useNewTodo() {
       });
       if (change.title) make();
     },
-    /** Its panel left: made with a title, else gone. */
+    /** Its panel left: made with a title – the lists have it at once –, no draft either way. */
     leave: (id: string) => {
       if (writing.draft?.id !== id) return;
       make();
-      if (!writing.made) set(NONE);
+      set(NONE);
     },
     drop: () => set(NONE),
   };

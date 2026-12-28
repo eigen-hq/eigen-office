@@ -145,7 +145,9 @@ export function useShownTodo() {
         also?.(after);
         return after;
       },
-      { replace },
+      // A new one at once: typing would keep React Router's transition waiting, and a way back before
+      // it came left the panel standing.
+      { replace, flushSync: !!also },
     );
   return { id, toggle: (todoId: string) => set(id === todoId ? null : todoId), close: set };
 }
