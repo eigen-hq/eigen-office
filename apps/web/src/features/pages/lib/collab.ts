@@ -254,9 +254,12 @@ export class PageCollab {
       this.showKept();
       if (stream.readyState !== EventSource.CLOSED || this.gone) return;
       this.set('offline');
-      // The stream does not say why it was refused: the page may be gone.
-      void this.sync();
-      this.reconnect = window.setTimeout(() => this.listen(), RECONNECT_MS);
+      // The stream does not say why it was refused: the page may be gone. Asked only then, not at
+      // once: the tab leaving ends the stream too, and what is typed last must still go (`leave`).
+      this.reconnect = window.setTimeout(() => {
+        this.listen();
+        void this.sync();
+      }, RECONNECT_MS);
     });
   }
 
@@ -326,13 +329,16 @@ export class PageCollab {
     const account = currentAccount();
     const kept = account && this.documentId ? keptPage(account, this.documentId) : null;
     if (!account || !this.documentId || !kept || kept.unsent === unsent) return;
-    if (kept.lineage === this.lineage) setKeptPage(account, this.documentId, { ...kept, unsent });
+    if (kept.lineage === this.lineage)
+      setKeptPage(account, this.documentId, { ...kept, ...this.about(), unsent });
   }
 
   /** Gone, or not one's to see: not from this browser's copy either – but what was typed stays. */
   private async lose(account: string, id: string, gone: boolean) {
-    const waits = keptPage(account, id)?.unsent;
-    const note = waits ? await keepAsNote(account, id, this.doc, gone) : null;
+    const kept = keptPage(account, id);
+    // Kept by a release that did not write down what the page is.
+    if (kept?.unsent) setKeptPage(account, id, { ...kept, ...this.about() });
+    const note = kept?.unsent ? await keepAsNote(account, id, this.doc, gone) : null;
     // Could not be kept as a note: it waits as it is.
     if (!keptPage(account, id)?.unsent) this.dropKept();
     if (note) void sendKeptPages();

@@ -93,12 +93,8 @@ export async function keepAsNote(
     }
   };
   // Every tab hears of it as the server is back: one note, not one each.
-  return inTurn(`slider-page-note:${id}`, save);
+  return navigator.locks ? navigator.locks.request(`slider-page-note:${id}`, save) : save();
 }
-
-/** One after the other, in every tab. */
-const inTurn = <T>(name: string, work: () => Promise<T>): Promise<T> =>
-  navigator.locks ? navigator.locks.request(name, work) : work();
 
 /** Whether the page's file or document is still to be brought to the server. */
 export const isToBring = (kept: KeptPage | null): kept is KeptPage =>
@@ -158,19 +154,7 @@ async function rename(id: string, name: string, fromText: boolean) {
  * Brings a page made here to the server, `doc` as it stands now. Throws where the server is out of
  * reach or refuses it: it stays kept, and to be brought. False: it went into the „Papierkorb“.
  */
-export const bringPage = (
-  account: string,
-  id: string,
-  lineage: string,
-  doc: Y.Doc,
-): Promise<boolean> =>
-  inTurn(`slider-page-make:${id}`, async () => {
-    // The page open and `sendKeptPages` both bring it: the second finds it there.
-    const kept = keptPage(account, id);
-    return kept && !isToBring(kept) ? true : bringNow(account, id, lineage, doc);
-  });
-
-async function bringNow(
+export async function bringPage(
   account: string,
   id: string,
   lineage: string,
@@ -188,7 +172,11 @@ async function bringNow(
     if (!called) await rename(id, `${now.title}.md`, !now.namedByHand);
     // As it is called there now, it stays: the number a taken name got too.
     if (now.namedByHand && called) await rename(id, name, false);
-    const { make: _, ...kept } = keptPage(account, id) ?? { lineage, at: Date.now() };
+    // Open and by `sendKeptPages`, or in two tabs, it is brought twice at once: the other was
+    // through first, and what it wrote down stands.
+    const there = keptPage(account, id);
+    if (there && !isToBring(there)) return true;
+    const { make: _, ...kept } = there ?? { lineage, at: Date.now() };
     const page = { workspaceId: now.workspaceId, title: now.title, by: now.by };
     setKeptPage(account, id, { ...kept, page, unsent: true, adopt: true });
   }

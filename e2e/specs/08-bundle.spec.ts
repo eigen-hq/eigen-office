@@ -41,7 +41,11 @@ test.describe('without a connection', () => {
   // The browser says itself what it could not reach.
   test.use({
     actionTimeout: 15_000,
-    allowConsoleErrors: [/ERR_INTERNET_DISCONNECTED|ERR_FAILED|status of 50[234]/],
+    allowConsoleErrors: [
+      /ERR_INTERNET_DISCONNECTED|ERR_FAILED|status of 50[234]/,
+      // The page deleted at the end.
+      /status of 404 .*\/api\/(documents|cloud\/nodes)\//,
+    ],
   });
 
   test('what was opened opens again and is typed on; message, to-do and page go as the server is back, once each', async ({

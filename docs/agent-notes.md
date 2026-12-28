@@ -374,7 +374,8 @@ what was not sent):
 - **A page gone meanwhile** (404, or 403: no right any more) with something unsent (`keepAsNote`): all that
   stands on it, drawings too, becomes such a new page in one's own „Notizen“, with a toast; the old one is let
   go only then. One note however many tabs (Web Lock per page). Deleted in this browser: no note. Kept entries
-  from before `KeptPage.page` have no workspace: they wait until the page is opened. The server must refuse
+  from before `KeptPage.page` have no workspace: not made a note unless the page is open. Not covered: another
+  lineage on the server (its kept state lost) still drops what is unsent. The server must refuse
   typing into a deleted page (`PageLive.update` asks for the file; the right to write is believed for 30 s).
 
 Not kept: files and uploads, agents' chats. Check: `bun run e2e:bundle` (`08-bundle`) – under Vite there is no
