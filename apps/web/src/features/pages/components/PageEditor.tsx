@@ -25,6 +25,7 @@ import { writerKeys } from '@/lib/api/writer';
 import { isTextTarget, tabStep } from '@/lib/dom';
 import { PageCollab, pageUser, type PageSyncState } from '../lib/collab';
 import { watchEditable } from '../lib/ink-edit';
+import { typeHeld } from '../lib/type-ahead';
 import {
   type PenTool,
   keepPageTool,
@@ -237,7 +238,11 @@ function PageView(props: PageEditorProps & { collab: PageCollab; me: Author | nu
     // eslint-disable-next-line react-hooks/set-state-in-effect -- the palette waits for the pen store
     setToolSet(true);
     // Just made: the caret in it at once. Any other page opens without one, as it reads.
-    if (canEdit && fresh && opensWith === 'select') editor.commands.focus('end');
+    if (canEdit && fresh && opensWith === 'select') {
+      editor.commands.focus('end');
+      // Typed since „/Seite“, while it was made and opened.
+      if (opened) typeHeld(editor.view, opened.document.id);
+    }
     // Any tool but „Ansehen“ makes the page typable – for who may change it.
     const follow = () => {
       if (toolKey && canEdit) keepPageTool(toolKey, penState().tool);

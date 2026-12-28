@@ -1106,14 +1106,14 @@ test('a page opens in Ansehen, Schreiben writes back only what changed; areas op
   await page.keyboard.press('Enter');
   await page.keyboard.type('/Seite');
   await page.keyboard.press('Enter');
+  // Typed on at once, the new page not there yet: it is the new one's, every letter.
+  await page.keyboard.type('Standplan');
   await expect(page).toHaveURL(/\/dateien\/notizen\/[^/?]+\?neu/);
   await expect(path).not.toContainText('Mein Workspace');
   // … in the same area as the note it was made from, wearing its picture until it has its own.
   await expect(page.locator('.page-head h1')).toHaveText('Mein Workspace');
-  // The page before stands there until the new one is ready: what is typed goes on the new one.
-  await expect(body).not.toContainText('Messe');
+  await expect(body).toHaveText('Standplan');
   await expect(body).toBeFocused();
-  await page.keyboard.type('Standplan');
   await expect(notes.getByRole('row', { name: /Standplan/ })).toBeVisible();
   await notes.getByRole('row', { name: /Standplan/ }).click({ button: 'right' });
   await page.getByRole('menuitem', { name: 'Bild', exact: true }).click();

@@ -13,6 +13,7 @@ import { Autocomplete } from 'react-aria-components';
 import { ListBox, ListBoxHeader, ListBoxItem, ListBoxSection } from '@/components/ui/list-box';
 import { Popover } from '@/components/ui/popover';
 import { keepPos, placeBlock } from '../lib/blocks';
+import { holdTyping, holdTypingFor, typeHeld } from '../lib/type-ahead';
 import { usePageHost, type PageHost, type PageTarget } from './PageHost';
 import {
   CalendarBlankIcon,
@@ -140,8 +141,14 @@ function options(): SlashOption[] {
     run('Seite', FileTextIcon, 'page unterseite neu', ({ editor, host, at, open }) => {
       const place = keepPos(editor, at);
       const { nodes } = editor.schema;
+      // What is typed from now on is the new page's.
+      holdTyping();
       void host.createPage('Neue Seite').then((page) => {
-        if (!page) return;
+        if (!page) {
+          if (!editor.isDestroyed) typeHeld(editor.view);
+          return;
+        }
+        holdTypingFor(page.id);
         placeLater(
           editor,
           place,
