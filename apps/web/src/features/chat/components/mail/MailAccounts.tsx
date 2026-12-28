@@ -334,7 +334,7 @@ function AccountForm({
   };
   // A provider that lets no password in (Outlook): said at once, not after a try (then the
   // refusal says it, once).
-  const noPassword = !own ? provider?.noPassword : undefined;
+  const noPassword = !own && provider?.noPassword ? said(provider.noPassword) : undefined;
   return (
     // In the page, as wide as it is – no card: the fields side by side where there is room.
     <form

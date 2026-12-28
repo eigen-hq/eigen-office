@@ -13,7 +13,7 @@ import { createStoredStore } from '@/lib/storage';
 import { useMediaQuery } from '@/hooks/use-media-query';
 import { INBOX, mailViewOf, mailViewSearch, NEW_MAIL } from '../lib/mail';
 import { useChat } from './useChat';
-import { t } from '@/lib/i18n';
+import { said, t } from '@/lib/i18n';
 
 /**
  * From this width an opened mail stands beside the list, from the window's middle on, at least
@@ -89,7 +89,10 @@ export function useMailView(): MailViewState {
   const current = named && asked.accountId ? asked.accountId : fallback;
   const all = current === ALL_MAILBOXES;
   const account = all ? null : (accounts?.find((each) => each.id === current) ?? null);
-  const kept = all ? allMailboxFolders(accounts ?? []) : (account?.folders ?? []);
+  const kept = all
+    ? // They get their names anew there, in German.
+      allMailboxFolders(accounts ?? []).map((one) => ({ ...one, name: said(one.name) }))
+    : (account?.folders ?? []);
   // „Postausgang“ while anything written here has not gone: after the special folders.
   const outbox = useMailFolder(ui.workspace.id, current, MAIL_OUTBOX).data ?? [];
   const folders =
