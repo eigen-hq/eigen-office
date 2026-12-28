@@ -400,19 +400,27 @@ const todoDelete = todoKind<readonly string[], void>(
 
 export const useCreateTodo = (workspaceId: string) => useUnsent(todoCreate, { workspaceId });
 
-/** „Als Aufgabe festlegen“: a chat's message (its id) as a to-do in one's „Eingang“. */
+/** „Als Aufgabe festlegen“: a chat's message as a to-do in one's „Eingang“ – there at once. */
 export function useMessageToTodo(workspaceId: string) {
   const queryClient = useQueryClient();
+  /** In the overview, where one's own are; in its place once it is there already. */
+  const put = (todo: Todo) =>
+    eachList(queryClient, workspaceId, (list, areaId) =>
+      areaId !== null
+        ? list
+        : list.some((each) => each.id === todo.id)
+          ? list.map((each) => (each.id === todo.id ? todo : each))
+          : [todo, ...list],
+    );
   return useMutation({
-    mutationFn: (messageId: string) =>
-      api.post<Todo>(`/chat/messages/${messageId}/todo`, { id: crypto.randomUUID() }),
-    // In the lists at once: the message's menu opens it from now on.
-    onSuccess: (todo) => {
-      updateLists(queryClient, workspaceId, (list) =>
-        list.some((each) => each.id === todo.id) ? list : [...list, todo],
-      );
-      return settle(queryClient, workspaceId)();
-    },
+    /** The to-do as it will stand, under an id of our own. */
+    mutationFn: ({ todo, messageId }: { todo: Todo; messageId: string }) =>
+      api.post<Todo>(`/chat/messages/${messageId}/todo`, { id: todo.id }),
+    onMutate: ({ todo }) => put(todo),
+    onSuccess: put,
+    onError: (_error, { todo }) =>
+      updateLists(queryClient, workspaceId, (list) => list.filter((each) => each.id !== todo.id)),
+    onSettled: settle(queryClient, workspaceId),
   });
 }
 

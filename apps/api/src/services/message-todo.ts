@@ -1,7 +1,8 @@
-import { MAX_TODO_TITLE, messageLine, type Todo } from '@slider/shared';
+import { isOpenTodo, MAX_TODO_TITLE, messageLine, type Todo } from '@slider/shared';
 import { z } from 'zod';
 import { runInBackground } from '../background-work';
 import type { AppDeps } from '../deps';
+import { aiLimits } from '../http/ai-limits';
 import { ApiError } from '../http/errors';
 import { runToolCall } from './ai-providers';
 import { promptName } from './ai-prompt-parts';
@@ -145,7 +146,7 @@ async function nameTodo(
   // Sent twice, or named already.
   if (todo.title !== (messageLine(found.message) || 'Nachricht')) return;
   const { connection } = await workspaceAiConnection(deps, todo.workspaceId, 'quick');
-  if (!connection) return;
+  if (!connection || !aiLimits(deps).messageTodos.hit(userId).allowed) return;
   const answer = answerSchema.parse(
     await runToolCall(deps, connection, {
       system: SYSTEM,
@@ -157,6 +158,8 @@ async function nameTodo(
     }),
   );
   const now = await getTodo(deps, userId, todo.id);
+  // Declined or done while the AI wrote.
+  if (!isOpenTodo(now.status)) return;
   if (now.title === todo.title && answer.titel !== now.title)
     await updateTodo(deps, userId, todo.id, { title: answer.titel });
   const steps = [...new Set(answer.unteraufgaben.filter(Boolean))].slice(0, MAX_SUBTASKS);

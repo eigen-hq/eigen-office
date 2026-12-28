@@ -373,17 +373,26 @@ function TodoDetail({
 
 const SOURCE_CLASS = cn('mr-2 flex min-w-0 items-center gap-1.5', rowHeightClass);
 
-/** The message it was made of, opened where it stands – while one still sees its conversation. */
-function MessageSource({ source }: { source: Extract<TodoSource, { kind: 'message' }> }) {
+/**
+ * The message it was made of, opened where it stands – while one still sees its conversation. The
+ * panel stays beside it (`useKeptPanel`), in the conversation itself too; a thread takes its place.
+ */
+function MessageSource({
+  source,
+  todoId,
+}: {
+  source: Extract<TodoSource, { kind: 'message' }>;
+  todoId: string;
+}) {
   const chat = useChatOrNull();
   const channel = chat?.channel(source.channelId);
   if (!chat || !channel) return <span>{t('Nachricht')}</span>;
-  const thread = source.threadId
-    ? `?${CLOUD_THREAD_PARAM}=${encodeURIComponent(source.threadId)}`
-    : '';
+  const beside = source.threadId
+    ? `${CLOUD_THREAD_PARAM}=${encodeURIComponent(source.threadId)}`
+    : `${CLOUD_TODO_PARAM}=${encodeURIComponent(todoId)}`;
   return (
     <Link
-      href={`${chat.pathOf(channel)}${thread}`}
+      href={`${chat.pathOf(channel)}?${beside}`}
       routerOptions={{ state: { message: source.messageId } }}
       className={SOURCE_CLASS}
     >
@@ -483,7 +492,9 @@ function Facts({ todo, onChange }: { todo: Todo; onChange: (change: TodoChange) 
               {t('Mail')}
             </Link>
           )}
-          {todo.source.kind === 'message' && <MessageSource source={todo.source} />}
+          {todo.source.kind === 'message' && (
+            <MessageSource source={todo.source} todoId={todo.id} />
+          )}
           {todo.source.kind === 'mail' && todo.source.url && (
             <Link
               href={todo.source.url}

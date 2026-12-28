@@ -216,7 +216,7 @@ export function Conversation({
   const [replyingTo, setReplyingTo] = useState<ChatMessage | null>(null);
   // „Weiterleiten …“: the message, and its words as they read.
   const [forwarding, setForwarding] = useState<{ message: ChatMessage; text: string } | null>(null);
-  const todo = useMessageTodo();
+  const todo = useMessageTodo(channelId);
   // A pinned one clicked, or come from the to-do made of one: gone to, its older messages loaded first.
   const [goingTo, setGoingTo] = useState<{ id: string } | null>(null);
   const composerRef = useRef<HTMLDivElement>(null);

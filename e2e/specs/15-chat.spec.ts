@@ -141,17 +141,16 @@ test('Messages: a message is formatted, answered with its quote, found from the 
   // its „Nachricht“ goes back to the message.
   await answer.getByText('Ich bringe die').click({ button: 'right' });
   await page.getByRole('menuitem', { name: 'Als Aufgabe festlegen' }).click();
-  await expect(async () => {
-    await answer.getByText('Ich bringe die').click({ button: 'right' });
-    await page.getByRole('menuitem', { name: 'Aufgabe öffnen' }).click({ timeout: 1000 });
-  }).toPass();
+  await answer.getByText('Ich bringe die').click({ button: 'right' });
+  await page.getByRole('menuitem', { name: 'Aufgabe öffnen' }).click();
   await expect(page).toHaveURL(/[?&]aufgabe=/);
   const task = page.getByRole('complementary').filter({ hasText: 'Quelle' });
   await expect(task.getByRole('textbox').first()).toHaveValue('Ich bringe die Kabel mit');
   await expect(task.getByRole('button', { name: 'Annehmen' })).toBeVisible();
   await task.getByRole('link', { name: 'Nachricht' }).click();
-  await expect(page).not.toHaveURL(/aufgabe=/);
   await expect(answer).toBeInViewport();
+  await page.keyboard.press('Escape');
+  await expect(task).toBeHidden();
   // The workspace's own emoji: added in „Bibliothek“, then in the picker and in the text.
   const here = page.url();
   await answer.getByText('Ich bringe die').click({ button: 'right' });

@@ -10,6 +10,8 @@ function createWindows(deps: AppDeps) {
     // A message to a chat with tools (Cloud, the start, an agent, a to-do): each answer runs up
     // to a dozen turns.
     chatAnswers: perMinute(10),
+    // A chat's message made a to-do: the AI names it, past these it keeps the message's words.
+    messageTodos: perMinute(20),
     // Cloud's search reads every name of the workspace: typing pauses ask, a loop does not.
     fileSearches: perMinute(120),
     // Post's search opens every subject and address of the person's mail: as often as Cloud's.
