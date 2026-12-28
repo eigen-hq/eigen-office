@@ -15,6 +15,18 @@ export interface MessageTodo {
   open: (todoId: string) => void;
 }
 
+/** A to-do beside the page, in place of the panel open there. */
+export function useOpenTodo() {
+  const [, setParams] = useSearchParams();
+  return (todoId: string) =>
+    setParams((current) => {
+      const after = new URLSearchParams(current);
+      for (const each of SIDE_PANEL_PARAMS) after.delete(each);
+      after.set(CLOUD_TODO_PARAM, todoId);
+      return after;
+    });
+}
+
 /**
  * „Als Aufgabe festlegen“: the message becomes a to-do in one's „Eingang“, its sender the author, title
  * and sub-tasks by the AI (`services/message-todo.ts`). There already – not dropped –, the menu opens
@@ -26,7 +38,7 @@ export function useMessageTodo(channelId: string, threadId?: string): MessageTod
   const todos = useTodos(workspaceId).data;
   const { mutate } = useMessageToTodo(workspaceId);
   const queryClient = useQueryClient();
-  const [, setParams] = useSearchParams();
+  const open = useOpenTodo();
   const made = useMemo(
     () =>
       new Map(
@@ -66,12 +78,6 @@ export function useMessageTodo(channelId: string, threadId?: string): MessageTod
         },
       );
     },
-    open: (todoId) =>
-      setParams((current) => {
-        const after = new URLSearchParams(current);
-        for (const each of SIDE_PANEL_PARAMS) after.delete(each);
-        after.set(CLOUD_TODO_PARAM, todoId);
-        return after;
-      }),
+    open,
   };
 }

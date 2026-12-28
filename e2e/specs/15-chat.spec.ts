@@ -195,8 +195,20 @@ test('Messages: a message is formatted, answered with its quote, found from the 
   await expect(thread.getByText('Auch den Adapter')).toBeVisible();
   await expect(page.getByRole('button', { name: /1 Antwort$/ })).toBeVisible();
   await expect(page.getByText('Auch den Adapter')).toHaveCount(1);
-  await page.keyboard.press('Escape');
+  // A to-do made of an answer: its thread takes the to-do's place and leads back to it, from there
+  // on to the to-dos.
+  await thread.getByText('Auch den Adapter').click({ button: 'right' });
+  await page.getByRole('menuitem', { name: 'Als Aufgabe festlegen' }).click();
+  await thread.getByText('Auch den Adapter').click({ button: 'right' });
+  await page.getByRole('menuitem', { name: 'Aufgabe öffnen' }).click();
+  await task.getByRole('link', { name: 'Nachricht' }).click();
+  await expect(thread.getByText('Auch den Adapter')).toBeVisible();
+  await thread.getByRole('button', { name: 'Zurück zur Aufgabe' }).click();
+  await expect(task.getByRole('textbox').first()).toHaveValue('Auch den Adapter');
   await expect(thread).toBeHidden();
+  await expect(task.getByRole('button', { name: 'Zu den Aufgaben' })).toBeVisible();
+  await page.keyboard.press('Escape');
+  await expect(task).toBeHidden();
 
   // „Später senden“ (right click on „Senden“): above the field until sent, not in the
   // conversation; „Bearbeiten“ puts it back into the field.

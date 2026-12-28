@@ -375,7 +375,8 @@ const SOURCE_CLASS = cn('mr-2 flex min-w-0 items-center gap-1.5', rowHeightClass
 
 /**
  * The message it was made of, opened where it stands – while one still sees its conversation. The
- * panel stays beside it (`useKeptPanel`), in the conversation itself too; a thread takes its place.
+ * panel stays beside it (`useKeptPanel`), in the conversation itself too; a thread takes its place
+ * and leads back to it (`state.todo`).
  */
 function MessageSource({
   source,
@@ -393,7 +394,7 @@ function MessageSource({
   return (
     <Link
       href={`${chat.pathOf(channel)}?${beside}`}
-      routerOptions={{ state: { message: source.messageId } }}
+      routerOptions={{ state: { message: source.messageId, todo: todoId } }}
       className={SOURCE_CLASS}
     >
       <ChatCircleIcon className="size-4 shrink-0" />

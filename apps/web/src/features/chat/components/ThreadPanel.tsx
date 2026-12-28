@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { useLocation } from 'react-router';
 import type { Attachment, ChatMessage, ChatThread } from '@slider/shared';
+import { ListChecksIcon } from '@phosphor-icons/react';
 import {
   isPending,
   newPendingId,
@@ -16,11 +17,11 @@ import { pluralize } from '@/lib/format';
 import { useEscapeToClose } from '@/hooks/use-escape-to-close';
 import { ConfirmDialog } from '@/components/confirm-dialog';
 import { PanelPresence } from '@/components/motion';
-import { PanelBody, PanelHead, PanelNote } from '@/components/panel';
+import { PanelBody, PanelHead, PanelNote, PanelTool } from '@/components/panel';
 import { SidePanel } from '@/components/side-panel';
 import { FileDropHint, useAttachments, useFileDrop } from '@/features/attachments';
 import { useChat } from '../hooks/useChat';
-import { useMessageTodo } from '../hooks/useMessageTodo';
+import { useMessageTodo, useOpenTodo } from '../hooks/useMessageTodo';
 import { useShownThread } from '../hooks/useShownThread';
 import { Composer } from './Composer';
 import { ForwardDialog } from './ForwardDialog';
@@ -150,6 +151,9 @@ export function ThreadPanel() {
   const ui = useChat();
   const { id, close } = useShownThread();
   const thread = useChatThread(ui.workspace.id, id);
+  // Come from a to-do made of an answer here, whose place it took: back to it.
+  const from = (useLocation().state as { todo?: string } | null)?.todo;
+  const openTodo = useOpenTodo();
   useEscapeToClose(!!id, close);
   // It slides in once what it shows is there, as a file's.
   if (!id || thread.isPending) return <PanelPresence loading={!!id} />;
@@ -168,7 +172,13 @@ export function ThreadPanel() {
           }
           closeLabel={t('Thread schließen (Esc)')}
           onClose={close}
-        />
+        >
+          {from && (
+            <PanelTool label={t('Zurück zur Aufgabe')} apart onPress={() => openTodo(from)}>
+              <ListChecksIcon />
+            </PanelTool>
+          )}
+        </PanelHead>
         {thread.data ? (
           <ThreadBody key={thread.data.root.id} thread={thread.data} onClose={close} />
         ) : thread.isError ? (
