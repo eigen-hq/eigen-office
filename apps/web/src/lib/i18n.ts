@@ -9,7 +9,7 @@ import { readJson, writeJson } from './storage';
  * `t('Breit', { context: 'stroke' })`, kept as `Breit_stroke`.
  *
  * The language is read once as the app starts – constants of a module are translated as it loads –,
- * so another one loads the page anew (`chooseLanguage`).
+ * so another one loads the page anew (`lib/choose-language.ts`).
  */
 
 const LANGUAGES = ['de', 'en'] as const;
@@ -95,8 +95,5 @@ export function said(german: string): string {
   return german;
 }
 
-export function chooseLanguage(next: Language) {
-  if (next === language) return;
-  writeJson(KEY, next);
-  window.location.reload();
-}
+/** Kept for the next load of the page (`chooseLanguage` loads it). */
+export const keepLanguage = (next: Language) => writeJson(KEY, next);

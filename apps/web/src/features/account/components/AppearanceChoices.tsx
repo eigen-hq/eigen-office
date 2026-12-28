@@ -39,7 +39,8 @@ import {
   SunIcon,
   TranslateIcon,
 } from '@phosphor-icons/react';
-import { chooseLanguage, language, LANGUAGE_NAMES, t, type Language } from '@/lib/i18n';
+import { chooseLanguage } from '@/lib/choose-language';
+import { language, LANGUAGE_NAMES, t, type Language } from '@/lib/i18n';
 
 /** „Einstellungen“ › „Darstellung“: how the app looks, each choice an icon and its name. */
 

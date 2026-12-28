@@ -1,6 +1,7 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import {
   holdReload,
+  reloadHeld,
   installAppUpdates,
   newerVersion,
   reloadIfQuiet,
@@ -68,8 +69,10 @@ describe('app-version', () => {
 
     // A call, text half typed, an edit on its way: it waits too.
     const release = holdReload();
+    expect(reloadHeld()).toBe(true);
     expect(reloadIfQuiet(reload)).toBe(false);
     release();
+    expect(reloadHeld()).toBe(false);
     document.body.innerHTML = '<textarea>Hallo</textarea>';
     expect(reloadIfQuiet(reload)).toBe(false);
     document.body.innerHTML = '';

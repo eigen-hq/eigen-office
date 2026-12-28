@@ -1971,5 +1971,6 @@
   "Op-Art": "Op art",
   "Marmor": "Marble",
   "Strömung": "Flow",
-  "---------- Weitergeleitete Nachricht ----------": "---------- Forwarded message ----------"
+  "---------- Weitergeleitete Nachricht ----------": "---------- Forwarded message ----------",
+  "Die Sprache lässt sich erst nach dem Anruf oder der Aufnahme wechseln.": "The language can only be changed after the call or the recording."
 }

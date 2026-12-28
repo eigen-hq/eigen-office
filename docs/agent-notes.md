@@ -390,7 +390,8 @@ worker. A Playwright route that answers itself does so offline too: let it abort
   through `t()` and gets its English there** – `i18n.test.ts` names what is missing. One German word for
   two things: `{ context: 'stroke' }`, kept as `Breit_stroke`. Dates and numbers: `locale`, never `'de-DE'`.
 - German by default. Chosen at the side bar's foot (`shell/LanguageButton.tsx`) or in „Darstellung“, kept in
-  this browser (`slider.language`); the page loads anew, since a module's constants are translated once.
+  this browser (`slider.language`); the page loads anew, since a module's constants are translated once –
+  not while a call or a recording goes on (`lib/choose-language.ts`, `reloadHeld`).
 - The server and the schemas of `@slider/shared` speak German; the web puts it into English
   (`said()`, `locales/en-server.json`, `{{v1}}` for what is put in) as an error comes in
   (`api-client.ts`) and where a stored reason shows. A text not in there stays German.

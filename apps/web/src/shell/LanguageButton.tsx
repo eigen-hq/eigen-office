@@ -2,7 +2,8 @@ import { ChoiceGroup } from '@/components/choice-group';
 import { Button } from '@/components/ui/button';
 import { DropdownMenu, DropdownMenuTrigger } from '@/components/ui/dropdown-menu';
 import { Tooltip, TooltipTrigger } from '@/components/ui/tooltip';
-import { chooseLanguage, language, LANGUAGE_NAMES, t, type Language } from '@/lib/i18n';
+import { chooseLanguage } from '@/lib/choose-language';
+import { language, LANGUAGE_NAMES, t, type Language } from '@/lib/i18n';
 import { cn } from '@/lib/utils';
 import { TranslateIcon } from '@phosphor-icons/react';
 

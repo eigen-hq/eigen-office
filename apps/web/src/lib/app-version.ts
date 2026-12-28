@@ -74,6 +74,9 @@ export function holdReload(): () => void {
   };
 }
 
+/** Whether something a reload would end is going on. */
+export const reloadHeld = (): boolean => holds.size > 0;
+
 /** Text in a field not sent yet – a reload would lose it. */
 const halfTyped = () =>
   [...document.querySelectorAll<HTMLElement>('textarea, [contenteditable="true"]')].some(
