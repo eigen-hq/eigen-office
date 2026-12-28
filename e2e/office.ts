@@ -54,6 +54,10 @@ export async function startOffice(slot: number): Promise<Office> {
       // Mails logged, never sent (the repo's .env may hold a real SMTP server; set, it is kept).
       SMTP_URL: '',
       MAIL_FROM: '',
+      // Nor the AI asked for real: without a key a message made a to-do keeps its words.
+      ANTHROPIC_API_KEY: '',
+      MISTRAL_API_KEY: '',
+      BFL_API_KEY: '',
       ...(BUNDLE ? { WEB_DIST_DIR: 'apps/web/dist' } : {}),
     },
   });

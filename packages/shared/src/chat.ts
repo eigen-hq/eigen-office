@@ -409,6 +409,9 @@ export const chatForwardSchema = z.object({
   text: z.string().trim().max(MAX_MESSAGE_LENGTH),
 });
 
+/** „Als Aufgabe festlegen“: the to-do's id, the app's own – sent again, it is there once. */
+export const chatTodoSchema = z.object({ id: z.uuid() });
+
 /** Longest ahead a message is planned („Später senden“): a year. */
 export const MAX_SCHEDULE_DAYS = 365;
 

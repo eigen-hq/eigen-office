@@ -177,15 +177,22 @@ a scratch clone) plus Office's tests.
   database is never taken over.
   `markKeyRefused` never marks a platform key – nothing in Office could clear it. Started off the platform, its `platform-*` rows are deleted; own keys stay inactive until an
   admin turns one on again.
-- **No AI feature is in the code, the way to the models is open** (the user, 2026-12-25: he builds each
-  one anew, on purpose; no switch, no variable for it). What went: answers and work of the agents,
+- **AI features are built anew, one by one** (the user, 2026-12-25; no switch, no variable for it). The
+  first (2026-12-28): „Als Aufgabe festlegen“ in a message's menu (`services/message-todo.ts`,
+  `useMessageTodo`) – a to-do in the „Eingang“ of who chose it, their own, its author the message's
+  sender (`createTodo`'s `by.from`), `source` `{ kind: 'message' }` linking the message. It is there at
+  once under the message's words; the quick model then gives title and sub-tasks (only for several
+  things asked), nothing where there is no AI. Declined, one's own is dropped, never given back
+  (`declinedTo`). Not in chats with agents. A test's AI goes in with `createTestContext({ aiFetch })`:
+  set on `ctx.deps` later it does nothing and the real service is asked.
+  What went with the old ones: answers and work of the agents,
   the AI in chats, mail, calendar, to-dos, pages, files, calls, videos and pictures, and every job of
   theirs in the background. The last commit with all of it is `9f985ce21` (`git show
 9f985ce21:apps/api/src/services/tool-chat.ts`). What stays: `integration-keys.ts` – `workspaceAiConnection(deps, workspaceId, role)`
   (`default`, `create`, `quick`), `workspaceSpeechConnection`, `workspaceVoiceConnection`,
   `workspaceLiveConnection`, `workspaceImageConnection` – and `ai-providers.ts`, which asks with them
-  (`runTurn`, `runToolCall`, `transcribe`, `generateImage` …); without a caller until something new
-  comes. The tables and what is in them stay too; old messages of agents and the AI are shown.
+  (`runTurn`, `runToolCall`, `transcribe`, `generateImage` …); mostly without a caller until something
+  new comes. The tables and what is in them stay too; old messages of agents and the AI are shown.
 - **Model gateway:** the `platform-ai` key is an OpenAI-compatible one (`custom`, the address
   `AI_GATEWAY_OPENAI_URL`, `…/v1`), its connection `gateway: true`: Chat Completions, the key as
   Bearer, one model name per role (2026-12-15, the user's call: the platform manages the models,
@@ -573,7 +580,7 @@ Card Generated` and the two moderated ones end a task. Our own 502s show to the 
 - Agent titles on to-dos: only who sees the agent (`seesAgent`) reads its title, others „Agent“
   – a private agent's title comes from its private order. `todoByRef` keeps to the caller's
   workspace (an id from another is „No to-do“); a to-do's `source` is the writer's own mail
-  thread, its url https only.
+  thread, its url https only – or a chat's message, which only the server sets.
 - To-do milestones (`todo_milestones`, migration 0169): a place's (one's own or an area's), a
   to-do only takes one of its own place's and drops it when moved. Agents/apps name them
   (`milestone`, found or made). The timeline („Zeitplan“, `TodoTimeline.tsx`) draws a bar from

@@ -32,6 +32,7 @@ import {
   cloudAgents,
   cloudNodes,
   headCovers,
+  integrationKeys,
   todoComments,
   todoMilestones,
   todoProjects,
@@ -49,8 +50,11 @@ import { sendDueScheduled } from '../src/services/chat-scheduled';
 import { addMember, createTestContext, ok, uploadAttachment, type TestContext } from './helpers';
 
 let ctx: TestContext;
+/** The AI service: never the real one – set once the app stands, it would be asked. */
+let askAi: (init?: RequestInit) => Response;
 beforeEach(async () => {
-  ctx = await createTestContext();
+  askAi = () => new Response(null, { status: 503 });
+  ctx = await createTestContext({ aiFetch: (_url, init) => Promise.resolve(askAi(init)) });
 });
 afterEach(() => ctx.cleanup());
 
@@ -1359,6 +1363,100 @@ describe('To-dos', () => {
     expect(
       JSON.parse((await zip.file('meilensteine.json')?.async('string')) ?? '[]'),
     ).toMatchObject([{ name: 'Steuerjahr' }]);
+
+    {
+      // „Als Aufgabe festlegen“: a message becomes one's own to-do in the „Eingang“, by its sender,
+      // the message linked – at once under its words, then titled and split up by the AI.
+      const direct = await ok<{ id: string }>(
+        send('POST', `/workspaces/${ctx.workspaceId}/chat/direct`, { userId: anna.user.id }),
+        200,
+      );
+      const write = (text: string, cookie?: string) =>
+        ok<ChatMessage>(
+          send('POST', `/chat/channels/${direct.id}/messages`, { text }, cookie),
+          201,
+        );
+      await write('Der Termin mit Acme steht');
+      const wish = await write('Schick ihnen das Angebot und **buch** den Raum', anna.cookie);
+      const make = (messageId: string, id: string, cookie?: string) =>
+        send('POST', `/chat/messages/${messageId}/todo`, { id }, cookie);
+      const taskId = crypto.randomUUID();
+      const plain = 'Schick ihnen das Angebot und buch den Raum';
+      // Without an AI its words stay the title; sent again, it is there once; others neither make
+      // one of a message they do not see nor see this one.
+      const task = await ok<Todo>(make(wish.id, taskId), 201);
+      expect(task).toMatchObject({
+        id: taskId,
+        title: plain,
+        areaId: null,
+        triage: true,
+        createdBy: { id: anna.user.id },
+        source: { kind: 'message', channelId: direct.id, messageId: wish.id },
+      });
+      expect(waitsFor(task, ctx.ownerId)).toBe(true);
+      expect((await ok<Todo>(make(wish.id, taskId), 201)).number).toBe(task.number);
+      expect((await make(wish.id, crypto.randomUUID(), vera.cookie)).status).toBe(404);
+      expect((await send('GET', `/todos/${taskId}`, undefined, anna.cookie)).status).toBe(404);
+      // Not in its sender's export either, who does not see it.
+      const hers = await JSZip.loadAsync(
+        await (await ctx.request('/api/me/export', { cookie: anna.cookie })).arrayBuffer(),
+      );
+      expect(await hers.file('todos.json')?.async('string')).not.toContain(taskId);
+      // Declined it is dropped, not given back to who wrote the message.
+      expect(await ok<Todo>(decline(taskId, {}))).toMatchObject({ status: 'canceled' });
+
+      await ctx.deps.background?.idle();
+      await ctx.deps.db.insert(integrationKeys).values({
+        id: 'ai',
+        kind: 'ai',
+        provider: 'openai',
+        apiKey: 'sk-test',
+        hint: 'sk-…',
+        model: 'gut',
+        quickModel: 'schnell',
+        active: true,
+        setAt: ctx.deps.clock.now(),
+      });
+      const askedOf: string[] = [];
+      let said: object = {
+        titel: 'Acme das Angebot schicken und Raum buchen',
+        unteraufgaben: ['Angebot an Acme schicken', 'Raum buchen'],
+      };
+      askAi = (init) => {
+        askedOf.push(String(init?.body));
+        const call = { function: { name: 'aufgabe', arguments: JSON.stringify(said) } };
+        return Response.json({ choices: [{ message: { tool_calls: [call] } }] });
+      };
+      const named = crypto.randomUUID();
+      await ok(make(wish.id, named), 201);
+      await ctx.deps.background?.idle();
+      const all = await list();
+      expect(all.find((each) => each.id === named)).toMatchObject({
+        title: 'Acme das Angebot schicken und Raum buchen',
+        triage: true,
+        createdBy: { id: anna.user.id },
+      });
+      expect(
+        all
+          .filter((each) => each.parentId === named)
+          .map((each) => [each.title, each.triage, each.createdBy?.id])
+          .sort(),
+      ).toEqual([
+        ['Angebot an Acme schicken', true, anna.user.id],
+        ['Raum buchen', true, anna.user.id],
+      ]);
+      // Asked on the quick model, with who wrote it and what was said before.
+      expect(askedOf).toHaveLength(1);
+      expect(askedOf[0]).toContain('schnell');
+      expect(askedOf[0]).toContain('Der Termin mit Acme steht');
+      expect(askedOf[0]).toContain('Anna Lenz: Schick ihnen');
+      // An answer that is none: the message's words stay.
+      said = { titel: '' };
+      const kept = crypto.randomUUID();
+      await ok(make(wish.id, kept), 201);
+      await ctx.deps.background?.idle();
+      expect((await list()).find((each) => each.id === kept)?.title).toBe(plain);
+    }
     leave();
   });
 });

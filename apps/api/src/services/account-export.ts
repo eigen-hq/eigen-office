@@ -672,11 +672,11 @@ async function buildExport(
     ),
   );
 
-  // To-dos: their own, and those they wrote in areas.
+  // To-dos: their own, and those they wrote in areas – not another's own made of their message.
   const todoRows = await db
     .select()
     .from(todos)
-    .where(or(eq(todos.ownerId, userId), eq(todos.createdBy, userId)))
+    .where(or(eq(todos.ownerId, userId), and(eq(todos.createdBy, userId), isNull(todos.ownerId))))
     .orderBy(asc(todos.createdAt));
   const waits = todoRows.length
     ? await db

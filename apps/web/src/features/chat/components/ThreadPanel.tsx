@@ -20,6 +20,7 @@ import { PanelBody, PanelHead, PanelNote } from '@/components/panel';
 import { SidePanel } from '@/components/side-panel';
 import { FileDropHint, useAttachments, useFileDrop } from '@/features/attachments';
 import { useChat } from '../hooks/useChat';
+import { useMessageTodo } from '../hooks/useMessageTodo';
 import { useShownThread } from '../hooks/useShownThread';
 import { Composer } from './Composer';
 import { ForwardDialog } from './ForwardDialog';
@@ -36,6 +37,7 @@ function ThreadBody({ thread, onClose }: { thread: ChatThread; onClose: () => vo
   const post = usePostChatMessage(workspaceId, channelId, ui.me);
   const change = useChangeChatMessage(workspaceId, channelId, ui.me);
   const discard = useDiscardFailedSend(workspaceId, channelId);
+  const todo = useMessageTodo();
   const failedOf = useFailedSends();
   const [editing, setEditing] = useState<string | null>(null);
   const [deleting, setDeleting] = useState<ChatMessage | null>(null);
@@ -47,7 +49,7 @@ function ThreadBody({ thread, onClose }: { thread: ChatThread; onClose: () => vo
     onError: (text, again) =>
       ui.notify(text, 'danger', again && { label: t('Erneut versuchen'), run: again }),
   });
-  // Come from a search's hit: at that message.
+  // Come from a to-do made of an answer here: at that message.
   const found = (useLocation().state as { message?: string } | null)?.message;
   const messages = useMemo(() => [root, ...thread.messages], [root, thread.messages]);
   const { agentPath } = ui;
@@ -102,6 +104,7 @@ function ThreadBody({ thread, onClose }: { thread: ChatThread; onClose: () => vo
         }}
         onDiscard={(message) => discard(message.id)}
         onForward={(message, text) => setForwarding({ message, text })}
+        todo={todo}
         foot={
           canWrite && (
             <div ref={composerRef} className="shrink-0">

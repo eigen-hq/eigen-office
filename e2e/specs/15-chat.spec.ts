@@ -126,6 +126,7 @@ test('Messages: a message is formatted, answered with its quote, found from the 
     'Antworten',
     'Im Thread antworten',
     'Weiterleiten …',
+    'Als Aufgabe festlegen',
     'Anpinnen',
     'Kopieren',
     'Bearbeiten',
@@ -136,6 +137,21 @@ test('Messages: a message is formatted, answered with its quote, found from the 
   await expect(
     answer.locator('[data-hold-ground=true]').getByRole('button', { name: /❤️/ }),
   ).toBeVisible();
+  // „Als Aufgabe festlegen“: in the „Eingang“, by its sender; the menu opens it from then on, and
+  // its „Nachricht“ goes back to the message.
+  await answer.getByText('Ich bringe die').click({ button: 'right' });
+  await page.getByRole('menuitem', { name: 'Als Aufgabe festlegen' }).click();
+  await expect(async () => {
+    await answer.getByText('Ich bringe die').click({ button: 'right' });
+    await page.getByRole('menuitem', { name: 'Aufgabe öffnen' }).click({ timeout: 1000 });
+  }).toPass();
+  await expect(page).toHaveURL(/[?&]aufgabe=/);
+  const task = page.getByRole('complementary').filter({ hasText: 'Quelle' });
+  await expect(task.getByRole('textbox').first()).toHaveValue('Ich bringe die Kabel mit');
+  await expect(task.getByRole('button', { name: 'Annehmen' })).toBeVisible();
+  await task.getByRole('link', { name: 'Nachricht' }).click();
+  await expect(page).not.toHaveURL(/aufgabe=/);
+  await expect(answer).toBeInViewport();
   // The workspace's own emoji: added in „Bibliothek“, then in the picker and in the text.
   const here = page.url();
   await answer.getByText('Ich bringe die').click({ button: 'right' });

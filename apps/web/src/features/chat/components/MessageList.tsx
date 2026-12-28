@@ -46,6 +46,7 @@ import type { RichFieldHandle } from './RichField';
 import { ReplyQuote } from './ReplyQuote';
 import { EmojiPopover } from './reactions/EmojiPopover';
 import { ReactionChips } from './reactions/Reactions';
+import type { MessageTodo } from '../hooks/useMessageTodo';
 import { QUICK_REACTIONS, reactionState, type ReactionState } from './reactions/reaction-state';
 import { ActionContextMenu, type MenuAction } from '@/components/action-menu';
 import { Button } from '@/components/ui/button';
@@ -67,6 +68,7 @@ import {
   ChatsIcon,
   CopyIcon,
   EnvelopeSimpleIcon,
+  ListChecksIcon,
   PencilSimpleIcon,
   PushPinIcon,
   SmileyIcon,
@@ -195,6 +197,18 @@ const swiped = (side: keyof typeof SWIPES, actions: readonly MenuAction[]): Swip
     const action = actions.find((each) => each.label === of);
     return action ? [{ label, tone, icon: action.icon, onSelect: () => action.onSelect() }] : [];
   });
+
+/** Made a to-do, or the one made of it opened. */
+function todoAction(todo: MessageTodo, message: ChatMessage): MenuAction {
+  const made = todo.of(message.id);
+  return made
+    ? { label: t('Aufgabe öffnen'), icon: <ListChecksIcon />, onSelect: () => todo.open(made) }
+    : {
+        label: t('Als Aufgabe festlegen'),
+        icon: <ListChecksIcon />,
+        onSelect: () => todo.make(message),
+      };
+}
 
 /**
  * A message, its menu on a right click or a long press – the emoji in a row on top, then what
@@ -350,6 +364,7 @@ export function MessageList({
   threadOf,
   onForward,
   onPin,
+  todo,
   readBy,
   below,
   callHref,
@@ -416,6 +431,8 @@ export function MessageList({
   onForward?: (message: ChatMessage, text: string) => void;
   /** „Anpinnen“ / „Lösen“, for everyone in the conversation. */
   onPin?: (message: ChatMessage) => void;
+  /** „Als Aufgabe festlegen“, or „Aufgabe öffnen“ where it is one (`useMessageTodo`). */
+  todo?: MessageTodo;
   /** Who has read up to a message: said under one's last one (`null`: nobody yet). */
   readBy?: (message: ChatMessage) => { text: string; title: string } | null;
   /** Under a message's text – a mail's attachments. */
@@ -688,6 +705,7 @@ export function MessageList({
             },
           ]
         : []),
+      ...(reactable && todo ? [todoAction(todo, message)] : []),
       ...(reactable && onPin
         ? [
             {

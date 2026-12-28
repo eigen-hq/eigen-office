@@ -15,6 +15,7 @@ import {
   chatSendSchema,
   chatReadSchema,
   chatScheduleSchema,
+  chatTodoSchema,
   chatUpdateChannelSchema,
   sentFilePlaceSchema,
 } from '@slider/shared';
@@ -61,6 +62,7 @@ import {
   sendScheduledNow,
 } from '../services/chat-scheduled';
 import { pinChat } from '../services/chat-pins';
+import { todoFromMessage } from '../services/message-todo';
 import { linkPreview, linkPreviewImage } from '../services/link-previews';
 import { subscribePush, unsubscribePush, vapidOf } from '../services/web-push';
 
@@ -329,6 +331,12 @@ export function chatRoutes(deps: AppDeps) {
           await forwardMessage(deps, me(c).id, c.req.param('messageId'), channelId, text),
           201,
         );
+      })
+      /** „Als Aufgabe festlegen“: into the caller's „Eingang“, its sender the author. */
+      .post('/chat/messages/:messageId/todo', viewer, async (c) => {
+        const { id } = await readJson(c, chatTodoSchema);
+        limitWrites(c, me(c).id);
+        return c.json(await todoFromMessage(deps, me(c).id, c.req.param('messageId'), id), 201);
       })
       .delete('/chat/messages/:messageId', viewer, async (c) =>
         c.json(await deleteMessage(deps, me(c).id, c.req.param('messageId'))),

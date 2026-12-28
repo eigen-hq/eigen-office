@@ -400,6 +400,22 @@ const todoDelete = todoKind<readonly string[], void>(
 
 export const useCreateTodo = (workspaceId: string) => useUnsent(todoCreate, { workspaceId });
 
+/** „Als Aufgabe festlegen“: a chat's message (its id) as a to-do in one's „Eingang“. */
+export function useMessageToTodo(workspaceId: string) {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: (messageId: string) =>
+      api.post<Todo>(`/chat/messages/${messageId}/todo`, { id: crypto.randomUUID() }),
+    // In the lists at once: the message's menu opens it from now on.
+    onSuccess: (todo) => {
+      updateLists(queryClient, workspaceId, (list) =>
+        list.some((each) => each.id === todo.id) ? list : [...list, todo],
+      );
+      return settle(queryClient, workspaceId)();
+    },
+  });
+}
+
 /** A change shows at once – status, priority, who, due date, words. */
 export const useUpdateTodo = (workspaceId: string) => useUnsent(todoUpdate, { workspaceId });
 

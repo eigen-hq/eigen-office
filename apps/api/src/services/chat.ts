@@ -1668,6 +1668,59 @@ export async function forwardMessage(
   return dto;
 }
 
+/** How much of the talk around a message goes with it ({@link messageInTalk}): before, after. */
+const TALK_BEFORE = 30;
+const TALK_AFTER = 10;
+
+/**
+ * A message the caller sees, with the talk around it – of its thread, where it stands in one, else
+ * of the conversation – oldest first, and who wrote each (`null`: gone).
+ */
+export async function messageInTalk(deps: Deps, userId: string, messageId: string) {
+  const [message] = await deps.db.select().from(chatMessages).where(eq(chatMessages.id, messageId));
+  if (!message || message.deletedAt || message.callId) throw messageNotFound();
+  const { row: channel } = await seen(deps, userId, message.channelId);
+  const { threadId } = message;
+  const here = and(
+    eq(chatMessages.channelId, channel.id),
+    threadId
+      ? or(eq(chatMessages.threadId, threadId), eq(chatMessages.id, threadId))
+      : isNull(chatMessages.threadId),
+    isNull(chatMessages.deletedAt),
+    isNull(chatMessages.callId),
+  );
+  const [before, after, [answered]] = await Promise.all([
+    deps.db
+      .select()
+      .from(chatMessages)
+      .where(and(here, lt(chatMessages.seq, message.seq)))
+      .orderBy(desc(chatMessages.seq))
+      .limit(TALK_BEFORE),
+    deps.db
+      .select()
+      .from(chatMessages)
+      .where(and(here, gt(chatMessages.seq, message.seq)))
+      .orderBy(asc(chatMessages.seq))
+      .limit(TALK_AFTER),
+    message.replyTo
+      ? deps.db
+          .select()
+          .from(chatMessages)
+          .where(and(eq(chatMessages.id, message.replyTo), isNull(chatMessages.deletedAt)))
+      : Promise.resolve([]),
+  ]);
+  const talk = [...before.reverse(), message, ...after];
+  const people = await peopleOf(deps.db, channel.workspaceId);
+  const agents = await agentTitles(deps.db, answered ? [answered, ...talk] : talk);
+  const writer = (row: ChatMessageRow): string | null =>
+    row.ai
+      ? AI_NAME
+      : row.agentId
+        ? (agents.get(row.agentId) ?? 'Agent')
+        : ((row.userId && people.get(row.userId)?.name) ?? null);
+  return { channel, message, talk, answered, writer, me: people.get(userId)?.name ?? null };
+}
+
 /** Where a conversation is, for {@link callableHere}. */
 const hereOf = (ctx: CloudCtx, row: ChatChannelRow) => ({
   id: row.id,

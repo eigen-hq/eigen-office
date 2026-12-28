@@ -27,7 +27,8 @@ export const PANEL_PARAMS: readonly string[] = [...SIDE_PANEL_PARAMS, ...PANELS.
  * Where a way leads with the panel open beside the page taken along: from one Cloud page to
  * another, the panel stays until ✕ or Esc closes it. Untouched (`null`): a way within the same
  * page (the panel's own close is one), out of Cloud, relative, or one that names a panel itself.
- * A thread stays with its conversation.
+ * A thread stays with its conversation. Nor to one message (a to-do's „Quelle“, `toMessage`): the panel
+ * would lie over it.
  */
 function keptPanel(from: Pick<Path, 'pathname' | 'search'>, to: To, base: string) {
   const target = typeof to === 'string' ? parsePath(to) : to;
@@ -55,14 +56,17 @@ function keptPanel(from: Pick<Path, 'pathname' | 'search'>, to: To, base: string
 
 type DataRouter = NonNullable<ContextType<typeof UNSAFE_DataRouterContext>>['router'];
 
+/** A way to a message of a chat (`state.message`). */
+const toMessage = (options?: { state?: { message?: unknown } | null }) => !!options?.state?.message;
+
 /** Puts `keptPanel` in front of the router's every way; gives back what takes it out again. */
 function keepPanel(router: DataRouter, base: string) {
   const navigate = router.navigate;
-  router.navigate = ((to: To | number | null, options?: object) =>
+  router.navigate = ((to: To | number | null, options?: Parameters<typeof toMessage>[0]) =>
     typeof to === 'number'
       ? navigate(to)
       : navigate(
-          (to !== null && keptPanel(router.state.location, to, base)) || to,
+          (to !== null && !toMessage(options) && keptPanel(router.state.location, to, base)) || to,
           options,
         )) as typeof navigate;
   return () => {

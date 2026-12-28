@@ -1,5 +1,5 @@
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
-import { Link, useNavigate } from 'react-router';
+import { Link, useLocation, useNavigate } from 'react-router';
 import {
   CONVERSATION_AGENT_TAG,
   callableHere,
@@ -50,6 +50,7 @@ import { ForwardDialog } from './components/ForwardDialog';
 import { LOG_UNDER_TABS, MessageList } from './components/MessageList';
 import { NotFound } from './components/NotFound';
 import { NewThreadLines, PinnedLines } from './components/PinnedLines';
+import { useMessageTodo } from './hooks/useMessageTodo';
 import { useShownThread } from './hooks/useShownThread';
 import { ReplyBar } from './components/ReplyQuote';
 import { ScheduledLines } from './components/ScheduledLine';
@@ -215,7 +216,8 @@ export function Conversation({
   const [replyingTo, setReplyingTo] = useState<ChatMessage | null>(null);
   // „Weiterleiten …“: the message, and its words as they read.
   const [forwarding, setForwarding] = useState<{ message: ChatMessage; text: string } | null>(null);
-  // A pinned one clicked: gone to, its older messages loaded first.
+  const todo = useMessageTodo();
+  // A pinned one clicked, or come from the to-do made of one: gone to, its older messages loaded first.
   const [goingTo, setGoingTo] = useState<{ id: string } | null>(null);
   const composerRef = useRef<HTMLDivElement>(null);
   const phone = useMediaQuery(PHONE_QUERY);
@@ -264,6 +266,17 @@ export function Conversation({
     setAdding(false);
     setSearch('');
     setGoingTo(null);
+  }
+  const location = useLocation();
+  const [came, setCame] = useState<string | null>(null);
+  if (came !== location.key) {
+    setCame(location.key);
+    const { message } = (location.state as { message?: string } | null) ?? {};
+    // One in a thread: the thread beside it goes there itself.
+    if (message && !thread.id) {
+      setSearch('');
+      setGoingTo({ id: message });
+    }
   }
 
   // Searched, its older messages come in too: the search looks through the whole conversation.
@@ -592,6 +605,7 @@ export function Conversation({
                 onReply={channel.canWrite ? reply : undefined}
                 onThread={(message) => thread.open(message.id)}
                 onForward={(message, text) => setForwarding({ message, text })}
+                todo={todo}
                 onPin={channel.canWrite ? change.pin : undefined}
                 readBy={(message) =>
                   readByLine(page?.reads ?? {}, message.seq, people, channel.kind === 'direct')

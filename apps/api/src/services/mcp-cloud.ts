@@ -1405,7 +1405,12 @@ async function runTodoTool(call: Call, name: TodoToolName, raw: unknown): Promis
         line(todo, around),
         waiting ? `\nWaiting on it: ${waiting}` : '',
         todo.description ? `\n${todo.description}` : '',
-        todo.source?.url ? `\nFrom a mail; where it is done: ${todo.source.url}` : '',
+        todo.source?.kind === 'mail' && todo.source.url
+          ? `\nFrom a mail; where it is done: ${todo.source.url}`
+          : '',
+        todo.source?.kind === 'message'
+          ? `\nFrom a message in conversation ${todo.source.channelId}`
+          : '',
         todo.attachments?.length
           ? `\nFiles on it:\n${todo.attachments.map((file) => `- ${file.id}: ${file.name}`).join('\n')}`
           : '',

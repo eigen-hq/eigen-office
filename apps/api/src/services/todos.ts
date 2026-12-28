@@ -22,6 +22,7 @@ import {
   type TodoEventField,
   type TodoMilestone,
   type TodoProject,
+  type TodoSource,
   type TodoStatus,
   type Viewer,
 } from '@slider/shared';
@@ -73,6 +74,11 @@ interface By {
   viewer?: Viewer;
   /** An AI as the person (an app over MCP): its addresses stay plain links. */
   ai?: boolean;
+  /**
+   * Made out of what another wrote (`message-todo.ts`): that one is its author, it waits in the
+   * „Eingang“ of the person who made it. What they may is still what is checked.
+   */
+  from?: { userId: string | null; agentId: string | null; source: TodoSource | null };
 }
 const NO_SENDING = 'Ein Agent teilt keine Aufgabe einem anderen Agenten zu.';
 
@@ -419,7 +425,8 @@ export async function createTodo(
     if (!id) return null;
     const [row] = await deps.db.select().from(todos).where(eq(todos.id, id));
     if (!row) return null;
-    if (row.createdBy !== userId || row.workspaceId !== workspaceId) throw todoNotFound();
+    if (![row.createdBy, row.ownerId].includes(userId) || row.workspaceId !== workspaceId)
+      throw todoNotFound();
     return getTodo(deps, userId, id);
   };
   const known = await there();
@@ -480,13 +487,16 @@ export async function createTodo(
             startOn: asked('startOn') ?? null,
             dueOn: asked('dueOn') ?? null,
             milestoneId: asked('milestoneId') ?? null,
-            source: input.source ?? null,
+            source: by.from ? by.from.source : (input.source ?? null),
             attachments: files,
-            createdBy: userId,
+            createdBy: by.from ? by.from.userId : userId,
+            createdByAgent: by.from?.agentId ?? null,
             parentId: input.parentId ?? null,
             // Someone made it for others, not doing it with them: it waits to be taken in. A
             // sub-task goes with its to-do: taken in with it, or waiting with it.
-            triage: parent ? parent.triage : !!assigneeIds?.length && !assigneeIds.includes(userId),
+            triage: parent
+              ? parent.triage
+              : !!by.from || (!!assigneeIds?.length && !assigneeIds.includes(userId)),
             completedAt: isOpenTodo(status) ? null : now,
             createdAt: now,
             updatedAt: now,

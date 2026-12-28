@@ -36,8 +36,13 @@ export const TODO_PRIORITY_LABELS: Record<TodoPriority, string> = {
   4: 'Niedrig',
 };
 
-/** Where a to-do came from: a mail conversation (its „Zu tun“) – opened from it. */
-export type TodoSource = { kind: 'mail'; threadId: string; url?: string; label?: string };
+/**
+ * Where a to-do came from, opened from it: a mail conversation (its „Zu tun“), or a message of a
+ * chat („Als Aufgabe festlegen“) – `threadId`: it stands in the thread under that one.
+ */
+export type TodoSource =
+  | { kind: 'mail'; threadId: string; url?: string; label?: string }
+  | { kind: 'message'; channelId: string; messageId: string; threadId?: string };
 
 export const MAX_TODO_TITLE = 300;
 export const MAX_TODO_DESCRIPTION = 20_000;
@@ -288,12 +293,14 @@ export const waitingTodos = (
  * Whom a to-do declined by `userId` goes back to: the person who wrote it, into their „Eingang“
  * with the reason (the user, 2026-12-24). `null` – an agent wrote it, it is one's own or with its
  * writer already –: it is dropped („Verworfen“), unless others do it too (`staysWithOthers`).
+ * One's own (no area) too, whoever wrote the message it came from: nobody else sees it.
  */
 export const declinedTo = (
-  todo: Pick<Todo, 'agent' | 'createdBy' | 'assignees'>,
+  todo: Pick<Todo, 'agent' | 'areaId' | 'createdBy' | 'assignees'>,
   userId: string,
 ): Author | null =>
   !todo.agent &&
+  todo.areaId &&
   todo.createdBy &&
   todo.createdBy.id !== userId &&
   !isAssigned(todo, todo.createdBy.id) &&

@@ -9,9 +9,11 @@ import {
   type Author,
   type Todo,
   type TodoChange,
+  type TodoSource,
 } from '@slider/shared';
 import {
   ArrowSquareOutIcon,
+  ChatCircleIcon,
   CheckIcon,
   EnvelopeSimpleIcon,
   ListChecksIcon,
@@ -39,7 +41,7 @@ import {
   rowMarkClass,
   rowMinHeightClass,
 } from '@/lib/page-row';
-import { CLOUD_TODO_PARAM, routes } from '@/lib/routes';
+import { CLOUD_THREAD_PARAM, CLOUD_TODO_PARAM, routes } from '@/lib/routes';
 import { cn } from '@/lib/utils';
 import { useEscapeToClose } from '@/hooks/use-escape-to-close';
 import { ConfirmDialog } from '@/components/confirm-dialog';
@@ -371,6 +373,26 @@ function TodoDetail({
 
 const SOURCE_CLASS = cn('mr-2 flex min-w-0 items-center gap-1.5', rowHeightClass);
 
+/** The message it was made of, opened where it stands – while one still sees its conversation. */
+function MessageSource({ source }: { source: Extract<TodoSource, { kind: 'message' }> }) {
+  const chat = useChatOrNull();
+  const channel = chat?.channel(source.channelId);
+  if (!chat || !channel) return <span>{t('Nachricht')}</span>;
+  const thread = source.threadId
+    ? `?${CLOUD_THREAD_PARAM}=${encodeURIComponent(source.threadId)}`
+    : '';
+  return (
+    <Link
+      href={`${chat.pathOf(channel)}${thread}`}
+      routerOptions={{ state: { message: source.messageId } }}
+      className={SOURCE_CLASS}
+    >
+      <ChatCircleIcon className="size-4 shrink-0" />
+      {t('Nachricht')}
+    </Link>
+  );
+}
+
 /** What is set for it, a row each, and where it comes from. */
 function Facts({ todo, onChange }: { todo: Todo; onChange: (change: TodoChange) => void }) {
   const ui = useCloud();
@@ -461,7 +483,8 @@ function Facts({ todo, onChange }: { todo: Todo; onChange: (change: TodoChange) 
               {t('Mail')}
             </Link>
           )}
-          {todo.source.url && (
+          {todo.source.kind === 'message' && <MessageSource source={todo.source} />}
+          {todo.source.kind === 'mail' && todo.source.url && (
             <Link
               href={todo.source.url}
               target="_blank"
