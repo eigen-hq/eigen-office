@@ -19,7 +19,6 @@ export function ProfileCover({ workspaceId, userId }: { workspaceId: string; use
         {cover && <CoverPicture cover={cover} />}
         <PictureChange
           label="Titelbild ändern"
-          title="Steht oben im Chat mit dir"
           actions={choices}
           busy={uploading}
           className="rounded-lg"

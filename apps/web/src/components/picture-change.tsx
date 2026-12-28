@@ -12,15 +12,12 @@ import { cn } from '@/lib/utils';
  */
 export function PictureChange({
   label,
-  title,
   actions,
   busy = false,
   className,
 }: {
   /** What it changes: „Profilbild ändern“. */
   label: string;
-  /** Where the picture shows, on hover – where that does not go without saying. */
-  title?: string;
   actions: readonly MenuAction[];
   /** On its way up: shown without a pointer too, nothing else to pick till then. */
   busy?: boolean;
@@ -34,7 +31,6 @@ export function PictureChange({
       className="absolute inset-0"
       align="start"
       triggerPlain
-      {...(title && { triggerTitle: title })}
       triggerClassName={cn('group/picture block size-full overflow-hidden', className)}
       triggerChip={
         <span
