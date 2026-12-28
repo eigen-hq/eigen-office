@@ -658,7 +658,8 @@ Card Generated` and the two moderated ones end a task. Our own 502s show to the 
 - „Archiv“ of the to-dos (the user, 2026-12-28): done or dropped 14 days ago or longer (`isArchivedTodo`, from
   `completedAt`) – no status, nothing moves it: opened again it is out. The days (7, 14, 30) are picked in
   „Darstellung“ (`lib/preferences/archive-days.ts`, this browser's). An entry of the filter, off (`?archiv=an`), a group in
-  the list, a column on the board nothing is dropped into; a search always goes through it. `listTodos` sends
+  the list, a column on the board nothing is dropped into. A search goes only through what the filter shows, the „Archiv“ too
+  only when it is on; a search over the whole workspace, once there is one, is to find everything. `listTodos` sends
   every open to-do and the 2000 finished ones changed last.
 - Settings (`services/agent-settings.ts`): only what the server keeps – name, colour (comments
   follow), call voice, mail check interval; mailbox settings are `update_mailbox`, an area's

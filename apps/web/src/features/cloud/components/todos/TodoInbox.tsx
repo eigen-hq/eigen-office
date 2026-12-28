@@ -686,14 +686,13 @@ export function TodoInbox({
   // and column; what waits in the „Eingang“ stays there.
   const [archiveDays] = useArchiveDays();
   const archived = (todo: Todo) => !inInbox(todo, ui.userId) && isArchivedTodo(todo, archiveDays);
-  // Searched through always: hidden, an old one would seem deleted.
-  const archive = inbox.archive || !!inbox.query.trim() || (inbox.view === 'list' && searching);
-  // „Eingang“ and „Archiv“ shown by their own choice in the filter, the others by their status.
+  // „Eingang“ and „Archiv“ shown by their own choice in the filter, the others by their status. A
+  // search goes through what is shown, no further (the user, 2026-12-28).
   const shown = (todos ?? []).filter((todo) =>
     inInbox(todo, ui.userId)
       ? inbox.triage
       : archived(todo)
-        ? archive
+        ? inbox.archive
         : inbox.statuses.includes(todo.status),
   );
   const placeName = (todo: Todo) =>
@@ -989,7 +988,7 @@ function TodoBoard({
   statuses: readonly TodoStatus[];
   /** Whether it stands in the „Archiv“. */
   archived: (todo: Todo) => boolean;
-  /** Its column stands even empty: the filter asks for it (else only with what a search found). */
+  /** Its column stands: the filter asks for it. */
   archive: boolean;
   /** A card's press or Enter opens it beside the page. */
   onOpen: (id: string) => void;
@@ -1012,7 +1011,6 @@ function TodoBoard({
     todos.filter((todo) => inInbox(todo, ui.userId)),
     ui.userId,
   );
-  const old = todos.filter(archived);
   return (
     <div className="flex min-h-0 flex-1 gap-4 overflow-x-auto overscroll-x-contain pb-4">
       {/* New from outside first, as the list's group – taken in by a drag, or in its panel. */}
@@ -1037,8 +1035,14 @@ function TodoBoard({
           add={add && isOpenTodo(status) ? () => add(status) : undefined}
         />
       ))}
-      {(archive || old.length > 0) && (
-        <BoardColumn column="archive" todos={old} onMove={move} onOpen={onOpen} add={undefined} />
+      {archive && (
+        <BoardColumn
+          column="archive"
+          todos={todos.filter(archived)}
+          onMove={move}
+          onOpen={onOpen}
+          add={undefined}
+        />
       )}
     </div>
   );
