@@ -2,6 +2,8 @@ import { mkdirSync } from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { expect, test as base, type Page } from '@playwright/test';
+import { slowed } from './slow';
+import { startOffice, type Office } from './office';
 
 const shotsDir = process.env.E2E_SHOTS
   ? path.resolve(process.env.E2E_SHOTS_DIR ?? fileURLToPath(new URL('./.shots', import.meta.url)))
@@ -49,11 +51,51 @@ export async function shot(page: Page, name: string): Promise<void> {
 }
 
 /**
- * `page` that fails the test on uncaught errors and `console.error` in the browser. Expected
- * errors (e.g. a 404 the test provokes) go into `allowConsoleErrors`.
+ * Every test on an empty instance of its own (`office`). `page` fails the test on uncaught errors
+ * and `console.error` in the browser. Expected errors (e.g. a 404 the test provokes) go into
+ * `allowConsoleErrors`.
  */
-export const test = base.extend<{ allowConsoleErrors: RegExp[] }>({
+export const test = base.extend<
+  { allowConsoleErrors: RegExp[]; office: Office; longer: void },
+  { slow: void }
+>({
+  slow: [
+    async ({ browser }, use) => {
+      if (process.env.E2E_SLOW) slowed(browser);
+      await use();
+    },
+    { scope: 'worker', auto: true },
+  ],
   allowConsoleErrors: [[], { option: true }],
+  longer: [
+    // eslint-disable-next-line no-empty-pattern
+    async ({}, use, testInfo) => {
+      if (process.env.E2E_SLOW) testInfo.setTimeout(testInfo.timeout * 4);
+      await use();
+    },
+    { auto: true },
+  ],
+  office: [
+    // eslint-disable-next-line no-empty-pattern
+    async ({}, use, testInfo) => {
+      const office = await startOffice(testInfo.parallelIndex);
+      await use(office);
+      await office.stop();
+    },
+    { timeout: 90_000 },
+  ],
+  baseURL: ({ office }, use) => use(office.origin),
+  // The side bar with its names, as the specs find it; it comes folded.
+  storageState: ({ office }, use) =>
+    use({
+      cookies: [],
+      origins: [
+        {
+          origin: office.origin,
+          localStorage: [{ name: 'slider.cloud.sidebar', value: 'open' }],
+        },
+      ],
+    }),
   page: async ({ page, allowConsoleErrors }, use) => {
     const errors: string[] = [];
     page.on('pageerror', (error) => errors.push(`pageerror: ${error.message}`));

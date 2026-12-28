@@ -10,7 +10,8 @@ edits, access boundaries, corrupted documents and concurrency.
 ```sh
 bun run test               # all Vitest projects (CI: API split in 5 via scripts/api-test-group.ts)
 bun run e2e                # Playwright, dev server
-bun run e2e:bundle         # Playwright, production bundle (+ service worker), „without a connection“ on an instance of its own
+bun run e2e:bundle         # Playwright, production bundle (+ service worker, „without a connection“), three files at once
+bun run e2e:slow           # e2e:bundle with slowed pages and late answers: before a push
 bunx vitest list --no-staticParse --json                     # inventory incl. each variant
 bunx playwright test -c e2e/playwright.config.ts --list
 TEST_DATABASE_URL=… bun run test --project api apps/api/test/postgres.test.ts  # disposable Postgres
@@ -28,10 +29,19 @@ TEST_DATABASE_URL=… bun run test --project api apps/api/test/postgres.test.ts 
 - While `bun run dev` runs, `bun run e2e` does not start (Vite's command lock: one dev server per
   project). `bun run e2e:bundle` needs no second Vite.
 
+- Every e2e test, and every second try in CI, starts on an empty instance of its own (`e2e/office.ts`,
+  the `office` fixture): a spec makes what it needs itself.
+- Red on GitHub, green here: a test that goes on before the page is ready. `bun run e2e:slow`
+  (`e2e/slow.ts`: every page's CPU 6× slower, every answer 0.2 s later) shows many of these, not
+  each one every time (tried on undone fixes, 2026-12-28; the efficiency cores by `taskpolicy -b`
+  showed fewer). First look whether the app itself loses something: that day two did – letters
+  typed while a Startseite is made, a planned message edited at once. Then let the test wait for
+  what a person would see, never a fixed time.
+
 ## Scratch e2e
 
-- Copy `e2e/playwright.config.ts` with own ports and data dir and a longer timeout; run a
-  scratch spec; delete both after.
+- A scratch spec: `e2e/specs/zz-*.spec.ts`, run by its name; delete it after. Beside another run it
+  needs own ports (`e2e/office.ts`).
 - Screenshots: `E2E_SHOTS=1 E2E_SHOTS_DIR=<dir>`. Headless Playwright hides scroll bars
   (`--hide-scrollbars`): to see/measure one that takes room, a scratch config with
   `launchOptions: { ignoreDefaultArgs: ['--hide-scrollbars'] }`.

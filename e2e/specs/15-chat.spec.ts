@@ -223,6 +223,8 @@ test('Messages: a message is formatted, answered with its quote, found from the 
   const form = page.getByRole('form', { name: 'Nachricht schreiben' });
   await expect(form.getByText('Aufbauplan.txt')).toHaveCount(1);
   await expect(form.getByText('Notizen.txt')).toHaveCount(1);
+  // Up on the server: „Senden“ does nothing before.
+  await expect(form.locator('[aria-busy=true]')).toHaveCount(0);
   await expect(page.getByRole('button', { name: 'Senden', exact: true })).toBeEnabled();
   await field.press('Enter');
   await expect(page.locator('[data-message]').last()).toContainText('Aufbauplan.txt');
@@ -324,8 +326,14 @@ test('Messages: a message is formatted, answered with its quote, found from the 
   await expect(quick.getByRole('menuitem', { name: 'Neues Profil' })).toHaveCount(0);
   // Deleted (it asks), the first is on again; the others stay after a reload.
   await quick.getByRole('menuitem', { name: 'Löschen' }).click();
+  // Kept by the server before the reload: else it is there again.
+  const deleted = page.waitForResponse(
+    (response) =>
+      response.url().includes('side-bar-profiles') && response.request().method() === 'PUT',
+  );
   await page.getByRole('alertdialog').getByRole('button', { name: 'Löschen' }).click();
   await expect(appName).toHaveAccessibleName('Schnellwechsel | Standard');
+  await deleted;
   await page.reload();
   await appName.click();
   await expect(appName).toHaveAccessibleName('Schnellwechsel | Fokus');
@@ -429,7 +437,8 @@ test('Messages: a message is formatted, answered with its quote, found from the 
   await page.request.post(`/api/cloud/agents/${agent.id}/messages`, { data: { text: 'Hallo' } });
   await page.goto(`/w/${workspace!.id}/dateien`);
   // It goes on to the place one was last in: a click before that is lost.
-  await expect(page).toHaveURL(/\/dateien\/[^/]+/);
+  await expect(page).toHaveURL(/\/dateien\/bereich\/[^/]+\/seite$/);
+  await expect(page.locator('.page-head h1')).toHaveText('Mein Workspace');
   await expect(bar.locator(`a[href$="${agent.id}"]`)).toHaveCount(0);
   await bar.getByRole('link', { name: 'Agenten' }).click();
   const rows = page.getByRole('grid', { name: 'Mein Agent', exact: true });

@@ -3,8 +3,8 @@ name: CI
 # Every check of the repository: lint, typecheck, build, the Vitest suite (API on PGlite in five
 # groups), e2e, Postgres driver/migrations, the container image built and smoke-tested (amd64 and
 # arm64) and the secret scan. It runs by hand (Actions → CI → Run workflow) and is
-# called by publish.yml on every release before anything goes out – a release whose checks fail
-# goes nowhere. What a release builds and uploads (container image, desktop apps) is release.yml,
+# called by publish.yml on a release whose commit has no green run yet, before anything goes out –
+# a release whose checks fail goes nowhere. What a release builds and uploads (container image, desktop apps) is release.yml,
 # after these checks.
 #
 # Pushes to main, tags and pull requests start no run (secrets.yml scans every push).
@@ -87,10 +87,26 @@ jobs:
       - run: bun install --frozen-lockfile
       - run: ${{ matrix.run }}
 
+  # The browser tests, each spec file on a runner of its own (Playwright's --shard: a new spec is in
+  # by itself). „build“ is the production build served by the API itself (WEB_DIST_DIR) like in the
+  # container: built chunks, lazy routes, SPA fallback, document headers. Every test and every
+  # second try starts on an empty instance (e2e/office.ts); what passed only at the second try is
+  # noted on the run.
   e2e:
-    name: End-to-end (Playwright)
+    name: End-to-end (${{ matrix.name }})
     runs-on: ubuntu-latest
     timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { name: dev 1/3, run: e2e, shard: 1/3, id: dev-1 }
+          - { name: dev 2/3, run: e2e, shard: 2/3, id: dev-2 }
+          - { name: dev 3/3, run: e2e, shard: 3/3, id: dev-3 }
+          - { name: build 1/4, run: 'e2e:bundle', shard: 1/4, id: build-1 }
+          - { name: build 2/4, run: 'e2e:bundle', shard: 2/4, id: build-2 }
+          - { name: build 3/4, run: 'e2e:bundle', shard: 3/4, id: build-3 }
+          - { name: build 4/4, run: 'e2e:bundle', shard: 4/4, id: build-4 }
     steps:
       - uses: actions/checkout@v5
         with:
@@ -118,15 +134,13 @@ jobs:
       - name: Install chromium system dependencies
         if: steps.browsers.outputs.cache-hit == 'true'
         run: npx playwright install-deps chromium
-      - run: bun run e2e
-      # Once more against the production build, served by the API itself (WEB_DIST_DIR) like in
-      # the container: built chunks, lazy routes, SPA fallback, document headers.
-      - run: bun run e2e:bundle
+      - run: bun run ${{ matrix.run }} --shard=${{ matrix.shard }}
+      # Also when the second try passed: the first one's trace says why.
       - name: Upload report and traces
-        if: failure()
+        if: ${{ !cancelled() }}
         uses: actions/upload-artifact@v4
         with:
-          name: playwright-report
+          name: playwright-report-${{ matrix.id }}
           path: |
             e2e/.report
             e2e/.results

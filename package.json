@@ -24,6 +24,7 @@
     "test": "vitest run",
     "e2e": "playwright test -c e2e/playwright.config.ts",
     "e2e:bundle": "E2E_BUNDLE=1 playwright test -c e2e/playwright.config.ts",
+    "e2e:slow": "E2E_BUNDLE=1 E2E_SLOW=1 playwright test -c e2e/playwright.config.ts",
     "lint": "eslint .",
     "security:secrets": "sh scripts/check-secrets.sh",
     "format": "prettier --write ."
