@@ -32,6 +32,7 @@ import { ActionMenu, type MenuAction } from '@/components/action-menu';
 import { Spinner } from '@/components/ui/spinner';
 import { Empty as UiEmpty } from '@/components/ui/empty';
 import { DownloadSimpleIcon, FileTextIcon, LockSimpleIcon, TrashIcon } from '@phosphor-icons/react';
+import { t } from '@/lib/i18n';
 
 /*
  * A page open in Cloud: its title, the row under it (the tools on the left, its search on the
@@ -49,8 +50,8 @@ import { DownloadSimpleIcon, FileTextIcon, LockSimpleIcon, TrashIcon } from '@ph
 const SYNC_LABEL: Record<PageSyncState, string | null> = {
   saved: null,
   saving: null,
-  offline: 'Offline',
-  signedOut: 'Abgemeldet',
+  offline: t('Offline'),
+  signedOut: t('Abgemeldet'),
 };
 
 interface PageScreenProps {
@@ -251,8 +252,8 @@ export function PageScreen({
       <TitleInput
         key={name}
         defaultValue={name}
-        aria-label="Titel"
-        placeholder="Ohne Titel"
+        aria-label={t('Titel')}
+        placeholder={t('Ohne Titel')}
         onBlur={(event) => commitName(event.currentTarget.value)}
         onKeyDown={(event) => {
           if (event.key === 'Enter' || event.key === 'Escape') {
@@ -278,7 +279,7 @@ export function PageScreen({
   const menu: MenuAction[] = node
     ? [
         {
-          label: 'Herunterladen',
+          label: t('Herunterladen'),
           icon: <DownloadSimpleIcon />,
           onSelect: () => ui.download([node]),
         },
@@ -289,7 +290,7 @@ export function PageScreen({
         !(isHomePage(node.name) && node.areaId !== null && node.parentId === null)
           ? [
               {
-                label: 'Löschen',
+                label: t('Löschen'),
                 icon: <TrashIcon />,
                 tone: 'danger' as const,
                 onSelect: () =>
@@ -313,7 +314,10 @@ export function PageScreen({
         ? placeActions
         : menu.length > 0 && (
             // On a phone too at the right of the first row, not beside the bar (the user, 2026-12-25).
-            <ActionMenu label={`Aktionen für „${name || 'Seite'}“`} actions={menu} />
+            <ActionMenu
+              label={t('Aktionen für „{{name}}“', { name: name || t('Seite') })}
+              actions={menu}
+            />
           )}
       {picture.picker}
     </div>
@@ -346,14 +350,14 @@ export function PageScreen({
     ) : status === 404 ? (
       <Empty
         icon={FileTextIcon}
-        title="Seite nicht gefunden"
-        message="Sie wurde gelöscht oder der Link stimmt nicht."
+        title={t('Seite nicht gefunden')}
+        message={t('Sie wurde gelöscht oder der Link stimmt nicht.')}
       />
     ) : status === 403 ? (
       <Empty
         icon={LockSimpleIcon}
-        title="Kein Zugriff"
-        message="Diese Seite ist nicht für dich freigegeben."
+        title={t('Kein Zugriff')}
+        message={t('Diese Seite ist nicht für dich freigegeben.')}
       />
     ) : opened.error ? (
       <LoadFailed message={opened.error.message} onRetry={() => void opened.refetch()} />
@@ -366,7 +370,7 @@ export function PageScreen({
   if (beside)
     return (
       <PageBeside
-        label={name || 'Neue Notiz'}
+        label={name || t('Neue Notiz')}
         status={syncState}
         tools={opened.error ? undefined : toolsPlace}
         head={beside}
@@ -376,7 +380,7 @@ export function PageScreen({
     );
   return (
     <CloudPage
-      docTitle={docTitle ?? (name || 'Seite')}
+      docTitle={docTitle ?? (name || t('Seite'))}
       title={heading}
       subtitle={subtitle}
       {...(cover !== undefined && { cover: (ownHead ? picture.preview : null) ?? cover })}

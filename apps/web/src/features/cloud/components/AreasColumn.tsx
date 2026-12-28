@@ -58,12 +58,13 @@ import {
   withOwnArea,
   type AreaTab,
 } from '../lib/areas';
+import { t } from '@/lib/i18n';
 
 /** How the areas are listed (the user, 2026-12-21), kept in this browser. */
 const AREA_SORTS = [
-  { value: 'made', label: 'Wie angelegt' },
-  { value: 'name', label: 'Name' },
-  { value: 'active', label: 'Zuletzt aktiv' },
+  { value: 'made', label: t('Wie angelegt') },
+  { value: 'name', label: t('Name') },
+  { value: 'active', label: t('Zuletzt aktiv') },
 ] as const;
 type AreaSort = (typeof AREA_SORTS)[number]['value'];
 const AREA_SORT_KEY = 'slider.community.areaSort';
@@ -88,8 +89,8 @@ export function AreaSortMenu({
 
 /** The areas in use, and those in „Archiv“ (the user, 2026-12-26). */
 const AREA_TABS = [
-  { value: 'areas', label: 'Bereiche', icon: UsersFourIcon },
-  { value: 'archive', label: 'Archiv', icon: ArchiveIcon },
+  { value: 'areas', label: t('Bereiche'), icon: UsersFourIcon },
+  { value: 'archive', label: t('Archiv'), icon: ArchiveIcon },
 ] as const;
 export const areaTabPlace = (tab: AreaTab) => ({
   of: 'bereiche',
@@ -100,7 +101,7 @@ export function AreaListTabs() {
   const { areaTab, setAreaTab } = useCloud();
   return (
     <SegmentedControl
-      label="Bereiche zeigen"
+      label={t('Bereiche zeigen')}
       segments={AREA_TABS}
       value={areaTab}
       onChange={setAreaTab}
@@ -377,7 +378,7 @@ export function AreasList({
           {...moving(null)}
           key={DRAFT_AREA}
           id={DRAFT_AREA}
-          textValue="Neuer Bereich"
+          textValue={t('Neuer Bereich')}
           className={cn(pageRowClass, twoRowsClass, 'isolate flex items-start overflow-hidden')}
         >
           <NewAreaRowContent />
@@ -387,7 +388,7 @@ export function AreasList({
         <GridListItem
           key={DRAFT_AREA}
           id={DRAFT_AREA}
-          textValue="Neuer Bereich"
+          textValue={t('Neuer Bereich')}
           className={cn(pageRowClass, twoRowsClass, 'isolate flex items-end gap-3 overflow-hidden')}
         >
           <NewAreaRowContent />
@@ -451,8 +452,8 @@ export function AreasList({
             <Button
               variant="ghost"
               size="icon-xs"
-              aria-label={`Neuer Unterbereich in „${area.name}“`}
-              title={`Neuer Unterbereich in „${area.name}“`}
+              aria-label={t('Neuer Unterbereich in „{{name}}“', { name: area.name })}
+              title={t('Neuer Unterbereich in „{{name}}“', { name: area.name })}
               onPress={() => ui.newArea(area)}
               className={cn(
                 area.id !== areaId &&
@@ -471,8 +472,11 @@ export function AreasList({
               variant="ghost"
               size="icon-xs"
               // Said in its name, as the agents' – `aria-expanded` would give it a ground, unlike the plus.
-              aria-label={`Unterbereiche von „${area.name}“ ${isOpenArea(area.id) ? 'zuklappen' : 'aufklappen'}`}
-              title={isOpenArea(area.id) ? 'Zuklappen' : 'Aufklappen'}
+              aria-label={t('Unterbereiche von „{{name}}“ {{value}}', {
+                name: area.name,
+                value: isOpenArea(area.id) ? t('zuklappen') : t('aufklappen'),
+              })}
+              title={isOpenArea(area.id) ? t('Zuklappen') : t('Aufklappen')}
               onPress={() => toggleArea(area.id)}
             >
               {isOpenArea(area.id) ? <CaretUpIcon /> : <CaretDownIcon />}
@@ -483,9 +487,13 @@ export function AreasList({
     );
   return (
     <GridList
-      aria-label="Bereiche"
+      aria-label={t('Bereiche')}
       renderEmptyState={() =>
-        fold ? <NoHits /> : ui.areaTab === 'archive' ? <NoHits>Nichts im Archiv</NoHits> : null
+        fold ? (
+          <NoHits />
+        ) : ui.areaTab === 'archive' ? (
+          <NoHits>{t('Nichts im Archiv')}</NoHits>
+        ) : null
       }
       onAction={(id) => {
         if (id !== DRAFT_AREA) void navigate(routes.cloudAreaStart(ui.workspace.id, String(id)));
@@ -497,7 +505,7 @@ export function AreasList({
         // as any (the user, 2026-12-21) – as above „Weitere Personen“; else no room at all.
         <GridListSection
           key={keyOf(group[0]!.area)}
-          aria-label={group[0]!.area?.name ?? 'Neuer Bereich'}
+          aria-label={group[0]!.area?.name ?? t('Neuer Bereich')}
           className={pageRowsClass}
         >
           <GridListHeader>
@@ -538,7 +546,7 @@ export function AreasColumn({
   }, [areaId, openTab, setAreaTab]);
   return (
     <ColumnFrame
-      title="Bereiche"
+      title={t('Bereiche')}
       width={COLUMN_WIDTH}
       floating={floating}
       head={
@@ -551,14 +559,18 @@ export function AreasColumn({
         <ColumnSearch
           value={query}
           onChange={setQuery}
-          label="Bereiche durchsuchen"
-          placeholder="Bereiche durchsuchen …"
+          label={t('Bereiche durchsuchen')}
+          placeholder={t('Bereiche durchsuchen …')}
         />
       }
       foot={
         ui.home?.canCreateAreas &&
         areaTab === 'areas' && (
-          <NewRow label="Neuer Bereich" icon={RowsPlusBottomIcon} onAction={() => ui.newArea()} />
+          <NewRow
+            label={t('Neuer Bereich')}
+            icon={RowsPlusBottomIcon}
+            onAction={() => ui.newArea()}
+          />
         )
       }
     >

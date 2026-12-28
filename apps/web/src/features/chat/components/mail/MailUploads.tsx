@@ -3,6 +3,7 @@ import { formatFileSize } from '@/lib/format';
 import type { PendingUpload } from '../../hooks/useMailUploads';
 import { Tag, TagGroup, TagList } from '@/components/ui/tag-group';
 import { PaperclipIcon } from '@phosphor-icons/react';
+import { t } from '@/lib/i18n';
 
 /**
  * The files on a mail being written, as shadcn's chips that wrap (`Tag`, its ✕ removes): each with
@@ -29,7 +30,7 @@ export function MailUploads({
   ];
   return (
     <TagGroup
-      aria-label="Anhänge"
+      aria-label={t('Anhänge')}
       onRemove={(keys) => keys.forEach((key) => onRemove(String(key)))}
     >
       <TagList items={chips} className="flex min-w-0 flex-wrap items-center gap-1">

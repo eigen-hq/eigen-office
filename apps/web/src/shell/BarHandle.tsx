@@ -7,6 +7,7 @@ import {
   type PointerEvent,
   type RefObject,
 } from 'react';
+import { t } from '@/lib/i18n';
 
 /** A row's height in the side bar with its gap – what an arrow key moves the handle by. */
 const ROW = 38;
@@ -112,7 +113,7 @@ export function BarHandle({
       aria-valuenow={shown?.now}
       aria-valuetext={shown ? `${shown.now} px` : undefined}
       tabIndex={0}
-      title="Ziehen zum Verschieben, Doppelklick für die Standardgröße"
+      title={t('Ziehen zum Verschieben, Doppelklick für die Standardgröße')}
       onPointerDown={onPointerDown}
       onPointerMove={onPointerMove}
       onPointerUp={onPointerUp}

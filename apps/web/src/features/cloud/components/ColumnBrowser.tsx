@@ -20,6 +20,7 @@ import {
 } from './FileBrowser';
 import { Skeleton } from '@/components/ui/skeleton';
 import { CaretRightIcon } from '@phosphor-icons/react';
+import { t } from '@/lib/i18n';
 
 /** One column: what lies in a place; `null` while it loads, a message when it could not. */
 export interface BrowserColumn {
@@ -134,10 +135,10 @@ function ColumnFiles({
     onPicked: (node) => onPick(node.kind === 'folder' ? node.id : null),
   });
   if (nodes.length === 0 && areas.length === 0)
-    return <p className="px-2 py-2 text-xs text-muted-foreground">Nichts hier</p>;
+    return <p className="px-2 py-2 text-xs text-muted-foreground">{t('Nichts hier')}</p>;
   return (
     <GridList
-      aria-label={depth === 0 ? 'Dateien' : 'Inhalt des Ordners'}
+      aria-label={depth === 0 ? t('Dateien') : t('Inhalt des Ordners')}
       {...list}
       // The areas open at a click; they are never picked.
       disabledKeys={areas.map(areaKey)}
@@ -292,7 +293,7 @@ function Column({
         {children}
       </div>
       <BarHandle
-        label="Spaltenbreite"
+        label={t('Spaltenbreite')}
         before
         line
         target={list}

@@ -13,6 +13,7 @@ import { createStoredStore } from '@/lib/storage';
 import { useMediaQuery } from '@/hooks/use-media-query';
 import { INBOX, mailViewOf, mailViewSearch, NEW_MAIL } from '../lib/mail';
 import { useChat } from './useChat';
+import { t } from '@/lib/i18n';
 
 /**
  * From this width an opened mail stands beside the list, from the window's middle on, at least
@@ -95,7 +96,7 @@ export function useMailView(): MailViewState {
     outbox.length > 0
       ? [
           ...kept.filter((each) => each.role),
-          { key: MAIL_OUTBOX, name: 'Postausgang', role: null },
+          { key: MAIL_OUTBOX, name: t('Postausgang'), role: null },
           ...kept.filter((each) => !each.role),
         ]
       : kept;

@@ -63,6 +63,7 @@ import {
   WarningOctagonIcon,
   type Icon as PhosphorIcon,
 } from '@phosphor-icons/react';
+import { t } from '@/lib/i18n';
 
 /**
  * Before the switch's snapshot: the list at its top (Cloud's page, or the chats' list scrolling in
@@ -104,7 +105,7 @@ export function MailboxTitle({ view }: { view: MailViewState }) {
   }, [others, several, current, view.folder, queryClient, ui.workspace.id]);
   const labelOf = (account: MailAccount) => view.labels.get(account.id) ?? account.address;
   const open = view.account;
-  if (accounts.length === 0) return <>Post</>;
+  if (accounts.length === 0) return <>{t('Post')}</>;
   if (open && renaming === open.id)
     return (
       <MailboxNameInput
@@ -118,10 +119,10 @@ export function MailboxTitle({ view }: { view: MailViewState }) {
   if (several)
     return (
       <TitleChoice
-        label="Postfach"
-        groupLabel="Postfächer"
+        label={t('Postfach')}
+        groupLabel={t('Postfächer')}
         options={[
-          { key: ALL_MAILBOXES, label: 'Alle', hint: 'Alle Postfächer', mark: <AllMark /> },
+          { key: ALL_MAILBOXES, label: t('Alle'), hint: t('Alle Postfächer'), mark: <AllMark /> },
           ...accounts.map((account) => ({
             key: account.id,
             label: labelOf(account),
@@ -140,21 +141,23 @@ export function MailboxTitle({ view }: { view: MailViewState }) {
         {open && (
           <>
             <DropdownMenuSeparator />
-            <DropdownMenuGroup aria-label={`Aktionen für „${labelOf(open)}“`}>
+            <DropdownMenuGroup
+              aria-label={t('Aktionen für „{{labelOf}}“', { labelOf: labelOf(open) })}
+            >
               <DropdownMenuItem
                 id=":umbenennen"
-                textValue="Umbenennen"
+                textValue={t('Umbenennen')}
                 onAction={() => setRenaming(open.id)}
               >
                 <PencilSimpleIcon />
-                <span>Umbenennen</span>
+                <span>{t('Umbenennen')}</span>
               </DropdownMenuItem>
             </DropdownMenuGroup>
           </>
         )}
       </TitleChoice>
     );
-  if (!open) return <>Post</>;
+  if (!open) return <>{t('Post')}</>;
   return (
     <>
       <span
@@ -168,12 +171,12 @@ export function MailboxTitle({ view }: { view: MailViewState }) {
       </span>
       {menu.at && (
         <ActionContextMenu
-          label={`Aktionen für ${labelOf(open)}`}
+          label={t('Aktionen für {{labelOf}}', { labelOf: labelOf(open) })}
           at={menu.at}
           onClose={menu.close}
           actions={[
             {
-              label: 'Umbenennen',
+              label: t('Umbenennen'),
               icon: <PencilSimpleIcon />,
               onSelect: () => setRenaming(open.id),
             },
@@ -276,7 +279,7 @@ function MailFolderPicker({ view }: { view: MailViewState }) {
     <div className="flex max-w-full min-w-0 items-center gap-2">
       <div className="flex max-w-full min-w-0">
         <SegmentedControl
-          label="Ordner"
+          label={t('Ordner')}
           value={folder}
           onChange={go}
           // The picked tab pressed again reads the mailboxes now, its icon turning meanwhile.
@@ -303,8 +306,8 @@ function MailFolderPicker({ view }: { view: MailViewState }) {
       </div>
       {own.length > 0 && (
         <Select
-          aria-label="Weitere Ordner"
-          placeholder="Weitere"
+          aria-label={t('Weitere Ordner')}
+          placeholder={t('Weitere')}
           value={picked?.key ?? null}
           onChange={(key) => {
             if (key !== null) go(String(key));
@@ -342,7 +345,12 @@ export function MailToolbar({ view }: { view: MailViewState }) {
           the folders, a row's height (32px) apart from them – as the path row's beside the path.
           On a phone all of it at the top (`PageTools`), the folders alone in their row. */}
       <PageTools className="pl-8">
-        <ViewSearch label="Mails durchsuchen" value={view.query} onChange={view.setQuery} fill />
+        <ViewSearch
+          label={t('Mails durchsuchen')}
+          value={view.query}
+          onChange={view.setQuery}
+          fill
+        />
         {/* Only one label's mails (the user, 2026-12-20) – its menu shows which there are. */}
         {!phone && <MailLabelFilter view={view} />}
         {phone && <MailSortMenu />}
@@ -580,7 +588,7 @@ export function MailBody({ view }: { view: MailViewState }) {
         <BarHandle
           before
           even
-          label="Breite der Mail-Liste"
+          label={t('Breite der Mail-Liste')}
           target={columnRef}
           min={LIST_MIN}
           max={() =>

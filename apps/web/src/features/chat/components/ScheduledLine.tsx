@@ -6,6 +6,7 @@ import { useMinute } from '@/hooks/use-minute';
 import { InlineButton } from '@/components/ui/link';
 import { ConfirmDialog } from '@/components/confirm-dialog';
 import { ClockIcon, TrashIcon, WarningCircleIcon } from '@phosphor-icons/react';
+import { said, t } from '@/lib/i18n';
 
 /**
  * One's planned messages of a conversation, above its field („Später senden“) – seen by oneself
@@ -32,9 +33,9 @@ export function ScheduledLines({
       {deleting && (
         <ConfirmDialog
           onClose={() => setDeleting(null)}
-          title="Geplante Nachricht löschen?"
-          description="Sie wird nicht gesendet – was du geschrieben hast, ist dann weg."
-          confirmLabel="Löschen"
+          title={t('Geplante Nachricht löschen?')}
+          description={t('Sie wird nicht gesendet – was du geschrieben hast, ist dann weg.')}
+          confirmLabel={t('Löschen')}
           confirmIcon={TrashIcon}
           onConfirm={() => {
             onDelete(deleting);
@@ -43,7 +44,7 @@ export function ScheduledLines({
         />
       )}
       <ul
-        aria-label="Geplante Nachrichten"
+        aria-label={t('Geplante Nachrichten')}
         className="flex flex-col gap-0.5 rounded-lg bg-background px-1"
       >
         {planned.map((one) => {
@@ -69,10 +70,12 @@ export function ScheduledLines({
                 )}
                 <span className="shrink-0 tabular-nums">
                   {failed
-                    ? `Nicht gesendet${one.error ? `: ${one.error}` : ''}`
+                    ? t('Nicht gesendet{{value}}', {
+                        value: one.error ? `: ${said(one.error)}` : '',
+                      })
                     : one.state === 'sending'
-                      ? 'Wird gesendet …'
-                      : `${one.agent ? `${one.agent.title} sendet` : 'Geht'} ${whenPlanned(one.sendAt, now)}`}
+                      ? t('Wird gesendet …')
+                      : `${one.agent ? t('{{title}} sendet', { title: one.agent.title }) : t('Geht')} ${whenPlanned(one.sendAt, now)}`}
                 </span>
                 <span className="max-w-80 min-w-0 truncate text-muted-foreground" title={what}>
                   {' | '}
@@ -82,15 +85,15 @@ export function ScheduledLines({
               {one.state !== 'sending' && (
                 <span className="flex shrink-0 items-center gap-3">
                   <InlineButton onPress={() => onSendNow(one)} className="shrink-0">
-                    {failed ? 'Erneut senden' : 'Jetzt senden'}
+                    {failed ? t('Erneut senden') : t('Jetzt senden')}
                   </InlineButton>
                   {own && (
                     <InlineButton onPress={() => onEdit(one)} className="shrink-0">
-                      Bearbeiten
+                      {t('Bearbeiten')}
                     </InlineButton>
                   )}
                   <InlineButton onPress={() => setDeleting(one)} className="shrink-0">
-                    Löschen
+                    {t('Löschen')}
                   </InlineButton>
                 </span>
               )}

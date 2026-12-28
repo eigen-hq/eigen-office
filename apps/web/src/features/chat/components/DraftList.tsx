@@ -18,6 +18,7 @@ import { ConfirmDialog } from '@/components/confirm-dialog';
 import { ActionContextMenu, ActionMenu, type MenuAction } from '@/components/action-menu';
 import { ColumnLabel, ListHeader } from '@/components/list-header';
 import { MagnifyingGlassIcon, PencilSimpleIcon, TrashIcon } from '@phosphor-icons/react';
+import { t } from '@/lib/i18n';
 
 /** Narrow (a panel open beside it), the words keep their room: the place, then the name go. */
 const COLUMNS = {
@@ -78,9 +79,14 @@ export function DraftList({
   // Picked as files are – a box, ⌘/Shift-click, ⌘A –, then deleted together.
   const selection = usePagePicks({
     ids: entries.map((entry) => entry.key),
-    label: 'Ausgewählte Entwürfe',
+    label: t('Ausgewählte Entwürfe'),
     actions: (keys) => [
-      { label: 'Löschen', icon: <TrashIcon />, tone: 'danger', onSelect: () => setDeleting(keys) },
+      {
+        label: t('Löschen'),
+        icon: <TrashIcon />,
+        tone: 'danger',
+        onSelect: () => setDeleting(keys),
+      },
     ],
     remove: (keys) => () => setDeleting(keys),
   });
@@ -95,10 +101,10 @@ export function DraftList({
       <div className="m-auto in-data-empty-frame:my-0">
         <Empty
           icon={PencilSimpleIcon}
-          title="Keine Entwürfe"
-          message={
-            'Was du in einem Chat, an einen Agenten oder als Mail schreibst und nicht abschickst, steht hier.'
-          }
+          title={t('Keine Entwürfe')}
+          message={t(
+            'Was du in einem Chat, an einen Agenten oder als Mail schreibst und nicht abschickst, steht hier.',
+          )}
         />
       </div>
     );
@@ -110,12 +116,14 @@ export function DraftList({
         <Empty
           icon={query.trim() ? MagnifyingGlassIcon : PencilSimpleIcon}
           title={
-            query.trim() ? `Keine Treffer für „${query.trim()}“` : `Keine Entwürfe unter „${label}“`
+            query.trim()
+              ? t('Keine Treffer für „{{query}}“', { query: query.trim() })
+              : t('Keine Entwürfe unter „{{label}}“', { label })
           }
           message={
             query.trim()
-              ? 'Gesucht wird im Namen und im Text.'
-              : 'Was du dort schreibst und nicht abschickst, steht hier.'
+              ? t('Gesucht wird im Namen und im Text.')
+              : t('Was du dort schreibst und nicht abschickst, steht hier.')
           }
         />
       </div>
@@ -142,26 +150,31 @@ export function DraftList({
       if (entry) void navigate(pathOf(entry.place));
     },
   };
-  const labelOf = (title: string) => `Aktionen für den Entwurf in „${title}“`;
+  const labelOf = (title: string) => t('Aktionen für den Entwurf in „{{title}}“', { title });
   const actionsOf = (key: string): MenuAction[] => [
-    { label: 'Löschen', icon: <TrashIcon />, tone: 'danger', onSelect: () => setDeleting([key]) },
+    {
+      label: t('Löschen'),
+      icon: <TrashIcon />,
+      tone: 'danger',
+      onSelect: () => setDeleting([key]),
+    },
   ];
   return (
     <>
       <div className="@container">
         <ListHeader className="flex gap-3">
-          <ColumnLabel label="Text" afterMark className={COLUMNS.text} />
-          <ColumnLabel label="Name" className={COLUMNS.name} />
-          <ColumnLabel label="Ort" className={COLUMNS.place} />
+          <ColumnLabel label={t('Text')} afterMark className={COLUMNS.text} />
+          <ColumnLabel label={t('Name')} className={COLUMNS.name} />
+          <ColumnLabel label={t('Ort')} className={COLUMNS.place} />
           <span className={cn('flex items-center gap-2', COLUMNS.date)}>
-            <ColumnLabel label="Geändert" className="ml-auto @max-lg:hidden" />
+            <ColumnLabel label={t('Geändert')} className="ml-auto @max-lg:hidden" />
             {/* The rows' menu. */}
             <span aria-hidden className="w-8 shrink-0" />
           </span>
         </ListHeader>
         {/* Rows as every page's (`pageRowClass`, `pageRowsClass`): what kind it is, what was
             written, to whom or what, where that lies, when – its menu at the end. */}
-        <GridList aria-label="Entwürfe" {...listProps} className={pageRowsClass}>
+        <GridList aria-label={t('Entwürfe')} {...listProps} className={pageRowsClass}>
           {entries.map(({ key, place, name: title, draft }) => (
             <DraftRow
               key={key}
@@ -178,7 +191,9 @@ export function DraftList({
                 </span>
                 {/* Only a subject or files so far: said, not left empty. */}
                 <span title={draft.text} className="truncate text-sm text-foreground">
-                  {summary(draft) || <span className="text-muted-foreground">Ohne Text</span>}
+                  {summary(draft) || (
+                    <span className="text-muted-foreground">{t('Ohne Text')}</span>
+                  )}
                 </span>
               </span>
               <span
@@ -216,14 +231,18 @@ export function DraftList({
         <ConfirmDialog
           onClose={() => setDeleting(null)}
           title={
-            deleting.length === 1 ? 'Entwurf löschen?' : `${deleting.length} Entwürfe löschen?`
+            deleting.length === 1
+              ? t('Entwurf löschen?')
+              : t('{{deleting}} Entwürfe löschen?', { deleting: deleting.length })
           }
           description={
             deleting.length === 1
-              ? `Was du in „${name(deleting[0] ?? '')}“ geschrieben hast, ist dann weg.`
-              : 'Was du dort geschrieben hast, ist dann weg.'
+              ? t('Was du in „{{name}}“ geschrieben hast, ist dann weg.', {
+                  name: name(deleting[0] ?? ''),
+                })
+              : t('Was du dort geschrieben hast, ist dann weg.')
           }
-          confirmLabel="Löschen"
+          confirmLabel={t('Löschen')}
           confirmIcon={TrashIcon}
           onConfirm={() => {
             for (const key of deleting) dropDraft(key);

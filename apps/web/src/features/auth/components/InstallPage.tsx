@@ -14,6 +14,7 @@ import { Item, ItemContent, ItemGroup, ItemMedia, ItemTitle } from '@/components
 import { Separator } from '@/components/ui/separator';
 import sky from '../assets/sky.webp';
 import { SafariSteps } from './SafariSteps';
+import { t } from '@/lib/i18n';
 
 /**
  * The way to install the web app on this phone: a button for Android's own dialog where the browser
@@ -24,31 +25,38 @@ import { SafariSteps } from './SafariSteps';
 export function InstallPage({ phone }: { phone: Phone }) {
   const state = useInstallState();
   const asks = phone === 'android' && asksToInstall();
-  const homeScreen = phone === 'iphone' ? 'Home-Bildschirm' : 'Startbildschirm';
+  const homeScreen = phone === 'iphone' ? t('Home-Bildschirm') : t('Startbildschirm');
   if (state === 'installed')
     return (
       <Page
-        title={`${BRAND_NAME} ist installiert`}
-        hint="Alles bereit."
-        text={`Öffne „${BRAND_NAME}“ auf deinem ${homeScreen}.`}
+        title={t('{{brandName}} ist installiert', { brandName: BRAND_NAME })}
+        hint={t('Alles bereit.')}
+        text={t('Öffne „{{brandName}}“ auf deinem {{homeScreen}}.', {
+          brandName: BRAND_NAME,
+          homeScreen,
+        })}
       />
     );
   return (
     <Page
-      title={`${BRAND_NAME} installieren`}
-      hint={asks ? 'Nur noch ein Klick.' : 'Nur ein paar Klicks.'}
-      fine={`Schon installiert? Dann öffne „${BRAND_NAME}“ auf deinem ${homeScreen}.`}
+      title={t('{{brandName}} installieren', { brandName: BRAND_NAME })}
+      hint={asks ? t('Nur noch ein Klick.') : t('Nur ein paar Klicks.')}
+      fine={t('Schon installiert? Dann öffne „{{brandName}}“ auf deinem {{homeScreen}}.', {
+        brandName: BRAND_NAME,
+        homeScreen,
+      })}
     >
       {asks && (
         <Button size="lg" className="w-full" onPress={() => void openInstallPrompt()}>
           <DownloadSimpleIcon data-icon="inline-start" />
-          Installieren
+          {t('Installieren')}
         </Button>
       )}
       {asks && state === 'wanted' && (
         <p role="status" className="text-foreground/70">
-          Dein Browser braucht noch etwa eine halbe Minute. Tippe dann noch einmal, oder installiere
-          über das Menü:
+          {t(
+            'Dein Browser braucht noch etwa eine halbe Minute. Tippe dann noch einmal, oder installiere über das Menü:',
+          )}
         </p>
       )}
       {phone === 'iphone' ? (
@@ -56,9 +64,12 @@ export function InstallPage({ phone }: { phone: Phone }) {
       ) : asks && state !== 'wanted' ? null : (
         <Steps
           steps={[
-            { icon: <DotsThreeVerticalIcon />, text: 'Menü des Browsers öffnen' },
-            { icon: <PlusSquareIcon />, text: '„Zum Startbildschirm“ wählen' },
-            { icon: <SquaresFourIcon />, text: `„${BRAND_NAME}“ dort öffnen` },
+            { icon: <DotsThreeVerticalIcon />, text: t('Menü des Browsers öffnen') },
+            { icon: <PlusSquareIcon />, text: t('„Zum Startbildschirm“ wählen') },
+            {
+              icon: <SquaresFourIcon />,
+              text: t('„{{brandName}}“ dort öffnen', { brandName: BRAND_NAME }),
+            },
           ]}
         />
       )}
@@ -86,7 +97,7 @@ function Page({
 }) {
   return (
     <div className="relative flex min-h-full flex-col bg-background">
-      <title>{appTitle('Installieren | Slider')}</title>
+      <title>{appTitle(t('Installieren | Slider'))}</title>
       <div aria-hidden className="absolute inset-x-0 top-0 h-40 overflow-hidden">
         <img src={sky} alt="" className="size-full object-cover" />
         {/* Out of the ground at the top, as the website's: the browser's bar has the same colour. */}
@@ -98,7 +109,7 @@ function Page({
           {BRAND_NAME}
         </span>
         <p className="flex justify-center gap-4 text-2xl leading-8">
-          <span className="font-bold">Web</span> App
+          <span className="font-bold">{t('Web')}</span> {t('App')}
         </p>
       </header>
       <main className="relative flex flex-1 flex-col gap-8 rounded-t-4xl bg-background px-6 pt-8 pb-12">

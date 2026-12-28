@@ -30,6 +30,7 @@ import { useCloud } from './useCloud';
 import { useLastArea, useLastChat } from './useCommunity';
 import { lastPageState, useLastPages, type LastPage } from './useLastPages';
 import { useTeam } from './useTeam';
+import { t } from '@/lib/i18n';
 
 /**
  * The row of the page one is on among `hrefs` (a tree's `selectedRoute`): the longest whose
@@ -54,7 +55,7 @@ type Place = Omit<SideBarPlace, 'row' | 'href'> & {
 
 /** What a place is called where only a dot shows its count: „Post, 6, 2 ungelesen“. */
 export const placeName = (label: string, count = 0, unread = 0) =>
-  [label, count !== unread && count, unread > 0 && `${unread} ungelesen`]
+  [label, count !== unread && count, unread > 0 && t('{{unread}} ungelesen', { unread })]
     .filter(Boolean)
     .join(', ');
 
@@ -155,7 +156,7 @@ export function usePlaces() {
     {
       id: 'agents',
       route: routes.cloudAgents(workspace.id),
-      label: 'Agenten',
+      label: t('Agenten'),
       icon: PersonSimpleTaiChiIcon,
     },
     {
@@ -163,7 +164,7 @@ export function usePlaces() {
       // for them, folded or not – no area of its own in it.
       id: 'areas',
       route: routes.cloudAreas(workspace.id),
-      label: 'Bereiche',
+      label: t('Bereiche'),
       icon: UsersFourIcon,
     },
     {
@@ -173,7 +174,7 @@ export function usePlaces() {
       route: routes.cloudTeam(workspace.id),
       count: team.unread,
       unread: team.unread,
-      label: 'Team',
+      label: t('Team'),
       icon: ChatsCircleIcon,
       available: !!chatUi,
     },
@@ -181,13 +182,13 @@ export function usePlaces() {
       id: 'todos',
       route: routes.cloudTodos(workspace.id),
       count: waiting.todos ?? 0,
-      label: 'Aufgaben',
+      label: t('Aufgaben'),
       icon: ListChecksIcon,
     },
     {
       id: 'files',
       route: routes.cloudFiles(workspace.id),
-      label: 'Dateien',
+      label: t('Dateien'),
       icon: FoldersIcon,
       available: home?.ownFiles !== false,
     },
@@ -196,7 +197,7 @@ export function usePlaces() {
       // (the id from when they were „Seiten“, so kept orders keep them).
       id: 'pages',
       route: routes.cloudNotes(workspace.id),
-      label: 'Notizen',
+      label: t('Notizen'),
       icon: NotepadIcon,
     },
     {
@@ -205,7 +206,7 @@ export function usePlaces() {
       route: routes.cloudMail(workspace.id),
       count: waiting.mails,
       unread: waiting.unreadMails,
-      label: 'Post',
+      label: t('Post'),
       icon: MailboxIcon,
       available: !!chatUi,
     },
@@ -213,21 +214,21 @@ export function usePlaces() {
       // Everyone of the workspace.
       id: 'contacts',
       route: routes.cloudContacts(workspace.id),
-      label: 'Kontakte',
+      label: t('Kontakte'),
       icon: AddressBookTabsIcon,
     },
     {
       // Besides the button in the side bar's head.
       id: 'calendar',
       route: routes.cloudCalendar(workspace.id),
-      label: 'Kalender',
+      label: t('Kalender'),
       icon: TodayIcon,
     },
     {
       // Fonts, presentations, colours, symbols, emoji (the user, 2026-12-22).
       id: 'library',
       route: routes.cloudLibrary(workspace.id),
-      label: 'Bibliothek',
+      label: t('Bibliothek'),
       icon: BooksIcon,
     },
     {
@@ -235,7 +236,7 @@ export function usePlaces() {
       id: 'drafts',
       route: routes.cloudDrafts(workspace.id),
       count: drafts.length,
-      label: 'Entwürfe',
+      label: t('Entwürfe'),
       icon: PencilSimpleIcon,
       available: !!chatUi,
     },

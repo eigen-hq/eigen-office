@@ -19,6 +19,7 @@ import {
   apiRequest,
   unreachableError,
 } from '@/lib/api-client';
+import { t } from '@/lib/i18n';
 
 /** Where an upload goes: a folder, an area's top, or (neither) one's own files. */
 export interface UploadTarget {
@@ -82,14 +83,14 @@ function sendWhole(
     xhr.setRequestHeader('Content-Type', request.file.type || 'application/octet-stream');
     xhr.upload.onprogress = (event) => onProgress(event.loaded);
     xhr.onerror = () => reject(unreachableError());
-    xhr.onabort = () => reject(new DOMException('Upload abgebrochen', 'AbortError'));
+    xhr.onabort = () => reject(new DOMException(t('Upload abgebrochen'), 'AbortError'));
     xhr.onload = () => {
       if (xhr.status >= 200 && xhr.status < 300) {
         try {
           resolve(JSON.parse(xhr.responseText) as CloudUploadResult);
         } catch {
           reject(
-            new ApiError(xhr.status, 'internal', 'Der Server hat unverständlich geantwortet.'),
+            new ApiError(xhr.status, 'internal', t('Der Server hat unverständlich geantwortet.')),
           );
         }
       } else reject(apiErrorFromText(xhr.status, xhr.responseText));
@@ -136,7 +137,7 @@ async function sendInParts(
     const aborted = () => {
       // Cancelled by the person: what the server has of it goes too.
       void upload.abort(true);
-      reject(new DOMException('Upload abgebrochen', 'AbortError'));
+      reject(new DOMException(t('Upload abgebrochen'), 'AbortError'));
     };
     signal.addEventListener('abort', aborted, { once: true });
     void upload.findPreviousUploads().then((previous) => {
@@ -204,8 +205,9 @@ async function walk(entry: FileSystemEntry, path: string, into: PickedFile[]): P
 }
 
 /** Said when what was dropped could not be read (`droppedFiles` rejects). */
-export const DROP_FAILED =
-  'Das ließ sich nicht lesen. Versuch es über „Hinzufügen“ und „Dateien hochladen“.';
+export const DROP_FAILED = t(
+  'Das ließ sich nicht lesen. Versuch es über „Hinzufügen“ und „Dateien hochladen“.',
+);
 
 /** Everything of a drop – folders are walked through, each file keeps the path it lay at. */
 export async function droppedFiles(transfer: DataTransfer): Promise<PickedFile[]> {

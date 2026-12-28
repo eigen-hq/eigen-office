@@ -4,6 +4,7 @@ import { EmojiMark } from '@/components/own-emoji';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { cn } from '@/lib/utils';
+import { t } from '@/lib/i18n';
 
 /**
  * A message's reactions, a row of their own in its box under the words (the user, 2026-12-26): each
@@ -29,7 +30,7 @@ export function ReactionChips({ state, time }: { state?: ReactionState; time?: R
 function Chips({ state }: { state: ReactionState }) {
   const { mine, canReact, toggle, groups } = state;
   return (
-    <div role="group" aria-label="Reaktionen" className="flex min-w-0 flex-wrap gap-1">
+    <div role="group" aria-label={t('Reaktionen')} className="flex min-w-0 flex-wrap gap-1">
       {groups.map(({ emoji, authors }) => {
         const title = `${emoji} ${authors.map((author) => author.name).join(', ')}`;
         const ariaLabel = `${emoji} (${authors.length})`;

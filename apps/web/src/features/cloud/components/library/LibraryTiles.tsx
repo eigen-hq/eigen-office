@@ -13,6 +13,7 @@ import {
   usePickedItem,
   type CloudItems,
 } from '../FileBrowser';
+import { t } from '@/lib/i18n';
 
 interface LibraryTile {
   id: string;
@@ -72,7 +73,7 @@ export function LibraryTiles<T extends object>({
   };
   const selection = usePagePicks({
     ids,
-    label: `Ausgewählte ${label}`,
+    label: t('Ausgewählte {{label}}', { label }),
     actions: (keys) => several(pickedOf(keys)),
     remove: (keys) => remove(pickedOf(keys)),
   });

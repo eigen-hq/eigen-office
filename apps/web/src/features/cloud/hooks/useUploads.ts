@@ -9,6 +9,7 @@ import {
 import { cloudKeys } from '@/lib/api';
 import { api } from '@/lib/api-client';
 import { sendFile, type PickedFile, type UploadTarget } from '../lib/upload';
+import { said, t } from '@/lib/i18n';
 
 /** How many files go up at once; the rest wait their turn. */
 const PARALLEL = 3;
@@ -96,7 +97,7 @@ export function useUploads(workspaceId: string) {
             id,
             patch: {
               status: 'failed',
-              error: error instanceof Error ? error.message : 'Upload fehlgeschlagen.',
+              error: error instanceof Error ? error.message : t('Upload fehlgeschlagen.'),
             },
           });
         })
@@ -185,7 +186,7 @@ export function useUploads(workspaceId: string) {
             ids: chunk.map(({ node }) => node.id),
           });
           // The PDFs come in the order asked, without those skipped.
-          const skipped = new Map(result.skipped.map((each) => [each.id, each.reason]));
+          const skipped = new Map(result.skipped.map((each) => [each.id, said(each.reason)]));
           let next = 0;
           for (const { node, id } of chunk) {
             const reason = skipped.get(node.id);
@@ -195,7 +196,7 @@ export function useUploads(workspaceId: string) {
               id,
               patch: pdf
                 ? { status: 'done', node: pdf, size: pdf.sizeBytes, sent: pdf.sizeBytes }
-                : { status: 'failed', error: reason ?? 'Kein PDF entstanden.' },
+                : { status: 'failed', error: reason ?? t('Kein PDF entstanden.') },
             });
           }
         } catch (error) {
@@ -205,7 +206,7 @@ export function useUploads(workspaceId: string) {
               id,
               patch: {
                 status: 'failed',
-                error: error instanceof Error ? error.message : 'Kein PDF entstanden.',
+                error: error instanceof Error ? error.message : t('Kein PDF entstanden.'),
               },
             });
           }

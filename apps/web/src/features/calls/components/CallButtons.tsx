@@ -5,6 +5,7 @@ import { Button } from '@/components/ui/button';
 import { AvatarStack } from '@/components/user-avatar';
 import { useInBar } from '@/lib/path-end';
 import { PhoneIcon } from '@phosphor-icons/react';
+import { t } from '@/lib/i18n';
 
 /**
  * „Anrufen“ – the one button for every call, with a person, a group or an area (the
@@ -14,8 +15,8 @@ function StartCall({ isDisabled, onPress }: { isDisabled: boolean; onPress: () =
   return (
     <PageAction
       icon={<PhoneIcon />}
-      label="Anrufen"
-      word="Anrufen"
+      label={t('Anrufen')}
+      word={t('Anrufen')}
       isDisabled={isDisabled}
       onPress={onPress}
     />
@@ -39,15 +40,15 @@ export function CallButtons({ channel }: { channel: Pick<ChatChannel, 'id' | 'ca
     return inBar ? (
       <PageAction
         icon={<PhoneIcon />}
-        label="Im Anruf"
-        word="Im Anruf"
+        label={t('Im Anruf')}
+        word={t('Im Anruf')}
         on
         onPress={() => setExpanded(true)}
       />
     ) : (
       <Button variant="secondary" onPress={() => setExpanded(true)}>
         <PhoneIcon data-icon="inline-start" />
-        Im Anruf
+        {t('Im Anruf')}
       </Button>
     );
   }
@@ -56,8 +57,8 @@ export function CallButtons({ channel }: { channel: Pick<ChatChannel, 'id' | 'ca
     return inBar ? (
       <PageAction
         icon={<PhoneIcon />}
-        label="Beitreten"
-        word="Beitreten"
+        label={t('Beitreten')}
+        word={t('Beitreten')}
         on
         isDisabled={busy}
         onPress={() => void client.join(channel.id, { video: false })}
@@ -67,7 +68,7 @@ export function CallButtons({ channel }: { channel: Pick<ChatChannel, 'id' | 'ca
         <AvatarStack authors={running.peers.map((peer) => peer.author)} max={3} />
         <Button isDisabled={busy} onPress={() => void client.join(channel.id, { video: false })}>
           <PhoneIcon data-icon="inline-start" />
-          Beitreten
+          {t('Beitreten')}
         </Button>
       </div>
     );

@@ -1,3 +1,4 @@
+import { t } from '@/lib/i18n';
 /**
  * The part of a picture a square frame shows (a workspace's logo, one's own picture): `zoom` 1
  * is the whole picture in the frame (contain), `x`/`y` how far its centre lies off the frame's,
@@ -99,7 +100,7 @@ export async function loadPicture(source: Blob): Promise<HTMLImageElement> {
     await image.decode();
   } catch {
     URL.revokeObjectURL(url);
-    throw new Error('Das geht nicht als Bild – bitte ein PNG, JPEG oder WebP.');
+    throw new Error(t('Das geht nicht als Bild – bitte ein PNG, JPEG oder WebP.'));
   }
   return image;
 }
@@ -120,11 +121,11 @@ export async function drawCrop(
   const canvas = document.createElement('canvas');
   canvas.width = canvas.height = side;
   const context = canvas.getContext('2d');
-  if (!context) throw new Error('Das Bild ließ sich nicht zeichnen.');
+  if (!context) throw new Error(t('Das Bild ließ sich nicht zeichnen.'));
   context.imageSmoothingQuality = 'high';
   const box = pictureBox(width, height, crop, side);
   context.drawImage(image, box.left, box.top, box.width, box.height);
   const blob = await new Promise<Blob | null>((done) => canvas.toBlob(done, type, 0.92));
-  if (!blob) throw new Error('Das Bild ließ sich nicht zeichnen.');
+  if (!blob) throw new Error(t('Das Bild ließ sich nicht zeichnen.'));
   return blob;
 }

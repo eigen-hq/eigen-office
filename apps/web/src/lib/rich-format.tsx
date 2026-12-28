@@ -50,6 +50,7 @@ import {
   TextUnderlineIcon,
   type Icon as PhosphorIcon,
 } from '@phosphor-icons/react';
+import { t } from '@/lib/i18n';
 
 /*
  * The buttons that format rich text being typed in Lexical – a chat message or a mail
@@ -189,7 +190,7 @@ export function RichFormatToolbar({
           autoFocus
           value={linking}
           placeholder="https://"
-          aria-label="Adresse des Links"
+          aria-label={t('Adresse des Links')}
           onChange={(event) => setLinking(event.target.value)}
           onKeyDown={(event) => {
             event.stopPropagation();
@@ -203,10 +204,10 @@ export function RichFormatToolbar({
         />
         <Button
           type="submit"
-          aria-label="Link setzen"
+          aria-label={t('Link setzen')}
           size="icon-sm"
           variant="ghost"
-          title="Link setzen"
+          title={t('Link setzen')}
         >
           <CheckIcon />
         </Button>
@@ -215,34 +216,39 @@ export function RichFormatToolbar({
   const Bar = bare ? BareBar : Toolbar;
   const marks = (
     <>
-      {button(TextBIcon, 'Fett (⌘B)', state.formats.has('bold'), () => format('bold'))}
-      {button(TextItalicIcon, 'Kursiv (⌘I)', state.formats.has('italic'), () => format('italic'))}
-      {button(TextUnderlineIcon, 'Unterstrichen (⌘U)', state.formats.has('underline'), () =>
+      {button(TextBIcon, t('Fett (⌘B)'), state.formats.has('bold'), () => format('bold'))}
+      {button(TextItalicIcon, t('Kursiv (⌘I)'), state.formats.has('italic'), () =>
+        format('italic'),
+      )}
+      {button(TextUnderlineIcon, t('Unterstrichen (⌘U)'), state.formats.has('underline'), () =>
         format('underline'),
       )}
-      {button(TextStrikethroughIcon, 'Durchgestrichen', state.formats.has('strikethrough'), () =>
+      {button(TextStrikethroughIcon, t('Durchgestrichen'), state.formats.has('strikethrough'), () =>
         format('strikethrough'),
       )}
     </>
   );
-  const quote = button(QuotesIcon, 'Zitat (> )', state.block === 'quote', () =>
+  const quote = button(QuotesIcon, t('Zitat (> )'), state.block === 'quote', () =>
     block(state.block === 'quote' ? 'paragraph' : 'quote'),
   );
   const lists = (
     <>
-      {button(ListBulletsIcon, 'Aufzählung (- )', state.block === 'ul', () => list('ul'))}
-      {button(ListNumbersIcon, 'Nummerierung (1. )', state.block === 'ol', () => list('ol'))}
+      {button(ListBulletsIcon, t('Aufzählung (- )'), state.block === 'ul', () => list('ul'))}
+      {button(ListNumbersIcon, t('Nummerierung (1. )'), state.block === 'ol', () => list('ol'))}
       {quote}
     </>
   );
-  const link = button(LinkSimpleIcon, state.link ? 'Link entfernen' : 'Link', state.link, () =>
-    state.link ? editor.dispatchCommand(TOGGLE_LINK_COMMAND, null) : setLinking(''),
+  const link = button(
+    LinkSimpleIcon,
+    state.link ? t('Link entfernen') : t('Link'),
+    state.link,
+    () => (state.link ? editor.dispatchCommand(TOGGLE_LINK_COMMAND, null) : setLinking('')),
   );
   // A mail's: the words (how they look), then the paragraphs (where they stand) – the same free
   // buttons as a message's (the user, 2026-12-26).
   if (mail)
     return (
-      <Bar aria-label="Text formatieren">
+      <Bar aria-label={t('Text formatieren')}>
         <MailFontMenus />
         <ToolbarSeparator />
         {marks}
@@ -256,11 +262,11 @@ export function RichFormatToolbar({
             2026-12-21); the picked one again takes the list off. */}
         <MailMenuButton
           icon={state.block === 'ol' ? ListNumbersIcon : ListBulletsIcon}
-          label="Liste"
+          label={t('Liste')}
           items={(
             [
-              ['ul', 'Aufzählung (- )', ListBulletsIcon],
-              ['ol', 'Nummerierung (1. )', ListNumbersIcon],
+              ['ul', t('Aufzählung (- )'), ListBulletsIcon],
+              ['ol', t('Nummerierung (1. )'), ListNumbersIcon],
             ] as const
           ).map(([kind, label, Icon]) => ({
             label,
@@ -274,17 +280,17 @@ export function RichFormatToolbar({
       </Bar>
     );
   return (
-    <Bar aria-label="Text formatieren">
+    <Bar aria-label={t('Text formatieren')}>
       {marks}
-      {button(CodeIcon, 'Code (`)', state.formats.has('code'), () => format('code'))}
+      {button(CodeIcon, t('Code (`)'), state.formats.has('code'), () => format('code'))}
       <ToolbarSeparator />
       {lists}
       <ToolbarSeparator />
       {(
         [
-          ['paragraph', 'Text', TextTIcon],
-          ['h2', 'Groß (## )', TextHTwoIcon],
-          ['h1', 'Überschrift (# )', TextHOneIcon],
+          ['paragraph', t('Text'), TextTIcon],
+          ['h2', t('Groß (## )'), TextHTwoIcon],
+          ['h1', t('Überschrift (# )'), TextHOneIcon],
         ] as const
       ).map(([tag, label, icon]) => button(icon, label, state.block === tag, () => block(tag)))}
       <ToolbarSeparator />

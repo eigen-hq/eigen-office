@@ -8,6 +8,7 @@ import { SidePanel } from '@/components/side-panel';
 import { useCloud } from '../hooks/useCloud';
 import { CallFacts, Notes, Transcript } from './CallRecord';
 import { useEscapeToClose } from '@/hooks/use-escape-to-close';
+import { t } from '@/lib/i18n';
 
 /** `?anruf=` beside the page – one panel at a time: a file's, a to-do's or an event's makes way. */
 function withCall(search: string, callId: string | null): string {
@@ -37,8 +38,8 @@ export function useShownCall() {
 }
 
 const TABS = [
-  { value: 'notes', label: 'Notizen' },
-  { value: 'lines', label: 'Gesagt' },
+  { value: 'notes', label: t('Notizen') },
+  { value: 'lines', label: t('Gesagt') },
 ] as const;
 type Tab = (typeof TABS)[number]['value'];
 
@@ -61,13 +62,18 @@ export function CallPanel() {
   const shownTab = tabs ? tab : 'notes';
   return (
     <PanelPresence>
-      <SidePanel aria-label={call ? `Anruf „${call.title}“` : 'Anruf'} onClose={shown.close}>
+      <SidePanel
+        aria-label={call ? t('Anruf „{{title}}“', { title: call.title }) : t('Anruf')}
+        onClose={shown.close}
+      >
         <PanelHead
-          title={call?.title || 'Anruf'}
-          closeLabel="Anruf schließen (Esc)"
+          title={call?.title || t('Anruf')}
+          closeLabel={t('Anruf schließen (Esc)')}
           onClose={shown.close}
         />
-        {tabs && <PanelTabs label="Zum Anruf" segments={TABS} value={shownTab} onChange={setTab} />}
+        {tabs && (
+          <PanelTabs label={t('Zum Anruf')} segments={TABS} value={shownTab} onChange={setTab} />
+        )}
         {/* Another tab or call starts at its top. */}
         <TabSlide
           fill
@@ -75,7 +81,7 @@ export function CallPanel() {
         >
           <PanelBody key={`${shown.id}-${shownTab}`}>
             {!call ? (
-              <PanelNote>{record.error?.message ?? 'Diesen Anruf gibt es nicht.'}</PanelNote>
+              <PanelNote>{record.error?.message ?? t('Diesen Anruf gibt es nicht.')}</PanelNote>
             ) : shownTab === 'lines' ? (
               <Transcript record={call} agentId={call.agentId} />
             ) : (
@@ -88,11 +94,11 @@ export function CallPanel() {
                     agentHref={(agentId) => routes.cloudAgent(ui.workspace.id, agentId)}
                   />
                 ) : said ? (
-                  <PanelSection title="Gesagt">
+                  <PanelSection title={t('Gesagt')}>
                     <Transcript record={call} agentId={call.agentId} />
                   </PanelSection>
                 ) : (
-                  <PanelNote>Von diesem Anruf wurde nichts mitgeschrieben.</PanelNote>
+                  <PanelNote>{t('Von diesem Anruf wurde nichts mitgeschrieben.')}</PanelNote>
                 )}
               </>
             )}

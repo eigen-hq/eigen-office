@@ -2,6 +2,7 @@ import { ChecksIcon, TrayIcon } from '@phosphor-icons/react';
 import { useMailArchive } from '@/lib/api';
 import { type MenuAction } from '@/components/action-menu';
 import type { ShowToast } from '@/lib/toast';
+import { t } from '@/lib/i18n';
 
 /** A mail's row (or one mail of an open conversation): which conversation, which mail of it. */
 interface Archivable {
@@ -30,13 +31,13 @@ export function useMailArchiveActions(workspaceId: string, notify: ShowToast) {
     if (folder === 'archive')
       return [
         {
-          label: 'In den Posteingang',
+          label: t('In den Posteingang'),
           icon: <TrayIcon />,
           onSelect: () => move({ threadId: row.threadId, messageId: row.messageId }, false),
         },
       ];
     if (folder !== 'inbox') return [];
-    return [{ label: 'Erledigt', icon: <ChecksIcon />, onSelect: () => run(row, folder) }];
+    return [{ label: t('Erledigt'), icon: <ChecksIcon />, onSelect: () => run(row, folder) }];
   };
   return { actions, run };
 }

@@ -14,6 +14,7 @@ import { Button } from '@/components/ui/button';
 import { Popover, PopoverDescription, PopoverHeader, PopoverTitle } from '@/components/ui/popover';
 import { Spinner } from '@/components/ui/spinner';
 import { type Icon as PhosphorIcon } from '@phosphor-icons/react';
+import { t } from '@/lib/i18n';
 
 interface ConfirmDialogProps {
   /** Defaults to `true` for dialogs that are mounted only while they show. */
@@ -89,7 +90,7 @@ export function ConfirmDialog({
   const footer = (
     <>
       <Button variant="ghost" onPress={onClose}>
-        Abbrechen
+        {t('Abbrechen')}
       </Button>
       <Button
         {...(form !== undefined && { type: 'submit' as const, form })}

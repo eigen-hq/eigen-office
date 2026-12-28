@@ -2,6 +2,7 @@ import { markdownToRich, type ChatAnswerState } from '@slider/shared';
 import { useMemo, type ReactNode } from 'react';
 import { AiWords } from '@/lib/links';
 import { RichText } from './rich-text';
+import { t } from '@/lib/i18n';
 
 interface ChatEntry {
   text: string;
@@ -32,7 +33,9 @@ export function AnswerBody({
           />
         </AiWords>
       )}
-      {entry.state === 'stopped' && <p className="text-xs text-muted-foreground">Gestoppt</p>}
+      {entry.state === 'stopped' && (
+        <p className="text-xs text-muted-foreground">{t('Gestoppt')}</p>
+      )}
       {entry.error && <p className="text-xs text-destructive">{entry.error}</p>}
     </>
   );

@@ -7,6 +7,7 @@ import { Button } from '@/components/ui/button';
 import { Spinner } from '@/components/ui/spinner';
 import { Alert, AlertTitle, AlertDescription } from '@/components/ui/alert';
 import { KeyIcon, WarningIcon } from '@phosphor-icons/react';
+import { t } from '@/lib/i18n';
 
 /** The platform's login button – or why there is nothing to sign in with. */
 export function LoginOptions({ config, returnTo }: { config: AuthProviders; returnTo: string }) {
@@ -15,10 +16,12 @@ export function LoginOptions({ config, returnTo }: { config: AuthProviders; retu
     return (
       <Alert>
         <WarningIcon />
-        <AlertTitle>Anmeldung nicht eingerichtet</AlertTitle>
+        <AlertTitle>{t('Anmeldung nicht eingerichtet')}</AlertTitle>
         <AlertDescription>
-          Für diese {PRODUCT_COMPOUND}-Instanz ist keine Anmeldung eingerichtet. Das richtet die
-          Plattform ein, auf der sie läuft.
+          {t(
+            'Für diese {{product}}-Instanz ist keine Anmeldung eingerichtet. Das richtet die Plattform ein, auf der sie läuft.',
+            { product: PRODUCT_COMPOUND },
+          )}
         </AlertDescription>
       </Alert>
     );

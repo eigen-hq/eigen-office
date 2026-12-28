@@ -1,4 +1,5 @@
 import type { MailboxCover } from '@slider/shared';
+import { t } from '@/lib/i18n';
 
 const banner = (motif: string): MailboxCover => ({
   url: `/covers/${motif}-tag-mittag-hell.webp`,
@@ -44,8 +45,8 @@ export const PAGE_COVERS = {
  * week as a toy train.
  */
 export const CALENDAR_COVERS = [
-  { preset: 'tage-tag', label: 'Tage' },
-  { preset: 'jahreszeiten-tag', label: 'Jahreszeiten' },
-  { preset: 'jahresplan-tag', label: 'Jahresplan' },
-  { preset: 'wochenzug-tag', label: 'Wochenzug' },
+  { preset: 'tage-tag', label: t('Tage') },
+  { preset: 'jahreszeiten-tag', label: t('Jahreszeiten') },
+  { preset: 'jahresplan-tag', label: t('Jahresplan') },
+  { preset: 'wochenzug-tag', label: t('Wochenzug') },
 ] as const;

@@ -134,8 +134,9 @@ import {
   WarningOctagonIcon,
   XIcon,
 } from '@phosphor-icons/react';
+import { t } from '@/lib/i18n';
 
-const UNVERIFIED = 'Nicht bestätigt, dass diese Mail vom Absender kommt.';
+const UNVERIFIED = t('Nicht bestätigt, dass diese Mail vom Absender kommt.');
 
 /** A closed mail's sender: as the list's (`MailInbox`), plain words. */
 const CLOSED_NAME = 'block truncate text-sm font-medium text-foreground';
@@ -202,7 +203,7 @@ function Attachments({
     // One row of the list's however many (32px, `pageRowClass`), scrolled sideways – its buttons
     // shadcn's `sm`, room above and below for their focus rings; no scroll bar (the user, 2026-12-19).
     <ul
-      aria-label="Anhänge"
+      aria-label={t('Anhänge')}
       className={cn(
         'flex h-8 pointer-coarse:h-9 min-w-0 items-center gap-2 overflow-x-auto [scrollbar-width:none] [&::-webkit-scrollbar]:hidden',
         marked ? 'flex-1' : 'shrink-0',
@@ -264,8 +265,8 @@ function MailText({ text }: { text: string }) {
                 variant="ghost"
                 size="icon-xs"
                 aria-expanded={open}
-                aria-label={open ? 'Zitat ausblenden' : 'Zitat zeigen'}
-                title={open ? 'Zitat ausblenden' : 'Zitat zeigen'}
+                aria-label={open ? t('Zitat ausblenden') : t('Zitat zeigen')}
+                title={open ? t('Zitat ausblenden') : t('Zitat zeigen')}
                 onPress={() => setOpen(!open)}
               >
                 <QuotesIcon />
@@ -536,7 +537,7 @@ function MailCards({
       // On a phone up behind the page's head, which goes up with it (`CloudPage`).
       className="head-list head-room relative flex min-h-0 flex-1 flex-col overflow-y-auto overscroll-contain"
     >
-      <ol aria-label="Mails" ref={listRef} className="flex grow flex-col gap-1">
+      <ol aria-label={t('Mails')} ref={listRef} className="flex grow flex-col gap-1">
         {thread.messages.map((_, at) => {
           // The latest first; `index` counts in time, so „before“ is the mail one answered.
           const index = thread.messages.length - 1 - at;
@@ -584,7 +585,10 @@ function MailCards({
                   {/* The whole head opens and closes it; the sender's picture over it has its own menu. */}
                   {several && (
                     <CollapsibleTrigger
-                      aria-label={`Mail von ${nameOf(message)} ${open ? 'zuklappen' : 'aufklappen'}`}
+                      aria-label={t('Mail von {{nameOf}} {{value}}', {
+                        nameOf: nameOf(message),
+                        value: open ? t('zuklappen') : t('aufklappen'),
+                      })}
                       className="absolute inset-0"
                     />
                   )}
@@ -705,8 +709,8 @@ function MailCards({
                       <span
                         className={rowMarkClass}
                         role="img"
-                        aria-label="Betreff"
-                        title="Betreff"
+                        aria-label={t('Betreff')}
+                        title={t('Betreff')}
                       >
                         <EnvelopeSimpleIcon className="size-4 shrink-0 text-muted-foreground" />
                       </span>
@@ -750,7 +754,7 @@ function MailCards({
       </ol>
       {menu.of && menu.at && (
         <ActionContextMenu
-          label={`Aktionen für die Mail von ${nameOf(menu.of)}`}
+          label={t('Aktionen für die Mail von {{nameOf}}', { nameOf: nameOf(menu.of) })}
           actions={actionsFor(menu.of)}
           at={menu.at}
           onClose={menu.close}
@@ -771,8 +775,8 @@ const replyCount = (recipients: MailRecipients) => {
   ].filter(Boolean);
   const to =
     recipients.to.length > 0
-      ? `An ${pluralize(recipients.to.length, 'Person', 'Personen')}`
-      : 'Antwort';
+      ? t('An {{amount}}', { amount: pluralize(recipients.to.length, t('Person'), t('Personen')) })
+      : t('Antwort');
   return more.length > 0 ? `${to} (${more.join(' | ')})` : to;
 };
 
@@ -798,13 +802,15 @@ function MailAnswering({
   return (
     <div className="flex h-8 pointer-coarse:h-9 min-w-0 items-center gap-2 rounded-lg bg-background text-xs text-muted-foreground">
       <ArrowUUpLeftIcon className="shrink-0" />
-      <span className="shrink-0">{`Antwort auf ${name}, ${dateAndTimeOf(message.sentAt).time}`}</span>
+      <span className="shrink-0">
+        {t('Antwort auf {{name}}, {{time}}', { name, time: dateAndTimeOf(message.sentAt).time })}
+      </span>
       <span className="min-w-0 flex-1 truncate">{words}</span>
       <Button
         variant="ghost"
         size="icon-xs"
-        aria-label="Auf die neueste antworten"
-        title="Auf die neueste antworten"
+        aria-label={t('Auf die neueste antworten')}
+        title={t('Auf die neueste antworten')}
         onPress={onClear}
       >
         <XIcon />
@@ -835,8 +841,8 @@ function MailChatWords({ split }: { split: SignatureSplit }) {
           variant="ghost"
           size="icon-xs"
           aria-expanded={shown}
-          aria-label={shown ? 'Signatur ausblenden' : 'Signatur zeigen'}
-          title={shown ? 'Signatur ausblenden' : 'Signatur zeigen'}
+          aria-label={shown ? t('Signatur ausblenden') : t('Signatur zeigen')}
+          title={shown ? t('Signatur ausblenden') : t('Signatur zeigen')}
           onPress={() => setShown(!shown)}
         >
           <SignatureIcon />
@@ -1252,9 +1258,9 @@ export function MailThreadView({ threadId }: { threadId: string }) {
           <Empty>
             <EmptyHeader>
               <EmptyTitle role="heading" aria-level={2}>
-                Mail nicht gefunden
+                {t('Mail nicht gefunden')}
               </EmptyTitle>
-              <EmptyDescription>Es gibt sie hier nicht mehr.</EmptyDescription>
+              <EmptyDescription>{t('Es gibt sie hier nicht mehr.')}</EmptyDescription>
             </EmptyHeader>
           </Empty>
         </div>
@@ -1421,14 +1427,14 @@ export function MailThreadView({ threadId }: { threadId: string }) {
             ? []
             : [
                 {
-                  label: 'Antworten',
+                  label: t('Antworten'),
                   icon: <ArrowUUpLeftIcon />,
                   onSelect: () => replyTo(message, false),
                 },
                 ...(othersOn(message).length > 0
                   ? [
                       {
-                        label: 'Allen antworten',
+                        label: t('Allen antworten'),
                         icon: <ArrowBendDoubleUpLeftIcon />,
                         onSelect: () => replyTo(message, true),
                       },
@@ -1436,7 +1442,7 @@ export function MailThreadView({ threadId }: { threadId: string }) {
                   : []),
               ]),
           {
-            label: 'Weiterleiten',
+            label: t('Weiterleiten'),
             icon: <ArrowUUpRightIcon />,
             onSelect: () => forwardMail(message),
           },
@@ -1595,7 +1601,8 @@ export function MailThreadView({ threadId }: { threadId: string }) {
     sendAgain.mutate(
       { threadId, messageId: message.id },
       {
-        onError: (error) => ui.notify(`Nicht gesendet: ${error.message}`, 'danger'),
+        onError: (error) =>
+          ui.notify(t('Nicht gesendet: {{message}}', { message: error.message }), 'danger'),
       },
     );
   const actions: MenuAction[] = [
@@ -1605,7 +1612,7 @@ export function MailThreadView({ threadId }: { threadId: string }) {
     several
       ? {
           ...pinAction('mail', thread.id, thread.pinnedAt),
-          label: thread.pinnedAt ? 'Verlauf lösen' : 'Verlauf anpinnen',
+          label: thread.pinnedAt ? t('Verlauf lösen') : t('Verlauf anpinnen'),
         }
       : pinAction('mail', thread.id, thread.pinnedAt),
     // New again: it stays open and new, as a chat (the user, 2026-12-26), its row bold in the list.
@@ -1635,7 +1642,7 @@ export function MailThreadView({ threadId }: { threadId: string }) {
     ...(several && !thread.spam
       ? [
           {
-            label: 'Verlauf als Spam markieren',
+            label: t('Verlauf als Spam markieren'),
             icon: <WarningOctagonIcon />,
             onSelect: () => spam.mutate({ threadId, spam: true }, { onError: fail }),
           },
@@ -1649,11 +1656,16 @@ export function MailThreadView({ threadId }: { threadId: string }) {
       ),
     ),
     ...ruleActions(threadId, thread.ruleSender, thread.spam),
-    { label: 'Löschen', icon: <TrashIcon />, tone: 'danger', onSelect: () => setDeleting('mail') },
+    {
+      label: t('Löschen'),
+      icon: <TrashIcon />,
+      tone: 'danger',
+      onSelect: () => setDeleting('mail'),
+    },
     ...(several
       ? [
           {
-            label: 'Verlauf löschen',
+            label: t('Verlauf löschen'),
             icon: <TrashIcon />,
             tone: 'danger' as const,
             onSelect: () => setDeleting('thread'),
@@ -1663,8 +1675,8 @@ export function MailThreadView({ threadId }: { threadId: string }) {
   ];
   // The head's own buttons: „Antworten“, and in the Posteingang „Erledigt“ and „Später“.
   const onButtons = new Set([
-    ...(!group && latestMail ? ['Antworten'] : []),
-    ...(listFolder === 'inbox' ? ['Erledigt', 'Später'] : []),
+    ...(!group && latestMail ? [t('Antworten')] : []),
+    ...(listFolder === 'inbox' ? [t('Erledigt'), t('Später')] : []),
   ]);
   const peopleAuthors = thread.people.map((each) => mailAuthor(each, ui.home?.people ?? []));
   // Asked first where words stand in it, for nothing brings it back: last in the head's group, after the field's clip and AI.
@@ -1676,8 +1688,8 @@ export function MailThreadView({ threadId }: { threadId: string }) {
   };
   const deleteDraft = (
     <Button
-      aria-label="Entwurf löschen"
-      title="Entwurf löschen"
+      aria-label={t('Entwurf löschen')}
+      title={t('Entwurf löschen')}
       size="icon"
       variant="outline"
       onPress={() => (hasWords(draftFor(replyKey)) ? setDeleting('draft') : discardDraft())}
@@ -1696,10 +1708,10 @@ export function MailThreadView({ threadId }: { threadId: string }) {
         asChat && !group
           ? replyCount(recipients)
           : group || !sender
-            ? 'Antwort an alle'
+            ? t('Antwort an alle')
             : recipients.to.length + recipients.cc.length > 1
-              ? 'Antwort an alle'
-              : `Antwort an ${mailName(sender)}`
+              ? t('Antwort an alle')
+              : t('Antwort an {{mailName}}', { mailName: mailName(sender) })
       }
       people={[]}
       onSend={send}
@@ -1765,7 +1777,7 @@ export function MailThreadView({ threadId }: { threadId: string }) {
   // Over the mails, the one answered right under it (the user, 2026-12-20) – no box around it, its
   // rows on the page's row grid as the mails' (the user, 2026-12-21).
   const draft = (
-    <section aria-label="Antwort" data-mail-reply className="flex min-w-0 shrink-0 flex-col">
+    <section aria-label={t('Antwort')} data-mail-reply className="flex min-w-0 shrink-0 flex-col">
       <header className={PAGE_HEADER}>
         {/* In the fields' column of marks (`rowMarkClass`): over „@“, its title over the names. */}
         <span className={rowMarkClass}>
@@ -1775,8 +1787,8 @@ export function MailThreadView({ threadId }: { threadId: string }) {
             as placeholder (the user, 2026-12-20); left empty, the conversation's with „Re:“. As high as
             the mail's head beside it (32px): its buttons on the same line. */}
         <Input
-          aria-label="Betreff"
-          placeholder="Betreff"
+          aria-label={t('Betreff')}
+          placeholder={t('Betreff')}
           value={replySubject}
           maxLength={500}
           onChange={(event) => keepReply({ subject: event.target.value })}
@@ -1868,7 +1880,7 @@ export function MailThreadView({ threadId }: { threadId: string }) {
             thread.spam && (
               <Badge variant="destructive">
                 <WarningOctagonIcon />
-                Spam
+                {t('Spam')}
               </Badge>
             )
           )}
@@ -1880,9 +1892,9 @@ export function MailThreadView({ threadId }: { threadId: string }) {
           {!group && latestMail && (
             <PageAction
               icon={<ArrowUUpLeftIcon />}
-              label="Antworten"
-              word="Antwort"
-              title="Antworten (R)"
+              label={t('Antworten')}
+              word={t('Antwort')}
+              title={t('Antworten (R)')}
               aria-expanded={replying}
               onPress={() => replyTo(latestMail, false)}
             />
@@ -1892,8 +1904,8 @@ export function MailThreadView({ threadId }: { threadId: string }) {
           {!group && !asChat && several && (
             <PageAction
               icon={allOpen ? <ArrowsInLineVerticalIcon /> : <CaretUpDownIcon />}
-              label={allOpen ? 'Alle zuklappen' : 'Alle aufklappen'}
-              word={allOpen ? 'Alle zu' : 'Alle auf'}
+              label={allOpen ? t('Alle zuklappen') : t('Alle aufklappen')}
+              word={allOpen ? t('Alle zu') : t('Alle auf')}
               onPress={() => setAllControl((count) => count + 1)}
             />
           )}
@@ -1901,18 +1913,18 @@ export function MailThreadView({ threadId }: { threadId: string }) {
           {listFolder === 'inbox' && (
             <PageAction
               icon={<ChecksIcon />}
-              label="Erledigt"
-              word="Erledigt"
-              title="Erledigt (E)"
+              label={t('Erledigt')}
+              word={t('Erledigt')}
+              title={t('Erledigt (E)')}
               onPress={done}
             />
           )}
           {/* „Später“: its times beside the tick (inbox zero). */}
           {listFolder === 'inbox' && (
             <ActionMenu
-              label="Später"
+              label={t('Später')}
               triggerIcon={AlarmIcon}
-              triggerWord="Später"
+              triggerWord={t('Später')}
               actions={snoozing.times(snoozed, {
                 onDone: goOn,
                 onPickTime: () => setPickingTime(snoozed),
@@ -1923,15 +1935,15 @@ export function MailThreadView({ threadId }: { threadId: string }) {
         {/* Not again in the menu what has its own button beside it (the user, 2026-12-20). */}
         <PathEnd>
           <ActionMenu
-            label={`Aktionen für „${title}“`}
+            label={t('Aktionen für „{{title}}“', { title })}
             actions={actions.filter((action) => !onButtons.has(action.label))}
           />
         </PathEnd>
         {/* A phone has its button back in the bar, or over the page (`PageBack`). */}
         {!phone && (
           <Button
-            aria-label="Schließen"
-            title="Schließen (Esc)"
+            aria-label={t('Schließen')}
+            title={t('Schließen (Esc)')}
             size="icon"
             onPress={() => void navigate(closeHref)}
             variant="ghost"
@@ -1943,8 +1955,8 @@ export function MailThreadView({ threadId }: { threadId: string }) {
       {pickingTime && (
         <UnderHead>
           <MailTimeLine
-            label={pickingTime.outgoing ? 'Erinnern, wenn keine Antwort kommt' : 'Später'}
-            action={pickingTime.outgoing ? 'Erinnern' : 'Später'}
+            label={pickingTime.outgoing ? t('Erinnern, wenn keine Antwort kommt') : t('Später')}
+            action={pickingTime.outgoing ? t('Erinnern') : t('Später')}
             onClose={() => setPickingTime(null)}
             onPick={(at) => {
               snoozing.put(pickingTime, at);
@@ -2023,9 +2035,11 @@ export function MailThreadView({ threadId }: { threadId: string }) {
       </div>
       {replacing && (
         <ConfirmDialog
-          title="Neue Mail ersetzen?"
-          description="Du hast schon eine neue Mail angefangen. Diese hier tritt an ihre Stelle."
-          confirmLabel="Ersetzen"
+          title={t('Neue Mail ersetzen?')}
+          description={t(
+            'Du hast schon eine neue Mail angefangen. Diese hier tritt an ihre Stelle.',
+          )}
+          confirmLabel={t('Ersetzen')}
           onClose={() => setReplacing(null)}
           onConfirm={() => {
             setReplacing(null);
@@ -2035,9 +2049,9 @@ export function MailThreadView({ threadId }: { threadId: string }) {
       )}
       {deleting === 'draft' && (
         <ConfirmDialog
-          title="Entwurf löschen?"
-          description="Was du geschrieben hast, ist dann weg."
-          confirmLabel="Löschen"
+          title={t('Entwurf löschen?')}
+          description={t('Was du geschrieben hast, ist dann weg.')}
+          confirmLabel={t('Löschen')}
           confirmIcon={TrashIcon}
           onClose={() => setDeleting(false)}
           onConfirm={() => {
@@ -2048,13 +2062,15 @@ export function MailThreadView({ threadId }: { threadId: string }) {
       )}
       {deleting && deleting !== 'draft' && (
         <ConfirmDialog
-          title={deleting === 'thread' ? 'Verlauf löschen?' : 'Mail löschen?'}
+          title={deleting === 'thread' ? t('Verlauf löschen?') : t('Mail löschen?')}
           description={
             deleting === 'thread'
-              ? 'Alle Mails darin verschwinden hier. Im Postfach auf dem Mail-Server bleiben sie.'
-              : 'Sie verschwindet hier. Im Postfach auf dem Mail-Server bleibt sie.'
+              ? t(
+                  'Alle Mails darin verschwinden hier. Im Postfach auf dem Mail-Server bleiben sie.',
+                )
+              : t('Sie verschwindet hier. Im Postfach auf dem Mail-Server bleibt sie.')
           }
-          confirmLabel="Löschen"
+          confirmLabel={t('Löschen')}
           onClose={() => setDeleting(false)}
           onConfirm={() => {
             // One mail of several: the conversation stays open without it.

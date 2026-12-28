@@ -5,6 +5,7 @@ import { useRenameField } from '@/hooks/use-rename-field';
 import { cn } from '@/lib/utils';
 import { useChat } from '../../hooks/useChat';
 import { Input } from '@/components/ui/input';
+import { t } from '@/lib/i18n';
 
 /**
  * „Umbenennen“ a mailbox in place, as a folder's name in Cloud: the name itself – the title of
@@ -43,7 +44,7 @@ export function MailboxNameInput({
       onChange={(event) => setName(event.target.value)}
       maxLength={MAX_MAILBOX_LABEL}
       placeholder={mailboxDefaultLabel(account)}
-      aria-label="Name des Postfachs"
+      aria-label={t('Name des Postfachs')}
       // shadcn's input as it ships, where the name stood.
       className={cn('w-full min-w-0', className)}
     />

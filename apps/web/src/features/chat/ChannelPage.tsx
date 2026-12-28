@@ -81,6 +81,7 @@ import {
 } from '@phosphor-icons/react';
 import type { AvatarSize } from '@/components/user-avatar';
 import { SQUARE_AVATAR } from '@/lib/avatar-shape';
+import { t } from '@/lib/i18n';
 
 /** A field in the header in place of the name: Enter keeps it, Esc leaves it. */
 function InlineField({
@@ -192,7 +193,7 @@ export function Conversation({
     workspaceId,
     keep: `chat:${channelId}`,
     onError: (text, again) =>
-      ui.notify(text, 'danger', again && { label: 'Erneut versuchen', run: again }),
+      ui.notify(text, 'danger', again && { label: t('Erneut versuchen'), run: again }),
   });
   // The conversation open by now – an answer from the server may come after another is picked.
   const openChannel = useRef(channelId);
@@ -305,8 +306,8 @@ export function Conversation({
       <div className="flex min-h-0 flex-1 flex-col">
         <div className="m-auto">
           <NotFound
-            title="Unterhaltung nicht gefunden"
-            message="Es gibt sie nicht mehr, oder du siehst sie nicht."
+            title={t('Unterhaltung nicht gefunden')}
+            message={t('Es gibt sie nicht mehr, oder du siehst sie nicht.')}
           />
         </div>
       </div>
@@ -392,7 +393,7 @@ export function Conversation({
     ...(channel.kind === 'group'
       ? [
           {
-            label: 'Personen …',
+            label: t('Personen …'),
             icon: <UsersIcon />,
             onSelect: () => setAdding(true),
           } satisfies MenuAction,
@@ -401,7 +402,7 @@ export function Conversation({
     ...(channel.canManage && (channel.kind === 'channel' || channel.kind === 'group')
       ? [
           {
-            label: 'Umbenennen',
+            label: t('Umbenennen'),
             icon: <NotePencilIcon />,
             onSelect: () => setRenaming('name'),
           } satisfies MenuAction,
@@ -411,7 +412,7 @@ export function Conversation({
     ...(channel.canManage && channel.kind !== 'direct'
       ? [
           {
-            label: channel.topic ? 'Thema ändern' : 'Thema festlegen',
+            label: channel.topic ? t('Thema ändern') : t('Thema festlegen'),
             icon: <TextAlignLeftIcon />,
             onSelect: () => setRenaming('topic'),
           } satisfies MenuAction,
@@ -423,7 +424,7 @@ export function Conversation({
           .map(
             (agent) =>
               ({
-                label: `${agent.title} entfernen`,
+                label: t('{{title}} entfernen', { title: agent.title }),
                 key: `remove:${agent.id}`,
                 icon: <XIcon />,
                 onSelect: () => dropAgent(agent),
@@ -435,7 +436,7 @@ export function Conversation({
     ...(channel.kind === 'group'
       ? [
           {
-            label: 'Gruppe verlassen',
+            label: t('Gruppe verlassen'),
             icon: <SignOutIcon />,
             onSelect: () => setAsking({ kind: 'leave' }),
           } satisfies MenuAction,
@@ -444,7 +445,7 @@ export function Conversation({
     ...(channel.canManage && channel.kind === 'channel'
       ? [
           {
-            label: 'Löschen',
+            label: t('Löschen'),
             icon: <TrashIcon />,
             tone: 'danger',
             onSelect: () => setAsking({ kind: 'channel' }),
@@ -474,7 +475,7 @@ export function Conversation({
             <div className="flex min-w-0 flex-1 flex-col">
               {renaming === 'name' ? (
                 <InlineField
-                  label="Name"
+                  label={t('Name')}
                   value={channel.name}
                   max={MAX_CHAT_NAME}
                   className="h-(--row-height)"
@@ -487,7 +488,7 @@ export function Conversation({
               {/* The topic, typed where it stands – under an area's title too. */}
               {renaming === 'topic' ? (
                 <InlineField
-                  label="Thema"
+                  label={t('Thema')}
                   value={channel.topic}
                   max={MAX_CHAT_TOPIC}
                   onDone={(value) => {
@@ -508,7 +509,7 @@ export function Conversation({
               row for them alone cut the messages off a row too early. */}
           <PageTools className="flex-none gap-3" besideSearch>
             <ViewSearch
-              label={tab === 'files' ? 'Dateien durchsuchen' : 'Chat durchsuchen'}
+              label={tab === 'files' ? t('Dateien durchsuchen') : t('Chat durchsuchen')}
               value={search}
               onChange={setSearch}
             />
@@ -519,7 +520,7 @@ export function Conversation({
             {actions.length > 0 && (
               <TabsEnd>
                 <ActionMenu
-                  label={`Aktionen für ${shownName}`}
+                  label={t('Aktionen für {{shownName}}', { shownName })}
                   actions={actions}
                   triggerClassName="text-muted-foreground"
                 />
@@ -615,7 +616,9 @@ export function Conversation({
                         conversationId={channelId}
                         ownEmoji
                         target={{ kind: 'conversation', workspaceId }}
-                        placeholder={own ? 'Notiz an dich' : `Nachricht an ${shownName}`}
+                        placeholder={
+                          own ? t('Notiz an dich') : t('Nachricht an {{shownName}}', { shownName })
+                        }
                         people={people}
                         agents={agentsToTag(channel, callable, own)}
                         onSend={send}
@@ -629,7 +632,7 @@ export function Conversation({
                     </div>
                   ) : (
                     <p className="shrink-0 rounded-lg bg-background text-xs text-muted-foreground">
-                      Du liest in diesem Bereich mit.
+                      {t('Du liest in diesem Bereich mit.')}
                     </p>
                   )
                 }
@@ -641,9 +644,9 @@ export function Conversation({
       {forwarding && <ForwardDialog {...forwarding} onClose={() => setForwarding(null)} />}
       {asking?.kind === 'message' && (
         <ConfirmDialog
-          title="Nachricht löschen?"
-          description="Sie verschwindet für alle in dieser Unterhaltung."
-          confirmLabel="Löschen"
+          title={t('Nachricht löschen?')}
+          description={t('Sie verschwindet für alle in dieser Unterhaltung.')}
+          confirmLabel={t('Löschen')}
           onClose={() => setAsking(null)}
           onConfirm={() => {
             const { message } = asking;
@@ -654,9 +657,11 @@ export function Conversation({
       )}
       {asking?.kind === 'channel' && (
         <ConfirmDialog
-          title={`${shownName} löschen?`}
-          description="Der Kanal und alles, was darin geschrieben wurde, verschwinden für alle."
-          confirmLabel="Löschen"
+          title={t('{{shownName}} löschen?', { shownName })}
+          description={t(
+            'Der Kanal und alles, was darin geschrieben wurde, verschwinden für alle.',
+          )}
+          confirmLabel={t('Löschen')}
           pending={deleteChannel.isPending}
           onClose={() => setAsking(null)}
           onConfirm={() =>
@@ -672,9 +677,11 @@ export function Conversation({
       )}
       {asking?.kind === 'leave' && (
         <ConfirmDialog
-          title="Gruppe verlassen?"
-          description="Du liest dann nicht mehr mit. Jemand aus der Gruppe kann dich wieder hinzufügen."
-          confirmLabel="Verlassen"
+          title={t('Gruppe verlassen?')}
+          description={t(
+            'Du liest dann nicht mehr mit. Jemand aus der Gruppe kann dich wieder hinzufügen.',
+          )}
+          confirmLabel={t('Verlassen')}
           confirmIcon={SignOutIcon}
           pending={leave.isPending}
           onClose={() => setAsking(null)}

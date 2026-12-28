@@ -2,6 +2,7 @@ import type { AccountAuthor } from '@slider/shared';
 import { useOnlineMembers } from '@/lib/api';
 import { AvatarBadge } from '@/components/ui/avatar';
 import { UserAvatar, type AvatarSize } from '@/components/user-avatar';
+import { t } from '@/lib/i18n';
 
 /**
  * Someone one writes with, and whether they are in the workspace right now: shadcn's avatar badge
@@ -19,7 +20,7 @@ export function PersonFace({
   const online = useOnlineMembers(workspaceId).data?.some((each) => each.id === person.id);
   return (
     <UserAvatar author={person} size={size}>
-      {online && <AvatarBadge role="img" aria-label="Online" title="Online" />}
+      {online && <AvatarBadge role="img" aria-label={t('Online')} title={t('Online')} />}
     </UserAvatar>
   );
 }

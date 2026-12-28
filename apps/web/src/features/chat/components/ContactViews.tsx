@@ -10,6 +10,7 @@ import { nameOf } from '../lib/people';
 import { telHref } from '../lib/person';
 import { RowLink, type PeopleHeads } from './PeopleViews';
 import { Portrait } from './PersonProfile';
+import { t } from '@/lib/i18n';
 
 /** „Kontakte“ › „Extern“: one's own contacts as tiles and as a list, as the workspace's people. */
 
@@ -52,16 +53,16 @@ export function ContactList({
     <div className="@container">
       <ListHeader className="flex gap-3">
         <ColumnLabel
-          label="Name"
+          label={t('Name')}
           search={column('name')}
           sort={heads.sortBy('name')}
           afterMark
           className={COLUMNS.name}
         />
-        <ColumnLabel label="E-Mail" search={column('email')} className={COLUMNS.email} />
-        <ColumnLabel label="Firma" search={column('company')} className={COLUMNS.company} />
+        <ColumnLabel label={t('E-Mail')} search={column('email')} className={COLUMNS.email} />
+        <ColumnLabel label={t('Firma')} search={column('company')} className={COLUMNS.company} />
         <ColumnLabel
-          label="Telefon"
+          label={t('Telefon')}
           search={column('phone')}
           className={cn(COLUMNS.phone, '@max-lg:hidden')}
         />
@@ -70,7 +71,7 @@ export function ContactList({
         <NoColumnHits />
       ) : (
         <GridList
-          aria-label="Externe Kontakte"
+          aria-label={t('Externe Kontakte')}
           onAction={(key) => {
             const contact = contacts.find((each) => each.id === key);
             if (contact) onOpen(contact);

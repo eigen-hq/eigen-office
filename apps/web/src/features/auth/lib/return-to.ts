@@ -1,4 +1,5 @@
 import { LOGIN_ERRORS, PRODUCT_NAME, type LoginError } from '@slider/shared';
+import { t } from '@/lib/i18n';
 
 export const isLoginError = (value: string | null): value is LoginError =>
   value !== null && (LOGIN_ERRORS as readonly string[]).includes(value);
@@ -9,23 +10,27 @@ export const isLoginError = (value: string | null): value is LoginError =>
  */
 const LOGIN_ERROR_COPY: Partial<Record<LoginError, { title: string; message: string }>> = {
   no_email: {
-    title: 'Keine E-Mail-Adresse erhalten',
-    message:
+    title: t('Keine E-Mail-Adresse erhalten'),
+    message: t(
       'Eure Firmen-Anmeldung hat uns keine E-Mail-Adresse geschickt. Ohne sie können wir dich nicht anmelden – frag euren Admin.',
+    ),
   },
   denied: {
-    title: 'Anmeldung abgebrochen',
-    message: 'Die Anmeldung wurde abgebrochen oder nicht erlaubt. Versuche es erneut.',
+    title: t('Anmeldung abgebrochen'),
+    message: t('Die Anmeldung wurde abgebrochen oder nicht erlaubt. Versuche es erneut.'),
   },
   account_blocked: {
-    title: 'Konto gesperrt',
-    message: `Dieses Konto ist für ${PRODUCT_NAME} gesperrt. Wende dich an euren Admin, wenn du glaubst, dass das ein Irrtum ist.`,
+    title: t('Konto gesperrt'),
+    message: t(
+      'Dieses Konto ist für {{productName}} gesperrt. Wende dich an euren Admin, wenn du glaubst, dass das ein Irrtum ist.',
+      { productName: PRODUCT_NAME },
+    ),
   },
 };
 
 const FAILED = {
-  title: 'Anmeldung fehlgeschlagen',
-  message: 'Bei der Anmeldung ist etwas schiefgelaufen. Bitte versuche es erneut.',
+  title: t('Anmeldung fehlgeschlagen'),
+  message: t('Bei der Anmeldung ist etwas schiefgelaufen. Bitte versuche es erneut.'),
 };
 
 export const loginErrorCopy = (code: LoginError) => LOGIN_ERROR_COPY[code] ?? FAILED;

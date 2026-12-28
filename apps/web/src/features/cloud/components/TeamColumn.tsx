@@ -16,6 +16,7 @@ import { COLUMN_WIDTH, ColumnFrame, NewRow, NoHits } from './ColumnFrame';
 import { ColumnSearch } from './ColumnSearch';
 import { GroupDraftList, useGroupDraft } from './GroupDraft';
 import { PeopleWithoutChat, personRowId, useChatWithPerson } from './PeopleWithoutChat';
+import { t } from '@/lib/i18n';
 
 /** A chat's row: held or by a right click its menu, as on „Team“'s page (`TeamPage`). */
 function ChatItem({ chat, open, appear }: { chat: ChatChannel; open: boolean; appear: boolean }) {
@@ -35,7 +36,7 @@ function ChatItem({ chat, open, appear }: { chat: ChatChannel; open: boolean; ap
       </ChatLines>
       {menu.at && (
         <ActionContextMenu
-          label={`Aktionen für „${name}“`}
+          label={t('Aktionen für „{{name}}“', { name })}
           actions={actions}
           at={menu.at}
           onClose={menu.close}
@@ -68,7 +69,7 @@ export function TeamColumn({
   ]);
   return (
     <ColumnFrame
-      title="Team"
+      title={t('Team')}
       width={COLUMN_WIDTH}
       // While a group is drafted its own field to find people stands there (`GroupDraftList`).
       search={
@@ -76,17 +77,17 @@ export function TeamColumn({
           <ColumnSearch
             value={query}
             onChange={setQuery}
-            label="Team durchsuchen"
-            placeholder="Team durchsuchen …"
+            label={t('Team durchsuchen')}
+            placeholder={t('Team durchsuchen …')}
           />
         )
       }
       foot={
         draft ? (
           <div className={cn('shrink-0', pageRowsClass)}>
-            <NewRow label="Abbrechen" icon={XIcon} onAction={draft.end} />
+            <NewRow label={t('Abbrechen')} icon={XIcon} onAction={draft.end} />
             <NewRow
-              label="Erstellen"
+              label={t('Erstellen')}
               icon={CheckIcon}
               isDisabled={!draft.ready}
               onAction={draft.save}
@@ -94,7 +95,7 @@ export function TeamColumn({
           </div>
         ) : (
           <NewRow
-            label="Neue Gruppe"
+            label={t('Neue Gruppe')}
             icon={PlusIcon}
             onAction={() => {
               setQuery('');
@@ -108,7 +109,7 @@ export function TeamColumn({
         <GroupDraftList draft={draft} />
       ) : (
         <GridList
-          aria-label="Team"
+          aria-label={t('Team')}
           renderEmptyState={() => (fold ? <NoHits /> : null)}
           onAction={(id) => {
             if (chatWith(id)) return;

@@ -8,6 +8,7 @@ import { Card, CardContent } from '@/components/ui/card';
 import { Spinner } from '@/components/ui/spinner';
 import { UserAvatar } from '@/components/user-avatar';
 import { XIcon } from '@phosphor-icons/react';
+import { t } from '@/lib/i18n';
 
 /**
  * A group's „Personen …“: under its header, in the page – who is in it (who manages it takes
@@ -25,23 +26,23 @@ export function AddPeople({ channel, onDone }: { channel: ChatChannel; onDone: (
     // shadcn's card as it ships.
     <Card
       role="region"
-      aria-label="Personen"
+      aria-label={t('Personen')}
       className="shrink-0"
       onKeyDown={(event) => {
         if (event.key === 'Escape') onDone();
       }}
     >
       <CardContent className="flex flex-col gap-3">
-        <ul aria-label="In der Gruppe" className="flex flex-wrap gap-1.5">
+        <ul aria-label={t('In der Gruppe')} className="flex flex-wrap gap-1.5">
           {channel.members.map((person) => (
             <li key={person.id} className="flex items-center gap-2">
               <UserAvatar author={person} size="sm" />
               <span className="max-w-40 truncate text-sm">
-                {person.id === ui.me.id ? 'Du' : person.name}
+                {person.id === ui.me.id ? t('Du') : person.name}
               </span>
               {channel.canManage && person.id !== ui.me.id && (
                 <Button
-                  aria-label={`${person.name} entfernen`}
+                  aria-label={t('{{name}} entfernen', { name: person.name })}
                   size="icon-xs"
                   variant="ghost"
                   isDisabled={remove.isPending}
@@ -50,7 +51,7 @@ export function AddPeople({ channel, onDone }: { channel: ChatChannel; onDone: (
                       onError: (error) => ui.notify(error.message, 'danger'),
                     })
                   }
-                  title={`${person.name} entfernen`}
+                  title={t('{{name}} entfernen', { name: person.name })}
                 >
                   <XIcon />
                 </Button>
@@ -70,7 +71,7 @@ export function AddPeople({ channel, onDone }: { channel: ChatChannel; onDone: (
         />
         <div className="flex justify-end gap-2">
           <Button variant="ghost" onPress={onDone} size="lg">
-            Abbrechen
+            {t('Abbrechen')}
           </Button>
           <Button
             isDisabled={picked.length === 0}
@@ -87,7 +88,7 @@ export function AddPeople({ channel, onDone }: { channel: ChatChannel; onDone: (
             size="lg"
           >
             {add.isPending && <Spinner data-icon="inline-start" />}
-            Hinzufügen
+            {t('Hinzufügen')}
           </Button>
         </div>
       </CardContent>

@@ -6,6 +6,7 @@ import { SETTING_EDGE } from '@/components/settings';
 import { cn } from '@/lib/utils';
 import { PencilSimpleIcon } from '@phosphor-icons/react';
 import { showToast } from '@/lib/toast';
+import { t } from '@/lib/i18n';
 
 /**
  * The text a `SettingRow` sets (a name, a phone number): no button – it is kept as the field is left
@@ -47,7 +48,7 @@ export function SettingTextField({
       // Typed on meanwhile, that stays.
       .then(() => setDraft((now) => (now?.trim() === next ? null : now)))
       .catch((error: unknown) =>
-        showToast(error instanceof Error ? error.message : 'Das ging nicht.', 'danger'),
+        showToast(error instanceof Error ? error.message : t('Das ging nicht.'), 'danger'),
       )
       .finally(() => {
         if (sending.current === next) sending.current = null;

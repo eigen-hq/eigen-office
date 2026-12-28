@@ -13,6 +13,7 @@ import { Button } from '@/components/ui/button';
 import { PanelBody, PanelFact, PanelHead, PanelTitleInput } from '@/components/panel';
 import { useChat } from '../hooks/useChat';
 import { NotFound } from './NotFound';
+import { t } from '@/lib/i18n';
 
 /**
  * An agent's profile: its name and picture (its owner changes both where they stand), how it works
@@ -37,27 +38,27 @@ export function AgentBody({
       onKeyDown={(event) => closeOnFieldEscape(event, onClose)}
     >
       <PanelHead
-        closeLabel="Profil schließen (Esc)"
+        closeLabel={t('Profil schließen (Esc)')}
         title={agent?.title ?? ''}
         typed={agent?.mine ? <AgentName agent={agent} /> : undefined}
         onClose={onClose}
       />
       {agent ? (
         <AgentWays agent={agent}>
-          <PanelFact label="Bild" control>
+          <PanelFact label={t('Bild')} control>
             <AgentAvatar id={agent.id} size="sm" />
             {agent.mine && (
               <Button variant="ghost" onPress={() => picture.choose(agent.id)}>
-                {own ? 'Ersetzen' : 'Hochladen'}
+                {own ? t('Ersetzen') : t('Hochladen')}
               </Button>
             )}
             {agent.mine && own && (
               <Button variant="ghost" onPress={() => picture.remove(agent.id)}>
-                Löschen
+                {t('Löschen')}
               </Button>
             )}
           </PanelFact>
-          <PanelFact label="Angelegt">
+          <PanelFact label={t('Angelegt')}>
             <span title={formatDateTime(agent.createdAt)}>
               {formatRelativeTime(agent.createdAt)} | {agent.owner.name}
             </span>
@@ -65,7 +66,9 @@ export function AgentBody({
         </AgentWays>
       ) : (
         <PanelBody>
-          {found.isError && <NotFound title="Agent nicht gefunden" message={found.error.message} />}
+          {found.isError && (
+            <NotFound title={t('Agent nicht gefunden')} message={found.error.message} />
+          )}
         </PanelBody>
       )}
     </div>
@@ -102,7 +105,7 @@ function AgentName({ agent }: { agent: CloudAgentDetail }) {
         event.currentTarget.blur();
       }}
       maxLength={CLOUD_AGENT_TITLE_MAX}
-      aria-label="Name des Agenten"
+      aria-label={t('Name des Agenten')}
     />
   );
 }

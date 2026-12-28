@@ -44,6 +44,7 @@ import {
   waitingUnsent,
   withdrawUnsent,
 } from './unsent';
+import { said, t } from '@/lib/i18n';
 
 /*
  * Mail: one's mailboxes in a workspace and their conversations. Kept under the chats'
@@ -103,7 +104,15 @@ const accountParam = (accountId: string) =>
 export const useMailAccounts = (workspaceId: string) =>
   useQuery({
     queryKey: mailKeys.accounts(workspaceId),
-    queryFn: () => api.get<MailAccount[]>(`/workspaces/${workspaceId}/mail/accounts`),
+    queryFn: async () => {
+      const accounts = await api.get<MailAccount[]>(`/workspaces/${workspaceId}/mail/accounts`);
+      // The folders Slider names itself, and why a mailbox does not answer, in the language chosen.
+      return accounts.map((account) => ({
+        ...account,
+        error: account.error && said(account.error),
+        folders: account.folders.map((one) => (one.role ? { ...one, name: said(one.name) } : one)),
+      }));
+    },
     enabled: workspaceId !== '',
   });
 
@@ -970,7 +979,7 @@ function begunThread(threadId: string): MailThread | null {
   return {
     id: threadId,
     account: entry.args.account,
-    subject: message.subject || '(ohne Betreff)',
+    subject: message.subject || t('(ohne Betreff)'),
     people: [...message.to, ...message.cc],
     spam: false,
     spamBy: null,
@@ -1000,7 +1009,7 @@ function withWaitingRows(
         id: threadOf(entry),
         messageId: message.id,
         accountId: entry.args.account.id,
-        subject: message.subject || '(ohne Betreff)',
+        subject: message.subject || t('(ohne Betreff)'),
         person: message.to[0] ?? entry.args.me,
         people: [...message.to, ...message.cc],
         snippet: message.text.replace(/\s+/g, ' ').trim().slice(0, 200),
@@ -1079,7 +1088,7 @@ const mailKind = <Args extends MailArgs, Input extends MailWords, Answer>(
     },
     refused: (queryClient, { args: { workspaceId } }, error) => {
       // Said here: after a reload nobody else is there to.
-      showToast(`Nicht gesendet: ${error.message}`, 'danger');
+      showToast(t('Nicht gesendet: {{message}}', { message: error.message }), 'danger');
       mailsWait(queryClient, workspaceId);
     },
     keepsRefused: true,
@@ -1125,7 +1134,7 @@ export function useGiveBackMail(workspaceId: string) {
   };
 }
 
-const UNDER_WAY = 'Diese Mail ist schon unterwegs.';
+const UNDER_WAY = t('Diese Mail ist schon unterwegs.');
 /** Mails (or the conversations they began) deleted before they left this browser. */
 const thrownAway = new Set<string>();
 

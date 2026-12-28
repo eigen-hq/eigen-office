@@ -1,15 +1,16 @@
 /** Addresses typed into a mail's fields, and when a mail in the outbox goes. */
 import type { MailPerson } from '@slider/shared';
 import { formatTime } from '@/lib/format';
+import { t } from '@/lib/i18n';
 
 /** An address as a mail server takes it: something @ a domain with a dot, no spaces. */
 export const MAIL_ADDRESS = /^[^\s@,;<>"]+@[^\s@,;<>"]+\.[^\s@,;<>"]+$/;
 
 /** Why a mail cannot go to these: none to send to, or one that is no address. */
 export function addressRefusal({ to, cc, bcc }: Record<'to' | 'cc' | 'bcc', string[]>) {
-  if (to.length === 0) return 'Gib an, an wen sie geht.';
+  if (to.length === 0) return t('Gib an, an wen sie geht.');
   const wrong = [...to, ...cc, ...bcc].find((one) => !MAIL_ADDRESS.test(one));
-  return wrong ? `„${wrong}“ ist keine E-Mail-Adresse.` : null;
+  return wrong ? t('„{{wrong}}“ ist keine E-Mail-Adresse.', { wrong }) : null;
 }
 
 /** The addresses in what was typed or pasted – by comma, semicolon, space, `Name <a@b.de>`. */
@@ -22,9 +23,9 @@ export function addressesIn(typed: string): string[] {
 /** „in 8 Sek.“ while under a minute and a half, else „um 14:32“. */
 export function whenItGoes(at: string, now: number) {
   const left = Math.ceil((Date.parse(at) - now) / 1000);
-  if (left <= 0) return 'gleich';
-  if (left < 90) return `in ${left} Sek.`;
-  return `um ${formatTime(at)}`;
+  if (left <= 0) return t('gleich');
+  if (left < 90) return t('in {{left}} Sek.', { left });
+  return t('um {{time}}', { time: formatTime(at) });
 }
 
 /** Offered at most at once. */

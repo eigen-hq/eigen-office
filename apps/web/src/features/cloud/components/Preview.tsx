@@ -39,23 +39,25 @@ import { hasPagePreview, PagePreview, usePreviewShape } from './PagePreview';
 import { useEscapeToClose } from '@/hooks/use-escape-to-close';
 import { UserAvatar } from '@/components/user-avatar';
 import { GlobeIcon, LockSimpleIcon, StarIcon, UsersIcon } from '@phosphor-icons/react';
+import { t } from '@/lib/i18n';
 
 const TABS = [
-  { value: 'details', label: 'Details' },
-  { value: 'activity', label: 'Aktivität' },
-  { value: 'versions', label: 'Versionen' },
+  { value: 'details', label: t('Details') },
+  { value: 'activity', label: t('Aktivität') },
+  { value: 'versions', label: t('Versionen') },
 ] as const;
 type Tab = (typeof TABS)[number]['value'];
 
 const EVERYONE = <UsersIcon className="size-5 text-muted-foreground" />;
 const ALONE = <LockSimpleIcon className="size-5 text-muted-foreground" />;
-const everyone = (count: number) => `Alle im Workspace | ${pluralize(count, 'Person', 'Personen')}`;
+const everyone = (count: number) =>
+  t('Alle im Workspace | {{amount}}', { amount: pluralize(count, t('Person'), t('Personen')) });
 
 /** How much lies in a folder: „12 Dateien“, in an area's the areas under it before them. */
 const inside = (files: number, areas = 0) =>
   [
-    ...(areas > 0 ? [pluralize(areas, 'Bereich', 'Bereiche')] : []),
-    ...(files > 0 || areas === 0 ? [pluralize(files, 'Datei', 'Dateien')] : []),
+    ...(areas > 0 ? [pluralize(areas, t('Bereich'), t('Bereiche'))] : []),
+    ...(files > 0 || areas === 0 ? [pluralize(files, t('Datei'), t('Dateien'))] : []),
   ].join(' | ');
 
 /**
@@ -72,35 +74,37 @@ function AreaDetails({ area }: { area: CloudArea }) {
   return (
     <div className={pageRowsClass}>
       <div className={pageRowsClass}>
-        <PanelFact label="Art">{area.top ? 'Ordner' : 'Bereich'}</PanelFact>
-        <PanelFact label="Inhalt">
+        <PanelFact label={t('Art')}>{area.top ? t('Ordner') : t('Bereich')}</PanelFact>
+        <PanelFact label={t('Inhalt')}>
           {inside(whole.fileCount, areasUnder(areas, area).length)}
         </PanelFact>
-        <PanelFact label="Größe">{formatFileSize(whole.sizeBytes)}</PanelFact>
+        <PanelFact label={t('Größe')}>{formatFileSize(whole.sizeBytes)}</PanelFact>
         {!area.top && (
-          <PanelFact label="Ort">
+          <PanelFact label={t('Ort')}>
             {areasAbove(areas, area)
               .map((each) => each.name)
               .join(' › ') || FILES_NAME}
           </PanelFact>
         )}
         {whole.activeAt && (
-          <PanelFact label="Geändert">
+          <PanelFact label={t('Geändert')}>
             <span title={formatDateTime(whole.activeAt)}>{formatRelativeTime(whole.activeAt)}</span>
           </PanelFact>
         )}
         {!area.top && (
-          <PanelFact label="Angelegt">
+          <PanelFact label={t('Angelegt')}>
             <span title={formatDateTime(area.createdAt)}>{formatRelativeTime(area.createdAt)}</span>
           </PanelFact>
         )}
       </div>
-      <PanelSection title="Wer es sieht">
+      <PanelSection title={t('Wer es sieht')}>
         {area.personal ? (
-          <PanelRow mark={ALONE}>Nur {area.members[0]?.name ?? 'du'}</PanelRow>
+          <PanelRow mark={ALONE}>
+            {t('Nur {{name}}', { name: area.members[0]?.name ?? t('du') })}
+          </PanelRow>
         ) : !sees ? (
           <PanelRow mark={EVERYONE}>
-            {people ? everyone(people.length) : 'Alle im Workspace'}
+            {people ? everyone(people.length) : t('Alle im Workspace')}
           </PanelRow>
         ) : (
           people?.filter(sees).map((person) => (
@@ -130,17 +134,17 @@ function Details({ detail }: { detail: CloudNodeDetail }) {
   // One's own files: by one's name and picture, as an area by its mark (the side bar's).
   const own = !area && node.areaId === null && node.owner.id === userId;
   // Reached only through a share: where it lies is its owner's business.
-  const top = (area?.top ? FILES_NAME : area?.name) ?? (own ? node.owner.name : 'Geteilt');
+  const top = (area?.top ? FILES_NAME : area?.name) ?? (own ? node.owner.name : t('Geteilt'));
   return (
     <div className={pageRowsClass}>
       <div className={pageRowsClass}>
-        <PanelFact label="Art">
-          {folder ? 'Ordner' : FILE_KINDS[node.fileType ?? 'other'].label}
+        <PanelFact label={t('Art')}>
+          {folder ? t('Ordner') : FILE_KINDS[node.fileType ?? 'other'].label}
           {ending && ` | .${ending}`}
         </PanelFact>
-        {folder && <PanelFact label="Inhalt">{inside(node.fileCount ?? 0)}</PanelFact>}
-        <PanelFact label="Größe">{formatFileSize(node.sizeBytes)}</PanelFact>
-        <PanelFact label="Ort">
+        {folder && <PanelFact label={t('Inhalt')}>{inside(node.fileCount ?? 0)}</PanelFact>}
+        <PanelFact label={t('Größe')}>{formatFileSize(node.sizeBytes)}</PanelFact>
+        <PanelFact label={t('Ort')}>
           <span className="flex items-center gap-2">
             {area ? (
               <AreaMark area={area} size="md" />
@@ -150,26 +154,29 @@ function Details({ detail }: { detail: CloudNodeDetail }) {
             <span className="truncate">{[top, ...path.map((each) => each.name)].join(' › ')}</span>
           </span>
         </PanelFact>
-        <PanelFact label="Geändert">
+        <PanelFact label={t('Geändert')}>
           <span title={formatDateTime(node.updatedAt)}>
             {formatRelativeTime(node.updatedAt)} | {node.updatedBy.name}
           </span>
         </PanelFact>
-        <PanelFact label={folder ? 'Angelegt' : 'Hochgeladen'}>
+        <PanelFact label={folder ? t('Angelegt') : t('Hochgeladen')}>
           <span title={formatDateTime(node.createdAt)}>
             {formatRelativeTime(node.createdAt)} | {node.owner.name}
           </span>
         </PanelFact>
-        {!folder && <PanelFact label="Versionen">{node.versionCount}</PanelFact>}
-        {here && <PanelFact label="Auf diesem Computer">Ja</PanelFact>}
+        {!folder && <PanelFact label={t('Versionen')}>{node.versionCount}</PanelFact>}
+        {here && <PanelFact label={t('Auf diesem Computer')}>{t('Ja')}</PanelFact>}
       </div>
-      <PanelSection title="Wer es sieht">
+      <PanelSection title={t('Wer es sieht')}>
         <PanelRow mark={audience.kind === 'owner' ? ALONE : EVERYONE}>
           {audience.kind === 'owner'
-            ? `Nur ${node.owner.name}`
+            ? t('Nur {{name}}', { name: node.owner.name })
             : audience.kind === 'workspace'
               ? everyone(audience.count)
-              : `Bereich ${area?.name ?? ''} | ${pluralize(audience.count, 'Person', 'Personen')}`}
+              : t('Bereich {{name}} | {{amount}}', {
+                  name: area?.name ?? '',
+                  amount: pluralize(audience.count, t('Person'), t('Personen')),
+                })}
         </PanelRow>
         {people.map(
           (share) =>
@@ -177,7 +184,7 @@ function Details({ detail }: { detail: CloudNodeDetail }) {
               <PanelRow
                 key={share.id}
                 mark={<UserAvatar author={share.user} size="sm" />}
-                more={share.role === 'edit' ? 'Kann bearbeiten' : 'Kann ansehen'}
+                more={share.role === 'edit' ? t('Kann bearbeiten') : t('Kann ansehen')}
               >
                 {share.user.name}
               </PanelRow>
@@ -185,7 +192,7 @@ function Details({ detail }: { detail: CloudNodeDetail }) {
         )}
         {link && (
           <PanelRow mark={<GlobeIcon className="size-5 text-muted-foreground" />}>
-            Jede Person mit dem Link
+            {t('Jede Person mit dem Link')}
           </PanelRow>
         )}
       </PanelSection>
@@ -211,16 +218,16 @@ function Versions({ detail }: { detail: CloudNodeDetail }) {
  * what deletes it apart at the right edge. What else there is stands in the file's own menu.
  */
 const TOOLS = [
-  'Wiederherstellen',
-  'Herunterladen',
-  'Im Finder zeigen',
-  'Umbenennen',
-  'Verschieben …',
-  'Teilen …',
-  'Zu Favoriten',
-  'Aus Favoriten entfernen',
+  t('Wiederherstellen'),
+  t('Herunterladen'),
+  t('Im Finder zeigen'),
+  t('Umbenennen'),
+  t('Verschieben …'),
+  t('Teilen …'),
+  t('Zu Favoriten'),
+  t('Aus Favoriten entfernen'),
 ];
-const DELETING = ['Löschen', 'Endgültig löschen'];
+const DELETING = [t('Löschen'), t('Endgültig löschen')];
 
 /**
  * „Details“: what there is to know about a file or folder, in a panel beside the list – facts and
@@ -286,7 +293,7 @@ export function Preview() {
   return (
     <PanelPresence>
       <SidePanel
-        aria-label={name ? `Details zu „${node?.name ?? name}“` : 'Details'}
+        aria-label={name ? t('Details zu „{{name}}“', { name: node?.name ?? name }) : t('Details')}
         onClose={() => close()}
       >
         <PanelHead
@@ -296,12 +303,12 @@ export function Preview() {
               <NodeNameInput node={node} />
             ) : undefined
           }
-          closeLabel="Details schließen (Esc)"
+          closeLabel={t('Details schließen (Esc)')}
           onClose={() => close()}
         />
         {node && (
           <PanelTabs
-            label={folder ? 'Zum Ordner' : 'Zur Datei'}
+            label={folder ? t('Zum Ordner') : t('Zur Datei')}
             segments={TABS.filter((each) => each.value !== 'versions' || node.kind === 'file')}
             value={shownTab}
             onChange={setTab}
@@ -316,15 +323,19 @@ export function Preview() {
             {area ? (
               <AreaDetails area={area} />
             ) : areaId !== null ? (
-              <PanelNote>Diesen Bereich gibt es nicht (mehr).</PanelNote>
+              <PanelNote>{t('Diesen Bereich gibt es nicht (mehr).')}</PanelNote>
             ) : !data || !node ? (
-              <PanelNote>{detail.error?.message ?? 'Diese Datei gibt es nicht (mehr).'}</PanelNote>
+              <PanelNote>
+                {detail.error?.message ?? t('Diese Datei gibt es nicht (mehr).')}
+              </PanelNote>
             ) : shownTab === 'details' ? (
               <Details detail={data} />
             ) : shownTab === 'activity' ? (
               <ActivityFeed
                 events={data.events}
-                empty={`Mit ${folder ? 'diesem Ordner' : 'dieser Datei'} ist noch nichts passiert.`}
+                empty={t('Mit {{value}} ist noch nichts passiert.', {
+                  value: folder ? t('diesem Ordner') : t('dieser Datei'),
+                })}
               />
             ) : (
               <Versions detail={data} />
@@ -349,10 +360,10 @@ export function Preview() {
                 apart={DELETING.includes(action.label)}
                 onPress={() => {
                   action.onSelect();
-                  if (action.label === 'Löschen') close();
+                  if (action.label === t('Löschen')) close();
                 }}
               >
-                {action.label === 'Aus Favoriten entfernen' ? (
+                {action.label === t('Aus Favoriten entfernen') ? (
                   <StarIcon weight="fill" />
                 ) : (
                   action.icon

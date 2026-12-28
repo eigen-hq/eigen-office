@@ -9,6 +9,7 @@ import { Button } from '@/components/ui/button';
 import { rowMarkClass } from '@/lib/page-row';
 import { AddressField } from './AddressField';
 import { MailPersonChip, RECIPIENT_KINDS } from './MailPeople';
+import { t } from '@/lib/i18n';
 
 /** A row's sign where a picture stands, as on the mail above (`MailRecipientLines`). */
 export function Mark({ label, icon: Icon }: { label: string; icon: PhosphorIcon }) {
@@ -47,7 +48,7 @@ export function ReplyRecipients({
       variant="ghost"
       size="icon-sm"
       aria-expanded={open}
-      aria-label={open ? 'Empfänger zusammenklappen' : 'Empfänger bearbeiten'}
+      aria-label={open ? t('Empfänger zusammenklappen') : t('Empfänger bearbeiten')}
       onPress={() => onOpenChange(!open)}
     >
       {/* Opens downwards (Cc and Bcc under „An“): down while closed, up to close. */}
@@ -66,7 +67,7 @@ export function ReplyRecipients({
               <Mark label={row.label} icon={row.icon} />
               <span className="flex items-center gap-1">
                 {recipients[row.key].length === 0 ? (
-                  <span className="text-sm text-destructive">niemand</span>
+                  <span className="text-sm text-destructive">{t('niemand')}</span>
                 ) : (
                   recipients[row.key].map((address) => (
                     // As on the mail above: its menu on a click (the user, 2026-12-21).
@@ -88,7 +89,7 @@ export function ReplyRecipients({
         </div>
         {/* The rest of the line opens the fields. */}
         <ButtonPrimitive
-          aria-label="Empfänger bearbeiten"
+          aria-label={t('Empfänger bearbeiten')}
           onPress={() => onOpenChange(true)}
           className="h-8 pointer-coarse:h-9 min-w-0 flex-1 cursor-text outline-none"
         />

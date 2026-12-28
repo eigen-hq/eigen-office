@@ -1,4 +1,5 @@
 import type { AccountAuthor } from '@slider/shared';
+import { locale, t } from '@/lib/i18n';
 
 /**
  * „Gelesen“ under one's last message: between two people just that, else by whom – up to three
@@ -13,10 +14,13 @@ export function readByLine(
   const names = people.filter((person) => (reads[person.id] ?? 0) >= seq).map((one) => one.name);
   const [first] = names;
   if (!first) return null;
-  const title = `Gelesen von ${names.join(', ')}`;
-  if (direct) return { text: 'Gelesen', title };
+  const title = t('Gelesen von {{names}}', { names: names.join(', ') });
+  if (direct) return { text: t('Gelesen'), title };
   // One left over is named, too: „und 1 weiteren“ says no less than the name.
-  const shown = names.length <= 3 ? names : [...names.slice(0, 2), `${names.length - 2} weiteren`];
-  const text = `Gelesen von ${new Intl.ListFormat('de').format(shown)}`;
+  const shown =
+    names.length <= 3
+      ? names
+      : [...names.slice(0, 2), t('{{value}} weiteren', { value: names.length - 2 })];
+  const text = t('Gelesen von {{shown}}', { shown: new Intl.ListFormat(locale).format(shown) });
   return { text, title };
 }

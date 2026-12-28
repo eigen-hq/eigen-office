@@ -92,6 +92,7 @@ import {
   UsersIcon,
   WarningIcon,
 } from '@phosphor-icons/react';
+import { t } from '@/lib/i18n';
 
 /**
  * What the columns beside the name say: in a folder, in a list across folders, in „Zuletzt“ (as
@@ -329,7 +330,7 @@ export function usePickedItem({
   const props = { id, [SELECT_ID]: id, ...rowMenu.captureProps };
   const menu = rowMenu.at && (
     <ActionContextMenu
-      label={`Aktionen für „${name}“`}
+      label={t('Aktionen für „{{name}}“', { name })}
       actions={actions()}
       at={rowMenu.at}
       onClose={rowMenu.close}
@@ -346,8 +347,8 @@ export function useAreaItem(area: CloudArea, selection: CloudItems, onOpen: () =
     id: areaKey(area),
     name: area.name,
     actions: () => [
-      { label: 'Öffnen', icon: <FolderOpenIcon />, onSelect: onOpen },
-      { label: 'Info', icon: <InfoIcon />, onSelect: () => openFile(areaKey(area)) },
+      { label: t('Öffnen'), icon: <FolderOpenIcon />, onSelect: onOpen },
+      { label: t('Info'), icon: <InfoIcon />, onSelect: () => openFile(areaKey(area)) },
     ],
     selection,
   });
@@ -380,7 +381,7 @@ export function useItem(
   const props = {
     ...item.props,
     textValue: shownName(node, extensions),
-    ...(editable && { dragLabel: `„${node.name}“ ziehen` }),
+    ...(editable && { dragLabel: t('„{{name}}“ ziehen', { name: node.name }) }),
     onMouseEnter: ahead,
     onFocus: ahead,
   };
@@ -559,10 +560,10 @@ function OnComputer({ node }: { node: CloudNode }) {
     <TooltipTrigger>
       <CheckCircleIcon
         className="size-3.5 shrink-0 text-muted-foreground"
-        aria-label="Auf diesem Computer"
+        aria-label={t('Auf diesem Computer')}
         role="img"
       />
-      <Tooltip>Auf diesem Computer</Tooltip>
+      <Tooltip>{t('Auf diesem Computer')}</Tooltip>
     </TooltipTrigger>
   );
 }
@@ -586,12 +587,14 @@ function RefusedMark({ id }: { id: string }) {
 export function Marks({ node }: { node: CloudNode }) {
   return (
     <span className="flex shrink-0 items-center gap-1.5">
-      {node.deleted && node.deleted.daysLeft <= 3 && <Badge variant="outline">bald weg</Badge>}
+      {node.deleted && node.deleted.daysLeft <= 3 && (
+        <Badge variant="outline">{t('bald weg')}</Badge>
+      )}
       <OnComputer node={node} />
       {node.starred && !node.deleted && (
         <StarIcon
           className="size-3.5 shrink-0 text-muted-foreground"
-          aria-label="Favorit"
+          aria-label={t('Favorit')}
           role="img"
         />
       )}
@@ -599,20 +602,27 @@ export function Marks({ node }: { node: CloudNode }) {
         <TooltipTrigger>
           <LinkSimpleIcon
             className="size-3.5 shrink-0 text-muted-foreground"
-            aria-label="Per Link geteilt"
+            aria-label={t('Per Link geteilt')}
             role="img"
           />
-          <Tooltip>Per Link geteilt</Tooltip>
+          <Tooltip>{t('Per Link geteilt')}</Tooltip>
         </TooltipTrigger>
       )}
       {node.shared.people > 0 && (
         <TooltipTrigger>
           <UsersIcon
             className="size-3.5 shrink-0 text-muted-foreground"
-            aria-label="Geteilt"
+            aria-label={t('Geteilt')}
             role="img"
           />
-          <Tooltip>{`Mit ${node.shared.people === 1 ? 'einer Person' : `${node.shared.people} Personen`} geteilt`}</Tooltip>
+          <Tooltip>
+            {t('Mit {{value}} geteilt', {
+              value:
+                node.shared.people === 1
+                  ? t('einer Person')
+                  : t('{{people}} Personen', { people: node.shared.people }),
+            })}
+          </Tooltip>
         </TooltipTrigger>
       )}
     </span>
@@ -645,8 +655,8 @@ export function ItemControls({
     >
       {node.deleted && (
         <Button
-          aria-label={`„${node.name}“ wiederherstellen`}
-          title="Wiederherstellen"
+          aria-label={t('„{{name}}“ wiederherstellen', { name: node.name })}
+          title={t('Wiederherstellen')}
           size="icon"
           onPress={() => ui.restore([node])}
           variant="ghost"
@@ -657,7 +667,7 @@ export function ItemControls({
       )}
       {menu && (
         <ActionMenu
-          label={`Aktionen für „${node.name}“`}
+          label={t('Aktionen für „{{name}}“', { name: node.name })}
           actions={actions?.() ?? ui.actionsFor([node])}
           className={rowDotsClass}
           triggerSize="icon-sm"
@@ -701,7 +711,7 @@ function whereWords(node: CloudNode, userId: string): string {
   if (!node.location) return '';
   // Reached only through a share: where it lies is its owner's business.
   const top = node.location.areaName ?? (isOwnFile(node, userId) ? node.owner.name : null);
-  if (!top) return `Von ${node.owner.name}`;
+  if (!top) return t('Von {{name}}', { name: node.owner.name });
   return [top, ...node.location.folders.map((folder) => folder.name)].join(' › ');
 }
 
@@ -895,9 +905,9 @@ const FileRow = memo(
             <ItemControls node={node} />
             <span className="text-sm whitespace-nowrap text-muted-foreground tabular-nums @max-4xl:hidden">
               {node.deleted
-                ? pluralize(node.deleted.daysLeft, 'Tag', 'Tage')
+                ? pluralize(node.deleted.daysLeft, t('Tag'), t('Tage'))
                 : node.kind === 'folder' && node.sizeBytes === 0
-                  ? pluralize(node.fileCount ?? 0, 'Datei', 'Dateien')
+                  ? pluralize(node.fileCount ?? 0, t('Datei'), t('Dateien'))
                   : formatFileSize(node.sizeBytes)}
             </span>
           </Cell>
@@ -924,31 +934,35 @@ function FilesHeader({ mode, heads }: { mode: BrowserMode; heads: ListHeads }) {
   const trash = mode === 'trash';
   return (
     <ListHeader className={cn('grid gap-x-3', ROW_GRID[mode])}>
-      <ColumnLabel label="Name" search={column('name')} sort={sort('name')} afterMark />
+      <ColumnLabel label={t('Name')} search={column('name')} sort={sort('name')} afterMark />
       <ColumnLabel
-        label={trash ? 'Gelöscht' : mode === 'recent' ? 'Zuletzt' : 'Geändert'}
+        label={trash ? t('Gelöscht') : mode === 'recent' ? t('Zuletzt') : t('Geändert')}
         sort={sort('changed')}
         className="@max-4xl:justify-end @max-xl:hidden"
       />
       {saysWhere(mode) ? (
         <ColumnLabel
-          label="Ort"
+          label={t('Ort')}
           search={column('place')}
           sort={sort('place')}
           className="@max-4xl:hidden"
         />
       ) : (
         <ColumnLabel
-          label={trash ? 'Gelöscht von' : 'Person'}
+          label={trash ? t('Gelöscht von') : t('Person')}
           search={column('person')}
           sort={sort('person')}
           className="@max-4xl:hidden"
         />
       )}
       {trash ? (
-        <ColumnLabel label="Bleibt" className="justify-end @max-4xl:hidden" />
+        <ColumnLabel label={t('Bleibt')} className="justify-end @max-4xl:hidden" />
       ) : (
-        <ColumnLabel label="Größe" sort={sort('size')} className="justify-end @max-4xl:hidden" />
+        <ColumnLabel
+          label={t('Größe')}
+          sort={sort('size')}
+          className="justify-end @max-4xl:hidden"
+        />
       )}
     </ListHeader>
   );
@@ -1427,11 +1441,11 @@ function AreaFolder({
   const navigate = useNavigate();
   const queryClient = useQueryClient();
   const ui = useCloud();
-  const files = pluralize(area.fileCount, 'Datei', 'Dateien');
+  const files = pluralize(area.fileCount, t('Datei'), t('Dateien'));
   const lock = !openToWorkspace(ui.home?.areas ?? [], area) && (
     <LockSimpleIcon
       className="size-3.5 shrink-0 text-muted-foreground"
-      aria-label="Nur für seine Personen"
+      aria-label={t('Nur für seine Personen')}
       role="img"
     />
   );
@@ -1536,7 +1550,7 @@ export function FileBrowser({
   const shownAs = tiles ? 'tiles' : 'list';
   const grid = (className: string) => (
     <GridList
-      aria-label="Dateien"
+      aria-label={t('Dateien')}
       layout={tiles ? 'grid' : 'stack'}
       {...list}
       className={className}

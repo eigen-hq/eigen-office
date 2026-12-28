@@ -6,6 +6,7 @@ import { Button } from '@/components/ui/button';
 import { DrawerHandle } from '@/components/ui/drawer-handle';
 import { useSidePanelMoves } from '@/lib/page-give';
 import { cn } from '@/lib/utils';
+import { t } from '@/lib/i18n';
 
 /**
  * Side panel over the page (a file's details, a call, cropping a picture): at the right edge, as high
@@ -59,7 +60,7 @@ export function SidePanel({
         className,
       )}
     >
-      <DrawerHandle aria-label="Schließen" className="md:hidden" onPress={onClose} />
+      <DrawerHandle aria-label={t('Schließen')} className="md:hidden" onPress={onClose} />
       {children}
     </aside>
   );
@@ -71,7 +72,7 @@ export function SidePanel({
  * phones: there the sheet has its handle.
  */
 export function SidePanelClose({
-  label = 'Schließen (Esc)',
+  label = t('Schließen (Esc)'),
   onPress,
   className,
 }: {

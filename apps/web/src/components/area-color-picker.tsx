@@ -7,6 +7,7 @@ import { usePickAgain } from '@/hooks/use-pick-again';
 import { Button } from '@/components/ui/button';
 import { ColorMixer } from '@/components/color-mixer';
 import { CheckIcon, PlusIcon } from '@phosphor-icons/react';
+import { t } from '@/lib/i18n';
 
 /** The colours on offer: the brand's (`BRAND_COLORS`), then one's own. */
 const AREA_COLORS: readonly { color: CloudAreaColor; name: string }[] = BRAND_COLORS.map(
@@ -103,10 +104,10 @@ export function AreaColorPicker({
             <Radio
               value={NONE}
               data-swatch={NONE}
-              aria-label="Ohne Farbe"
+              aria-label={t('Ohne Farbe')}
               className={cn(SWATCH, 'bg-muted text-foreground inset-ring inset-ring-border')}
             >
-              <span title="Ohne Farbe" className={SWATCH_FACE}>
+              <span title={t('Ohne Farbe')} className={SWATCH_FACE}>
                 {value === null && <CheckIcon />}
               </span>
             </Radio>
@@ -129,7 +130,7 @@ export function AreaColorPicker({
           <Radio
             value={OWN}
             data-swatch={OWN}
-            aria-label="Eigene Farbe"
+            aria-label={t('Eigene Farbe')}
             className={SWATCH}
             style={{
               // An accent no longer on offer (cyan) shows as one's own, in its own tone.
@@ -138,7 +139,10 @@ export function AreaColorPicker({
                 : 'conic-gradient(from 90deg, #ef4444, #f59e0b, #84cc16, #06b6d4, #6366f1, #ec4899, #ef4444)',
             }}
           >
-            <span title={own ? `Eigene Farbe ${value}` : 'Eigene Farbe'} className={SWATCH_FACE}>
+            <span
+              title={own ? t('Eigene Farbe {{value}}', { value }) : t('Eigene Farbe')}
+              className={SWATCH_FACE}
+            >
               {own ? <CheckIcon className={onFill(value)} /> : <PlusIcon className="text-white" />}
             </span>
           </Radio>
@@ -152,10 +156,10 @@ export function AreaColorPicker({
             trailing={
               onDone && (
                 <Button
-                  aria-label="Farbe übernehmen"
+                  aria-label={t('Farbe übernehmen')}
                   size="icon-sm"
                   onPress={onDone}
-                  title="Farbe übernehmen"
+                  title={t('Farbe übernehmen')}
                 >
                   <CheckIcon />
                 </Button>

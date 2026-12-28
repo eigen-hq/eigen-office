@@ -6,6 +6,7 @@ import { TextField } from '@/components/ui/text-field';
 import { InputGroup, InputGroupAddon, InputGroupInput } from '@/components/ui/input-group';
 import { UserAvatar } from '@/components/user-avatar';
 import { MagnifyingGlassIcon } from '@phosphor-icons/react';
+import { t } from '@/lib/i18n';
 
 /**
  * The workspace's people to pick from, typed into where they stand: a field filters them, a
@@ -31,13 +32,13 @@ export function PeoplePicker({
   return (
     <div className="flex min-h-0 flex-col gap-2">
       <Autocomplete inputValue={query} onInputChange={setQuery}>
-        <TextField aria-label="Personen suchen">
+        <TextField aria-label={t('Personen suchen')}>
           <InputGroup>
             <InputGroupAddon>
               <MagnifyingGlassIcon />
             </InputGroupAddon>
             <InputGroupInput
-              placeholder="Name"
+              placeholder={t('Name')}
               autoFocus
               onKeyDownCapture={(event) => {
                 if (event.key === 'Escape') onEscape?.();
@@ -53,7 +54,7 @@ export function PeoplePicker({
           </InputGroup>
         </TextField>
         <ListBox
-          aria-label="Personen"
+          aria-label={t('Personen')}
           items={shown}
           selectionMode="multiple"
           selectedKeys={picked}
@@ -67,8 +68,8 @@ export function PeoplePicker({
           renderEmptyState={() => (
             <p className="px-2.5 py-2 text-xs text-muted-foreground">
               {people.length === 0
-                ? 'Außer dir ist noch niemand im Workspace.'
-                : 'Niemand mit diesem Namen.'}
+                ? t('Außer dir ist noch niemand im Workspace.')
+                : t('Niemand mit diesem Namen.')}
             </p>
           )}
           className="max-h-80 min-h-0 overflow-y-auto"

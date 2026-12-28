@@ -10,6 +10,7 @@ import { useBarActions } from '@/lib/path-end';
 import { CameraTray } from './CameraTray';
 import { canShareScreen } from './media/lib/recording';
 import type { Attachments } from './useAttachments';
+import { t } from '@/lib/i18n';
 
 /**
  * On a phone, in the bar beside the folded one (the user, 2026-12-25): the camera, live under the
@@ -34,8 +35,8 @@ export function CameraAction({ files }: { files: Attachments }) {
         <BarActions>
           <PageAction
             icon={<CameraIcon />}
-            label="Foto oder Video aufnehmen"
-            word="Kamera"
+            label={t('Foto oder Video aufnehmen')}
+            word={t('Kamera')}
             className="order-1"
             onPress={() => {
               if ('mediaDevices' in navigator) setOpen(true);

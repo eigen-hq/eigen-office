@@ -26,6 +26,7 @@ import {
   FolderUserIcon,
   PaperclipIcon,
 } from '@phosphor-icons/react';
+import { t } from '@/lib/i18n';
 
 /** A file in the list: a conversation's, or one put on an agent's chat (no time, not in Cloud). */
 type ChatFile = Omit<SentFile, 'createdAt'> & { createdAt: string | null };
@@ -101,12 +102,12 @@ export function ChatFiles({
         <Empty>
           <EmptyHeader>
             <EmptyTitle role="heading" aria-level={2}>
-              {wanted ? 'Nichts gefunden' : 'Noch keine Dateien'}
+              {wanted ? t('Nichts gefunden') : t('Noch keine Dateien')}
             </EmptyTitle>
             <EmptyDescription>
               {wanted
-                ? `Keine Datei heißt wie „${search.trim()}“.`
-                : 'Was hier geschickt wird – eingefügt oder mit der Büroklammer –, steht hier.'}
+                ? t('Keine Datei heißt wie „{{search}}“.', { search: search.trim() })
+                : t('Was hier geschickt wird – eingefügt oder mit der Büroklammer –, steht hier.')}
             </EmptyDescription>
           </EmptyHeader>
         </Empty>
@@ -116,7 +117,7 @@ export function ChatFiles({
   return (
     <>
       <ul
-        aria-label="Dateien"
+        aria-label={t('Dateien')}
         className="head-list head-room flex min-h-0 flex-1 flex-col overflow-y-auto"
       >
         {files.map((one) => {
@@ -134,7 +135,7 @@ export function ChatFiles({
           const actions: MenuAction[] = pointed
             ? [
                 {
-                  label: `In ${APP_NAME} öffnen`,
+                  label: t('In {{appName}} öffnen', { appName: APP_NAME }),
                   icon: <ArrowSquareOutIcon />,
                   onSelect: () => window.open(open),
                 },
@@ -143,7 +144,7 @@ export function ChatFiles({
                 ...(one.node
                   ? [
                       {
-                        label: `In ${APP_NAME} öffnen`,
+                        label: t('In {{appName}} öffnen', { appName: APP_NAME }),
                         icon: <ArrowSquareOutIcon />,
                         onSelect: () => window.open(routes.cloudFile(workspaceId, one.node!.id)),
                       } satisfies MenuAction,
@@ -152,14 +153,16 @@ export function ChatFiles({
                 ...(channelId
                   ? [
                       {
-                        label: one.node ? 'Verschieben …' : `In ${APP_NAME} ablegen …`,
+                        label: one.node
+                          ? t('Verschieben …')
+                          : t('In {{appName}} ablegen …', { appName: APP_NAME }),
                         icon: <FolderUserIcon />,
                         onSelect: () => setPicking(one),
                       } satisfies MenuAction,
                     ]
                   : []),
                 {
-                  label: 'Laden',
+                  label: t('Laden'),
                   icon: <DownloadSimpleIcon />,
                   onSelect: () => window.open(attachmentUrl(one.attachment.id, true)),
                 },
@@ -217,7 +220,7 @@ export function ChatFiles({
                     )}
                     <span className="shrink-0">
                       {one.attachment.type === CLOUD_FOLDER_TYPE
-                        ? 'Ordner'
+                        ? t('Ordner')
                         : formatFileSize(one.attachment.size)}
                     </span>
                     {one.node && (
@@ -225,7 +228,10 @@ export function ChatFiles({
                         <span aria-hidden>|</span>
                         <Link
                           to={routes.cloudFile(workspaceId, one.node.id)}
-                          title={`In ${APP_NAME}: ${one.node.place}`}
+                          title={t('In {{appName}}: {{place}}', {
+                            appName: APP_NAME,
+                            place: one.node.place,
+                          })}
                           className="truncate"
                         >
                           {one.node.place}
@@ -235,7 +241,7 @@ export function ChatFiles({
                   </ItemDescription>
                 </ItemContent>
                 <ActionMenu
-                  label={`Aktionen für ${one.attachment.name}`}
+                  label={t('Aktionen für {{name}}', { name: one.attachment.name })}
                   triggerSize="icon-sm"
                   actions={actions}
                 />

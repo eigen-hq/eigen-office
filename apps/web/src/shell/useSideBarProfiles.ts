@@ -10,6 +10,7 @@ import {
 import { useSyncExternalStore } from 'react';
 import { useKept } from '@/lib/api';
 import { createStoredStore } from '@/lib/storage';
+import { t } from '@/lib/i18n';
 
 /** The first profile: always there, its places those kept before there were profiles. */
 const FIRST = 'first';
@@ -76,7 +77,7 @@ export function useSideBarProfiles() {
     NO_PROFILES,
   );
   const profiles: SideBarProfile[] = [
-    { id: FIRST, name: kept.first ?? 'Standard', places: firstPlaces, own: false },
+    { id: FIRST, name: kept.first ?? t('Standard'), places: firstPlaces, own: false },
     ...kept.more.map((each) => ({ ...each, own: true })),
   ];
   const currentId = useSyncExternalStore(shown.subscribe, shown.getSnapshot);
@@ -101,10 +102,14 @@ export function useSideBarProfiles() {
     add: () => {
       const id = crypto.randomUUID();
       const taken = new Set(profiles.map((each) => each.name));
-      const number = [2, 3].find((each) => !taken.has(`Profil ${each}`)) ?? profiles.length + 1;
+      const number =
+        [2, 3].find((each) => !taken.has(t('Profil {{each}}', { each }))) ?? profiles.length + 1;
       void keep((now) =>
         now.more.length < MAX_SIDE_BAR_PROFILES - 1
-          ? { ...now, more: [...now.more, { id, name: `Profil ${number}`, places: [] }] }
+          ? {
+              ...now,
+              more: [...now.more, { id, name: t('Profil {{number}}', { number }), places: [] }],
+            }
           : now,
       );
       shown.set(id);

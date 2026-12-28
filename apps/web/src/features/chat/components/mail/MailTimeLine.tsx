@@ -7,6 +7,7 @@ import { dayValue, hhmm, timeValue } from '@/lib/date-values';
 import { cn } from '@/lib/utils';
 import { dayInput, fromInputs, timeInput } from '../../lib/later';
 import { atHour } from '../../lib/snooze';
+import { t } from '@/lib/i18n';
 
 /**
  * A time typed in where it is meant („Zeit wählen …“ for „Später“, „Erinnern, wenn keine Antwort
@@ -17,7 +18,7 @@ export function MailTimeLine({
   label,
   action,
   icon: Icon = AlarmIcon,
-  closeLabel = 'Abbrechen',
+  closeLabel = t('Abbrechen'),
   className,
   ready = true,
   onPick,
@@ -68,7 +69,7 @@ export function MailTimeLine({
     >
       <Icon className="size-4 shrink-0 text-muted-foreground" />
       <DatePicker
-        aria-label="Tag"
+        aria-label={t('Tag')}
         autoFocus
         isRequired
         minValue={dayValue(dayInput(new Date()))}
@@ -83,7 +84,7 @@ export function MailTimeLine({
         <DatePickerContent />
       </DatePicker>
       <TimeField
-        aria-label="Uhrzeit"
+        aria-label={t('Uhrzeit')}
         isRequired
         hourCycle={24}
         value={timeValue(picking.time)}
@@ -96,7 +97,7 @@ export function MailTimeLine({
       </TimeField>
       <Button
         isDisabled={!late || !ready}
-        title={pickedAt && !late ? 'Dieser Zeitpunkt ist schon vorbei.' : undefined}
+        title={pickedAt && !late ? t('Dieser Zeitpunkt ist schon vorbei.') : undefined}
         onPress={() => pickedAt && onPick(pickedAt)}
       >
         {action}

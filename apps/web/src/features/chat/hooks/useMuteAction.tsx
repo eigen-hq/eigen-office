@@ -3,6 +3,7 @@ import { useMuteChatChannel } from '@/lib/api';
 import { type MenuAction } from '@/components/action-menu';
 import type { ShowToast } from '@/lib/toast';
 import { BellIcon, BellSlashIcon } from '@phosphor-icons/react';
+import { t } from '@/lib/i18n';
 
 /**
  * The menu's „Stummschalten“ / „Laut schalten“ for a conversation, beside „Anpinnen“: no count
@@ -11,7 +12,7 @@ import { BellIcon, BellSlashIcon } from '@phosphor-icons/react';
 export function useMuteAction(workspaceId: string, notify: ShowToast) {
   const mute = useMuteChatChannel(workspaceId);
   return (channel: Pick<ChatChannel, 'id' | 'muted'>): MenuAction => ({
-    label: channel.muted ? 'Laut schalten' : 'Stummschalten',
+    label: channel.muted ? t('Laut schalten') : t('Stummschalten'),
     key: 'mute',
     icon: channel.muted ? <BellIcon /> : <BellSlashIcon />,
     onSelect: () =>

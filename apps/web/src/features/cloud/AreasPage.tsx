@@ -29,6 +29,7 @@ import { areaTabOf, foundAreas, listedAreas, withOwnArea } from './lib/areas';
 import { Button } from '@/components/ui/button';
 import { Skeleton } from '@/components/ui/skeleton';
 import { ArchiveIcon, PlusIcon, UsersFourIcon } from '@phosphor-icons/react';
+import { t } from '@/lib/i18n';
 
 /** „Bereiche“: every area open to the caller, those in „Archiv“ on a tab of their own. */
 export function Component() {
@@ -65,11 +66,11 @@ export function Component() {
     );
   return (
     <CloudPage
-      docTitle="Bereiche"
-      title="Bereiche"
+      docTitle={t('Bereiche')}
+      title={t('Bereiche')}
       cover={PAGE_COVERS.areas}
       searchRow
-      crumbs={[{ label: 'Bereiche' }]}
+      crumbs={[{ label: t('Bereiche') }]}
       barRow={routes.cloudAreas(ui.workspace.id)}
       nodes={[]}
       tab={areaTabPlace(ui.areaTab)}
@@ -86,14 +87,20 @@ export function Component() {
                 className="text-xs whitespace-nowrap text-muted-foreground max-sm:sr-only"
                 role="status"
               >
-                {found === 0 ? 'Kein Bereich gefunden' : pluralize(found, 'Bereich', 'Bereiche')}
+                {found === 0
+                  ? t('Kein Bereich gefunden')
+                  : pluralize(found, t('Bereich'), t('Bereiche'))}
               </span>
             )}
-            <ViewSearch label="Bereiche durchsuchen" value={query} onChange={setQuery} fill />
+            <ViewSearch label={t('Bereiche durchsuchen')} value={query} onChange={setQuery} fill />
             <AreaSortMenu sort={sort} onSort={setSort} />
             {ui.home?.canCreateAreas && !inArchive && (
               <BarMake>
-                <HeadButton label="Neuer Bereich" icon={PlusIcon} onPress={() => ui.newArea()} />
+                <HeadButton
+                  label={t('Neuer Bereich')}
+                  icon={PlusIcon}
+                  onPress={() => ui.newArea()}
+                />
               </BarMake>
             )}
           </PageTools>
@@ -111,18 +118,22 @@ export function Component() {
           ) : !shows && inArchive ? (
             <Empty
               icon={ArchiveIcon}
-              title="Nichts im Archiv"
-              message="Hier liegen Bereiche, die gerade niemand braucht. „Archivieren“ steht im Menü eines Bereichs."
+              title={t('Nichts im Archiv')}
+              message={t(
+                'Hier liegen Bereiche, die gerade niemand braucht. „Archivieren“ steht im Menü eines Bereichs.',
+              )}
             />
           ) : !shows ? (
             <Empty
               icon={UsersFourIcon}
-              title="Noch kein Bereich"
-              message="Ein Bereich ist der Ort eines Teams: mit Farbe, Leuten und allem, woran es arbeitet."
+              title={t('Noch kein Bereich')}
+              message={t(
+                'Ein Bereich ist der Ort eines Teams: mit Farbe, Leuten und allem, woran es arbeitet.',
+              )}
               action={
                 ui.home.canCreateAreas && (
                   <Button onPress={() => ui.newArea()} size="lg">
-                    Neuer Bereich
+                    {t('Neuer Bereich')}
                     <PlusIcon data-icon="inline-end" />
                   </Button>
                 )

@@ -16,6 +16,7 @@ import {
 import { cn } from '@/lib/utils';
 import { Carousel, CarouselContent, CarouselItem } from '@/components/ui/carousel';
 import sky from '../assets/sky.webp';
+import { t } from '@/lib/i18n';
 
 /** What is not to be tapped stands back. */
 const BACK = 'opacity-35';
@@ -35,25 +36,25 @@ export function SafariSteps({ appName }: { appName: string }) {
   const [autoplay] = useState(() => Autoplay({ delay: 3000, stopOnInteraction: false }));
   return (
     <Carousel
-      aria-label="Schritte"
+      aria-label={t('Schritte')}
       opts={{ loop: true, align: besideEdge }}
       plugins={still ? [] : [autoplay]}
       className="-mx-6"
     >
       <CarouselContent className="ml-0">
-        <Step text="Wähle „Teilen“.">
+        <Step text={t('Wähle „Teilen“.')}>
           <Menu />
         </Step>
-        <Step text="Tippe auf „Mehr anzeigen“.">
+        <Step text={t('Tippe auf „Mehr anzeigen“.')}>
           <Sheet />
         </Step>
-        <Step text="Wähle „Zum Home-Bildschirm“.">
+        <Step text={t('Wähle „Zum Home-Bildschirm“.')}>
           <List />
         </Step>
-        <Step text="Tippe auf „Hinzufügen“.">
+        <Step text={t('Tippe auf „Hinzufügen“.')}>
           <Form appName={appName} />
         </Step>
-        <Step text={`Öffne „${appName}“ dort.`}>
+        <Step text={t('Öffne „{{appName}}“ dort.', { appName })}>
           <HomeScreen appName={appName} />
         </Step>
       </CarouselContent>
@@ -92,9 +93,9 @@ function Menu() {
         GLASS,
       )}
     >
-      <MenuRow icon={ExportIcon} text="Teilen" />
-      <MenuRow icon={BookmarkSimpleIcon} text="Zu Lesezeichen hinzufügen" back breaks />
-      <MenuRow icon={BookOpenIcon} text="Lesezeichen hinzufügen zu …" back breaks />
+      <MenuRow icon={ExportIcon} text={t('Teilen')} />
+      <MenuRow icon={BookmarkSimpleIcon} text={t('Zu Lesezeichen hinzufügen')} back breaks />
+      <MenuRow icon={BookOpenIcon} text={t('Lesezeichen hinzufügen zu …')} back breaks />
     </div>
   );
 }
@@ -130,10 +131,10 @@ function Sheet() {
     <div className="absolute inset-x-0 top-0 px-2">
       <div className="mx-1 h-5 border-b" />
       <div className="flex pt-4">
-        <SheetButton icon={FilesIcon} text="Kopieren" back />
-        <SheetButton icon={BookmarkSimpleIcon} text="Zu Lesezeichen hinzufügen" back />
-        <SheetButton icon={EyeglassesIcon} text="Zur Leseliste hinzufügen" back />
-        <SheetButton icon={CaretDownIcon} text="Mehr anzeigen" />
+        <SheetButton icon={FilesIcon} text={t('Kopieren')} back />
+        <SheetButton icon={BookmarkSimpleIcon} text={t('Zu Lesezeichen hinzufügen')} back />
+        <SheetButton icon={EyeglassesIcon} text={t('Zur Leseliste hinzufügen')} back />
+        <SheetButton icon={CaretDownIcon} text={t('Mehr anzeigen')} />
       </div>
     </div>
   );
@@ -162,10 +163,10 @@ function SheetButton({
 function List() {
   return (
     <div className="absolute inset-x-3 bottom-4 flex flex-col rounded-b-[22px] bg-black/7 px-4 dark:bg-white/10">
-      <ListRow icon={BookOpenIcon} text="Lesezeichen hinzufügen zu …" back />
-      <ListRow icon={StarIcon} text="Als Favoriten sichern" back />
-      <ListRow icon={FileMagnifyingGlassIcon} text="Auf der Seite suchen" back />
-      <ListRow icon={PlusSquareIcon} text="Zum Home-Bildschirm" last />
+      <ListRow icon={BookOpenIcon} text={t('Lesezeichen hinzufügen zu …')} back />
+      <ListRow icon={StarIcon} text={t('Als Favoriten sichern')} back />
+      <ListRow icon={FileMagnifyingGlassIcon} text={t('Auf der Seite suchen')} back />
+      <ListRow icon={PlusSquareIcon} text={t('Zum Home-Bildschirm')} last />
     </div>
   );
 }
@@ -196,9 +197,11 @@ function Form({ appName }: { appName: string }) {
   return (
     <div className="absolute inset-0 flex flex-col gap-3 bg-black/8 dark:bg-white/5">
       <div className="flex items-center gap-2 pt-4 pr-3 pl-4">
-        <span className={cn('flex-1 truncate font-semibold', BACK)}>Zum Home-Bildschirm</span>
+        <span className={cn('flex-1 truncate font-semibold', BACK)}>
+          {t('Zum Home-Bildschirm')}
+        </span>
         <span className="rounded-full bg-[#0088ff] px-3.5 py-2.5 font-semibold text-white">
-          Hinzufügen
+          {t('Hinzufügen')}
         </span>
       </div>
       <div className="flex items-center gap-3 bg-white px-4 py-3 *:opacity-35 dark:bg-white/10">

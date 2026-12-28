@@ -8,6 +8,7 @@ import { WORKSPACE_SCOPE } from '../../lib/scopes';
 import { PlaceMark } from '../PlaceTitle';
 import { useCalendarAccounts } from './CalendarAccounts';
 import { CALENDAR_SOURCE_PARAM, WORKSPACE_SOURCE } from './sources';
+import { t } from '@/lib/i18n';
 
 /** „Alle“ in the choice – in the address no source at all. */
 const ALL = 'alle';
@@ -29,19 +30,19 @@ export function CalendarSourceTitle({
   const [, setSource] = useSearchParam(CALENDAR_SOURCE_PARAM, { replace: true });
   useViewSwitchTop(source ?? '');
   const accounts = useCalendarAccounts(ui.workspace.id, calendars) ?? [];
-  if (accounts.length === 0) return <>Kalender</>;
+  if (accounts.length === 0) return <>{t('Kalender')}</>;
   const labels = mailboxLabels(accounts);
   const current = source ?? ALL;
   return (
     <TitleChoice
-      label="Kalender"
-      groupLabel="Kalender"
+      label={t('Kalender')}
+      groupLabel={t('Kalender')}
       options={[
-        { key: ALL, label: 'Alle', hint: 'Alle Kalender', mark: <AllMark /> },
+        { key: ALL, label: t('Alle'), hint: t('Alle Kalender'), mark: <AllMark /> },
         {
           key: WORKSPACE_SOURCE,
           label: ui.workspace.name,
-          hint: `Kalender von ${ui.workspace.name}`,
+          hint: t('Kalender von {{name}}', { name: ui.workspace.name }),
           mark: <PlaceMark scope={WORKSPACE_SCOPE} />,
         },
         ...accounts.map((account) => {

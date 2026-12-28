@@ -5,6 +5,7 @@ import {
   type AuthorColor,
   type CloudAreaColor,
 } from '@slider/shared';
+import { t } from '@/lib/i18n';
 
 /*
  * Variable names are spelled out literally (not built from a template string) so Tailwind sees
@@ -37,12 +38,12 @@ export const areaColor = (color: CloudAreaColor): string =>
 
 /** German names of the reviewer colours, for pickers. */
 export const ACCENT_COLOR_NAMES: Record<AccentColor, string> = {
-  red: 'Rot',
-  yellow: 'Gelb',
-  green: 'Grün',
-  cyan: 'Cyan',
-  blue: 'Blau',
-  violet: 'Violett',
+  red: t('Rot'),
+  yellow: t('Gelb'),
+  green: t('Grün'),
+  cyan: t('Cyan'),
+  blue: t('Blau'),
+  violet: t('Violett'),
 };
 
 // Measured as the eye reads small text (APCA): white is clearer on red, green, blue and violet (61–71

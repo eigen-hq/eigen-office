@@ -36,10 +36,11 @@ import {
   SquaresFourIcon,
   XIcon,
 } from '@phosphor-icons/react';
+import { t } from '@/lib/i18n';
 
 const SIDES = [
-  { value: 'after', label: 'Neu' },
-  { value: 'before', label: 'Original' },
+  { value: 'after', label: t('Neu') },
+  { value: 'before', label: t('Original') },
 ] as const;
 
 /**
@@ -50,21 +51,27 @@ function deskLine(file: CloudAgentFile): string {
   const waits = file.status === 'open';
   switch (file.kind) {
     case 'new':
-      return `${waits ? 'Neue Datei' : 'Neu'} | ${file.where}`;
+      return `${waits ? t('Neue Datei') : t('Neu')} | ${file.where}`;
     case 'change':
-      return `${waits ? 'Änderung' : 'Geändert'} | ${file.where}`;
+      return `${waits ? t('Änderung') : t('Geändert')} | ${file.where}`;
     case 'folder':
-      return `Neuer Ordner | ${file.where}`;
+      return t('Neuer Ordner | {{where}}', { where: file.where });
     case 'move':
-      return `${waits ? 'Verschieben' : 'Verschoben'} nach ${file.where}`;
+      return t('{{value}} nach {{where}}', {
+        value: waits ? t('Verschieben') : t('Verschoben'),
+        where: file.where,
+      });
     case 'rename':
-      return `${waits ? 'Umbenennen' : 'Umbenannt'} | bisher „${file.from ?? ''}“`;
+      return t('{{value}} | bisher „{{from}}“', {
+        value: waits ? t('Umbenennen') : t('Umbenannt'),
+        from: file.from ?? '',
+      });
     case 'delete':
-      return waits ? `Löschen | ${file.where}` : 'Gelöscht';
+      return waits ? t('Löschen | {{where}}', { where: file.where }) : t('Gelöscht');
     case 'deck':
-      return 'Neue Präsentation';
+      return t('Neue Präsentation');
     case 'deck-change':
-      return waits ? 'Geänderte Präsentation' : 'Geändert';
+      return waits ? t('Geänderte Präsentation') : t('Geändert');
   }
 }
 
@@ -96,7 +103,7 @@ function DeskFileDialog({
       </DialogHeader>
       {original !== null && (
         <SegmentedControl
-          label="Version"
+          label={t('Version')}
           segments={SIDES}
           value={side}
           onChange={setSide}
@@ -114,7 +121,7 @@ function DeskFileDialog({
       )}
       <DialogFooter className="flex-wrap">
         <Button variant="ghost" onPress={onClose}>
-          Schließen
+          {t('Schließen')}
         </Button>
       </DialogFooter>
     </Dialog>
@@ -205,14 +212,14 @@ function DeskItem({
   // In a row as small as its menu elsewhere, 28px.
   const size = view === 'list' ? 'icon-sm' : 'icon';
   const state =
-    file.status === 'discarded' ? <Badge variant="secondary">Zurückgenommen</Badge> : null;
+    file.status === 'discarded' ? <Badge variant="secondary">{t('Zurückgenommen')}</Badge> : null;
   const actions = agent.mine && (waits || file.undoable) && (
     <span {...itemControlProps} className="flex shrink-0 items-center gap-0.5">
       {waits ? (
         <>
           <Button
-            aria-label={`„${file.name}“ übernehmen`}
-            title="Übernehmen"
+            aria-label={t('„{{name}}“ übernehmen', { name: file.name })}
+            title={t('Übernehmen')}
             size={size}
             isDisabled={take.isPending}
             onPress={() => take.mutate(file.id, { onError: refused })}
@@ -221,8 +228,8 @@ function DeskItem({
             <CheckIcon />
           </Button>
           <Button
-            aria-label={`„${file.name}“ verwerfen`}
-            title="Verwerfen"
+            aria-label={t('„{{name}}“ verwerfen', { name: file.name })}
+            title={t('Verwerfen')}
             size={size}
             onPress={() => aside.mutate({ file, aside: true }, { onError: refused })}
             variant="ghost"
@@ -232,8 +239,8 @@ function DeskItem({
         </>
       ) : (
         <Button
-          aria-label={`„${file.name}“ zurücknehmen`}
-          title="Zurücknehmen"
+          aria-label={t('„{{name}}“ zurücknehmen', { name: file.name })}
+          title={t('Zurücknehmen')}
           size={size}
           isDisabled={aside.isPending}
           onPress={() => aside.mutate({ file, aside: true }, { onError: refused })}
@@ -310,10 +317,17 @@ function FoundItem({
   };
   if (view === 'list')
     return (
-      <DeskRow item={props} mark={<NamedIcon named={named} />} name={named.name} line="Gefunden" />
+      <DeskRow
+        item={props}
+        mark={<NamedIcon named={named} />}
+        name={named.name}
+        line={t('Gefunden')}
+      />
     );
   const tile = { item: { props }, index };
-  const label = <TileName name={named.name} title={`${named.name} | Gefunden`} />;
+  const label = (
+    <TileName name={named.name} title={t('{{name}} | Gefunden', { name: named.name })} />
+  );
   if (named.kind === 'folder' || named.kind === 'area')
     return (
       <FolderTile {...tile} of={`schreibtisch:${named.id}`}>
@@ -384,9 +398,13 @@ export function AgentDesk({
         const why = `${first.name}: ${first.message}`;
         notify(
           taken > 0
-            ? `${taken} übernommen, ${failed.length} nicht | ${why}`
+            ? t('{{taken}} übernommen, {{failed}} nicht | {{why}}', {
+                taken,
+                failed: failed.length,
+                why,
+              })
             : failed.length > 1
-              ? `${failed.length} nicht übernommen | ${why}`
+              ? t('{{failed}} nicht übernommen | {{why}}', { failed: failed.length, why })
               : why,
           'danger',
         );
@@ -423,7 +441,7 @@ export function AgentDesk({
         <PanelBody className="mt-0.5 pt-0.5">
           <GridList
             key={view}
-            aria-label="Schreibtisch"
+            aria-label={t('Schreibtisch')}
             layout={view === 'tiles' ? 'grid' : 'stack'}
             className={
               view === 'tiles'
@@ -442,18 +460,18 @@ export function AgentDesk({
       </TabSlide>
       <PanelFoot>
         <SegmentedControl
-          label="Ansicht"
+          label={t('Ansicht')}
           iconOnly
           value={view}
           onChange={setView}
           segments={[
-            { value: 'tiles', label: 'Kachelansicht', icon: SquaresFourIcon },
-            { value: 'list', label: 'Listenansicht', icon: ListBulletsIcon },
+            { value: 'tiles', label: t('Kachelansicht'), icon: SquaresFourIcon },
+            { value: 'list', label: t('Listenansicht'), icon: ListBulletsIcon },
           ]}
         />
         {agent.mine && open.length > 1 && (
           <Button className="ml-auto" onPress={takeAll} isDisabled={take.isPending}>
-            Alle übernehmen
+            {t('Alle übernehmen')}
           </Button>
         )}
       </PanelFoot>

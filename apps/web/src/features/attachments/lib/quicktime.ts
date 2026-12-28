@@ -1,3 +1,4 @@
+import { t } from '@/lib/i18n';
 /*
  * What an iPhone films is QuickTime (`.MOV`), which not every browser plays – and nothing here
  * knows as a video. Before it goes up it is put into an MP4: the same pictures and sound, only
@@ -7,7 +8,7 @@
 export const isQuickTime = (type: string) => type === 'video/quicktime';
 
 /** Its name as an MP4. */
-export const mp4Name = (name: string) => `${name.replace(/\.(mov|qt)$/i, '') || 'Video'}.mp4`;
+export const mp4Name = (name: string) => `${name.replace(/\.(mov|qt)$/i, '') || t('Video')}.mp4`;
 
 /** The QuickTime film as MP4 – as it was where that does not work: then it is a file to save. */
 export async function quickTimeToMp4(file: File, signal: AbortSignal): Promise<File> {

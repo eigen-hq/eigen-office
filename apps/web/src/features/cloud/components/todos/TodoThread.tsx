@@ -1,8 +1,6 @@
 import { useLayoutEffect, useRef, useState, type ReactNode } from 'react';
 import {
   MAX_TODO_COMMENT,
-  TODO_PRIORITY_LABELS,
-  TODO_STATUS_LABELS,
   type Author,
   type Todo,
   type TodoActivity,
@@ -23,35 +21,43 @@ import { useCloud } from '../../hooks/useCloud';
 import { AgentAvatar } from '../AgentAvatar';
 import { AnswerBody } from '../chat/ChatPanel';
 import { WithNamed } from '../Named';
+import { t } from '@/lib/i18n';
+import { TODO_STATUS_LABELS, TODO_PRIORITY_LABELS } from '@/lib/labels';
 
 /** What a change did, as a sentence after the one who did it. */
 function changed(event: Extract<TodoActivity, { kind: 'event' }>, ownName: string) {
   const { from, to } = event;
   switch (event.field) {
     case 'status':
-      return `hat den Status auf „${TODO_STATUS_LABELS[to as TodoStatus] ?? to}“ gesetzt`;
+      return t('hat den Status auf „{{todoStatusLabels}}“ gesetzt', {
+        todoStatusLabels: TODO_STATUS_LABELS[to as TodoStatus] ?? to,
+      });
     case 'priority':
-      return `hat die Priorität auf „${TODO_PRIORITY_LABELS[Number(to) as TodoPriority] ?? to}“ gesetzt`;
+      return t('hat die Priorität auf „{{todoPriorityLabels}}“ gesetzt', {
+        todoPriorityLabels: TODO_PRIORITY_LABELS[Number(to) as TodoPriority] ?? to,
+      });
     case 'assignee':
       return to
-        ? `hat sie ${to} zugeteilt`
-        : `hat die Zuteilung an ${from ?? 'jemanden'} aufgehoben`;
+        ? t('hat sie {{to}} zugeteilt', { to })
+        : t('hat die Zuteilung an {{from}} aufgehoben', { from: from ?? t('jemanden') });
     case 'due':
       return to
-        ? `hat sie fällig am ${formatDay(`${to}T12:00:00`)} gesetzt`
-        : 'hat das Fälligkeitsdatum entfernt';
+        ? t('hat sie fällig am {{day}} gesetzt', { day: formatDay(`${to}T12:00:00`) })
+        : t('hat das Fälligkeitsdatum entfernt');
     case 'project':
-      return to ? `hat sie ins Projekt „${to}“ verschoben` : 'hat sie aus dem Projekt genommen';
+      return to
+        ? t('hat sie ins Projekt „{{to}}“ verschoben', { to })
+        : t('hat sie aus dem Projekt genommen');
     case 'area':
-      return `hat sie nach „${to ?? ownName}“ verschoben`;
+      return t('hat sie nach „{{to}}“ verschoben', { to: to ?? ownName });
     case 'parent':
       return to
-        ? `hat sie zur Unteraufgabe von ${to} gemacht`
-        : `hat sie von ${from ?? 'ihrer Aufgabe'} gelöst`;
+        ? t('hat sie zur Unteraufgabe von {{to}} gemacht', { to })
+        : t('hat sie von {{from}} gelöst', { from: from ?? t('ihrer Aufgabe') });
     case 'triage':
-      if (to === 'returned') return 'hat sie abgelehnt und zurückgegeben';
-      if (to === 'triage') return 'hat sie zurück in den Eingang gelegt';
-      return to === 'declined' ? 'hat sie abgelehnt' : 'hat sie angenommen';
+      if (to === 'returned') return t('hat sie abgelehnt und zurückgegeben');
+      if (to === 'triage') return t('hat sie zurück in den Eingang gelegt');
+      return to === 'declined' ? t('hat sie abgelehnt') : t('hat sie angenommen');
   }
 }
 
@@ -127,7 +133,7 @@ export function TodoThread({
     return (
       <>
         <span className="text-foreground">
-          {you ? 'Du' : (agent?.title ?? who?.name ?? 'Jemand')}
+          {you ? t('Du') : (agent?.title ?? who?.name ?? t('Jemand'))}
         </span>{' '}
         {you ? what.replace(/^hat /, 'hast ') : what}
       </>
@@ -137,9 +143,9 @@ export function TodoThread({
     <>
       <PanelBody ref={body}>
         {/* A row and half the room around it each (`-my-0.5`), as a file's. */}
-        <ol aria-label="Aktivität" className="-my-0.5 flex flex-col">
+        <ol aria-label={t('Aktivität')} className="-my-0.5 flex flex-col">
           <ThreadRow face={faceOf(todo.createdBy, todo.agent)} at={todo.createdAt}>
-            {sentence(todo.createdBy, todo.agent, 'hat die Aufgabe angelegt')}
+            {sentence(todo.createdBy, todo.agent, t('hat die Aufgabe angelegt'))}
           </ThreadRow>
           {thread.map((item) =>
             item.kind === 'event' ? (
@@ -156,8 +162,8 @@ export function TodoThread({
                     <Button
                       variant="ghost"
                       size="icon-sm"
-                      aria-label="Kommentar löschen"
-                      title="Kommentar löschen"
+                      aria-label={t('Kommentar löschen')}
+                      title={t('Kommentar löschen')}
                       className="my-1 -ml-2"
                       onPress={() => setDeleting(item.id)}
                     >
@@ -166,7 +172,7 @@ export function TodoThread({
                   )
                 }
               >
-                {sentence(item.author, item.agent, 'hat geschrieben')}
+                {sentence(item.author, item.agent, t('hat geschrieben'))}
                 <div className="pb-2 text-sm text-foreground">
                   {/* An agent writes markdown and names files, as in its chat. */}
                   {item.agent ? (
@@ -191,8 +197,8 @@ export function TodoThread({
           keepDraft={false}
           rich={false}
           variant="inline"
-          label="Kommentar"
-          placeholder="Kommentar schreiben …"
+          label={t('Kommentar')}
+          placeholder={t('Kommentar schreiben …')}
           people={[]}
           maxLength={MAX_TODO_COMMENT}
           focusOnOpen={false}
@@ -211,9 +217,9 @@ export function TodoThread({
       </div>
       {deleting && (
         <ConfirmDialog
-          title="Kommentar löschen?"
-          description="Er verschwindet für alle, die die Aufgabe sehen."
-          confirmLabel="Löschen"
+          title={t('Kommentar löschen?')}
+          description={t('Er verschwindet für alle, die die Aufgabe sehen.')}
+          confirmLabel={t('Löschen')}
           onClose={() => setDeleting(null)}
           onConfirm={() => {
             const id = deleting;

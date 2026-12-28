@@ -18,6 +18,7 @@ import {
 import { UserAvatar } from '@/components/user-avatar';
 import { Skeleton } from '@/components/ui/skeleton';
 import { MagnifyingGlassIcon } from '@phosphor-icons/react';
+import { t } from '@/lib/i18n';
 
 /**
  * „Personen …“ of an area: tick who belongs to it and say what each does there („Leitung
@@ -64,13 +65,13 @@ export function AreaPeopleDialog({
       }}
     >
       <DialogHeader>
-        <DialogTitle>{`Personen in „${area.name}“`}</DialogTitle>
+        <DialogTitle>{t('Personen in „{{name}}“', { name: area.name })}</DialogTitle>
         <DialogDescription>
           {area.visibility === 'members'
-            ? 'Nur diese Personen und die Admins sehen den Bereich.'
+            ? t('Nur diese Personen und die Admins sehen den Bereich.')
             : area.visibility === 'parent'
-              ? 'Wer den Bereich darüber sieht, sieht auch diesen – und diese Personen dazu.'
-              : 'Alle im Workspace sehen den Bereich. Hier steht, wer dazugehört.'}
+              ? t('Wer den Bereich darüber sieht, sieht auch diesen – und diese Personen dazu.')
+              : t('Alle im Workspace sehen den Bereich. Hier steht, wer dazugehört.')}
         </DialogDescription>
       </DialogHeader>
       <div className="flex flex-col gap-3">
@@ -79,8 +80,8 @@ export function AreaPeopleDialog({
             <MagnifyingGlassIcon />
           </InputGroupAddon>
           <InputGroupInput
-            aria-label="Person suchen"
-            placeholder="Person suchen"
+            aria-label={t('Person suchen')}
+            placeholder={t('Person suchen')}
             autoComplete="off"
             value={query}
             onChange={(event) => setQuery(event.target.value)}
@@ -97,10 +98,10 @@ export function AreaPeopleDialog({
             : shown.length === 0 && (
                 <li className="flex h-full items-center justify-center text-sm text-muted-foreground">
                   {people.isError
-                    ? 'Die Personen ließen sich nicht laden.'
+                    ? t('Die Personen ließen sich nicht laden.')
                     : query.trim()
-                      ? 'Niemand gefunden'
-                      : 'Noch niemand im Workspace'}
+                      ? t('Niemand gefunden')
+                      : t('Noch niemand im Workspace')}
                 </li>
               )}
           {shown.map((person) => {
@@ -117,7 +118,7 @@ export function AreaPeopleDialog({
                   id={`${rowId}-${person.id}`}
                   isSelected={inArea}
                   onChange={() => toggle(person.id)}
-                  aria-label={`${person.name} gehört dazu`}
+                  aria-label={t('{{name}} gehört dazu', { name: person.name })}
                 />
                 {/* The person beside the box ticks it too. */}
                 <label
@@ -136,8 +137,8 @@ export function AreaPeopleDialog({
                 </label>
                 {inArea && (
                   <Input
-                    aria-label={`Was ${person.name} im Bereich macht`}
-                    placeholder="Aufgabe, z. B. Leitung"
+                    aria-label={t('Was {{name}} im Bereich macht', { name: person.name })}
+                    placeholder={t('Aufgabe, z. B. Leitung')}
                     maxLength={80}
                     value={picked.get(person.id) ?? ''}
                     onChange={(event) =>
@@ -158,7 +159,7 @@ export function AreaPeopleDialog({
       </div>
       <DialogFooter className="flex-wrap">
         <Button variant="ghost" onPress={onClose}>
-          Abbrechen
+          {t('Abbrechen')}
         </Button>
         <Button
           isPending={save.isPending}
@@ -176,7 +177,7 @@ export function AreaPeopleDialog({
           }
         >
           {save.isPending && <Spinner data-icon="inline-start" />}
-          Sichern
+          {t('Sichern')}
         </Button>
       </DialogFooter>
     </Dialog>

@@ -1,4 +1,5 @@
 import { WORKSPACE_ROLES, type Workspace, type WorkspaceRole } from '@slider/shared';
+import { t } from '@/lib/i18n';
 
 /**
  * Workspace role rules on the client – mirrors `apps/api/src/services/workspaces/roles.ts`,
@@ -6,17 +7,17 @@ import { WORKSPACE_ROLES, type Workspace, type WorkspaceRole } from '@slider/sha
  */
 
 export const ROLE_LABELS: Record<WorkspaceRole, string> = {
-  admin: 'Admin',
-  member: 'Mitglied',
-  reviewer: 'Reviewer',
-  viewer: 'Betrachter',
+  admin: t('Admin'),
+  member: t('Mitglied'),
+  reviewer: t('Reviewer'),
+  viewer: t('Betrachter'),
 };
 
 const ROLE_HINTS: Record<WorkspaceRole, string> = {
-  viewer: 'Dateien und Bereiche nur ansehen, in ihren Chats nur mitlesen.',
-  reviewer: 'Dateien ansehen und kommentieren, in den Chats der Bereiche mitschreiben.',
-  member: 'Dateien bearbeiten und hochladen, Bereiche und Agenten anlegen.',
-  admin: 'Alles: die Rollen der Mitglieder, alle Bereiche, den Workspace umbenennen.',
+  viewer: t('Dateien und Bereiche nur ansehen, in ihren Chats nur mitlesen.'),
+  reviewer: t('Dateien ansehen und kommentieren, in den Chats der Bereiche mitschreiben.'),
+  member: t('Dateien bearbeiten und hochladen, Bereiche und Agenten anlegen.'),
+  admin: t('Alles: die Rollen der Mitglieder, alle Bereiche, den Workspace umbenennen.'),
 };
 
 /** What a role may do, in words. */

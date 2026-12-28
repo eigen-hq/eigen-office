@@ -7,6 +7,7 @@ import { AreaMark } from './AreaMark';
 import { ConfirmDialog } from '@/components/confirm-dialog';
 import { type MenuAction } from '@/components/action-menu';
 import { LockSimpleIcon, UsersFourIcon, UsersIcon } from '@phosphor-icons/react';
+import { t } from '@/lib/i18n';
 
 /**
  * Who sees an agent: its owner alone („Nur ich“ – it stays where it stands), the workspace, or
@@ -24,10 +25,10 @@ export function useAgentShare(agent: CloudAgentSummary) {
   const whose = agent.conversation
     ? agent.conversation.name
     : !agent.shared
-      ? 'Nur ich'
+      ? t('Nur ich')
       : agent.areaId
-        ? (area?.name ?? 'Bereich')
-        : 'Workspace';
+        ? (area?.name ?? t('Bereich'))
+        : t('Workspace');
   const mark =
     agent.shared && area ? (
       <AreaMark area={area} />
@@ -54,9 +55,11 @@ export function useAgentShare(agent: CloudAgentSummary) {
   const dialog = asking && (
     <ConfirmDialog
       onClose={() => setAsking(null)}
-      title="Agenten teilen?"
-      description="Sein Gedächtnis hat er nur für dich gefüllt. Damit nichts davon mitgeht, wird es gelöscht und beginnt leer."
-      confirmLabel="Teilen"
+      title={t('Agenten teilen?')}
+      description={t(
+        'Sein Gedächtnis hat er nur für dich gefüllt. Damit nichts davon mitgeht, wird es gelöscht und beginnt leer.',
+      )}
+      confirmLabel={t('Teilen')}
       onConfirm={() => {
         setAsking(null);
         go(true, asking.areaId);
@@ -93,14 +96,14 @@ export function useAgentShare(agent: CloudAgentSummary) {
     );
   const actions: MenuAction[] = [
     {
-      label: 'Nur ich',
+      label: t('Nur ich'),
       icon: <LockSimpleIcon />,
       // It stays where it stands: in its area, or in none.
       onSelect: () => pick(false, agent.areaId),
     },
     withUnder(
       {
-        label: 'Workspace',
+        label: t('Workspace'),
         icon: <UsersIcon />,
         onSelect: () => pick(true, null),
       },

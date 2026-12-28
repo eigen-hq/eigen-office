@@ -5,6 +5,7 @@ import { CloudPage } from './components/CloudPage';
 import { useCloud } from './hooks/useCloud';
 import { withOwnArea } from './lib/areas';
 import { NotesView } from './NotesPage';
+import { t } from '@/lib/i18n';
 
 /**
  * An area's notes: „Notizen“ as on its own page (the user, 2026-12-28) – the same list, search and
@@ -20,7 +21,7 @@ export function Component() {
   if (areas && !area) return <Navigate to={routes.cloudArea(ui.workspace.id, areaId)} replace />;
   if (!area)
     return (
-      <CloudPage docTitle="Notizen" {...head} nodes={[]}>
+      <CloudPage docTitle={t('Notizen')} {...head} nodes={[]}>
         {() => null}
       </CloudPage>
     );

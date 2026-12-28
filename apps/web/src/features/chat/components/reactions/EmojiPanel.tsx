@@ -9,6 +9,7 @@ import {
 import { Button } from '@/components/ui/button';
 import { useOwnEmoji } from '@/lib/workspace-emoji';
 import { PlusIcon } from '@phosphor-icons/react';
+import { t } from '@/lib/i18n';
 
 /** The own ones' category: before all of the system's (0 and up). */
 const OWN = -1;
@@ -35,7 +36,7 @@ export default function EmojiPanel({
       if (!names) return data;
       return {
         ...data,
-        categories: [{ index: OWN, label: 'Eigene' }, ...data.categories],
+        categories: [{ index: OWN, label: t('Eigene') }, ...data.categories],
         emojis: [
           ...names.split(' ').map((name) => ({
             emoji: `:${name}:`,
@@ -57,7 +58,11 @@ export default function EmojiPanel({
       resolveEmojiData={resolve}
       onEmojiSelect={({ emoji }) => onPick(emoji)}
     >
-      <EmojiPickerSearch autoFocus aria-label="Emoji suchen" placeholder="Emoji suchen …" />
+      <EmojiPickerSearch
+        autoFocus
+        aria-label={t('Emoji suchen')}
+        placeholder={t('Emoji suchen …')}
+      />
       <EmojiPickerContent />
       <EmojiPickerFooter>
         {own && canAdd && (
@@ -66,8 +71,8 @@ export default function EmojiPanel({
             variant="ghost"
             size="icon-sm"
             className="ml-auto"
-            aria-label="Eigenes Emoji hinzufügen"
-            title="Eigenes Emoji hinzufügen"
+            aria-label={t('Eigenes Emoji hinzufügen')}
+            title={t('Eigenes Emoji hinzufügen')}
           >
             <PlusIcon />
           </Button>

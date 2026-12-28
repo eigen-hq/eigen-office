@@ -5,6 +5,7 @@ import { clock, iso } from './days';
 import { entryDays, type Entry } from './entries';
 import { InlineButton } from '@/components/ui/link';
 import { pageRowClass, PLAIN_ROW_INSET } from '@/lib/page-row';
+import { t } from '@/lib/i18n';
 
 /** An entry as a row of a list of days (the agenda, a day beside): when, its mark, what, where. */
 export function AgendaRow({
@@ -25,8 +26,8 @@ export function AgendaRow({
   const days = entryDays(entry);
   const when = entry.allDay
     ? days.length > 1
-      ? `Tag ${days.indexOf(day) + 1}/${days.length}`
-      : 'Ganztägig'
+      ? t('Tag {{value}}/{{days}}', { value: days.indexOf(day) + 1, days: days.length })
+      : t('Ganztägig')
     : `${iso(entry.start) === day ? clock(entry.start) : '00:00'} – ${iso(new Date(entry.end.getTime() - 1)) === day ? clock(entry.end) : '24:00'}`;
   return (
     <InlineButton

@@ -3,6 +3,7 @@ import { Button } from '@/components/ui/button';
 import { ChoiceGroup } from '@/components/choice-group';
 import { DropdownMenu, DropdownMenuTrigger } from '@/components/ui/dropdown-menu';
 import { useStoredChoice } from '@/features/cloud';
+import { t } from '@/lib/i18n';
 
 /**
  * Only its date sorts the list – newest first, turned the oldest first (by sender or subject is what
@@ -11,8 +12,8 @@ import { useStoredChoice } from '@/features/cloud';
 const MAIL_TURNS = ['as-is', 'reversed'] as const;
 type MailTurn = (typeof MAIL_TURNS)[number];
 const TURN_NAMES: Record<MailTurn, string> = {
-  'as-is': 'Neueste zuerst',
-  reversed: 'Älteste zuerst',
+  'as-is': t('Neueste zuerst'),
+  reversed: t('Älteste zuerst'),
 };
 
 /** Which way the list runs, kept in this browser: „Datum“ over it turns it, on a phone `MailSortMenu`. */
@@ -25,12 +26,12 @@ export function MailSortMenu() {
   const [turn, setTurn] = useMailTurn();
   return (
     <DropdownMenuTrigger>
-      <Button variant="ghost" size="icon" aria-label="Sortieren" title="Sortieren">
+      <Button variant="ghost" size="icon" aria-label={t('Sortieren')} title={t('Sortieren')}>
         {turn === 'reversed' ? <SortAscendingIcon /> : <SortDescendingIcon />}
       </Button>
       <DropdownMenu placement="bottom end" className="w-auto">
         <ChoiceGroup
-          label="Sortieren nach"
+          label={t('Sortieren nach')}
           options={MAIL_TURNS.map((each) => ({ key: each, label: TURN_NAMES[each] }))}
           current={turn}
           onPick={(key) => {

@@ -8,9 +8,10 @@ import { LoginHero } from './components/LoginHero';
 import { LoginOptions } from './components/LoginOptions';
 import { isLoginError } from './lib/return-to';
 import { Spinner } from '@/components/ui/spinner';
+import { t } from '@/lib/i18n';
 
 /** The title over the login: the app's slogan (the website's line for it). */
-const SLOGAN = 'Dateien, die jeder wiederfindet.';
+const SLOGAN = t('Dateien, die jeder wiederfindet.');
 
 /**
  * `/login?returnTo=…&error=…` – accounts are the platform's: its login (OIDC) is the one way in.
@@ -38,7 +39,7 @@ export function Component() {
   if (signedIn) return <Navigate to={returnTo} replace />;
 
   return (
-    <CenteredLayout docTitle="Anmelden | Slider">
+    <CenteredLayout docTitle={t('Anmelden | Slider')}>
       <div className="mx-auto flex w-full max-w-[420px] flex-col gap-6">
         {isLoginError(errorCode) && <LoginErrorBanner code={errorCode} />}
         <section
@@ -53,7 +54,7 @@ export function Component() {
             >
               {SLOGAN}
             </h1>
-            <p className="text-sm text-muted-foreground">Melde dich bei deinem Konto an.</p>
+            <p className="text-sm text-muted-foreground">{t('Melde dich bei deinem Konto an.')}</p>
           </div>
           {providers.isPending || platformLogin ? (
             <Spinner />

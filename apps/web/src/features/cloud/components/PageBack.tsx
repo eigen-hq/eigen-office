@@ -9,6 +9,7 @@ import { usePlaces } from '../hooks/usePlaces';
 import { NEW_PAGE_PARAM } from '../lib/pages';
 import { SCOPE_PARAM } from '../lib/scopes';
 import type { Crumb } from './CloudPage';
+import { t } from '@/lib/i18n';
 
 function BackButton({ to }: { to: string }) {
   useBarBack(to);
@@ -18,8 +19,8 @@ function BackButton({ to }: { to: string }) {
       onPress={pressedBack}
       variant="ghost"
       size="icon"
-      aria-label="Zurück"
-      title="Zurück"
+      aria-label={t('Zurück')}
+      title={t('Zurück')}
       className="shrink-0"
     >
       <CaretLeftIcon />

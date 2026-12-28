@@ -5,6 +5,7 @@ import type { VideoAttach } from '../lib/mesh';
 import { Badge } from '@/components/ui/badge';
 import { UserAvatar } from '@/components/user-avatar';
 import { MicrophoneSlashIcon } from '@phosphor-icons/react';
+import { t } from '@/lib/i18n';
 
 /**
  * A stream shown in a `<video>` – silent: voices play in their own `<audio>` (`CallAudio`).
@@ -109,12 +110,14 @@ export function CallTile({
         </div>
       )}
       <Badge variant="secondary" className={cn('absolute inset-x-1 bottom-1', bare && 'sr-only')}>
-        {!mic && <MicrophoneSlashIcon className="text-destructive" aria-label="Stumm" role="img" />}
+        {!mic && (
+          <MicrophoneSlashIcon className="text-destructive" aria-label={t('Stumm')} role="img" />
+        )}
         <span className="truncate">{label}</span>
       </Badge>
       {connecting && (
         <Badge variant="secondary" className="absolute top-1 right-1">
-          Verbindet …
+          {t('Verbindet …')}
         </Badge>
       )}
     </div>

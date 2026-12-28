@@ -6,6 +6,7 @@ import { createPortal } from 'react-dom';
 import { useLinkScope } from '@/lib/links';
 import { SegmentedControl } from '@/components/segmented-control';
 import { setWebLook, webTargetOf, type WebLook, type WebTarget } from '../lib/web-links';
+import { t } from '@/lib/i18n';
 
 /** How far above the address the bar floats. */
 const GAP = 8;
@@ -13,9 +14,9 @@ const GAP = 8;
 const EDGE = 8;
 
 const LOOKS = [
-  { value: 'link', label: 'Link', title: 'Als Wörter, die dorthin führen' },
-  { value: 'chip', label: 'Erwähnung', title: 'Symbol und Titel der Seite im Satz' },
-  { value: 'card', label: 'Karte', title: 'Die Karte der Seite auf eigener Zeile' },
+  { value: 'link', label: t('Link'), title: t('Als Wörter, die dorthin führen') },
+  { value: 'chip', label: t('Erwähnung'), title: t('Symbol und Titel der Seite im Satz') },
+  { value: 'card', label: t('Karte'), title: t('Die Karte der Seite auf eigener Zeile') },
 ] as const satisfies readonly { value: WebLook; label: string; title: string }[];
 
 const same = (a: WebTarget | null, b: WebTarget | null) =>
@@ -106,7 +107,7 @@ export function WebLinkBar({ editor }: { editor: Editor }) {
         segments={LOOKS}
         value={target.look}
         onChange={choose}
-        label="Link zeigen als"
+        label={t('Link zeigen als')}
       />
     </div>,
     document.body,

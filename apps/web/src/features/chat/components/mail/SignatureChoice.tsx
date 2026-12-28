@@ -7,6 +7,7 @@ import {
   SelectTrigger,
   SelectValue,
 } from '@/components/ui/select';
+import { t } from '@/lib/i18n';
 
 /** „Keine Signatur“ as the picker's key (ids are never this). */
 const NONE = 'keine';
@@ -32,7 +33,7 @@ export function SignatureChoice({
   const picked = value === undefined ? mailboxDefault : value;
   return (
     <Select
-      aria-label="Signatur"
+      aria-label={t('Signatur')}
       value={picked ?? NONE}
       onChange={(key) => {
         const id = key === NONE ? null : String(key);
@@ -50,7 +51,7 @@ export function SignatureChoice({
               {signature.name}
             </SelectItem>
           ))}
-          <SelectItem id={NONE}>Keine Signatur</SelectItem>
+          <SelectItem id={NONE}>{t('Keine Signatur')}</SelectItem>
         </SelectGroup>
       </SelectContent>
     </Select>

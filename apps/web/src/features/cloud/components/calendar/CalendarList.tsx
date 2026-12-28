@@ -40,6 +40,7 @@ import {
   PlusIcon,
   TrashIcon,
 } from '@phosphor-icons/react';
+import { t } from '@/lib/i18n';
 
 const hiddenKey = (workspaceId: string) => `slider.calendar.hidden:${workspaceId}`;
 const NONE_HIDDEN: readonly string[] = [];
@@ -139,7 +140,7 @@ export function useCalendarGroups(calendars: readonly Calendar[], source: string
   );
   const groups = [
     { key: 'workspace', title: ui.workspace.name, calendars: flat(shared) },
-    { key: 'mine', title: 'Meine Kalender', calendars: flat(mine) },
+    { key: 'mine', title: t('Meine Kalender'), calendars: flat(mine) },
     ...accounts.map((account) => ({
       key: account.id,
       title: account.name,
@@ -169,16 +170,16 @@ export function CalendarList({
   const ui = useCloud();
   const { shared, mine } = useCalendarGroups(calendars);
   return (
-    <section aria-label="Kalender" className="flex flex-col gap-10">
+    <section aria-label={t('Kalender')} className="flex flex-col gap-10">
       <Group title={ui.workspace.name}>
         {shared.map((node) => (
           <Row key={node.calendar.id} node={node} hidden={hidden} onToggle={onToggle} />
         ))}
       </Group>
       <MineGroup nodes={mine} hidden={hidden} onToggle={onToggle} />
-      <Group title="Weiteres">
+      <Group title={t('Weiteres')}>
         <Check
-          label="Aufgaben"
+          label={t('Aufgaben')}
           color="var(--muted-foreground)"
           checked={!hidden.has(TODOS)}
           onChange={() => onToggle(TODOS)}
@@ -205,15 +206,15 @@ function MineGroup({
   const own = nodes.find((node) => !node.calendar.parentId)?.calendar;
   return (
     <Group
-      title="Meine Kalender"
+      title={t('Meine Kalender')}
       action={
         own?.canEdit && (
           <Button
-            aria-label="Neuer Kalender in Meine Kalender"
+            aria-label={t('Neuer Kalender in Meine Kalender')}
             size="icon-xs"
             onPress={() => setAdding(true)}
             variant="ghost"
-            title="Neuer Kalender in Meine Kalender"
+            title={t('Neuer Kalender in Meine Kalender')}
           >
             <PlusIcon />
           </Button>
@@ -226,7 +227,7 @@ function MineGroup({
       {adding && own && (
         <NameField
           initial=""
-          label="Neuer Kalender"
+          label={t('Neuer Kalender')}
           onDone={(name) => {
             setAdding(false);
             if (name) {
@@ -263,7 +264,7 @@ export function AccountCalendars({ accountId, off }: { accountId: string; off: b
         onPress={() => connect.mutate(accountId, { onError: fail })}
       >
         {connect.isPending && <Spinner data-icon="inline-start" />}
-        Verbinden
+        {t('Verbinden')}
       </Button>
     );
   if (!calendars) return null;
@@ -278,7 +279,7 @@ export function AccountCalendars({ accountId, off }: { accountId: string; off: b
             PLAIN_ROW_INSET,
           )}
         >
-          Keine
+          {t('Keine')}
         </span>
       ) : (
         <ul className={cn(pageRowsClass, 'w-full')}>
@@ -293,7 +294,7 @@ export function AccountCalendars({ accountId, off }: { accountId: string; off: b
           {adding && (
             <NameField
               initial=""
-              label="Neuer Kalender"
+              label={t('Neuer Kalender')}
               onDone={(name) => {
                 setAdding(false);
                 if (name) create.mutate({ mailAccountId: accountId, name }, { onError: fail });
@@ -305,7 +306,7 @@ export function AccountCalendars({ accountId, off }: { accountId: string; off: b
       {!adding && own.some((each) => each.canAddCalendar) && (
         <Button variant="ghost" onPress={() => setAdding(true)}>
           <PlusIcon data-icon="inline-start" />
-          Neuer Kalender
+          {t('Neuer Kalender')}
         </Button>
       )}
     </div>
@@ -361,7 +362,7 @@ function Check({
     <li
       className={cn(pageRowClass, 'flex min-w-0 gap-2', menuProps && ROW_MENU_CLASS)}
       style={{ '--check': color } as CSSProperties}
-      title={checked ? `${label} ausblenden` : `${label} einblenden`}
+      title={checked ? t('{{label}} ausblenden', { label }) : t('{{label}} einblenden', { label })}
       {...menuProps}
     >
       {/* shadcn's checkbox in the calendar's colour; its label beside it clicks it too. */}
@@ -413,14 +414,14 @@ function Row({
   const actions: MenuAction[] = [];
   if (calendar.canManage) {
     actions.push({
-      label: 'Umbenennen',
+      label: t('Umbenennen'),
       icon: <PencilSimpleIcon />,
       onSelect: () => setRenaming(true),
     });
     // An area's calendars are in the area's colour.
     if (calendar.kind !== 'area') {
       actions.push({
-        label: 'Farbe …',
+        label: t('Farbe …'),
         icon: <PaletteIcon />,
         onSelect: () => setColoring(true),
       });
@@ -428,7 +429,7 @@ function Row({
   }
   if (calendar.canDelete) {
     actions.push({
-      label: 'Löschen',
+      label: t('Löschen'),
       icon: <TrashIcon />,
       tone: 'danger',
       onSelect: () => setDeleting(true),
@@ -439,7 +440,7 @@ function Row({
       {renaming ? (
         <NameField
           initial={calendar.name}
-          label="Name des Kalenders"
+          label={t('Name des Kalenders')}
           onDone={(name) => {
             setRenaming(false);
             if (name && name !== calendar.name) {
@@ -459,18 +460,18 @@ function Row({
               <span className="flex shrink-0 items-center opacity-0 group-focus-within:opacity-100 group-hover:opacity-100">
                 {canAdd && (
                   <Button
-                    aria-label={`Neuer Kalender in ${calendar.name}`}
+                    aria-label={t('Neuer Kalender in {{name}}', { name: calendar.name })}
                     size="icon-xs"
                     onPress={() => setAdding(true)}
                     variant="ghost"
-                    title={`Neuer Kalender in ${calendar.name}`}
+                    title={t('Neuer Kalender in {{name}}', { name: calendar.name })}
                   >
                     <PlusIcon />
                   </Button>
                 )}
                 {actions.length > 0 && (
                   <ActionMenu
-                    label={`Mehr zu ${calendar.name}`}
+                    label={t('Mehr zu {{name}}', { name: calendar.name })}
                     triggerSize="icon-xs"
                     actions={actions}
                   />
@@ -486,7 +487,7 @@ function Row({
       {adding && (
         <NameField
           initial=""
-          label="Neuer Kalender"
+          label={t('Neuer Kalender')}
           onDone={(name) => {
             setAdding(false);
             if (name) create.mutate({ parentId: calendar.id, name }, { onError: fail });
@@ -495,7 +496,7 @@ function Row({
       )}
       {menu.at && (
         <ActionContextMenu
-          label={`Aktionen für ${calendar.name}`}
+          label={t('Aktionen für {{name}}', { name: calendar.name })}
           at={menu.at}
           onClose={menu.close}
           actions={actions}
@@ -516,13 +517,13 @@ function Row({
       {deleting && (
         <ConfirmDialog
           onClose={() => setDeleting(false)}
-          title={`„${calendar.name}“ löschen?`}
+          title={t('„{{name}}“ löschen?', { name: calendar.name })}
           description={
             calendar.kind === 'mail'
-              ? 'Der Kalender und alle seine Termine sind dann auch beim Anbieter weg.'
-              : 'Der Kalender und alle seine Termine sind dann für alle weg.'
+              ? t('Der Kalender und alle seine Termine sind dann auch beim Anbieter weg.')
+              : t('Der Kalender und alle seine Termine sind dann für alle weg.')
           }
-          confirmLabel="Löschen"
+          confirmLabel={t('Löschen')}
           confirmIcon={TrashIcon}
           onConfirm={() => {
             setDeleting(false);
@@ -549,9 +550,9 @@ function CalendarColorDialog({
   return (
     <ConfirmDialog
       onClose={onClose}
-      title="Farbe des Kalenders"
+      title={t('Farbe des Kalenders')}
       tone="primary"
-      confirmLabel="Sichern"
+      confirmLabel={t('Sichern')}
       onConfirm={() => onPick(color)}
     >
       <div className="flex flex-col gap-2">

@@ -72,6 +72,7 @@ import {
   WORKSPACE_SCOPE,
 } from './lib/scopes';
 import { NotepadIcon, NotePencilIcon } from '@phosphor-icons/react';
+import { said, t } from '@/lib/i18n';
 
 /*
  * „Notizen“: the notes, quickly written – one's own and every area's one reaches; an area's tab
@@ -94,15 +95,15 @@ import { NotepadIcon, NotePencilIcon } from '@phosphor-icons/react';
  */
 
 const NOTE_SORTS = [
-  { value: 'changed', label: 'Zuletzt geändert' },
-  { value: 'name', label: 'Name' },
+  { value: 'changed', label: t('Zuletzt geändert') },
+  { value: 'name', label: t('Name') },
 ] as const;
 const NOTE_SORT_VALUES = NOTE_SORTS.map((each) => each.value);
 
 /** „Papierkorb“ as in „Dateien“: its word, its sign and its address (`?liste=`). */
 const TRASH = FILE_LISTS.find((each) => each.value === 'papierkorb')!;
 const NOTE_TABS = [
-  { value: 'notizen', label: 'Notizen', icon: NotepadIcon },
+  { value: 'notizen', label: t('Notizen'), icon: NotepadIcon },
   { value: TRASH.value, label: TRASH.label, icon: TRASH.icon },
 ] as const;
 
@@ -203,8 +204,8 @@ function useDeletedNotes({ scope, area }: Notes['at'], on: boolean) {
 type CloudSelection = Parameters<ComponentProps<typeof CloudPage>['children']>[0];
 
 /** What a note is called while nothing stands on it. */
-const UNNAMED = 'Neue Notiz';
-const SEARCH = 'Notizen durchsuchen';
+const UNNAMED = t('Neue Notiz');
+const SEARCH = t('Notizen durchsuchen');
 /** How much of a long line its title takes. */
 const MAX_TITLE = 120;
 
@@ -389,7 +390,7 @@ export function NotesView({
     crumbs: (title: string) => [
       ...(within
         ? areaTrail(workspace.id, placeables, within.area, 'notes')
-        : [{ label: 'Notizen', to: home }]),
+        : [{ label: t('Notizen'), to: home }]),
       { label: title || UNNAMED },
     ],
     barRow: within ? routes.cloudArea(workspace.id, within.area.id) : home,
@@ -401,7 +402,7 @@ export function NotesView({
       : // Nothing said before the notes are read: it would change at once.
         wide && listing.isPending
         ? '\u00a0'
-        : 'Notizen';
+        : t('Notizen');
 
   // Over the note its area is the choice of where it lies, as a to-do's „Ort“ – words alone where
   // one may not take it away. Alone in a narrow window the note's name stands there: „Verschieben …“
@@ -448,7 +449,7 @@ export function NotesView({
     void moveNotes
       .mutateAsync({ ids: [next.id], areaId })
       .then(
-        ({ skipped }) => skipped[0] && refused(skipped[0].reason),
+        ({ skipped }) => skipped[0] && refused(said(skipped[0].reason)),
         (error: Error) => refused(error.message),
       )
       .finally(() => setMoved((now) => (now === next ? null : now)));
@@ -456,8 +457,8 @@ export function NotesView({
   const heading =
     movable && current ? (
       <TitleChoice
-        label="Bereich"
-        groupLabel="Bereiche"
+        label={t('Bereich')}
+        groupLabel={t('Bereiche')}
         options={options}
         current={current}
         onPick={putInto}
@@ -510,7 +511,9 @@ export function NotesView({
           openId={openId}
           inTrash={inTrash}
           heading={heading}
-          title={openId ? pageTitle(opened?.name ?? 'Notizen') : drafting ? UNNAMED : 'Notizen'}
+          title={
+            openId ? pageTitle(opened?.name ?? t('Notizen')) : drafting ? UNNAMED : t('Notizen')
+          }
           // Its place kept while the notes are read: the list does not narrow as they come.
           note={wide ? (note ?? (listing.isPending ? <div /> : null)) : null}
           wide={wide}
@@ -606,8 +609,8 @@ function Overview({
     return off ? (
       <Empty
         icon={NotepadIcon}
-        title="Keine Notizen"
-        message="Eigene Dateien sind in diesem Workspace aus."
+        title={t('Keine Notizen')}
+        message={t('Eigene Dateien sind in diesem Workspace aus.')}
       />
     ) : listing.isPending ? (
       <FileBrowserSkeleton view="list" />
@@ -619,9 +622,9 @@ function Overview({
       ) : (
         <Empty
           icon={NotepadIcon}
-          title="Noch keine Notiz"
+          title={t('Noch keine Notiz')}
           message={
-            place ? 'Schreib auf, was du festhalten willst.' : 'Hier steht noch keine Notiz.'
+            place ? t('Schreib auf, was du festhalten willst.') : t('Hier steht noch keine Notiz.')
           }
         />
       )
@@ -639,7 +642,7 @@ function Overview({
 
   const tabs = (
     <SegmentedControl
-      label="Notizen zeigen"
+      label={t('Notizen zeigen')}
       value={inTrash ? TRASH.value : 'notizen'}
       onChange={(next) => {
         const search = new URLSearchParams(at.search);
@@ -659,7 +662,7 @@ function Overview({
   const Frame = beside ? ColumnBeside : ColumnFrame;
   const column = (selection: CloudSelection) => (
     <Frame
-      title="Notizen"
+      title={t('Notizen')}
       inPage
       head={beside && <div className="flex shrink-0">{tabs}</div>}
       action={
@@ -714,7 +717,7 @@ function Overview({
       docTitle={inTrash ? TRASH.label : title}
       title={heading}
       cover={cover}
-      crumbs={[{ label: 'Notizen' }]}
+      crumbs={[{ label: t('Notizen') }]}
       barRow={home}
       {...(within && {
         ...within.head,
@@ -830,7 +833,7 @@ function NewNote({
       // The next change tries again.
       making.current = false;
       if (here.current) onMaking(false);
-      ui.notify(error instanceof Error ? error.message : 'Notiz nicht angelegt', 'danger');
+      ui.notify(error instanceof Error ? error.message : t('Notiz nicht angelegt'), 'danger');
     }
   };
 

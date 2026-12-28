@@ -12,6 +12,7 @@ import {
 } from '@slider/shared';
 import { agentIcon, personIcon } from '@/lib/notification-icon';
 import { mayNotify } from '@/lib/notify-prefs';
+import { t } from '@/lib/i18n';
 
 /** The count on the installed web app's icon; an iPhone shows it only with notifications allowed. */
 export function showBadge(count: number): void {
@@ -39,7 +40,7 @@ export function worthTelling(
 
 /** The notification's title: who wrote, and where if not to oneself alone. */
 function titleOf(channel: ChatChannel, message: ChatMessage): string {
-  const who = message.ai ? AI_NAME : (message.agent?.title ?? message.author?.name ?? 'Jemand');
+  const who = message.ai ? AI_NAME : (message.agent?.title ?? message.author?.name ?? t('Jemand'));
   if (channel.kind === 'direct') return who;
   const where = channel.kind === 'channel' ? `#${channel.name}` : channel.name;
   return `${who} in ${where}`;

@@ -17,6 +17,7 @@ import { useCloud } from '../hooks/useCloud';
 import { areaCover, withOwnArea } from '../lib/areas';
 import { AreaMark } from './AreaMark';
 import { CoverPicture } from './CloudPage';
+import { t } from '@/lib/i18n';
 
 /**
  * „Neuer Bereich“ / „Neuer Unterbereich“ in the column's list (the user, 2026-12-21): a row where
@@ -32,7 +33,7 @@ export function NewAreaRowContent() {
   const [banner] = useState(() =>
     randomCoverBanner((withOwnArea(ui.home) ?? []).map((each) => each.cover?.preset)),
   );
-  const shown = name.trim() || (parentId ? 'Neuer Unterbereich' : 'Neuer Bereich');
+  const shown = name.trim() || (parentId ? t('Neuer Unterbereich') : t('Neuer Bereich'));
   return (
     <>
       {/* An Unterbereich's row folds: its picture stands at its full height, only uncovered. */}
@@ -129,8 +130,8 @@ export function AreaNameInput({
   const what = area
     ? `„${area.name}“`
     : parentId
-      ? 'des neuen Unterbereichs'
-      : 'des neuen Bereichs';
+      ? t('des neuen Unterbereichs')
+      : t('des neuen Bereichs');
   return (
     <Input
       ref={ref}
@@ -154,8 +155,8 @@ export function AreaNameInput({
       }}
       onPointerDown={(event) => event.stopPropagation()}
       maxLength={60}
-      placeholder={parentId ? 'Neuer Unterbereich …' : 'Neuer Bereich …'}
-      aria-label={area ? `Name von ${what}` : `Name ${what}`}
+      placeholder={parentId ? t('Neuer Unterbereich …') : t('Neuer Bereich …')}
+      aria-label={area ? t('Name von {{what}}', { what }) : t('Name {{what}}', { what })}
       // As the name itself, typed where it will stand – no field around it (the user, 2026-12-21).
       className="min-w-0 flex-1 truncate bg-transparent text-sm leading-8 outline-none placeholder:text-muted-foreground pointer-coarse:leading-9"
     />

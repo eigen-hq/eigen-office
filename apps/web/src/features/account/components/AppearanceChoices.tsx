@@ -37,7 +37,9 @@ import {
   SquareIcon,
   SquaresFourIcon,
   SunIcon,
+  TranslateIcon,
 } from '@phosphor-icons/react';
+import { chooseLanguage, language, LANGUAGE_NAMES, t, type Language } from '@/lib/i18n';
 
 /** „Einstellungen“ › „Darstellung“: how the app looks, each choice an icon and its name. */
 
@@ -90,24 +92,43 @@ export function ColorChoice({ color }: { color: AccentColor }) {
   const updateMe = useUpdateMe();
   return (
     <LookRow
-      label="Deine Farbe"
+      label={t('Deine Farbe')}
       words=""
       options={COLORS}
       value={updateMe.isPending ? (updateMe.variables.color ?? color) : color}
       onChange={(next) =>
         updateMe.mutate(
           { color: next },
-          { onError: () => showToast('Farbe konnte nicht gespeichert werden.', 'danger') },
+          { onError: () => showToast(t('Farbe konnte nicht gespeichert werden.'), 'danger') },
         )
       }
     />
   );
 }
 
+const LANGUAGES = Object.entries(LANGUAGE_NAMES).map(([value, label]) => ({
+  value: value as Language,
+  label,
+  icon: <TranslateIcon />,
+}));
+
+/** Deutsch | English, in this browser – the app loads anew in the other (`LanguageButton`). */
+export function LanguageChoice() {
+  return (
+    <LookRow
+      label={t('Sprache')}
+      words="Language Übersetzen Translate"
+      options={LANGUAGES}
+      value={language}
+      onChange={chooseLanguage}
+    />
+  );
+}
+
 const THEMES: readonly { value: ThemePreference; label: string; icon: ReactNode }[] = [
-  { value: 'light', label: 'Hell', icon: <SunIcon /> },
-  { value: 'system', label: 'System', icon: <DesktopIcon /> },
-  { value: 'dark', label: 'Dunkel', icon: <MoonIcon /> },
+  { value: 'light', label: t('Hell'), icon: <SunIcon /> },
+  { value: 'system', label: t('System'), icon: <DesktopIcon /> },
+  { value: 'dark', label: t('Dunkel'), icon: <MoonIcon /> },
 ];
 
 /** Hell | System | Dunkel, in this browser. */
@@ -115,8 +136,8 @@ export function ThemeChoice() {
   const [preference, setPreference] = useThemePreference();
   return (
     <LookRow
-      label="Hell oder dunkel"
-      words="Design Theme Modus"
+      label={t('Hell oder dunkel')}
+      words={t('Design Theme Modus')}
       options={THEMES}
       value={preference}
       standard={THEME_DEFAULT}
@@ -130,8 +151,8 @@ const SIDEBARS: readonly {
   label: string;
   icon: ReactNode;
 }[] = [
-  { value: 'icons', label: 'Eingeklappt', icon: <SidebarSimpleIcon /> },
-  { value: 'open', label: 'Ausgeklappt', icon: <SidebarIcon /> },
+  { value: 'icons', label: t('Eingeklappt'), icon: <SidebarSimpleIcon /> },
+  { value: 'open', label: t('Ausgeklappt'), icon: <SidebarIcon /> },
 ];
 
 /** The side bar with names or as icons alone, as its own button sets it. */
@@ -139,8 +160,8 @@ export function SidebarChoice() {
   const [sidebar, setSidebar] = useStoredChoice(SIDEBAR_KEY, SIDEBAR_STATES, SIDEBAR_DEFAULT);
   return (
     <LookRow
-      label="Seitenleiste"
-      words="Navigation Menü"
+      label={t('Seitenleiste')}
+      words={t('Navigation Menü')}
       options={SIDEBARS}
       value={sidebar}
       standard={SIDEBAR_DEFAULT}
@@ -150,9 +171,9 @@ export function SidebarChoice() {
 }
 
 const VIEW_OPTIONS: readonly { value: ViewDefault; label: string; icon: ReactNode }[] = [
-  { value: 'auto', label: 'Wie zuletzt', icon: <ClockCounterClockwiseIcon /> },
-  { value: 'list', label: 'Liste', icon: <ListBulletsIcon /> },
-  { value: 'tiles', label: 'Kacheln', icon: <SquaresFourIcon /> },
+  { value: 'auto', label: t('Wie zuletzt'), icon: <ClockCounterClockwiseIcon /> },
+  { value: 'list', label: t('Liste'), icon: <ListBulletsIcon /> },
+  { value: 'tiles', label: t('Kacheln'), icon: <SquaresFourIcon /> },
 ];
 
 /**
@@ -163,8 +184,8 @@ export function ViewDefaultChoice() {
   const [choice, setChoice] = useStoredChoice(VIEW_DEFAULT_KEY, VIEW_DEFAULTS, VIEW_DEFAULT_UNSET);
   return (
     <LookRow
-      label="Seiten öffnen als"
-      words="Ansicht Automatisch"
+      label={t('Seiten öffnen als')}
+      words={t('Ansicht Automatisch')}
       options={VIEW_OPTIONS}
       value={choice}
       standard={VIEW_DEFAULT_UNSET}
@@ -174,9 +195,9 @@ export function ViewDefaultChoice() {
 }
 
 const TILE_SIZES: readonly { value: TileSize; label: string; icon: ReactNode }[] = [
-  { value: 'small', label: 'Klein', icon: <GridNineIcon /> },
-  { value: 'normal', label: 'Normal', icon: <GridFourIcon /> },
-  { value: 'large', label: 'Groß', icon: <SquareIcon /> },
+  { value: 'small', label: t('Klein'), icon: <GridNineIcon /> },
+  { value: 'normal', label: t('Normal'), icon: <GridFourIcon /> },
+  { value: 'large', label: t('Groß'), icon: <SquareIcon /> },
 ];
 
 /** How large tiles are on every page, in this browser – the page beside follows at once. */
@@ -184,8 +205,8 @@ export function TileSizeChoice() {
   const [size, setSize] = useTileSize();
   return (
     <LookRow
-      label="Kachelgröße"
-      words="Kacheln Höhe Breite Ordner Vorschau"
+      label={t('Kachelgröße')}
+      words={t('Kacheln Höhe Breite Ordner Vorschau')}
       options={TILE_SIZES}
       value={size}
       standard={TILE_SIZE_DEFAULT}
@@ -202,13 +223,15 @@ export function MotionChoice({ color }: { color: AccentColor }) {
   const ms = useMotionMs();
   return (
     <SettingRow
-      label="Animation in ms"
-      words="Animation in ms Animationsdauer Millisekunden Animationen Bewegung Tempo schnell kurz lang"
+      label={t('Animation in ms')}
+      words={t(
+        'Animation in ms Animationsdauer Millisekunden Animationen Bewegung Tempo schnell kurz lang',
+      )}
       wrap
       sample={<MotionSample color={color} />}
     >
       <ValueChoice
-        label="Animation in ms"
+        label={t('Animation in ms')}
         segments={MOTION_SEGMENTS}
         value={`${ms}`}
         standard={`${MOTION_MS_DEFAULT}`}
@@ -227,7 +250,7 @@ export function AppearanceReset() {
   const ms = useMotionMs();
   return (
     <SettingAction
-      words="Auf Standard zurücksetzen Default Werkseinstellung"
+      words={t('Auf Standard zurücksetzen Default Werkseinstellung')}
       end={<ArrowCounterClockwiseIcon />}
       isDisabled={
         theme === THEME_DEFAULT &&
@@ -244,7 +267,7 @@ export function AppearanceReset() {
         storeMotionMs(MOTION_MS_DEFAULT);
       }}
     >
-      Auf Standard zurücksetzen
+      {t('Auf Standard zurücksetzen')}
     </SettingAction>
   );
 }

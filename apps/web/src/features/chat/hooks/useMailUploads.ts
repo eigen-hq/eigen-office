@@ -7,10 +7,12 @@ import {
 } from '@slider/shared';
 import { dropMailUpload, uploadMailFile } from '@/lib/api';
 import type { ShowToast } from '@/lib/toast';
+import { t } from '@/lib/i18n';
 
 /** Sent now, the mail would go without the files still on their way. */
-export const STILL_UPLOADING =
-  'Nicht gesendet: Die Anhänge werden noch hochgeladen. Sende noch einmal, sobald sie da sind.';
+export const STILL_UPLOADING = t(
+  'Nicht gesendet: Die Anhänge werden noch hochgeladen. Sende noch einmal, sobald sie da sind.',
+);
 
 /** A file on its way up: shown at once, with how far it is. */
 export interface PendingUpload {
@@ -62,15 +64,21 @@ export function useMailUploads({
     let count = latest.current.length + pending.length;
     for (const file of files) {
       if (file.size > MAX_MAIL_UPLOAD_BYTES) {
-        notify(`„${file.name}“ ist zu groß – höchstens 20 MB je Datei.`, 'danger');
+        notify(
+          t('„{{name}}“ ist zu groß – höchstens 20 MB je Datei.', { name: file.name }),
+          'danger',
+        );
         continue;
       }
       if (size + file.size > MAX_MAIL_ATTACHED_BYTES) {
-        notify('Zusammen höchstens 25 MB Anhänge je Mail.', 'danger');
+        notify(t('Zusammen höchstens 25 MB Anhänge je Mail.'), 'danger');
         break;
       }
       if (count >= MAX_MAIL_UPLOADS) {
-        notify(`Höchstens ${MAX_MAIL_UPLOADS} Anhänge je Mail.`, 'danger');
+        notify(
+          t('Höchstens {{maxMailUploads}} Anhänge je Mail.', { maxMailUploads: MAX_MAIL_UPLOADS }),
+          'danger',
+        );
         break;
       }
       size += file.size;
@@ -99,8 +107,8 @@ export function useMailUploads({
         (error: unknown) => {
           settle();
           if (controller.signal.aborted) return;
-          const why = error instanceof Error ? error.message : 'Fehler';
-          notify(`„${file.name}“ nicht angehängt: ${why}`, 'danger');
+          const why = error instanceof Error ? error.message : t('Fehler');
+          notify(t('„{{name}}“ nicht angehängt: {{why}}', { name: file.name, why }), 'danger');
         },
       );
     }

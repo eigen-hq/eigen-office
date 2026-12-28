@@ -15,6 +15,7 @@ import { routes } from '@/lib/routes';
 import { CloudPage, FIELD_AT_FOOT } from './components/CloudPage';
 import { PageBackRow } from './components/PageBack';
 import { useCloud } from './hooks/useCloud';
+import { t } from '@/lib/i18n';
 
 /**
  * A mail conversation in Cloud – or a new mail being written –, beside the list, or as high as
@@ -51,7 +52,7 @@ function PhoneThread({ threadId, back }: { threadId: string; back: string }) {
   const title = thread ? mailThreadTitle(thread) : '';
   return (
     <CloudPage
-      docTitle={title || 'Post'}
+      docTitle={title || t('Post')}
       // Smaller than a page's name, as beside the list (`MAIL_SUBJECT`).
       title={<span className="text-lg">{title || ' '}</span>}
       lead={
@@ -59,7 +60,7 @@ function PhoneThread({ threadId, back }: { threadId: string; back: string }) {
           <UsersIcon className="size-4 shrink-0 text-muted-foreground" />
         ) : null
       }
-      crumbs={[{ label: 'Post', to: back }, { label: title }]}
+      crumbs={[{ label: t('Post'), to: back }, { label: title }]}
       nodes={[]}
       neverCover
       fill

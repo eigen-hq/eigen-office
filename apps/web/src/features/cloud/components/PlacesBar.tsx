@@ -14,6 +14,7 @@ import { PreferencesPanel } from '@/shell/PreferencesPanel';
 import { arrangePlaces, useSideBarProfiles } from '@/shell/useSideBarProfiles';
 import { useKeepLastPage } from '../hooks/useLastPages';
 import { placeName, usePlaces } from '../hooks/usePlaces';
+import { t } from '@/lib/i18n';
 
 /** The places the bar begins with, whatever one's side bar has first. */
 const FIRST = ['mail', 'team', 'todos', 'agents', 'areas'];
@@ -63,27 +64,27 @@ export function PlacesBar({
   return (
     <>
       <BottomNav
-        aria-label="Orte"
+        aria-label={t('Orte')}
         fieldRef={fieldRef}
         overRef={overRef}
         actionsRef={actionsRef}
         fieldOnly={typing}
         folded={folded}
         onUnfold={unfold}
-        unfoldLabel="Orte zeigen"
+        unfoldLabel={t('Orte zeigen')}
         // On a page that is none of its places the circle has no icon of its own.
         foldedIcon={places.some(({ route }) => route === placeShown) ? null : <ListIcon />}
         foldedLink={
           back === null
             ? undefined
-            : { href: back, onPress: pressedBack, label: 'Zurück', icon: <CaretLeftIcon /> }
+            : { href: back, onPress: pressedBack, label: t('Zurück'), icon: <CaretLeftIcon /> }
         }
         moveStyle={move.style}
       >
         {places.map(({ id, route, label: name, icon: Icon, count, unread }) => {
           const { href, routerOptions } = way(route);
           const isCurrent = route === placeShown;
-          const label = id === 'mail' ? 'Mail' : name;
+          const label = id === 'mail' ? t('Mail') : name;
           return (
             <BottomNavItem
               key={id}
@@ -113,7 +114,7 @@ export function PlacesBar({
           );
         })}
         <BottomNavItem icon={<GearSixIcon />} onPress={preferences.button.onPress}>
-          Einstellungen
+          {t('Einstellungen')}
         </BottomNavItem>
       </BottomNav>
       <PreferencesPanel {...preferences.panel} />

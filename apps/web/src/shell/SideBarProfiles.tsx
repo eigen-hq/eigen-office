@@ -12,6 +12,7 @@ import {
   SlidersHorizontalIcon,
   TrashIcon,
 } from '@phosphor-icons/react';
+import { t } from '@/lib/i18n';
 
 /**
  * „Anpassen“ is on: at the places, or at the profile's name – „Umbenennen“ (`name`), or one just made
@@ -45,7 +46,7 @@ export function SideBarMenu({
       ? [
           {
             key: 'add',
-            label: 'Neues Profil',
+            label: t('Neues Profil'),
             icon: <PlusIcon />,
             divider: true,
             onSelect: () => {
@@ -57,14 +58,14 @@ export function SideBarMenu({
       : []),
     {
       key: 'customize',
-      label: 'Anpassen …',
+      label: t('Anpassen …'),
       icon: <SlidersHorizontalIcon />,
       divider: true,
       onSelect: () => onEditing('places'),
     },
     {
       key: 'rename',
-      label: 'Umbenennen',
+      label: t('Umbenennen'),
       icon: <PencilSimpleIcon />,
       onSelect: () => onEditing('name'),
     },
@@ -72,7 +73,7 @@ export function SideBarMenu({
       ? [
           {
             key: 'delete',
-            label: 'Löschen',
+            label: t('Löschen'),
             icon: <TrashIcon />,
             tone: 'danger' as const,
             onSelect: () => setDeleting(current),
@@ -84,7 +85,7 @@ export function SideBarMenu({
     <>
       {menu.at && (
         <ActionContextMenu
-          label="Schnellwechsel"
+          label={t('Schnellwechsel')}
           actions={actions}
           at={menu.at}
           onClose={menu.close}
@@ -92,9 +93,9 @@ export function SideBarMenu({
       )}
       {deleting && (
         <ConfirmDialog
-          title={`„${deleting.name}“ löschen?`}
-          description="Die Orte der anderen Profile bleiben, wie sie sind."
-          confirmLabel="Löschen"
+          title={t('„{{name}}“ löschen?', { name: deleting.name })}
+          description={t('Die Orte der anderen Profile bleiben, wie sie sind.')}
+          confirmLabel={t('Löschen')}
           confirmIcon={TrashIcon}
           onClose={() => setDeleting(null)}
           onConfirm={() => {
@@ -137,7 +138,7 @@ export function SideBarProfileName({
   return (
     <Input
       ref={ref}
-      aria-label="Name des Profils"
+      aria-label={t('Name des Profils')}
       value={name}
       maxLength={MAX_SIDE_BAR_PROFILE_NAME}
       onChange={(event) => setName(event.target.value)}

@@ -15,6 +15,7 @@ import { useMediaQuery } from '@/hooks/use-media-query';
 import { NARROW_QUERY } from '@/lib/narrow-query';
 import { scrollerOf } from '@/lib/press';
 import { DotsSixVerticalIcon } from '@phosphor-icons/react';
+import { t } from '@/lib/i18n';
 
 /*
  * The grip beside a block while one writes („Schreiben“), as Notion's ⋮⋮: it stands left of the
@@ -525,8 +526,8 @@ export function BlockHandle({ editor, sheet }: { editor: Editor; sheet: HTMLElem
       {place && (
         <Button
           size="icon-xs"
-          aria-label="Block verschieben"
-          title="Ziehen zum Verschieben, klicken zum Auswählen"
+          aria-label={t('Block verschieben')}
+          title={t('Ziehen zum Verschieben, klicken zum Auswählen')}
           style={place}
           onPointerDown={onPointerDown}
           variant="ghost"

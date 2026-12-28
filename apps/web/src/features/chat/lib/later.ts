@@ -4,14 +4,15 @@
  */
 
 import { atHour } from './snooze';
+import { locale, t } from '@/lib/i18n';
 
 /** „In 1 Stunde“, „Morgen um 9:00“, „Montag um 9:00“ (not on a Sunday: that is tomorrow). */
 export function laterChoices(now = new Date()): { label: string; at: Date }[] {
   const toMonday = (8 - now.getDay()) % 7 || 7;
   return [
-    { label: 'In 1 Stunde', at: new Date(now.getTime() + 3_600_000) },
-    { label: 'Morgen um 9:00', at: atHour(now, 1, 9) },
-    ...(toMonday > 1 ? [{ label: 'Montag um 9:00', at: atHour(now, toMonday, 9) }] : []),
+    { label: t('In 1 Stunde'), at: new Date(now.getTime() + 3_600_000) },
+    { label: t('Morgen um 9:00'), at: atHour(now, 1, 9) },
+    ...(toMonday > 1 ? [{ label: t('Montag um 9:00'), at: atHour(now, toMonday, 9) }] : []),
   ];
 }
 
@@ -31,8 +32,8 @@ export function fromInputs(day: string, time: string): Date | null {
   return new Date(year, month - 1, date, hours, minutes);
 }
 
-const clock = new Intl.DateTimeFormat('de-DE', { hour: 'numeric', minute: '2-digit' });
-const dated = new Intl.DateTimeFormat('de-DE', {
+const clock = new Intl.DateTimeFormat(locale, { hour: 'numeric', minute: '2-digit' });
+const dated = new Intl.DateTimeFormat(locale, {
   weekday: 'short',
   day: 'numeric',
   month: 'numeric',
@@ -43,6 +44,6 @@ export function whenPlanned(iso: string, now = new Date()): string {
   const date = new Date(iso);
   const start = (day: Date) => new Date(day.getFullYear(), day.getMonth(), day.getDate()).getTime();
   const days = Math.round((start(date) - start(now)) / 86_400_000);
-  const day = days === 0 ? 'heute' : days === 1 ? 'morgen' : dated.format(date);
-  return `${day} um ${clock.format(date)}`;
+  const day = days === 0 ? t('heute') : days === 1 ? t('morgen') : dated.format(date);
+  return t('{{day}} um {{date}}', { day, date: clock.format(date) });
 }

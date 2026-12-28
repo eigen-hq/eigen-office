@@ -10,6 +10,7 @@ import { useCloud } from '../../hooks/useCloud';
 import { CopyIcon, SmileyIcon, TrashIcon } from '@phosphor-icons/react';
 import { LibraryTiles } from './LibraryTiles';
 import { NoHits } from './NoHits';
+import { t } from '@/lib/i18n';
 
 /** „Emojis“: the workspace's own – picked as files, a double click copies the name one types. */
 export function LibraryEmoji({
@@ -36,8 +37,8 @@ export function LibraryEmoji({
       if (!done)
         ui.notify(
           emojis.length === 1
-            ? 'Der Name ließ sich nicht kopieren.'
-            : 'Die Namen ließen sich nicht kopieren.',
+            ? t('Der Name ließ sich nicht kopieren.')
+            : t('Die Namen ließen sich nicht kopieren.'),
           'danger',
         );
     });
@@ -51,16 +52,16 @@ export function LibraryEmoji({
     return adding ? null : (
       <Empty
         icon={SmileyIcon}
-        title="Noch keine Emojis"
-        message="Hier stehen die eigenen Emojis des Workspace, für Nachrichten und Reaktionen."
+        title={t('Noch keine Emojis')}
+        message={t('Hier stehen die eigenen Emojis des Workspace, für Nachrichten und Reaktionen.')}
         action={action}
       />
     );
-  if (found.length === 0) return <NoHits label="Emojis" />;
+  if (found.length === 0) return <NoHits label={t('Emojis')} />;
   return (
     <>
       <LibraryTiles
-        label="Emojis"
+        label={t('Emojis')}
         items={found}
         query={query}
         idOf={(emoji) => emoji.name}
@@ -68,14 +69,14 @@ export function LibraryEmoji({
           const mine = deletable(picked);
           return [
             {
-              label: 'Namen kopieren',
+              label: t('Namen kopieren'),
               icon: <CopyIcon />,
               onSelect: () => copyNames(picked),
             },
             ...(mine.length > 0
               ? [
                   {
-                    label: withCount('Löschen', mine.length, picked.length),
+                    label: withCount(t('Löschen'), mine.length, picked.length),
                     icon: <TrashIcon />,
                     tone: 'danger' as const,
                     divider: true,
@@ -97,14 +98,14 @@ export function LibraryEmoji({
           ),
           actions: [
             {
-              label: 'Namen kopieren',
+              label: t('Namen kopieren'),
               icon: <CopyIcon />,
               onSelect: () => copyNames([emoji]),
             },
             ...(emoji.canDelete
               ? [
                   {
-                    label: 'Löschen',
+                    label: t('Löschen'),
                     icon: <TrashIcon />,
                     tone: 'danger' as const,
                     divider: true,

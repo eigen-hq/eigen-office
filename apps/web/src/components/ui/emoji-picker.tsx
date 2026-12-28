@@ -6,11 +6,13 @@ import {
   type EmojiPickerListRowProps,
 } from 'frimousse';
 import { EmojiMark } from '@/components/own-emoji';
+import { language } from '@/lib/i18n';
 import { cn } from '@/lib/utils';
 import { MagnifyingGlassIcon } from '@phosphor-icons/react';
+import { t } from '@/lib/i18n';
 
 /*
- * shadcn's emoji picker (registry: frimousse.liveblocks.io/r/emoji-picker) – in German, its data
+ * shadcn's emoji picker (registry: frimousse.liveblocks.io/r/emoji-picker) – in the language chosen, its data
  * from here (`public/emoji`, emojibase-data 18 cut to the fields it reads) instead of a CDN. The
  * workspace's own (`:name:`) are drawn as their picture.
  */
@@ -26,7 +28,7 @@ function EmojiPicker({
         className,
       )}
       data-slot="emoji-picker"
-      locale="de"
+      locale={language}
       emojibaseUrl="/emoji/18"
       {...props}
     />
@@ -101,7 +103,7 @@ function EmojiPickerContent({
         className="absolute inset-0 flex items-center justify-center text-sm text-muted-foreground"
         data-slot="emoji-picker-empty"
       >
-        Nichts gefunden.
+        {t('Nichts gefunden.')}
       </EmojiPickerPrimitive.Empty>
       <EmojiPickerPrimitive.List
         className="pb-1 select-none"
@@ -137,7 +139,7 @@ function EmojiPickerFooter({ className, children, ...props }: React.ComponentPro
             </>
           ) : (
             <span className="ml-1.5 flex h-7 items-center truncate text-xs text-muted-foreground">
-              Emoji wählen …
+              {t('Emoji wählen …')}
             </span>
           )
         }

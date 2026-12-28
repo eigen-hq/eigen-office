@@ -31,6 +31,7 @@ import {
 } from '../lib/pen';
 import { colorOf, ERASER, GRAB, MARKER_OPACITY, paint, STEP, wipeStroke } from '../lib/ink-paint';
 import { useBlockPick, useInkKey } from './useBlockPick';
+import { t } from '@/lib/i18n';
 
 /*
  * A drawing on a page (```ink, `lib/ink.ts`) – as a drawing in Apple's Notes. Read only, its
@@ -502,7 +503,7 @@ export function InkBlock({ text }: { text: string }) {
       data-ink-held={moved ? '' : undefined}
       data-said={ink.transcript?.text || undefined}
       role="img"
-      aria-label={ink.strokes.length > 0 ? 'Zeichnung' : 'Leere Zeichnung'}
+      aria-label={ink.strokes.length > 0 ? t('Zeichnung') : t('Leere Zeichnung')}
       onPointerDown={onPointerDown}
       onPointerMove={onPointerMove}
       onPointerUp={onPointerUp}
@@ -573,8 +574,8 @@ export function InkBlock({ text }: { text: string }) {
         className="page-ink-grip"
         role="separator"
         aria-orientation="horizontal"
-        aria-label="Höhe der Zeichnung"
-        title="Ziehen: höher oder niedriger"
+        aria-label={t('Höhe der Zeichnung')}
+        title={t('Ziehen: höher oder niedriger')}
         onPointerDown={onGripDown}
         onPointerMove={onGripMove}
         onPointerUp={onGripUp}

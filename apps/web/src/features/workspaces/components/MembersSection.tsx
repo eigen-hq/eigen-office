@@ -15,6 +15,7 @@ import { UserAvatar } from '@/components/user-avatar';
 import { PanelNote, PanelRow } from '@/components/panel';
 import { SETTING_EDGE, SettingGroup, SettingValue, useSettingHit } from '@/components/settings';
 import { pageRowsClass } from '@/lib/page-row';
+import { t } from '@/lib/i18n';
 
 /**
  * Members with their roles. Who belongs and who is admin is the company login's to say (its admin
@@ -35,13 +36,13 @@ export function MembersSection({
   return (
     <SettingGroup
       id="mitglieder"
-      title="Mitglieder"
-      note="Wer dazugehört und wer Admin ist, legt eure Firmen-Anmeldung fest."
+      title={t('Mitglieder')}
+      note={t('Wer dazugehört und wer Admin ist, legt eure Firmen-Anmeldung fest.')}
     >
       {members.isLoadingError ? (
         <PanelNote>{members.error.message}</PanelNote>
       ) : (
-        <div role="list" aria-label="Mitglieder" className={pageRowsClass}>
+        <div role="list" aria-label={t('Mitglieder')} className={pageRowsClass}>
           {list.map((member) => (
             <MemberRow
               key={member.userId}
@@ -92,7 +93,7 @@ function MemberRow({
         more={
           roles.length > 0 ? (
             <Select
-              aria-label={`Rolle von ${member.name}`}
+              aria-label={t('Rolle von {{name}}', { name: member.name })}
               className={SETTING_EDGE}
               isDisabled={updateRole.isPending}
               value={shown}
@@ -125,7 +126,7 @@ function MemberRow({
         {/* One line, cut at its end: the name whole where it can be, the address gives way first. */}
         <span title={member.email}>
           {member.name}
-          {self && <span className="text-muted-foreground"> (du)</span>}
+          {self && <span className="text-muted-foreground"> {t('(du)')}</span>}
           <span className="ml-2 text-muted-foreground max-sm:hidden">{member.email}</span>
         </span>
       </PanelRow>

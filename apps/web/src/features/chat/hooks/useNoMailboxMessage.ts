@@ -1,4 +1,5 @@
 import { useCellMailboxMissing } from '@/lib/api';
+import { t } from '@/lib/i18n';
 
 /**
  * What „Noch kein Postfach“ says: where the cell keeps people's mailboxes and one has none there,
@@ -7,6 +8,8 @@ import { useCellMailboxMissing } from '@/lib/api';
 export function useNoMailboxMessage(message: string) {
   const missing = useCellMailboxMissing().data ?? false;
   return missing
-    ? 'Ein Postfach der Firma hast du noch nicht – ein Admin legt es in der Console an, dann ist es hier von selbst. Bis dahin kannst du ein anderes eintragen.'
+    ? t(
+        'Ein Postfach der Firma hast du noch nicht – ein Admin legt es in der Console an, dann ist es hier von selbst. Bis dahin kannst du ein anderes eintragen.',
+      )
     : message;
 }

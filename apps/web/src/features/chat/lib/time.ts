@@ -1,9 +1,23 @@
 import { dayFormat, formatTime, fullDayFormat } from '@/lib/format';
+import { t } from '@/lib/i18n';
 
 /** Times and days of messages, in German. */
 export const timeOf = (iso: string) => formatTime(iso);
 
-const MONTHS = ['Jan', 'Feb', 'Mär', 'Apr', 'Mai', 'Jun', 'Jul', 'Aug', 'Sep', 'Okt', 'Nov', 'Dez'];
+const MONTHS = [
+  t('Jan'),
+  t('Feb'),
+  t('Mär'),
+  t('Apr'),
+  t('Mai'),
+  t('Jun'),
+  t('Jul'),
+  t('Aug'),
+  t('Sep'),
+  t('Okt'),
+  t('Nov'),
+  t('Dez'),
+];
 
 /**
  * When, in a list's „Datum“ column: the time before the day, and only what one needs of it (the
@@ -32,8 +46,8 @@ export function dayOf(iso: string, now = new Date()): string {
   const date = new Date(iso);
   const start = (day: Date) => new Date(day.getFullYear(), day.getMonth(), day.getDate()).getTime();
   const days = Math.round((start(now) - start(date)) / 86_400_000);
-  if (days === 0) return 'Heute';
-  if (days === 1) return 'Gestern';
+  if (days === 0) return t('Heute');
+  if (days === 1) return t('Gestern');
   return date.getFullYear() === now.getFullYear()
     ? dayFormat.format(date)
     : fullDayFormat.format(date);

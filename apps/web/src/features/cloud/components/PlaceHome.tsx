@@ -18,6 +18,7 @@ import { PageScreen } from './PageScreen';
 import { LoadFailed } from './Empty';
 import { Spinner } from '@/components/ui/spinner';
 import { Empty } from '@/components/ui/empty';
+import { t } from '@/lib/i18n';
 
 /*
  * A place's Startseite – an area's, the workspace's (its own area's), one's own: the page
@@ -108,7 +109,7 @@ export function PlaceHome({
         onTaken?.();
         return;
       }
-      ui.notify(error instanceof Error ? error.message : 'Seite nicht angelegt', 'danger');
+      ui.notify(error instanceof Error ? error.message : t('Seite nicht angelegt'), 'danger');
     }
   };
 
@@ -195,7 +196,7 @@ export function AreaHome({ areaId }: { areaId: string }) {
         actions: head.actions ?? null,
         barRow: routes.cloudArea(workspace.id, area.id),
       }
-    : { docTitle: 'Bereich', title: ' ', crumbs: [] };
+    : { docTitle: t('Bereich'), title: ' ', crumbs: [] };
   const nodes = list.data?.nodes;
   return (
     <PlaceHome
@@ -209,7 +210,7 @@ export function AreaHome({ areaId }: { areaId: string }) {
       }
       onTaken={() => void list.refetch()}
       place={{ areaId, parentId: null }}
-      make={(markdown) => createPage({ title: 'Startseite', areaId, markdown, onlyNew: true })}
+      make={(markdown) => createPage({ title: t('Startseite'), areaId, markdown, onlyNew: true })}
       toolKey={`home:${areaId}`}
       canWrite={cloudAccessAtLeast(list.data?.access ?? area?.access ?? null, 'edit')}
       chrome={chrome}

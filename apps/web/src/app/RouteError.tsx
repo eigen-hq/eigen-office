@@ -3,12 +3,13 @@ import { isRouteErrorResponse, useRouteError } from 'react-router';
 import { CenteredMessage } from '@/shell/CenteredMessage';
 import { isModuleLoadError, reloadForNewBuild } from './chunk-reload';
 import { Button } from '@/components/ui/button';
+import { t } from '@/lib/i18n';
 
 export function RouteError() {
   const error = useRouteError();
   const message = isRouteErrorResponse(error)
     ? error.statusText
-    : 'Ein unerwarteter Fehler ist aufgetreten.';
+    : t('Ein unerwarteter Fehler ist aufgetreten.');
 
   useEffect(() => {
     // React Router logs only render errors; a page module that failed to load would leave no trace.
@@ -18,9 +19,9 @@ export function RouteError() {
   }, [error]);
 
   return (
-    <CenteredMessage title="Das hat nicht geklappt" message={message}>
+    <CenteredMessage title={t('Das hat nicht geklappt')} message={message}>
       <Button onPress={() => window.location.reload()} size="lg">
-        Neu laden
+        {t('Neu laden')}
       </Button>
     </CenteredMessage>
   );

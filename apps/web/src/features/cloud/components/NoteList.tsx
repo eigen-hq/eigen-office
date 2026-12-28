@@ -27,6 +27,7 @@ import {
   type CloudItems,
 } from './FileBrowser';
 import { MeAvatar } from './todos/TodoList';
+import { t } from '@/lib/i18n';
 
 /**
  * The notes in the column (the user, 2026-12-25), listed as „Bereiche“ (`AreasList`): two rows high,
@@ -56,7 +57,7 @@ export function NoteList({
   });
   return (
     <GridList
-      aria-label="Notizen"
+      aria-label={t('Notizen')}
       {...list}
       renderEmptyState={() => <NoHits />}
       className={cn('w-full', pageRowsClass)}

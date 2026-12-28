@@ -3,6 +3,7 @@ import { ProjectOverview } from './components/todos/ProjectOverview';
 import { TodoInbox, TodoTitle, TodoToolbar, useTodoInbox } from './components/todos/TodoInbox';
 import { useTodoScope } from './components/todos/TodoList';
 import { useScopeCover } from './hooks/useScopeCover';
+import { t } from '@/lib/i18n';
 
 /**
  * Cloud's „Aufgaben“: the overview, laid out as Post (the user, 2026-12-21) – its picture over
@@ -17,10 +18,10 @@ export function Component() {
   const cover = useScopeCover(current);
   const tab = { of: 'aufgaben', at: [inbox.viewAt] };
   const head = {
-    docTitle: 'Aufgaben',
+    docTitle: t('Aufgaben'),
     title: <TodoTitle />,
     cover,
-    crumbs: [{ label: 'Aufgaben' }],
+    crumbs: [{ label: t('Aufgaben') }],
     tab,
   };
   if (inbox.view === 'overview') return <ProjectOverview inbox={inbox} chrome={head} />;

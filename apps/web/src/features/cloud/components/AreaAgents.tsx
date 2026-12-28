@@ -5,6 +5,7 @@ import { InHead } from '@/lib/head-row';
 import { AgentGroups, type useAgentGroups } from './AgentGroups';
 import { AgentOrder, NewOrderButton, useAgentOrdering } from './AgentOrder';
 import type { CloudItems } from './FileBrowser';
+import { t } from '@/lib/i18n';
 
 /**
  * „Agenten“ in an area – the view beside its files (`AreaAgentsPage`): the same agents as on their
@@ -29,7 +30,7 @@ export function AreaAgents({
         <div className="flex min-w-0 shrink-0 items-center gap-2 empty:hidden">
           <PageTools>
             <ViewSearch
-              label="Agenten durchsuchen"
+              label={t('Agenten durchsuchen')}
               value={shown.query}
               onChange={shown.setQuery}
               fill

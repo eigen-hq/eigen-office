@@ -48,6 +48,7 @@ import {
   EmptyTitle,
 } from '@/components/ui/empty';
 import { PlusIcon, SignatureIcon, TrashIcon, XIcon } from '@phosphor-icons/react';
+import { t } from '@/lib/i18n';
 
 /**
  * „Neue Signatur“ at the head of Einstellungen › Signaturen: one more, opened at once to be
@@ -59,11 +60,11 @@ export function NewSignatureButton() {
   const [, setOpen] = useOpenRow();
   return (
     <HeadButton
-      label="Neue Signatur"
+      label={t('Neue Signatur')}
       icon={PlusIcon}
       onPress={() =>
         add.mutate(
-          { name: 'Neue Signatur', text: '' },
+          { name: t('Neue Signatur'), text: '' },
           {
             onSuccess: (made) => setOpen(made.id),
             onError: (error) => ui.notify(error.message, 'danger'),
@@ -87,9 +88,9 @@ function SignatureHeader() {
     <ListHeader className="flex gap-3">
       {/* Over the rows' mark, so each name stands over its column. */}
       <span aria-hidden className={rowMarkClass} />
-      <ColumnLabel label="Name" className={COLUMNS.name} />
-      <ColumnLabel label="Standard bei" className={COLUMNS.mailboxes} />
-      <ColumnLabel label="Inhalt" className={COLUMNS.text} />
+      <ColumnLabel label={t('Name')} className={COLUMNS.name} />
+      <ColumnLabel label={t('Standard bei')} className={COLUMNS.mailboxes} />
+      <ColumnLabel label={t('Inhalt')} className={COLUMNS.text} />
       <span aria-hidden className="w-7 shrink-0" />
     </ListHeader>
   );
@@ -131,7 +132,7 @@ function SignatureRow({
       <span className={cn('flex items-center', COLUMNS.mailboxes)}>
         {mailboxes.length === 0 ? (
           <span className={cn('truncate text-sm', !isOpen && 'text-muted-foreground')}>
-            Keinem Postfach
+            {t('Keinem Postfach')}
           </span>
         ) : (
           <AvatarGroup>
@@ -150,13 +151,13 @@ function SignatureRow({
         {text}
       </span>
       <ActionMenu
-        label={`Aktionen für „${signature.name}“`}
+        label={t('Aktionen für „{{name}}“', { name: signature.name })}
         actions={actions}
         triggerSize="icon-sm"
       />
       {menu.at && (
         <ActionContextMenu
-          label={`Aktionen für „${signature.name}“`}
+          label={t('Aktionen für „{{name}}“', { name: signature.name })}
           actions={actions}
           at={menu.at}
           onClose={menu.close}
@@ -205,14 +206,16 @@ function SignatureDetails({
           <h2 className="truncate font-semibold">{signature.name}</h2>
           <span className="truncate text-sm text-muted-foreground">
             {signature.mailboxes.length === 0
-              ? 'Bei keinem Postfach Standard'
-              : `Standard bei ${signature.mailboxes.map((id) => labels.get(id) ?? id).join(', ')}`}
+              ? t('Bei keinem Postfach Standard')
+              : t('Standard bei {{map}}', {
+                  map: signature.mailboxes.map((id) => labels.get(id) ?? id).join(', '),
+                })}
           </span>
         </div>
-        <Button variant="ghost" size="icon" aria-label="Löschen" onPress={onDelete}>
+        <Button variant="ghost" size="icon" aria-label={t('Löschen')} onPress={onDelete}>
           <TrashIcon />
         </Button>
-        <Button variant="ghost" size="icon" aria-label="Schließen" onPress={onClose}>
+        <Button variant="ghost" size="icon" aria-label={t('Schließen')} onPress={onClose}>
           <XIcon />
         </Button>
       </div>
@@ -220,8 +223,10 @@ function SignatureDetails({
         <div className="flex flex-col gap-4">
           <Card>
             <CardHeader>
-              <CardTitle>Signatur</CardTitle>
-              <CardDescription>Steht unter jeder Mail, die mit ihr hinausgeht.</CardDescription>
+              <CardTitle>{t('Signatur')}</CardTitle>
+              <CardDescription>
+                {t('Steht unter jeder Mail, die mit ihr hinausgeht.')}
+              </CardDescription>
             </CardHeader>
             <CardContent className="flex flex-col gap-4">
               <TextField
@@ -233,7 +238,7 @@ function SignatureDetails({
                   if (next !== signature.name) keep({ name: next });
                 }}
               >
-                <Label>Name</Label>
+                <Label>{t('Name')}</Label>
                 <Input maxLength={MAX_MAIL_SIGNATURE_NAME} />
               </TextField>
               <TextField
@@ -243,20 +248,20 @@ function SignatureDetails({
                   if (text.trim() !== signature.text) keep({ text: text.trim() });
                 }}
               >
-                <Label>Text</Label>
+                <Label>{t('Text')}</Label>
                 <Textarea
                   rows={5}
                   maxLength={MAX_MAIL_SIGNATURE}
-                  placeholder={'Viele Grüße\nName, Firma, Telefon'}
+                  placeholder={t('Viele Grüße\nName, Firma, Telefon')}
                 />
               </TextField>
             </CardContent>
           </Card>
           <Card>
             <CardHeader>
-              <CardTitle>Standard für</CardTitle>
+              <CardTitle>{t('Standard für')}</CardTitle>
               <CardDescription>
-                Jedes Postfach hat eine Signatur. Hier angehakt, ist es diese.
+                {t('Jedes Postfach hat eine Signatur. Hier angehakt, ist es diese.')}
               </CardDescription>
             </CardHeader>
             <CardContent className="flex flex-col gap-3">
@@ -265,7 +270,9 @@ function SignatureDetails({
                   <Checkbox
                     id={`${boxId}-${mailbox.id}`}
                     isSelected={mailbox.signatureId === signature.id}
-                    aria-label={`Standard für ${labels.get(mailbox.id) ?? mailbox.address}`}
+                    aria-label={t('Standard für {{get}}', {
+                      get: labels.get(mailbox.id) ?? mailbox.address,
+                    })}
                     onChange={(on) =>
                       setMailbox.mutate(
                         { id: mailbox.id, signatureId: on ? signature.id : null },
@@ -306,7 +313,7 @@ export function MailSignatures() {
     signature.mailboxes.map((id) => labels.get(id) ?? id);
   const actionsFor = (signature: MailSignature): MenuAction[] => [
     {
-      label: 'Löschen',
+      label: t('Löschen'),
       icon: <TrashIcon />,
       tone: 'danger',
       onSelect: () => setDeleting(signature),
@@ -325,10 +332,10 @@ export function MailSignatures() {
             <Empty>
               <EmptyHeader>
                 <EmptyTitle role="heading" aria-level={2}>
-                  Noch keine Signatur
+                  {t('Noch keine Signatur')}
                 </EmptyTitle>
                 <EmptyDescription>
-                  Leg so viele an, wie du brauchst – jedes Postfach nimmt eine davon.
+                  {t('Leg so viele an, wie du brauchst – jedes Postfach nimmt eine davon.')}
                 </EmptyDescription>
               </EmptyHeader>
               <EmptyContent>
@@ -339,7 +346,7 @@ export function MailSignatures() {
             <>
               <SignatureHeader />
               <GridList
-                aria-label="Signaturen"
+                aria-label={t('Signaturen')}
                 className={pageRowsClass}
                 onAction={(key) => setOpen(open?.id === key ? null : String(key))}
               >
@@ -348,7 +355,7 @@ export function MailSignatures() {
                     key={signature.id}
                     signature={signature}
                     mailboxes={mailboxesOf(signature)}
-                    text={oneLine(signature.text) || 'Noch ohne Text'}
+                    text={oneLine(signature.text) || t('Noch ohne Text')}
                     isOpen={signature.id === open?.id}
                     actions={actionsFor(signature)}
                   />
@@ -373,13 +380,13 @@ export function MailSignatures() {
       {deleting && (
         <ConfirmDialog
           onClose={() => setDeleting(null)}
-          title={`„${deleting.name}“ löschen?`}
+          title={t('„{{name}}“ löschen?', { name: deleting.name })}
           description={
             deleting.mailboxes.length > 0
-              ? 'Die Postfächer, bei denen sie Standard ist, haben dann keine Signatur.'
-              : 'Sie steht bei keinem Postfach.'
+              ? t('Die Postfächer, bei denen sie Standard ist, haben dann keine Signatur.')
+              : t('Sie steht bei keinem Postfach.')
           }
-          confirmLabel="Löschen"
+          confirmLabel={t('Löschen')}
           confirmIcon={TrashIcon}
           pending={remove.isPending}
           onConfirm={() =>

@@ -1,4 +1,5 @@
 import { CheckIcon } from '@phosphor-icons/react';
+import { t } from '@/lib/i18n';
 
 /** A file on its way to this computer, and that it arrived. */
 export type FetchState = 'loading' | 'done';
@@ -14,7 +15,7 @@ export function Fetching({ state, size = 44 }: { state: FetchState; size?: numbe
   return (
     <span
       role="status"
-      aria-label={done ? 'Geöffnet' : 'Wird geholt'}
+      aria-label={done ? t('Geöffnet') : t('Wird geholt')}
       className="pointer-events-none relative flex shrink-0 items-center justify-center rounded-full bg-black/80 text-white backdrop-blur-sm"
       style={{ width: size, height: size }}
     >

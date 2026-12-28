@@ -1,6 +1,7 @@
 import { useState, type CSSProperties, type ReactNode, type RefObject } from 'react';
 import { readString, writeString } from '@/lib/storage';
 import { BarHandle } from '@/shell/BarHandle';
+import { t } from '@/lib/i18n';
 
 /** The cards' width beside an agent's chat as one pulls it, kept in this browser. */
 const KEY = 'slider.agent.asideWidth';
@@ -38,7 +39,7 @@ export function useAgentAside(
     style: { width: width ?? standard, maxWidth: `calc(100% - ${CHAT_MIN}px)` },
     handle: (
       <BarHandle
-        label="Größe von Chat und Karten"
+        label={t('Größe von Chat und Karten')}
         target={ref}
         min={MIN}
         max={() => Math.max(MIN, (ref.current?.parentElement?.clientWidth ?? 0) - CHAT_MIN)}

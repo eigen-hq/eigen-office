@@ -7,6 +7,7 @@ import { Input } from '@/components/ui/input';
 import { TextField } from '@/components/ui/text-field';
 import { type ShowToast } from '@/lib/toast';
 import { TrashIcon } from '@phosphor-icons/react';
+import { t } from '@/lib/i18n';
 
 /** „Emoji löschen?“ – in „Bibliothek“, the one place for the workspace's own. */
 export function DeleteEmoji({
@@ -25,11 +26,14 @@ export function DeleteEmoji({
     <ConfirmDialog
       title={
         emojis.length === 1
-          ? `Emoji „:${emojis[0]?.name}:“ löschen?`
-          : `${emojis.length} Emojis löschen?`
+          ? t('Emoji „:{{name}}:“ löschen?', { name: emojis[0]?.name })
+          : t('{{emojis}} Emojis löschen?', { emojis: emojis.length })
       }
-      description={`Reaktionen damit verschwinden, in Nachrichten steht dann nur noch ${emojis.length === 1 ? 'sein' : 'ihr'} Name.`}
-      confirmLabel="Löschen"
+      description={t(
+        'Reaktionen damit verschwinden, in Nachrichten steht dann nur noch {{value}} Name.',
+        { value: emojis.length === 1 ? t('sein') : t('ihr') },
+      )}
+      confirmLabel={t('Löschen')}
       confirmIcon={TrashIcon}
       onClose={onClose}
       onConfirm={() => {
@@ -75,14 +79,14 @@ export function NewEmoji({
       }}
     >
       <img src={preview} alt="" className="size-5 object-contain" />
-      <TextField aria-label="Name des Emoji" value={typed} onChange={setTyped} autoFocus>
-        <Input maxLength={MAX_EMOJI_NAME} placeholder="Name" />
+      <TextField aria-label={t('Name des Emoji')} value={typed} onChange={setTyped} autoFocus>
+        <Input maxLength={MAX_EMOJI_NAME} placeholder={t('Name')} />
       </TextField>
       <Button type="submit" isDisabled={!isEmojiName(name) || add.isPending}>
-        Hinzufügen
+        {t('Hinzufügen')}
       </Button>
       <Button variant="ghost" onPress={onClose}>
-        Abbrechen
+        {t('Abbrechen')}
       </Button>
     </form>
   );

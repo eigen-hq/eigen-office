@@ -62,6 +62,7 @@ import { Switch } from '@/components/ui/switch';
 import { ConfirmDialog } from '@/components/confirm-dialog';
 import { pageRowsClass } from '@/lib/page-row';
 import { PlusIcon, TrashIcon } from '@phosphor-icons/react';
+import { locale, t } from '@/lib/i18n';
 
 /** A new event's start, from where it was asked for: a day, and on a time grid its minute. */
 export interface NewEvent {
@@ -210,7 +211,7 @@ export function EventPanel() {
   return (
     <PanelPresence>
       <SidePanel
-        aria-label={shown.day ? 'Tag' : shown.draft ? 'Neuer Termin' : 'Termin'}
+        aria-label={shown.day ? t('Tag') : shown.draft ? t('Neuer Termin') : t('Termin')}
         onClose={shown.close}
       >
         {shown.day ? (
@@ -270,11 +271,11 @@ function DayAgenda({
   return (
     <Shell
       title={fullDayFormat.format(at(day))}
-      closeLabel="Tag schließen (Esc)"
+      closeLabel={t('Tag schließen (Esc)')}
       onClose={onClose}
       foot={
         calendars.some((each) => each.canEdit) && (
-          <PanelTool label="Neuer Termin" onPress={() => shown.create({ day })}>
+          <PanelTool label={t('Neuer Termin')} onPress={() => shown.create({ day })}>
             <PlusIcon />
           </PanelTool>
         )
@@ -297,7 +298,7 @@ function DayAgenda({
           ))}
         </ul>
       ) : (
-        events.data && <PanelNote>An diesem Tag steht nichts an.</PanelNote>
+        events.data && <PanelNote>{t('An diesem Tag steht nichts an.')}</PanelNote>
       )}
     </Shell>
   );
@@ -414,9 +415,9 @@ function NewEventForm({
     if (create.isPending) return;
     const when = timing(fields);
     const title = fields.title.trim();
-    if (!title) return ui.notify('Der Termin braucht einen Titel.', 'danger');
-    if (!when) return ui.notify('Der Termin endet vor seinem Beginn.', 'danger');
-    if (attach.busy) return ui.notify('Die Dateien laden noch hoch.', 'danger');
+    if (!title) return ui.notify(t('Der Termin braucht einen Titel.'), 'danger');
+    if (!when) return ui.notify(t('Der Termin endet vor seinem Beginn.'), 'danger');
+    if (attach.busy) return ui.notify(t('Die Dateien laden noch hoch.'), 'danger');
     writeString(lastCalendarKey(ui.workspace.id), fields.calendarId);
     create.mutate(
       {
@@ -437,21 +438,21 @@ function NewEventForm({
   };
   if (!editable.length) {
     return (
-      <Shell title="Neuer Termin" onClose={onClose}>
-        <PanelNote>Du darfst in keinen Kalender etwas eintragen.</PanelNote>
+      <Shell title={t('Neuer Termin')} onClose={onClose}>
+        <PanelNote>{t('Du darfst in keinen Kalender etwas eintragen.')}</PanelNote>
       </Shell>
     );
   }
   return (
     <Shell
-      title="Neuer Termin"
+      title={t('Neuer Termin')}
       typed={<TitleField fields={fields} canEdit autoFocus onFields={setFields} onSubmit={put} />}
       onClose={onClose}
       foot={
         <>
           <AttachButton files={attach} size="icon" />
           <Button onPress={put} className="ml-auto">
-            Termin anlegen
+            {t('Termin anlegen')}
           </Button>
         </>
       }
@@ -553,7 +554,7 @@ function EventForm({
     const was = timing(before);
     if (when && JSON.stringify(when) !== JSON.stringify(was)) Object.assign(change, when);
     if (!when && JSON.stringify(next) !== JSON.stringify(before)) {
-      ui.notify('Der Termin endet vor seinem Beginn.', 'danger');
+      ui.notify(t('Der Termin endet vor seinem Beginn.'), 'danger');
       setFields(before);
       return;
     }
@@ -570,7 +571,7 @@ function EventForm({
         event.canEdit && (
           <>
             <AttachButton files={attach} size="icon" />
-            <PanelTool label="Löschen" apart onPress={() => setDeleting(true)}>
+            <PanelTool label={t('Löschen')} apart onPress={() => setDeleting(true)}>
               <TrashIcon />
             </PanelTool>
           </>
@@ -601,9 +602,9 @@ function EventForm({
       />
       {deletingFile && (
         <ConfirmDialog
-          title={`„${deletingFile.name}“ löschen?`}
-          description="Die Datei geht vom Termin und wird gelöscht."
-          confirmLabel="Löschen"
+          title={t('„{{name}}“ löschen?', { name: deletingFile.name })}
+          description={t('Die Datei geht vom Termin und wird gelöscht.')}
+          confirmLabel={t('Löschen')}
           onClose={() => setDeletingFile(null)}
           onConfirm={() => {
             const gone = deletingFile;
@@ -645,9 +646,9 @@ function EventForm({
       {deleting && !event.seriesId && (
         <ConfirmDialog
           onClose={() => setDeleting(false)}
-          title={`„${event.title}“ löschen?`}
-          description="Der Termin ist dann für alle weg."
-          confirmLabel="Löschen"
+          title={t('„{{title}}“ löschen?', { title: event.title })}
+          description={t('Der Termin ist dann für alle weg.')}
+          confirmLabel={t('Löschen')}
           confirmIcon={TrashIcon}
           onConfirm={() => {
             setDeleting(false);
@@ -665,7 +666,7 @@ function EventForm({
 function Shell({
   title,
   typed,
-  closeLabel = 'Termin schließen (Esc)',
+  closeLabel = t('Termin schließen (Esc)'),
   foot,
   onClose,
   children,
@@ -738,13 +739,13 @@ function TitleField({
         else event.currentTarget.blur();
       }}
       maxLength={300}
-      placeholder={onSubmit ? 'Neuer Termin' : 'Titel'}
-      aria-label="Titel"
+      placeholder={onSubmit ? t('Neuer Termin') : t('Titel')}
+      aria-label={t('Titel')}
     />
   );
 }
 
-const dayLabel = new Intl.DateTimeFormat('de-DE', {
+const dayLabel = new Intl.DateTimeFormat(locale, {
   weekday: 'short',
   day: 'numeric',
   month: 'short',
@@ -792,7 +793,7 @@ function Fields({
 
   return (
     <>
-      <PanelFact label="Kalender" control>
+      <PanelFact label={t('Kalender')} control>
         <CalendarPicker
           value={fields.calendarId}
           calendars={calendars}
@@ -800,7 +801,7 @@ function Fields({
           onPick={(calendarId) => set({ calendarId })}
         />
       </PanelFact>
-      <PanelFact label="Ganztägig" htmlFor={switchId} control>
+      <PanelFact label={t('Ganztägig')} htmlFor={switchId} control>
         <Switch
           id={switchId}
           size="sm"
@@ -810,7 +811,7 @@ function Fields({
         />
       </PanelFact>
       <When
-        label="Beginn"
+        label={t('Beginn')}
         day={fields.startDay}
         time={fields.allDay ? null : fields.startTime}
         disabled={!canEdit}
@@ -830,7 +831,7 @@ function Fields({
         }}
       />
       <When
-        label="Ende"
+        label={t('Ende')}
         day={fields.endDay}
         time={fields.allDay ? null : fields.endTime}
         disabled={!canEdit}
@@ -852,7 +853,7 @@ function Fields({
         callsAllowed={!mailCalendar}
         onChange={(meeting) => set({ meeting })}
       />
-      <PanelFact label="Ort" htmlFor={placeId} control>
+      <PanelFact label={t('Ort')} htmlFor={placeId} control>
         <Textarea
           id={placeId}
           rows={1}
@@ -871,11 +872,11 @@ function Fields({
             );
           }}
           maxLength={500}
-          placeholder={canEdit ? 'Ort oder Link hinzufügen' : 'Kein Ort'}
+          placeholder={canEdit ? t('Ort oder Link hinzufügen') : t('Kein Ort')}
         />
       </PanelFact>
-      {createdBy && <PanelFact label="Angelegt von">{createdBy}</PanelFact>}
-      <PanelSection title="Notizen">
+      {createdBy && <PanelFact label={t('Angelegt von')}>{createdBy}</PanelFact>}
+      <PanelSection title={t('Notizen')}>
         <AiWords ai={plainLinks}>
           <Notes
             rows={1}
@@ -884,8 +885,8 @@ function Fields({
             onChange={(event) => onFields({ ...fields, notes: event.target.value })}
             onBlur={() => onKeep(fields)}
             onPaste={onPaste}
-            placeholder={canEdit ? 'Notizen hinzufügen …' : 'Keine Notizen'}
-            aria-label="Notizen"
+            placeholder={canEdit ? t('Notizen hinzufügen …') : t('Keine Notizen')}
+            aria-label={t('Notizen')}
           />
         </AiWords>
         {files}
@@ -924,7 +925,7 @@ function When({
   return (
     <PanelFact label={label} control>
       <Picker
-        label={`${label}: Tag`}
+        label={t('{{label}}: Tag', { label })}
         calendar
         disabled={disabled}
         trigger={<span className="text-foreground tabular-nums">{dayLabel.format(at(day))}</span>}
@@ -950,7 +951,7 @@ function When({
             if (event.key === 'Enter') event.currentTarget.blur();
           }}
           inputMode="numeric"
-          aria-label={`${label}: Uhrzeit`}
+          aria-label={t('{{label}}: Uhrzeit', { label })}
           // Typed as spoken („930“, „9.30“): a text field, read on leaving it.
           className="w-16 tabular-nums"
         />

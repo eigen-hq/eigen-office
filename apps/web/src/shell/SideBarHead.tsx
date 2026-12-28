@@ -5,12 +5,14 @@ import { useSettingsPanel } from '@/lib/settings-panel';
 import { ROW_MENU_CLASS, type useRowMenu } from '@/hooks/use-row-menu';
 import { cn } from '@/lib/utils';
 import { GlideInBar } from '@/components/motion';
+import { LanguageButton } from './LanguageButton';
 import { PreferencesPanel } from './PreferencesPanel';
 import { SideBarFoldButton, sideBarEdge, useSideBarFolded } from './SideBar';
 import { Tooltip, TooltipTrigger } from '@/components/ui/tooltip';
 import { useSideBarProfiles } from './useSideBarProfiles';
 import { Button } from '@/components/ui/button';
 import { GearSixIcon } from '@phosphor-icons/react';
+import { t } from '@/lib/i18n';
 
 /*
  * Cloud, wide, has no header (the user, 2026-12-15: „Top-Leiste verschwinden lassen“):
@@ -41,7 +43,7 @@ export function SideBarHead({ menu }: { menu: ReturnType<typeof useRowMenu> }) {
       )}
     >
       <SidebarMenuButton
-        aria-label={`Schnellwechsel | ${current.name}`}
+        aria-label={t('Schnellwechsel | {{name}}', { name: current.name })}
         onPress={next}
         // Held it only goes down, no ground under it either.
         data-hold-ground="false"
@@ -59,12 +61,12 @@ export function SideBarHead({ menu }: { menu: ReturnType<typeof useRowMenu> }) {
 }
 
 /**
- * The bar's foot: the settings and the workspace's picture (its tab in them), in this order open and
+ * The bar's foot: the language, the settings and the workspace's picture (its tab in them), in this order open and
  * folded. One's own picture is not among them (the user, 2026-12-27): an account belongs to its
  * one workspace; one's profile is the settings' first tab.
- * Open, they stand in the fold button's row, the settings beside it, the picture at the right
+ * Open, they stand in the fold button's row, the language and the settings beside it, the picture at the right
  * end – no arrow, no calendar. Folded, they always stand over the fold button as the bar's other
- * icons, no arrow either (the user, 2026-12-22). Both open the settings' side panel at the
+ * icons, no arrow either (the user, 2026-12-22). The latter two open the settings' side panel at the
  * right (`MenuPanel`), pressed again it closes; while it is open on its tab its button has the primary ground, as the
  * row of the page one is on (the user, 2026-12-22). Folding, they glide from the row to the column
  * and back with the bar (`GlideInBar`, the user, 2026-12-23) – the same buttons in both.
@@ -94,9 +96,12 @@ export function SideBarFoot({
           </span>
         )}
         <GlideInBar folded={folded}>
+          <LanguageButton folded={folded} />
+        </GlideInBar>
+        <GlideInBar folded={folded}>
           <TooltipTrigger isDisabled={!folded}>
             <Button
-              aria-label="Einstellungen"
+              aria-label={t('Einstellungen')}
               size="icon"
               variant={button.open ? 'default' : 'ghost'}
               // The bar open, beside the fold button: grey as it.
@@ -106,7 +111,7 @@ export function SideBarFoot({
             >
               <GearSixIcon />
             </Button>
-            <Tooltip placement="right">Einstellungen</Tooltip>
+            <Tooltip placement="right">{t('Einstellungen')}</Tooltip>
           </TooltipTrigger>
         </GlideInBar>
         <span className={cn('flex shrink-0 gap-1', folded ? 'flex-col' : 'ml-auto')}>

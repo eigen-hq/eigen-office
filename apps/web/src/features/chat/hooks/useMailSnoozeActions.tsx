@@ -4,6 +4,7 @@ import { type MenuAction } from '@/components/action-menu';
 import type { ShowToast } from '@/lib/toast';
 import { whenPlanned } from '../lib/later';
 import { snoozeChoices } from '../lib/snooze';
+import { t } from '@/lib/i18n';
 
 /** A mail's row (or the open one): which conversation, which mail of it. */
 export interface Snoozable {
@@ -59,7 +60,7 @@ export function useMailSnoozeActions(workspaceId: string, notify: ShowToast) {
     ...(then.onPickTime
       ? [
           {
-            label: 'Zeit wählen …',
+            label: t('Zeit wählen …'),
             icon: <CalendarBlankIcon />,
             divider: true,
             onSelect: then.onPickTime,
@@ -75,7 +76,7 @@ export function useMailSnoozeActions(workspaceId: string, notify: ShowToast) {
     if (target.outgoing) {
       // A reminder waiting: away, or another time; none: its times.
       const own: MenuAction = {
-        label: then.reminderSet ? 'Andere Zeit' : 'Erinnern, wenn keine Antwort kommt',
+        label: then.reminderSet ? t('Andere Zeit') : t('Erinnern, wenn keine Antwort kommt'),
         icon: <AlarmIcon />,
         onSelect: () => undefined,
         submenu: times(target, { onPickTime: then.onPickTime }),
@@ -85,8 +86,10 @@ export function useMailSnoozeActions(workspaceId: string, notify: ShowToast) {
             {
               // Its time named: where it is set, one sees when.
               label: target.until
-                ? `Erinnerung ${whenPlanned(target.until)} entfernen`
-                : 'Erinnerung entfernen',
+                ? t('Erinnerung {{whenPlanned}} entfernen', {
+                    whenPlanned: whenPlanned(target.until),
+                  })
+                : t('Erinnerung entfernen'),
               icon: <BellSimpleSlashIcon />,
               onSelect: () => {
                 takeBack(target);
@@ -99,7 +102,7 @@ export function useMailSnoozeActions(workspaceId: string, notify: ShowToast) {
     }
     if (folder !== 'inbox' && folder !== 'later') return [];
     const later: MenuAction = {
-      label: folder === 'later' ? 'Andere Zeit' : 'Später',
+      label: folder === 'later' ? t('Andere Zeit') : t('Später'),
       icon: <AlarmIcon />,
       onSelect: () => undefined,
       submenu: times(target, then),
@@ -107,7 +110,7 @@ export function useMailSnoozeActions(workspaceId: string, notify: ShowToast) {
     return folder === 'later'
       ? [
           {
-            label: 'In den Posteingang',
+            label: t('In den Posteingang'),
             icon: <TrayIcon />,
             onSelect: () => {
               takeBack(target);

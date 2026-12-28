@@ -17,6 +17,7 @@ import { ConfirmDialog } from '@/components/confirm-dialog';
 import { SettingHero } from '@/components/settings';
 import { SettingTextField } from '@/components/setting-text-field';
 import { CropIcon, TrashIcon, UploadSimpleIcon } from '@phosphor-icons/react';
+import { t } from '@/lib/i18n';
 
 /** A picked picture past this is refused before it is read (the cut logo itself: 1 MB). */
 const LOGO_PICK_MAX_BYTES = 20 * 1024 * 1024;
@@ -47,7 +48,7 @@ export function WorkspaceHero({
   const save = (file: File | null) =>
     void logo.mutateAsync(file).catch((error: Error) => onNotify(error.message, 'danger'));
   const fail = (error: unknown) =>
-    onNotify(error instanceof Error ? error.message : 'Das ging nicht.', 'danger');
+    onNotify(error instanceof Error ? error.message : t('Das ging nicht.'), 'danger');
   const cut = async (source: Blob) => {
     try {
       const image = await loadPicture(source);
@@ -68,7 +69,7 @@ export function WorkspaceHero({
       const type = jpeg.current && covered ? 'image/jpeg' : 'image/png';
       const blob = await drawCrop(image, crop, LOGO_SIDE, type);
       if (blob.size > WORKSPACE_LOGO_MAX_BYTES)
-        return onNotify('Das Logo ist zu groß (maximal 1 MB).', 'danger');
+        return onNotify(t('Das Logo ist zu groß (maximal 1 MB).'), 'danger');
       save(new File([blob], type === 'image/jpeg' ? 'logo.jpg' : 'logo.png', { type }));
     } catch (error) {
       fail(error);
@@ -82,7 +83,7 @@ export function WorkspaceHero({
     if (!workspace.logoUrl) return;
     fetch(workspace.logoUrl)
       .then((response) => {
-        if (!response.ok) throw new Error('Das Logo ließ sich nicht laden.');
+        if (!response.ok) throw new Error(t('Das Logo ließ sich nicht laden.'));
         return response.blob();
       })
       .then(cut, fail);
@@ -91,9 +92,16 @@ export function WorkspaceHero({
   // As `WorkspaceMark`: the logo, else the picture that goes with the name.
   const src = workspace.logoUrl || generatedLandscape(workspace.name);
   const hero = {
-    words: `Logo Bild Name Deine Rolle ${workspace.name} ${ROLE_LABELS[workspace.role]}`,
+    words: t('Logo Bild Name Deine Rolle {{name}} {{roleLabels}}', {
+      name: workspace.name,
+      roleLabels: ROLE_LABELS[workspace.role],
+    }),
     src,
-    line: <span title={roleHint(workspace.role)}>{`Du bist ${ROLE_LABELS[workspace.role]}`}</span>,
+    line: (
+      <span title={roleHint(workspace.role)}>
+        {t('Du bist {{roleLabels}}', { roleLabels: ROLE_LABELS[workspace.role] })}
+      </span>
+    ),
   };
   if (!editable)
     return <SettingHero {...hero} name={<span className="truncate">{workspace.name}</span>} />;
@@ -102,20 +110,20 @@ export function WorkspaceHero({
       <SettingHero
         {...hero}
         change={{
-          label: 'Logo ändern',
+          label: t('Logo ändern'),
           // While cutting a press beside the panel takes the crop: not both at once.
           busy: logo.isPending || cutting !== null,
           actions: [
             {
-              label: 'Aus Dateien …',
+              label: t('Aus Dateien …'),
               icon: <UploadSimpleIcon />,
               onSelect: () => input.current?.click(),
             },
             ...(workspace.logoUrl
               ? [
-                  { label: 'Logo zuschneiden', icon: <CropIcon />, onSelect: cutAgain },
+                  { label: t('Logo zuschneiden'), icon: <CropIcon />, onSelect: cutAgain },
                   {
-                    label: 'Logo löschen',
+                    label: t('Logo löschen'),
                     icon: <TrashIcon />,
                     tone: 'danger' as const,
                     onSelect: () => setDeleting(true),
@@ -128,11 +136,13 @@ export function WorkspaceHero({
           <SettingTextField
             key={workspace.id}
             title
-            label="Name des Workspace"
+            label={t('Name des Workspace')}
             saved={workspace.name}
             maxLength={80}
             check={(name) =>
-              workspaceNameSchema.safeParse(name).success ? null : 'Der Name darf nicht leer sein.'
+              workspaceNameSchema.safeParse(name).success
+                ? null
+                : t('Der Name darf nicht leer sein.')
             }
             onSave={rename}
           />
@@ -144,12 +154,12 @@ export function WorkspaceHero({
         onFiles={([file]) => {
           if (!file) return;
           if (file.size > LOGO_PICK_MAX_BYTES)
-            return onNotify('Das Bild ist zu groß (maximal 20 MB).', 'danger');
+            return onNotify(t('Das Bild ist zu groß (maximal 20 MB).'), 'danger');
           void cut(file);
         }}
       />
       <CropPanel
-        title="Logo zuschneiden"
+        title={t('Logo zuschneiden')}
         image={cutting}
         preview={(picture) => (
           <>
@@ -170,9 +180,9 @@ export function WorkspaceHero({
       />
       {deleting && (
         <ConfirmDialog
-          title="Logo löschen?"
-          description="Der Workspace zeigt dann wieder das Bild, das zu seinem Namen gehört."
-          confirmLabel="Löschen"
+          title={t('Logo löschen?')}
+          description={t('Der Workspace zeigt dann wieder das Bild, das zu seinem Namen gehört.')}
+          confirmLabel={t('Löschen')}
           confirmIcon={TrashIcon}
           onClose={() => setDeleting(false)}
           onConfirm={() => {

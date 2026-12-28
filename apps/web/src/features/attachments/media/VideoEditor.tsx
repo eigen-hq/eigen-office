@@ -23,6 +23,7 @@ import { Button } from '@/components/ui/button';
 import { Slider, SliderThumb, SliderTrack } from 'react-aria-components';
 import { FieldError } from '@/components/ui/field';
 import { ScissorsIcon, XIcon } from '@phosphor-icons/react';
+import { t } from '@/lib/i18n';
 
 /** Bars of the waveform over the timeline's width. */
 const BARS = 96;
@@ -247,7 +248,7 @@ export function VideoEditor({
     } catch (caught) {
       if (!controller.signal.aborted)
         setError(
-          caught instanceof Error ? caught.message : 'Die Aufnahme ließ sich nicht schneiden.',
+          caught instanceof Error ? caught.message : t('Die Aufnahme ließ sich nicht schneiden.'),
         );
     } finally {
       if (work.current === controller) work.current = null;
@@ -314,8 +315,8 @@ export function VideoEditor({
             >
               {cuts.includes(cut) && cut.end - cut.start > duration * 0.03 && (
                 <Button
-                  aria-label="Schnitt zurücknehmen"
-                  title="Zurücknehmen"
+                  aria-label={t('Schnitt zurücknehmen')}
+                  title={t('Zurücknehmen')}
                   variant="secondary"
                   size="icon-xs"
                   onPointerDown={(event) => event.stopPropagation()}
@@ -337,7 +338,7 @@ export function VideoEditor({
             />
           )}
           <Slider
-            aria-label="Zeitleiste – Ziehen markiert einen Teil, ⌫ schneidet ihn heraus"
+            aria-label={t('Zeitleiste – Ziehen markiert einen Teil, ⌫ schneidet ihn heraus')}
             value={at}
             onChange={seek}
             minValue={0}
@@ -355,7 +356,7 @@ export function VideoEditor({
             </SliderTrack>
           </Slider>
           <Slider
-            aria-label="Anfang und Ende"
+            aria-label={t('Anfang und Ende')}
             value={[share(trim.start), share(trim.end)]}
             onChange={onTrim}
             minValue={0}
@@ -371,7 +372,7 @@ export function VideoEditor({
                   key={edge}
                   index={index}
                   inputRef={edge === 'start' ? startThumb : endThumb}
-                  aria-label={edge === 'start' ? 'Anfang' : 'Ende'}
+                  aria-label={edge === 'start' ? t('Anfang') : t('Ende')}
                   className={cn(
                     'pointer-events-auto top-1/2 flex h-full w-3 cursor-ew-resize items-center justify-center rounded-md bg-foreground outline-none data-focus-visible:ring-2 data-focus-visible:ring-ring/50',
                     // Inside the bar: the start's handle right of its line, the end's left of it.
@@ -390,12 +391,12 @@ export function VideoEditor({
 
       {progress !== null ? (
         <div className="flex items-center gap-3">
-          <Progress aria-label="Wird geschnitten" value={progress * 100} className="flex-1" />
+          <Progress aria-label={t('Wird geschnitten')} value={progress * 100} className="flex-1" />
           <span className="shrink-0 text-xs text-muted-foreground tabular-nums">
             {Math.round(progress * 100)} %
           </span>
           <Button variant="ghost" onPress={() => work.current?.abort()}>
-            Abbrechen
+            {t('Abbrechen')}
           </Button>
         </div>
       ) : (
@@ -403,7 +404,7 @@ export function VideoEditor({
           {cuttable && selection ? (
             <Button variant="outline" onPress={cutSelection}>
               <ScissorsIcon data-icon="inline-start" />
-              Herausschneiden
+              {t('Herausschneiden')}
             </Button>
           ) : null}
           {/* Uncut, the player tells its length. On a phone a line of its own over the buttons. */}
@@ -413,7 +414,11 @@ export function VideoEditor({
               !untouched && 'max-sm:order-first max-sm:basis-full',
             )}
           >
-            {!untouched && `${formatDuration(keptLength * 1000)} von ${formatDuration(durationMs)}`}
+            {!untouched &&
+              t('{{duration}} von {{duration2}}', {
+                duration: formatDuration(keptLength * 1000),
+                duration2: formatDuration(durationMs),
+              })}
           </span>
           <span className="ml-auto flex items-center gap-2">
             {actions}

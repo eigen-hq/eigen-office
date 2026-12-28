@@ -3,6 +3,7 @@ import { canMark, matchRanges } from '@/lib/chat-search';
 import { ViewSearch } from '@/features/workspaces';
 import { scrollerOf } from '@/lib/press';
 import { usePageChanges } from '../lib/page-watch';
+import { t } from '@/lib/i18n';
 
 /*
  * The row under a page's title (`PageScreen`, a place's Startseite): on the right its own search,
@@ -74,8 +75,8 @@ function usePageFind(root: HTMLElement | null, changes: number) {
   const count = !query.trim()
     ? undefined
     : ranges.length === 0
-      ? 'Keine Treffer'
-      : `${at + 1} von ${ranges.length}`;
+      ? t('Keine Treffer')
+      : t('{{value}} von {{ranges}}', { value: at + 1, ranges: ranges.length });
   return { query, type, step, count };
 }
 
@@ -101,7 +102,7 @@ export function PageRow({
       {start && <div className="flex max-w-full min-w-0 self-start">{start}</div>}
       {/* In the path row over it (`usePathEnd`). */}
       <ViewSearch
-        label="Seite durchsuchen"
+        label={t('Seite durchsuchen')}
         value={find.query}
         onChange={find.type}
         count={find.count}

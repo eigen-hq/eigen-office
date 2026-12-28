@@ -8,6 +8,7 @@ import { CopyIcon, FileSvgIcon } from '@phosphor-icons/react';
 import { useIconSet } from './icon-set';
 import { LibraryTiles } from './LibraryTiles';
 import { NoHits } from './NoHits';
+import { t } from '@/lib/i18n';
 
 /** „Icons“ and „Piktogramme“: the sets the app brings along – picked as files, a double click copies one
  * as a picture. */
@@ -32,7 +33,7 @@ export function LibraryIcons({
           ? navigator.clipboard.writeText(content)
           : navigator.clipboard.write([new ClipboardItem({ [type]: content })]),
       )
-      .catch(() => ui.notify('Das Symbol ließ sich nicht kopieren.', 'danger'));
+      .catch(() => ui.notify(t('Das Symbol ließ sich nicht kopieren.'), 'danger'));
 
   if (set.isPending) return <FileBrowserSkeleton view="tiles" />;
   if (set.isError)
@@ -46,7 +47,7 @@ export function LibraryIcons({
       idOf={(icon) => icon.id}
       several={(picked) => [
         {
-          label: 'Als SVG kopieren',
+          label: t('Als SVG kopieren'),
           icon: <FileSvgIcon />,
           onSelect: () =>
             copy('text/plain', picked.map((icon) => iconSvg(icon, 'currentColor')).join('\n')),
@@ -68,12 +69,12 @@ export function LibraryIcons({
         ),
         actions: [
           {
-            label: 'Als Bild kopieren',
+            label: t('Als Bild kopieren'),
             icon: <CopyIcon />,
             onSelect: () => copy('image/png', iconPng(icon)),
           },
           {
-            label: 'Als SVG kopieren',
+            label: t('Als SVG kopieren'),
             icon: <FileSvgIcon />,
             onSelect: () => copy('text/plain', iconSvg(icon, 'currentColor')),
           },

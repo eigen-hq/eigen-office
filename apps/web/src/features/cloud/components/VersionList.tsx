@@ -30,6 +30,7 @@ import {
   XIcon,
 } from '@phosphor-icons/react';
 import type { ShowToast } from '@/lib/toast';
+import { t } from '@/lib/i18n';
 
 /**
  * A file's versions („Versionen“ in its details), newest first: who saved each and when – a click
@@ -56,25 +57,25 @@ export function VersionList({
 
   return (
     <div className={pageRowsClass}>
-      <GridList aria-label="Versionen" className={cn(pageRowsClass, '@container')}>
+      <GridList aria-label={t('Versionen')} className={cn(pageRowsClass, '@container')}>
         {versions.map((version) => {
           const actions: MenuAction[] = [
             {
-              label: 'Herunterladen',
+              label: t('Herunterladen'),
               icon: <DownloadSimpleIcon />,
               onSelect: () => onDownload(version),
             },
             ...(editable
               ? [
                   {
-                    label: version.label ? 'Namen ändern' : 'Version benennen',
+                    label: version.label ? t('Namen ändern') : t('Version benennen'),
                     icon: <PencilSimpleIcon />,
                     onSelect: () => setNaming(version),
                   } satisfies MenuAction,
                   ...(version.label
                     ? [
                         {
-                          label: 'Namen löschen',
+                          label: t('Namen löschen'),
                           icon: <XIcon />,
                           onSelect: () =>
                             label.mutate({ id: version.id, label: null }, { onError: failed }),
@@ -85,12 +86,12 @@ export function VersionList({
                     ? []
                     : [
                         {
-                          label: 'Wiederherstellen',
+                          label: t('Wiederherstellen'),
                           icon: <ClockCounterClockwiseIcon />,
                           onSelect: () => restore.mutate(version.id, { onError: failed }),
                         } satisfies MenuAction,
                         {
-                          label: 'Löschen',
+                          label: t('Löschen'),
                           icon: <TrashIcon />,
                           tone: 'danger',
                           onSelect: () => setRemoving(version),
@@ -110,15 +111,17 @@ export function VersionList({
         })}
       </GridList>
       <p className={cn('py-1.5 text-xs text-muted-foreground', PAGE_ROW_INSET)}>
-        Jeder Upload über die Datei wird zur neuen Version. Benannte Versionen bleiben für immer,
-        alle anderen {CLOUD_VERSION_DAYS} Tage.
+        {t(
+          'Jeder Upload über die Datei wird zur neuen Version. Benannte Versionen bleiben für immer, alle anderen {{days}} Tage.',
+          { days: CLOUD_VERSION_DAYS },
+        )}
       </p>
       {removing && (
         <ConfirmDialog
           onClose={() => setRemoving(null)}
-          title={`Version ${removing.number} löschen?`}
-          description="Das lässt sich nicht rückgängig machen."
-          confirmLabel="Löschen"
+          title={t('Version {{number}} löschen?', { number: removing.number })}
+          description={t('Das lässt sich nicht rückgängig machen.')}
+          confirmLabel={t('Löschen')}
           confirmIcon={TrashIcon}
           pending={remove.isPending}
           error={remove.error?.message}
@@ -127,11 +130,11 @@ export function VersionList({
       )}
       {naming && (
         <NameDialog
-          title={`Version ${naming.number} benennen`}
-          label="Name der Version"
-          placeholder="z. B. An den Vorstand"
+          title={t('Version {{number}} benennen', { number: naming.number })}
+          label={t('Name der Version')}
+          placeholder={t('z. B. An den Vorstand')}
           initialName={naming.label ?? ''}
-          submitLabel="Benennen"
+          submitLabel={t('Benennen')}
           pending={label.isPending}
           error={label.error?.message}
           onClose={() => setNaming(null)}
@@ -155,8 +158,8 @@ function VersionRow({
   onDownload: () => void;
 }) {
   const menu = useRowMenu();
-  const number = `Version ${version.number}`;
-  const menuLabel = `Aktionen für ${number}`;
+  const number = t('Version {{number}}', { number: version.number });
+  const menuLabel = t('Aktionen für {{number}}', { number });
   return (
     <GridListItem
       id={version.id}
@@ -175,11 +178,12 @@ function VersionRow({
         >
           {version.label ?? number}
         </span>
-        {version.current && <Badge variant="secondary">Aktuell</Badge>}
+        {version.current && <Badge variant="secondary">{t('Aktuell')}</Badge>}
         <span className="min-w-0 flex-1 truncate text-muted-foreground">
           {[
             version.label && number,
-            version.restoredFrom !== null && `aus Version ${version.restoredFrom}`,
+            version.restoredFrom !== null &&
+              t('aus Version {{restoredFrom}}', { restoredFrom: version.restoredFrom }),
             version.createdBy.name,
           ]
             .filter(Boolean)

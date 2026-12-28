@@ -7,6 +7,7 @@ import { usePageHost } from './PageHost';
 import { useBlockPick } from './useBlockPick';
 import { ActionContextMenu, ActionMenu, type MenuAction } from '@/components/action-menu';
 import { ArrowSquareOutIcon, DownloadSimpleIcon, GraphIcon } from '@phosphor-icons/react';
+import { t } from '@/lib/i18n';
 
 const titleOf = (name: string) => name.replace(/\.diagram$/i, '');
 
@@ -25,15 +26,15 @@ export function DiagramEmbed({ id, name }: { id: string; name: string }) {
   const title = titleOf(name);
 
   const actions: MenuAction[] = [
-    { label: 'Öffnen', icon: <ArrowSquareOutIcon />, onSelect: () => void navigate(href) },
+    { label: t('Öffnen'), icon: <ArrowSquareOutIcon />, onSelect: () => void navigate(href) },
     {
-      label: 'Herunterladen',
+      label: t('Herunterladen'),
       icon: <DownloadSimpleIcon />,
       onSelect: () =>
         void apiDownload(cloudPaths.content(id, null, true), `${title}.diagram`).catch(
           (error: unknown) =>
             host.notify(
-              error instanceof Error ? error.message : 'Download fehlgeschlagen',
+              error instanceof Error ? error.message : t('Download fehlgeschlagen'),
               'danger',
             ),
         ),
@@ -50,7 +51,11 @@ export function DiagramEmbed({ id, name }: { id: string; name: string }) {
   const caption = editable ? (
     <span className="page-diagram-embed-caption">{captionInside}</span>
   ) : (
-    <Link to={href} className="page-diagram-embed-caption" aria-label={`${title} öffnen`}>
+    <Link
+      to={href}
+      className="page-diagram-embed-caption"
+      aria-label={t('{{title}} öffnen', { title })}
+    >
       {captionInside}
     </Link>
   );
@@ -63,11 +68,11 @@ export function DiagramEmbed({ id, name }: { id: string; name: string }) {
     >
       {editable && (
         <Link to={href} className="page-diagram-embed-open">
-          Öffnen
+          {t('Öffnen')}
         </Link>
       )}
       <ActionMenu
-        label={`Aktionen für „${title}“`}
+        label={t('Aktionen für „{{title}}“', { title })}
         actions={actions}
         triggerSize="icon-sm"
         triggerClassName="page-diagram-embed-more"
@@ -88,7 +93,7 @@ export function DiagramEmbed({ id, name }: { id: string; name: string }) {
       </span>
       {menu.at && (
         <ActionContextMenu
-          label={`Aktionen für „${title}“`}
+          label={t('Aktionen für „{{title}}“', { title })}
           actions={actions}
           at={menu.at}
           onClose={menu.close}

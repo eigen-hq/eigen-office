@@ -36,6 +36,7 @@ import { callPath, callTitle } from './lib/names';
 import { CallPlacesContext, useCallPlaces } from './lib/places';
 import { ring, ringBack } from './lib/sounds';
 import { showToast } from '@/lib/toast';
+import { t } from '@/lib/i18n';
 
 interface CallsUi {
   snap: CallsSnapshot;
@@ -197,12 +198,12 @@ export function CallProvider({
       if (document.hasFocus() || typeof Notification === 'undefined') continue;
       if (!callsRing || !mayNotify()) continue;
       void personIcon(call.startedBy).then((icon) => {
-        const note = new Notification(`${call.startedBy.name} ruft an`, {
+        const note = new Notification(t('{{name}} ruft an', { name: call.startedBy.name }), {
           body:
             call.kind === 'direct'
               ? call.video
-                ? 'Videoanruf'
-                : 'Anruf'
+                ? t('Videoanruf')
+                : t('Anruf')
               : callTitle(call, snap.me),
           icon,
           tag: `call:${call.id}`,
@@ -227,8 +228,8 @@ export function CallProvider({
       for (const id of callIds) if (id !== activeId) client.decline(id);
       showToast(
         activeId
-          ? 'Der Anruf wurde wegen eines Fehlers beendet.'
-          : 'Ein Anruf ließ sich wegen eines Fehlers nicht zeigen und wurde abgelehnt.',
+          ? t('Der Anruf wurde wegen eines Fehlers beendet.')
+          : t('Ein Anruf ließ sich wegen eines Fehlers nicht zeigen und wurde abgelehnt.'),
         'danger',
       );
     },

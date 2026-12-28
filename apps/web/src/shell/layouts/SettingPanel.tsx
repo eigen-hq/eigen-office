@@ -4,6 +4,7 @@ import { TabSlide } from '@/components/motion';
 import { PanelBody, PanelNote, PanelTabs } from '@/components/panel';
 import { SETTING_GROUPS, SettingScope } from '@/components/settings';
 import type { Icon } from '@phosphor-icons/react';
+import { t } from '@/lib/i18n';
 
 /**
  * What stands in the panel of settings: tabs by what is in them, each
@@ -43,7 +44,7 @@ export function SettingPanel<View extends string>({
       {/* Searched, all views show at once: no tab is the picked one. */}
       {view && !searched && (
         <PanelTabs
-          label="Abschnitte"
+          label={t('Abschnitte')}
           segments={views.map(({ id, title, icon }) => ({ value: id, label: title, icon }))}
           value={view.id}
           onChange={onPick}
@@ -58,7 +59,7 @@ export function SettingPanel<View extends string>({
       >
         {searched && (
           <div className="group-has-[[data-setting-row]]/settings:hidden">
-            <PanelNote>Keine Treffer</PanelNote>
+            <PanelNote>{t('Keine Treffer')}</PanelNote>
           </div>
         )}
         <TabSlide

@@ -3,6 +3,7 @@ import { flushSync } from 'react-dom';
 import { scrollerOf } from '@/lib/press';
 import { usePageChanges } from '../lib/page-watch';
 import { Button } from '@/components/ui/button';
+import { t } from '@/lib/i18n';
 
 /*
  * A page's outline at its side (`PageScreen`): its headings – „#“, „##“, „###“ – in order, each
@@ -39,7 +40,7 @@ function headsOf(root: HTMLElement | null): Head[] {
   const top = Math.min(...levels);
   return found.map((element, index) => ({
     element,
-    label: (element.textContent ?? '').trim() || 'Ohne Titel',
+    label: (element.textContent ?? '').trim() || t('Ohne Titel'),
     depth: levels[index]! - top,
   }));
 }
@@ -181,7 +182,7 @@ export function PageOutline({ root }: { root: HTMLElement | null }) {
     >
       {shown && (
         <nav
-          aria-label="Gliederung"
+          aria-label={t('Gliederung')}
           className="pointer-events-auto sticky top-0 max-h-[calc(100dvh-14rem)] overflow-y-auto overscroll-contain"
         >
           <ul className="flex flex-col">

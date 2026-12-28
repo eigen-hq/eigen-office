@@ -4,6 +4,7 @@ import type { Attachments } from '@/features/attachments';
 import { Composer } from '@/features/chat';
 import type { DraftTarget } from '@/lib/drafts';
 import { useAgentAttachments } from '../hooks/useAgentAttachments';
+import { t } from '@/lib/i18n';
 
 /**
  * The field an agent is written to: the chats' (`Composer`) – a chat with an agent is written as one
@@ -56,7 +57,7 @@ export function AgentComposer({
       conversationId={keep?.key ?? unkept}
       target={keep?.target}
       keepDraft={!!keep}
-      label="Nachricht an den Agenten"
+      label={t('Nachricht an den Agenten')}
       ownEmoji
       people={[]}
       attach={attach}

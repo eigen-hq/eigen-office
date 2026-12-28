@@ -11,9 +11,10 @@ import {
 } from 'react-aria-components';
 
 import { CaretRightIcon, DotsThreeIcon } from '@phosphor-icons/react';
+import { t } from '@/lib/i18n';
 
 function Breadcrumb({ className, ...props }: React.ComponentProps<'nav'>) {
-  return <nav aria-label="Pfad" data-slot="breadcrumb" className={cn(className)} {...props} />;
+  return <nav aria-label={t('Pfad')} data-slot="breadcrumb" className={cn(className)} {...props} />;
 }
 
 function BreadcrumbList<T extends object>({ className, ...props }: BreadcrumbsProps<T>) {
@@ -94,7 +95,7 @@ function BreadcrumbEllipsis({ className, ...props }: React.ComponentProps<'span'
       {...props}
     >
       <DotsThreeIcon />
-      <span className="sr-only">Mehr</span>
+      <span className="sr-only">{t('Mehr')}</span>
     </span>
   );
 }

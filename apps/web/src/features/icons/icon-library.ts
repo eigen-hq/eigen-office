@@ -1,5 +1,6 @@
 import carbonUrl from './sets/carbon-pictograms.json?url';
 import phosphorUrl from './sets/phosphor.json?url';
+import { t } from '@/lib/i18n';
 
 /*
  * The symbols „Bibliothek“ brings along: Phosphor's icons (MIT) and IBM Carbon's pictograms
@@ -37,7 +38,7 @@ const SETS: Record<IconKind, string> = { icons: phosphorUrl, pictograms: carbonU
 
 export async function loadIcons(kind: IconKind): Promise<LibraryIcon[]> {
   const response = await fetch(SETS[kind]);
-  if (!response.ok) throw new Error('Die Symbole ließen sich nicht laden.');
+  if (!response.ok) throw new Error(t('Die Symbole ließen sich nicht laden.'));
   return iconsOfSet((await response.json()) as IconSetFile);
 }
 
@@ -315,6 +316,6 @@ export async function iconPng(icon: LibraryIcon): Promise<Blob> {
   canvas.height = image.naturalHeight || ICON_PX;
   canvas.getContext('2d')?.drawImage(image, 0, 0, canvas.width, canvas.height);
   const blob = await new Promise<Blob | null>((done) => canvas.toBlob(done, 'image/png'));
-  if (!blob) throw new Error('Das Symbol ließ sich nicht zeichnen.');
+  if (!blob) throw new Error(t('Das Symbol ließ sich nicht zeichnen.'));
   return blob;
 }

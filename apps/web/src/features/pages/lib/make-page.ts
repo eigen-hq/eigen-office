@@ -14,6 +14,7 @@ import {
 import { sendOutcome } from '@/lib/outbox';
 import { showToast } from '@/lib/toast';
 import { openPageStore } from './page-store';
+import { t } from '@/lib/i18n';
 
 /*
  * A page made without a connection: its document is kept in this browser like any page's
@@ -83,7 +84,11 @@ export async function keepAsNote(
       if (!keptPage(account, note)) return null;
       dropKeptPage(account, id);
       showToast(
-        `${gone ? `„${page.title}“ gibt es nicht mehr` : `„${page.title}“ darfst du nicht mehr ändern`} – dein Text liegt jetzt in deinen „Notizen“.`,
+        t('{{value}} – dein Text liegt jetzt in deinen „Notizen“.', {
+          value: gone
+            ? t('„{{title}}“ gibt es nicht mehr', { title: page.title })
+            : t('„{{title}}“ darfst du nicht mehr ändern', { title: page.title }),
+        }),
         'danger',
       );
       tellPageMade(page.workspaceId);
@@ -129,8 +134,12 @@ async function makeFile(account: string, id: string, make: PageToMake, markdown:
     const node = await postPage(next.workspaceId, id, next, markdown);
     showToast(
       make.onlyNew
-        ? `Eine „${make.title}“ gibt es inzwischen – deine liegt in „Notizen“.`
-        : `„${make.title}“ liegt jetzt in deinen „Notizen“: Den Ort gibt es nicht mehr.`,
+        ? t('Eine „{{title}}“ gibt es inzwischen – deine liegt in „Notizen“.', {
+            title: make.title,
+          })
+        : t('„{{title}}“ liegt jetzt in deinen „Notizen“: Den Ort gibt es nicht mehr.', {
+            title: make.title,
+          }),
       'danger',
     );
     return node;

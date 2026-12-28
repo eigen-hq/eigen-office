@@ -1,6 +1,6 @@
 import { UnderHead } from '@/lib/head-row';
 import { useState } from 'react';
-import { AI_NAME, DELETED_ACCOUNT_NAME, type ChatMessage } from '@slider/shared';
+import { AI_NAME, type ChatMessage } from '@slider/shared';
 import { Fold } from '@/components/motion';
 import { Button } from '@/components/ui/button';
 import { InlineButton } from '@/components/ui/link';
@@ -13,6 +13,8 @@ import {
   type Icon as PhosphorIcon,
 } from '@phosphor-icons/react';
 import { markupPlain } from '../lib/markup';
+import { t } from '@/lib/i18n';
+import { DELETED_ACCOUNT_NAME } from '@/lib/labels';
 
 /**
  * Messages of a conversation named above it, a line each as the answered one stands above the
@@ -45,7 +47,7 @@ function MessageLines({
   if (!first) return null;
   const line = (message: ChatMessage, toggle = false) => {
     const what = message.deleted
-      ? 'Nachricht gelöscht'
+      ? t('Nachricht gelöscht')
       : markupPlain(message.text).replace(/\s+/g, ' ') ||
         (message.attachments ?? []).map((file) => file.name).join(', ');
     return (
@@ -68,7 +70,7 @@ function MessageLines({
             onPress={() => setOpen(!open)}
             className="shrink-0"
           >
-            {others.length} weitere
+            {others.length} {t('weitere')}
             {open ? (
               <CaretUpIcon data-icon="inline-end" />
             ) : (
@@ -114,7 +116,7 @@ export function PinnedLines({
 }) {
   return (
     <MessageLines
-      label="Angepinnte Nachrichten"
+      label={t('Angepinnte Nachrichten')}
       icon={PushPinIcon}
       messages={pins}
       lead={(message) =>
@@ -122,9 +124,9 @@ export function PinnedLines({
           ? AI_NAME
           : (message.agent?.title ?? message.author?.name ?? DELETED_ACCOUNT_NAME)
       }
-      hint="Nachricht zeigen"
+      hint={t('Nachricht zeigen')}
       onShow={onShow}
-      drop={onUnpin && { label: 'Lösen', run: onUnpin }}
+      drop={onUnpin && { label: t('Lösen'), run: onUnpin }}
     />
   );
 }
@@ -144,13 +146,13 @@ export function NewThreadLines({
 }) {
   return (
     <MessageLines
-      label="Neue Antworten"
+      label={t('Neue Antworten')}
       icon={ChatsIcon}
       messages={threads}
-      lead={() => 'Neu im Thread'}
-      hint="Thread öffnen"
+      lead={() => t('Neu im Thread')}
+      hint={t('Thread öffnen')}
       onShow={onShow}
-      drop={{ label: 'Ausblenden', run: onSeen }}
+      drop={{ label: t('Ausblenden'), run: onSeen }}
     />
   );
 }

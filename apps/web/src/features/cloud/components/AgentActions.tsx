@@ -16,6 +16,7 @@ import { Input } from '@/components/ui/input';
 import { ConfirmDialog } from '@/components/confirm-dialog';
 import { ActionContextMenu, ActionMenu, type MenuAction } from '@/components/action-menu';
 import { PencilSimpleIcon, TrashIcon } from '@phosphor-icons/react';
+import { t } from '@/lib/i18n';
 
 /** Whether an agent has a menu at all: its owner names and shares it, they or an admin delete it. */
 export const hasAgentActions = (agent: CloudAgentSummary) => agent.mine || agent.canDelete;
@@ -37,10 +38,14 @@ function DeleteAgentsDialog({
   return (
     <ConfirmDialog
       onClose={onClose}
-      title={single ? 'Agent löschen?' : `${agents.length} Agenten löschen?`}
+      title={
+        single ? t('Agent löschen?') : t('{{agents}} Agenten löschen?', { agents: agents.length })
+      }
       description={
         single ? (
-          'Sein Chat und sein Schreibtisch sind dann weg. Was er angelegt und geändert hat, bleibt.'
+          t(
+            'Sein Chat und sein Schreibtisch sind dann weg. Was er angelegt und geändert hat, bleibt.',
+          )
         ) : (
           <div className="flex flex-col gap-2">
             <ul className="flex flex-col gap-0.5 text-foreground">
@@ -51,13 +56,14 @@ function DeleteAgentsDialog({
               ))}
             </ul>
             <span>
-              Ihre Chats und Schreibtische sind dann weg. Was sie angelegt und geändert haben,
-              bleibt.
+              {t(
+                'Ihre Chats und Schreibtische sind dann weg. Was sie angelegt und geändert haben, bleibt.',
+              )}
             </span>
           </div>
         )
       }
-      confirmLabel="Löschen"
+      confirmLabel={t('Löschen')}
       confirmIcon={TrashIcon}
       onConfirm={() => {
         onClose();
@@ -86,13 +92,13 @@ export function useAgentPicks(agents: readonly CloudAgentSummary[]): {
   return {
     picks: {
       ids: agents.map((agent) => agent.id),
-      label: 'Ausgewählte Agenten',
+      label: t('Ausgewählte Agenten'),
       actions: (ids) => {
         const picked = pickedOf(ids);
         const deletable = picked.filter((agent) => agent.canDelete);
         return [
           {
-            label: withCount('Löschen', deletable.length, picked.length),
+            label: withCount(t('Löschen'), deletable.length, picked.length),
             icon: <TrashIcon />,
             tone: 'danger',
             disabled: deletable.length === 0,
@@ -142,7 +148,7 @@ export function AgentTitleInput({
       onChange={(event) => setTitle(event.target.value)}
       onClick={(event) => event.stopPropagation()}
       maxLength={CLOUD_AGENT_TITLE_MAX}
-      aria-label="Name des Agenten"
+      aria-label={t('Name des Agenten')}
       className="w-full min-w-0"
     />
   );
@@ -179,7 +185,7 @@ export function AgentActions({
     ...(agent.mine
       ? [
           {
-            label: 'Umbenennen',
+            label: t('Umbenennen'),
             icon: <PencilSimpleIcon />,
             onSelect: onRename,
           } satisfies MenuAction,
@@ -190,7 +196,7 @@ export function AgentActions({
     ...(agent.canDelete
       ? [
           {
-            label: 'Löschen',
+            label: t('Löschen'),
             icon: <TrashIcon />,
             tone: 'danger',
             onSelect: () => setDeleting(true),
@@ -199,7 +205,7 @@ export function AgentActions({
       : []),
   ];
   if (actions.length === 0) return null;
-  const label = `Aktionen für „${agent.title}“`;
+  const label = t('Aktionen für „{{title}}“', { title: agent.title });
   return (
     <>
       <ActionMenu

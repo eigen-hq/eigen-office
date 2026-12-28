@@ -4,6 +4,7 @@ import { useSetSenderLabel } from '@/lib/api';
 import { type MenuAction } from '@/components/action-menu';
 import type { ShowToast } from '@/lib/toast';
 import { MAIL_LABELS } from '../lib/mail-labels';
+import { t } from '@/lib/i18n';
 
 /** Whose label a menu sets: a mail's sender (`messageId`), else the conversation's latest. */
 interface LabelTarget {
@@ -57,7 +58,7 @@ export function useMailLabelAction(workspaceId: string, notify: ShowToast) {
     target
       ? [
           {
-            label: 'Label',
+            label: t('Label'),
             icon: <TagIcon />,
             onSelect: () => undefined,
             submenu: [
@@ -71,10 +72,10 @@ export function useMailLabelAction(workspaceId: string, notify: ShowToast) {
               ...(target.labelSet
                 ? [
                     {
-                      label: 'Automatisch',
+                      label: t('Automatisch'),
                       icon: <TagIcon />,
                       divider: true,
-                      title: 'Das Label wieder aus den Regeln nehmen',
+                      title: t('Das Label wieder aus den Regeln nehmen'),
                       onSelect: () => pick(target, null),
                     },
                   ]

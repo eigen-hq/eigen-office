@@ -86,13 +86,14 @@ import { SETTINGS_WIDTH } from '../../lib/settings-width';
 import { RichField } from '../LazyRichField';
 import type { RichFieldHandle } from '../RichField';
 import { Mark } from './ReplyRecipients';
+import { locale, t } from '@/lib/i18n';
 
 /** How soon the same sender is answered again (`againDays`), as segments. */
 const AGAIN_LABEL: Record<(typeof MAIL_AUTO_AGAIN_DAYS)[number], string> = {
-  0: 'Einmal',
-  1: '1 Tag',
-  4: '4 Tage',
-  7: '1 Woche',
+  0: t('Einmal'),
+  1: t('1 Tag'),
+  4: t('4 Tage'),
+  7: t('1 Woche'),
 };
 const AGAIN_SEGMENTS = MAIL_AUTO_AGAIN_DAYS.map((days) => ({
   value: String(days),
@@ -100,47 +101,47 @@ const AGAIN_SEGMENTS = MAIL_AUTO_AGAIN_DAYS.map((days) => ({
 }));
 
 const ACTIONS: Record<MailAutoAction, { label: string; icon: typeof ArrowBendUpLeftIcon }> = {
-  reply: { label: 'Automatische Antwort', icon: ArrowBendUpLeftIcon },
-  forward: { label: 'Weiterleitung', icon: ArrowBendUpRightIcon },
+  reply: { label: t('Automatische Antwort'), icon: ArrowBendUpLeftIcon },
+  forward: { label: t('Weiterleitung'), icon: ArrowBendUpRightIcon },
 };
 
 const MATCH_SEGMENTS: { value: MailAutoMatch; label: string }[] = [
-  { value: 'all', label: 'Alle' },
-  { value: 'from', label: 'Absender' },
-  { value: 'domain', label: 'Domain' },
-  { value: 'subject', label: 'Betreff' },
+  { value: 'all', label: t('Alle') },
+  { value: 'from', label: t('Absender') },
+  { value: 'domain', label: t('Domain') },
+  { value: 'subject', label: t('Betreff') },
 ];
 
 const MATCH_PLACEHOLDER: Record<Exclude<MailAutoMatch, 'all'>, string> = {
   from: 'name@firma.de',
   domain: 'firma.de',
-  subject: 'Rechnung',
+  subject: t('Rechnung'),
 };
 
-const shortDay = new Intl.DateTimeFormat('de-DE', { day: 'numeric', month: 'short' });
+const shortDay = new Intl.DateTimeFormat(locale, { day: 'numeric', month: 'short' });
 
 /** On, off, waiting for its time or past it – as its row says. */
 function stateOf(rule: MailAutoRule, covered: boolean): { line: string; active: boolean } {
   // Another rule of its mailbox does the same: this one does nothing (`mailAutoRuleCoveredBy`).
-  if (covered) return { line: 'Abgedeckt', active: false };
-  if (!rule.on) return { line: 'Aus', active: false };
+  if (covered) return { line: t('Abgedeckt'), active: false };
+  if (!rule.on) return { line: t('Aus'), active: false };
   const now = Date.now();
   const starts = rule.startsAt ? new Date(rule.startsAt) : null;
   const ends = rule.endsAt ? new Date(rule.endsAt) : null;
-  if (ends && ends.getTime() < now) return { line: 'Vorbei', active: false };
+  if (ends && ends.getTime() < now) return { line: t('Vorbei'), active: false };
   if (starts && starts.getTime() > now)
-    return { line: `ab ${shortDay.format(starts)}`, active: false };
-  if (ends) return { line: `bis ${shortDay.format(ends)}`, active: true };
-  return { line: 'An', active: true };
+    return { line: t('ab {{starts}}', { starts: shortDay.format(starts) }), active: false };
+  if (ends) return { line: t('bis {{ends}}', { ends: shortDay.format(ends) }), active: true };
+  return { line: t('An'), active: true };
 }
 
 /** What it does, in one line: an answer's words, a forward's address. */
 const doesLine = (rule: MailAutoRule) =>
   rule.action === 'reply'
-    ? oneLine(rule.text) || 'Noch ohne Text'
+    ? oneLine(rule.text) || t('Noch ohne Text')
     : rule.to
-      ? `An ${rule.to}`
-      : 'Noch ohne Adresse';
+      ? t('An {{to}}', { to: rule.to })
+      : t('Noch ohne Adresse');
 
 /**
  * „Neue Regel“ at the head of Einstellungen › Automatisch: an answer or a forward for the
@@ -163,8 +164,8 @@ export function NewAutoRuleButton({ accountId }: { accountId: string | undefined
     );
   return (
     <ActionMenu
-      label="Neue Regel"
-      triggerText="Neue Regel"
+      label={t('Neue Regel')}
+      triggerText={t('Neue Regel')}
       // Full, as „Neue Mail“ (the user, 2026-12-21: more contrast).
       triggerVariant="default"
       triggerIcon={PlusIcon}
@@ -189,10 +190,10 @@ function AutoRuleHeader() {
     <ListHeader className="flex gap-3">
       <span aria-hidden className={rowMarkClass} />
       {/* Its state first, after its sign (the user, 2026-12-21). */}
-      <ColumnLabel label="Status" className={COLUMNS.state} />
-      <ColumnLabel label="Postfach" className={COLUMNS.mailbox} />
-      <ColumnLabel label="Für" className={COLUMNS.match} />
-      <ColumnLabel label="Tut" className={COLUMNS.does} />
+      <ColumnLabel label={t('Status')} className={COLUMNS.state} />
+      <ColumnLabel label={t('Postfach')} className={COLUMNS.mailbox} />
+      <ColumnLabel label={t('Für')} className={COLUMNS.match} />
+      <ColumnLabel label={t('Tut')} className={COLUMNS.does} />
       <span aria-hidden className="w-7 shrink-0" />
     </ListHeader>
   );
@@ -234,10 +235,14 @@ function AutoRuleRow({
       <span className={cn('text-sm font-medium', COLUMNS.mailbox)}>{mailbox}</span>
       <span className={cn('text-sm', COLUMNS.match)}>{mailAutoMatchLine(rule)}</span>
       <span className={cn('text-sm', COLUMNS.does, muted)}>{doesLine(rule)}</span>
-      <ActionMenu label={`Aktionen für „${label}“`} actions={actions} triggerSize="icon-sm" />
+      <ActionMenu
+        label={t('Aktionen für „{{label}}“', { label })}
+        actions={actions}
+        triggerSize="icon-sm"
+      />
       {menu.at && (
         <ActionContextMenu
-          label={`Aktionen für „${label}“`}
+          label={t('Aktionen für „{{label}}“', { label })}
           actions={actions}
           at={menu.at}
           onClose={menu.close}
@@ -316,25 +321,26 @@ function PeriodPicker({
 function AgainInfo() {
   return (
     <PopoverTrigger>
-      <Button variant="ghost" size="icon" aria-label="Was heißt das?" className="ml-auto">
+      <Button variant="ghost" size="icon" aria-label={t('Was heißt das?')} className="ml-auto">
         <InfoIcon />
       </Button>
       <Popover placement="bottom end">
-        <Dialog aria-label="Wieder antworten" className="flex flex-col gap-2.5 outline-hidden">
+        <Dialog aria-label={t('Wieder antworten')} className="flex flex-col gap-2.5 outline-hidden">
           <PopoverHeader>
-            <PopoverTitle slot="title">Wie oft antworten?</PopoverTitle>
+            <PopoverTitle slot="title">{t('Wie oft antworten?')}</PopoverTitle>
             <PopoverDescription>
-              Schreibt dir dieselbe Person mehrmals, bekommt sie die automatische Antwort nicht auf
-              jede Mail, sondern einmal in der gewählten Zeit. Schreibt sie danach wieder, kommt die
-              Antwort noch einmal, als Erinnerung, dass du noch weg bist.
+              {t(
+                'Schreibt dir dieselbe Person mehrmals, bekommt sie die automatische Antwort nicht auf jede Mail, sondern einmal in der gewählten Zeit. Schreibt sie danach wieder, kommt die Antwort noch einmal, als Erinnerung, dass du noch weg bist.',
+              )}
             </PopoverDescription>
           </PopoverHeader>
           <PopoverDescription>
-            „Einmal“: Jede Person bekommt sie nur ein einziges Mal, bis du die Regel aus- und wieder
-            einschaltest oder den Text änderst.
+            {t(
+              '„Einmal“: Jede Person bekommt sie nur ein einziges Mal, bis du die Regel aus- und wieder einschaltest oder den Text änderst.',
+            )}
           </PopoverDescription>
           <PopoverDescription>
-            Newsletter, Verteiler und andere automatische Antworten bekommen nie eine.
+            {t('Newsletter, Verteiler und andere automatische Antworten bekommen nie eine.')}
           </PopoverDescription>
         </Dialog>
       </Popover>
@@ -409,21 +415,27 @@ function AutoRuleDetails({
         </span>
         <h2 className={cn(MAIL_SUBJECT, 'flex-1')}>{label}</h2>
         <Switch
-          aria-label="An"
+          aria-label={t('An')}
           isSelected={on}
           onChange={(next) => {
             setOn(next);
             keep({ on: next });
           }}
         />
-        <Button variant="ghost" size="icon" aria-label="Löschen" title="Löschen" onPress={onDelete}>
+        <Button
+          variant="ghost"
+          size="icon"
+          aria-label={t('Löschen')}
+          title={t('Löschen')}
+          onPress={onDelete}
+        >
           <TrashIcon />
         </Button>
         <Button
           variant="ghost"
           size="icon"
-          aria-label="Schließen"
-          title="Schließen (Esc)"
+          aria-label={t('Schließen')}
+          title={t('Schließen (Esc)')}
           onPress={onClose}
         >
           <XIcon />
@@ -433,17 +445,17 @@ function AutoRuleDetails({
         // Never doubled (the user, 2026-12-21): said where one sees it, the way out beside it.
         <Alert>
           <WarningCircleIcon />
-          <AlertTitle>Eine andere Regel deckt das bereits ab</AlertTitle>
+          <AlertTitle>{t('Eine andere Regel deckt das bereits ab')}</AlertTitle>
           <AlertDescription>
             {`${ACTIONS[coveredBy.action].label} | ${mailAutoMatchLine(coveredBy)}${
-              coveredBy.action === 'forward' ? ` | an ${coveredBy.to}` : ''
-            }${coveredBy.on ? '' : ' | Aus'}`}
+              coveredBy.action === 'forward' ? t(' | an {{to}}', { to: coveredBy.to }) : ''
+            }${coveredBy.on ? '' : t(' | Aus')}`}
             <div className="flex gap-2 pt-2">
               <Button variant="outline" size="sm" onPress={onDiscard}>
-                Verwerfen
+                {t('Verwerfen')}
               </Button>
               <Button size="sm" onPress={() => onSwitch(coveredBy.id)}>
-                Zur Regel wechseln
+                {t('Zur Regel wechseln')}
               </Button>
             </div>
           </AlertDescription>
@@ -452,14 +464,18 @@ function AutoRuleDetails({
       <div className="mt-1 flex min-h-0 flex-1 flex-col gap-1 overflow-y-auto pb-4">
         {/* Its mailbox: Post's sign as the mark (the user, 2026-12-21), its name a pill – a menu where there are more. */}
         <div className={ROW}>
-          <Mark label="Postfach" icon={MailboxIcon} />
+          <Mark label={t('Postfach')} icon={MailboxIcon} />
           {mailboxes.length > 1 ? (
             <DropdownMenuTrigger>
-              <Button variant="secondary" size="sm" aria-label={`Postfach: ${mailbox}`}>
+              <Button
+                variant="secondary"
+                size="sm"
+                aria-label={t('Postfach: {{mailbox}}', { mailbox })}
+              >
                 {mailbox}
                 <CaretDownIcon data-icon="inline-end" />
               </Button>
-              <DropdownMenu aria-label="Postfach" placement="bottom start" className="w-max">
+              <DropdownMenu aria-label={t('Postfach')} placement="bottom start" className="w-max">
                 {mailboxes.map((one) => (
                   <DropdownMenuItem
                     key={one.id}
@@ -477,9 +493,9 @@ function AutoRuleDetails({
           )}
         </div>
         <div className={ROW}>
-          <Mark label="Für" icon={FunnelSimpleIcon} />
+          <Mark label={t('Für')} icon={FunnelSimpleIcon} />
           <ValueChoice
-            label="Für welche Mails"
+            label={t('Für welche Mails')}
             value={match}
             onChange={(next) => {
               setMatch(next);
@@ -514,19 +530,19 @@ function AutoRuleDetails({
         {rule.action === 'reply' ? (
           <>
             <div className={ROW}>
-              <Mark label="Zeitraum" icon={CalendarBlankIcon} />
+              <Mark label={t('Zeitraum')} icon={CalendarBlankIcon} />
               <PeriodPicker
-                label="Von"
-                none="Ab jetzt"
+                label={t('Von')}
+                none={t('Ab jetzt')}
                 value={rule.startsAt ? dayInput(new Date(rule.startsAt)) : null}
                 onPick={(day) =>
                   keep({ startsAt: day ? new Date(`${day}T00:00`).toISOString() : null })
                 }
               />
-              <span className="text-sm text-muted-foreground">bis</span>
+              <span className="text-sm text-muted-foreground">{t('bis')}</span>
               <PeriodPicker
-                label="Bis"
-                none="Für immer"
+                label={t('Bis')}
+                none={t('Für immer')}
                 value={rule.endsAt ? dayInput(new Date(rule.endsAt)) : null}
                 onPick={(day) =>
                   keep({ endsAt: day ? new Date(`${day}T23:59:59.999`).toISOString() : null })
@@ -536,9 +552,9 @@ function AutoRuleDetails({
             {/* How soon the same sender gets it again (the user, 2026-12-21), what it means
                 behind the info at its end. */}
             <div className={ROW}>
-              <Mark label="Wieder antworten" icon={ClockCounterClockwiseIcon} />
+              <Mark label={t('Wieder antworten')} icon={ClockCounterClockwiseIcon} />
               <ValueChoice
-                label="Wieder antworten nach"
+                label={t('Wieder antworten nach')}
                 value={String(againDays)}
                 onChange={(next) => {
                   setAgainDays(Number(next));
@@ -558,7 +574,7 @@ function AutoRuleDetails({
                 if (event.target === event.currentTarget) textRef.current?.focus();
               }}
             >
-              <Mark label="Antwort" icon={TextAlignLeftIcon} />
+              <Mark label={t('Antwort')} icon={TextAlignLeftIcon} />
               <InputGroup
                 className={cn(
                   FIELD_BARE,
@@ -567,8 +583,8 @@ function AutoRuleDetails({
               >
                 <RichField
                   ref={textRef}
-                  label="Antwort"
-                  placeholder="Text der Antwort"
+                  label={t('Antwort')}
+                  placeholder={t('Text der Antwort')}
                   maxLength={MAX_MAIL_AUTO_TEXT}
                   value={text}
                   html={html}
@@ -590,9 +606,9 @@ function AutoRuleDetails({
           </>
         ) : (
           <div className={ROW}>
-            <Mark label="Weiterleiten an" icon={ArrowBendUpRightIcon} />
+            <Mark label={t('Weiterleiten an')} icon={ArrowBendUpRightIcon} />
             <TextField
-              aria-label="Weiterleiten an"
+              aria-label={t('Weiterleiten an')}
               type="email"
               value={to}
               onChange={setTo}
@@ -640,7 +656,7 @@ export function MailAutoRules({ accountId }: { accountId: string | undefined }) 
   const open = list.find((each) => each.id === openId) ?? null;
   const actionsFor = (rule: MailAutoRule): MenuAction[] => [
     {
-      label: 'Löschen',
+      label: t('Löschen'),
       icon: <TrashIcon />,
       tone: 'danger',
       onSelect: () => setDeleting(rule),
@@ -659,11 +675,12 @@ export function MailAutoRules({ accountId }: { accountId: string | undefined }) 
             <Empty>
               <EmptyHeader>
                 <EmptyTitle role="heading" aria-level={2}>
-                  Noch keine Regel
+                  {t('Noch keine Regel')}
                 </EmptyTitle>
                 <EmptyDescription>
-                  Antworte automatisch, wenn du weg bist, oder leite Mails weiter – für alle oder
-                  nur für bestimmte Absender.
+                  {t(
+                    'Antworte automatisch, wenn du weg bist, oder leite Mails weiter – für alle oder nur für bestimmte Absender.',
+                  )}
                 </EmptyDescription>
               </EmptyHeader>
               <EmptyContent>
@@ -674,7 +691,7 @@ export function MailAutoRules({ accountId }: { accountId: string | undefined }) 
             <>
               <AutoRuleHeader />
               <GridList
-                aria-label="Regeln"
+                aria-label={t('Regeln')}
                 className={pageRowsClass}
                 onAction={(key) => setOpen(open?.id === key ? null : String(key))}
               >
@@ -716,9 +733,9 @@ export function MailAutoRules({ accountId }: { accountId: string | undefined }) 
       {deleting && (
         <ConfirmDialog
           onClose={() => setDeleting(null)}
-          title={`„${ACTIONS[deleting.action].label}“ löschen?`}
+          title={t('„{{label}}“ löschen?', { label: ACTIONS[deleting.action].label })}
           description={`${labels.get(deleting.accountId) ?? ''} | ${mailAutoMatchLine(deleting)}`}
-          confirmLabel="Löschen"
+          confirmLabel={t('Löschen')}
           confirmIcon={TrashIcon}
           pending={remove.isPending}
           onConfirm={() =>

@@ -45,6 +45,7 @@ import {
   SparkleIcon,
   type Icon as PhosphorIcon,
 } from '@phosphor-icons/react';
+import { t } from '@/lib/i18n';
 
 /** Finished orders shown under an agent until „ältere Aufträge“ is pressed. */
 const DONE_SHOWN = 3;
@@ -81,12 +82,13 @@ function keptCells(kept: KeptAgent): AgentCells {
   };
 }
 
-const IDLE = 'Nichts zu tun';
+const IDLE = t('Nichts zu tun');
 /** What an agent has to do, over all of its orders. */
 function loadWords(agent: CloudAgentSummary): string {
   const open = openOrders(agent);
-  if (open > 0) return pluralize(open, 'Auftrag offen', 'Aufträge offen');
-  if (agent.openFiles > 0) return `${agent.openFiles} auf dem Schreibtisch`;
+  if (open > 0) return pluralize(open, t('Auftrag offen'), t('Aufträge offen'));
+  if (agent.openFiles > 0)
+    return t('{{openFiles}} auf dem Schreibtisch', { openFiles: agent.openFiles });
   return IDLE;
 }
 
@@ -124,13 +126,13 @@ function linesOf(
       cells: {
         name: todo.title,
         text: todo.description,
-        from: `Aufgabe #${todo.number}`,
-        state: 'Zugeteilt',
+        from: t('Aufgabe #{{number}}', { number: todo.number }),
+        state: t('Zugeteilt'),
         at: null,
       },
       mark: <CircleDashedIcon className="size-4 shrink-0" />,
       from: ListChecksIcon,
-      ...(todo.dueOn && { when: `bis ${formatDay(`${todo.dueOn}T12:00:00`)}` }),
+      ...(todo.dueOn && { when: t('bis {{day}}', { day: formatDay(`${todo.dueOn}T12:00:00`) }) }),
       todo,
     });
   }
@@ -212,8 +214,8 @@ export function AgentGroups({
     return (
       <Empty
         icon={SparkleIcon}
-        title="Noch kein Agent"
-        message="Hier steht, was Agenten erledigt haben."
+        title={t('Noch kein Agent')}
+        message={t('Hier steht, was Agenten erledigt haben.')}
       />
     );
   const nothing = groups.length === 0 && found.length === 0;
@@ -221,8 +223,8 @@ export function AgentGroups({
     return (
       <Empty
         icon={MagnifyingGlassIcon}
-        title={`Keine Treffer für „${query.trim()}“`}
-        message="Gesucht wird in Agenten, ihren Aufträgen und letzten Antworten."
+        title={t('Keine Treffer für „{{query}}“', { query: query.trim() })}
+        message={t('Gesucht wird in Agenten, ihren Aufträgen und letzten Antworten.')}
       />
     );
   return (
@@ -264,7 +266,7 @@ function FoldButton({
       variant="ghost"
       size="icon-sm"
       // Said in its name: `aria-expanded` would ground every open group's button.
-      aria-label={`${label} ${open ? 'zuklappen' : 'aufklappen'}`}
+      aria-label={open ? t('{{label}} zuklappen', { label }) : t('{{label}} aufklappen', { label })}
       onPress={onPress}
     >
       {open ? <CaretDownIcon /> : <CaretRightIcon />}
@@ -354,7 +356,7 @@ function KeptGroup({
               lines.length > 0 && (
                 <FoldButton
                   open={open}
-                  label={`Aufträge von „${kept.name}“`}
+                  label={t('Aufträge von „{{name}}“', { name: kept.name })}
                   onPress={() => setTurned(!open)}
                 />
               )
@@ -364,7 +366,7 @@ function KeptGroup({
       </GridList>
       <Fold open={open}>
         <GridList
-          aria-label={`Aufträge von „${kept.name}“`}
+          aria-label={t('Aufträge von „{{name}}“', { name: kept.name })}
           onAction={(key) => {
             if (key === 'more') return setAll(true);
             const line = lines.find((each) => each.id === key);
@@ -388,14 +390,14 @@ function KeptGroup({
             <GridListItem
               key="more"
               id="more"
-              textValue="Ältere Aufträge zeigen"
+              textValue={t('Ältere Aufträge zeigen')}
               className={cn(pageRowClass, 'flex gap-3')}
             >
               <span className={cn(AGENT_COLUMNS.name, 'pl-9 text-sm text-muted-foreground')}>
                 <span className={rowMarkClass}>
                   <DotsThreeIcon className="size-4 shrink-0" />
                 </span>
-                {pluralize(more, 'älterer Auftrag', 'ältere Aufträge')}
+                {pluralize(more, t('älterer Auftrag'), t('ältere Aufträge'))}
               </span>
             </GridListItem>
           )}
@@ -446,23 +448,23 @@ function OtherAgents({
   const open = turned || searching;
   const turn = () => setTurned(!turned);
   return (
-    <section aria-label="Weitere Agenten" className={pageRowsClass}>
-      <GridList aria-label="Weitere Agenten" onAction={turn}>
+    <section aria-label={t('Weitere Agenten')} className={pageRowsClass}>
+      <GridList aria-label={t('Weitere Agenten')} onAction={turn}>
         <GridListItem
           id="others"
-          textValue="Weitere Agenten"
+          textValue={t('Weitere Agenten')}
           className={cn(pageRowClass, 'flex gap-3')}
         >
           <span className="flex min-w-0 flex-1 items-center gap-3 text-sm text-foreground">
             <span className={cn(rowMarkClass, 'text-muted-foreground')}>
               <DotsThreeIcon className="size-4 shrink-0" />
             </span>
-            <span className="truncate font-medium">Weitere Agenten</span>
+            <span className="truncate font-medium">{t('Weitere Agenten')}</span>
             <span className="font-mono text-muted-foreground tabular-nums">{agents.length}</span>
           </span>
           <span className={AGENT_COLUMNS.state} />
           <span className={AGENT_COLUMNS.date} />
-          <RowEnd fold={<FoldButton open={open} label="Weitere Agenten" onPress={turn} />} />
+          <RowEnd fold={<FoldButton open={open} label={t('Weitere Agenten')} onPress={turn} />} />
         </GridListItem>
       </GridList>
       <Fold open={open}>{children}</Fold>

@@ -9,12 +9,13 @@ import { showToast } from '@/lib/toast';
 import { ConfirmDialog } from '@/components/confirm-dialog';
 import { SettingHero } from '@/components/settings';
 import { TrashIcon, UploadSimpleIcon } from '@phosphor-icons/react';
+import { t } from '@/lib/i18n';
 
 /** Width and height a photo is sent at – the server draws the kept picture smaller still. */
 const PHOTO_SIDE = 1024;
 
 const message = (error: unknown) =>
-  error instanceof Error && error.message ? error.message : 'Das ging nicht.';
+  error instanceof Error && error.message ? error.message : t('Das ging nicht.');
 
 /**
  * Who one is, at the top of „Profil“, with one's own picture – shown wherever one's avatar is:
@@ -62,21 +63,21 @@ export function ProfilePicture({
   return (
     <>
       <SettingHero
-        words={`Profil Bild Avatar Foto Name E-Mail ${name} ${detail}`}
+        words={t('Profil Bild Avatar Foto Name E-Mail {{name}} {{detail}}', { name, detail })}
         src={url ?? authorPicture(author)}
         change={{
-          label: 'Profilbild ändern',
+          label: t('Profilbild ändern'),
           busy: setPicture.isPending || deletePicture.isPending,
           actions: [
             {
-              label: 'Aus Dateien …',
+              label: t('Aus Dateien …'),
               icon: <UploadSimpleIcon />,
               onSelect: () => input.current?.click(),
             },
             ...(url
               ? [
                   {
-                    label: 'Bild löschen',
+                    label: t('Bild löschen'),
                     icon: <TrashIcon />,
                     tone: 'danger' as const,
                     onSelect: () => setDeleting(true),
@@ -91,7 +92,7 @@ export function ProfilePicture({
       <FileTrigger ref={input} accept={['image/*']} onFiles={([file]) => void picked(file)} />
 
       <CropPanel
-        title="Bild zuschneiden"
+        title={t('Bild zuschneiden')}
         image={cutting}
         round
         cover
@@ -119,9 +120,9 @@ export function ProfilePicture({
       {deleting && (
         <ConfirmDialog
           onClose={() => setDeleting(false)}
-          title="Bild löschen?"
-          description="Dein Avatar zeigt dann wieder das Bild, das zu deinem Namen gehört."
-          confirmLabel="Löschen"
+          title={t('Bild löschen?')}
+          description={t('Dein Avatar zeigt dann wieder das Bild, das zu deinem Namen gehört.')}
+          confirmLabel={t('Löschen')}
           confirmIcon={TrashIcon}
           pending={deletePicture.isPending}
           error={deletePicture.error?.message}

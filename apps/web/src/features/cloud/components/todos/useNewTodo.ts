@@ -4,6 +4,7 @@ import { useQueryClient } from '@tanstack/react-query';
 import type { Attachment, Todo, TodoChange, TodoInput } from '@slider/shared';
 import { changedTodo, draftTodo, useCloudAgents, useCreateTodo, useUpdateTodo } from '@/lib/api';
 import { useCloud } from '../../hooks/useCloud';
+import { t } from '@/lib/i18n';
 
 /**
  * A new to-do in the panel beside the page before it is one: it stands on the page as what is set
@@ -64,7 +65,7 @@ export function useTodosAsWritten(todos: Todo[] | undefined): Todo[] | undefined
   if (!draft || draft.workspaceId !== ui.workspace.id || todos.some((one) => one.id === draft.id))
     return said;
   // Set in its panel alone: no menu, no drag, nothing the server does not know yet.
-  return [{ ...draft, title: draft.title.trim() || 'Neue Aufgabe', canEdit: false }, ...said];
+  return [{ ...draft, title: draft.title.trim() || t('Neue Aufgabe'), canEdit: false }, ...said];
 }
 
 /** What a new one starts with, sets and becomes. */

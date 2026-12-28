@@ -10,6 +10,7 @@ import { useCallback } from 'react';
 import { cloudKeys, layWaitingPages, postPage, queryKeys, waitingPage } from '@/lib/api';
 import type { PagePlaceAndName } from '@/lib/kept-pages';
 import { sendOutcome } from '@/lib/outbox';
+import { t } from '@/lib/i18n';
 
 /*
  * Pages: Markdown files read as Notion pages (`features/pages`). They lie in folders and areas and
@@ -65,7 +66,7 @@ export function useCreatePage(workspaceId: string) {
         const { keepNewPage } = await import('@/features/pages');
         const make = {
           ...input,
-          title: input.title.trim() || 'Neue Seite',
+          title: input.title.trim() || t('Neue Seite'),
           workspaceId,
           by,
           madeAt: new Date().toISOString(),

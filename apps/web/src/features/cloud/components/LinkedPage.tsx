@@ -11,6 +11,7 @@ import { usePageCover } from '../hooks/usePageCover';
 import { placeCover } from '../hooks/useScopeCover';
 import { pageTitle } from '../lib/pages';
 import { CoverPicture } from './CloudPage';
+import { t } from '@/lib/i18n';
 
 /** On the lists' rows, two high: as wide as one of them (`COLUMN_WIDTH`), or as the page. */
 const widthOf = (size: PageCardSize) => (size === 'small' ? 'w-64' : 'w-full');
@@ -58,7 +59,7 @@ export function LinkedPage({ id, name, href, size, frame, actions, at, onClose }
       )}
       {at && (
         <ActionContextMenu
-          label={`Aktionen für „${title}“`}
+          label={t('Aktionen für „{{title}}“', { title })}
           actions={[...actions, ...asGroup(picture.actions)]}
           at={at}
           onClose={onClose}

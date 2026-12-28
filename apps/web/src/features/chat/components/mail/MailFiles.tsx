@@ -10,6 +10,7 @@ import { FILE_KINDS } from '@/features/cloud';
 import { Tooltip, TooltipTrigger } from '@/components/ui/tooltip';
 import { SQUARE_AVATAR } from '@/lib/avatar-shape';
 import { pluralize } from '@/lib/format';
+import { t } from '@/lib/i18n';
 
 /**
  * A mail conversation's files in Post's list („Anhang“, the user 2026-12-19): shadcn's avatar
@@ -33,16 +34,19 @@ export function MailFiles({
   const next = files[shown.length];
   const moreWords =
     next && more > 1
-      ? `${next.name} und ${pluralize(more - 1, 'weiterer', 'weitere')}`
+      ? t('{{name}} und {{amount}}', {
+          name: next.name,
+          amount: pluralize(more - 1, t('weiterer'), t('weitere')),
+        })
       : next
         ? next.name
-        : pluralize(more, 'weiterer Anhang', 'weitere Anhänge');
+        : pluralize(more, t('weiterer Anhang'), t('weitere Anhänge'));
   return (
     // shadcn's avatar group as it ships (the user, 2026-12-19): grey, overlapping, `sm` – square
     // as the senders' (`SQUARE_AVATAR`).
     // Each file's kind by its symbol, at the size shadcn gives a symbol in a `sm` group
     // (`AvatarGroupCount`'s `size-3`).
-    <AvatarGroup aria-label={pluralize(count, 'Anhang', 'Anhänge')}>
+    <AvatarGroup aria-label={pluralize(count, t('Anhang'), t('Anhänge'))}>
       {shown.map((file) => {
         const type = cloudFileType(file.name, file.type);
         const kind = FILE_KINDS[type];

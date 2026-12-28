@@ -98,6 +98,7 @@ import {
   useTodoDraft,
 } from './useNewTodo';
 import { useTodoTriage } from './useTodoTriage';
+import { locale, t } from '@/lib/i18n';
 
 type Tab = 'details' | 'activity';
 
@@ -153,7 +154,11 @@ export function TodoPanel() {
   return (
     <PanelPresence>
       <SidePanel
-        aria-label={drafted ? 'Neue Aufgabe' : `Aufgabe ${todoNumber(todo) || todo.title}`}
+        aria-label={
+          drafted
+            ? t('Neue Aufgabe')
+            : t('Aufgabe {{todoNumber}}', { todoNumber: todoNumber(todo) || todo.title })
+        }
         onClose={() => shown.close(null)}
       >
         <TodoDetail
@@ -257,24 +262,24 @@ function TodoDetail({
                 event.currentTarget.blur();
               }}
               maxLength={300}
-              placeholder="Neue Aufgabe"
-              aria-label="Titel"
+              placeholder={t('Neue Aufgabe')}
+              aria-label={t('Titel')}
             />
           ) : undefined
         }
-        closeLabel="Aufgabe schließen (Esc)"
+        closeLabel={t('Aufgabe schließen (Esc)')}
         onClose={onClose}
       />
       <PanelTabs
-        label="Zur Aufgabe"
+        label={t('Zur Aufgabe')}
         segments={[
-          { value: 'details', label: 'Details' },
+          { value: 'details', label: t('Details') },
           ...(draft
             ? []
             : [
                 {
                   value: 'activity' as const,
-                  label: 'Aktivität',
+                  label: t('Aktivität'),
                   ...(said > 0 && { count: said }),
                 },
               ]),
@@ -287,7 +292,7 @@ function TodoDetail({
           <PanelBody>
             <TriageQuestion todo={todo} />
             <Facts todo={todo} onChange={onChange} />
-            <PanelSection title="Beschreibung">
+            <PanelSection title={t('Beschreibung')}>
               <WebTextarea
                 value={words}
                 readOnly={!todo.canEdit}
@@ -296,8 +301,10 @@ function TodoDetail({
                   if (words !== todo.description) onChange({ description: words });
                 }}
                 onPaste={attach.onPaste}
-                placeholder={todo.canEdit ? 'Beschreibung hinzufügen …' : 'Keine Beschreibung'}
-                aria-label="Beschreibung"
+                placeholder={
+                  todo.canEdit ? t('Beschreibung hinzufügen …') : t('Keine Beschreibung')
+                }
+                aria-label={t('Beschreibung')}
                 // Markdown (agents write it so) shown formatted; a click shows it as written to type in.
                 shown={(text) => (
                   <AiWords ai={Boolean(todo.agent || todo.plainLinks)}>
@@ -331,7 +338,7 @@ function TodoDetail({
           ))}
           {todo.canEdit && (
             <PanelTool
-              label="Löschen"
+              label={t('Löschen')}
               apart
               onPress={() => {
                 if (!draft) return setDeleting(true);
@@ -346,9 +353,9 @@ function TodoDetail({
       )}
       {deletingFile && (
         <ConfirmDialog
-          title={`„${deletingFile.name}“ löschen?`}
-          description="Die Datei geht von der Aufgabe und wird gelöscht."
-          confirmLabel="Löschen"
+          title={t('„{{name}}“ löschen?', { name: deletingFile.name })}
+          description={t('Die Datei geht von der Aufgabe und wird gelöscht.')}
+          confirmLabel={t('Löschen')}
           onClose={() => setDeletingFile(null)}
           onConfirm={() => {
             const gone = deletingFile;
@@ -379,7 +386,10 @@ function Facts({ todo, onChange }: { todo: Todo; onChange: (change: TodoChange) 
   const open = (each: Todo, words: string) => (
     <PickerButton
       key={each.id}
-      label={`Aufgabe ${todoNumber(each)} ${each.title} öffnen`}
+      label={t('Aufgabe {{todoNumber}} {{title}} öffnen', {
+        todoNumber: todoNumber(each),
+        title: each.title,
+      })}
       onPress={() => shown.close(each.id, true)}
     >
       <span className="truncate">{words}</span>
@@ -387,68 +397,68 @@ function Facts({ todo, onChange }: { todo: Todo; onChange: (change: TodoChange) 
   );
   const author = todo.createdBy?.name;
   const maker = todo.agent
-    ? `${todo.agent.title}${author ? ` für ${author}` : ''}`
-    : (author ?? 'Unbekannt');
+    ? `${todo.agent.title}${author ? t(' für {{author}}', { author }) : ''}`
+    : (author ?? t('Unbekannt'));
   return (
     <PickerLook value="value">
       {parent && (
-        <PanelFact label="Gehört zu" control>
+        <PanelFact label={t('Gehört zu')} control>
           {open(parent, `#${parent.number} ${parent.title}`)}
         </PanelFact>
       )}
-      <PanelFact label="Status" control>
+      <PanelFact label={t('Status')} control>
         <StatusPicker todo={todo} onChange={onChange} labelled />
       </PanelFact>
-      <PanelFact label="Priorität" control>
+      <PanelFact label={t('Priorität')} control>
         <PriorityPicker todo={todo} onChange={onChange} />
       </PanelFact>
-      <PanelFact label="Zuständig" control>
+      <PanelFact label={t('Zuständig')} control>
         <WhoPicker todo={todo} onChange={onChange} part="person" />
       </PanelFact>
       {agentShown && (
-        <PanelFact label="Agent" control>
+        <PanelFact label={t('Agent')} control>
           <WhoPicker todo={todo} onChange={onChange} part="agent" />
         </PanelFact>
       )}
-      <PanelFact label="Beginn" control>
+      <PanelFact label={t('Beginn')} control>
         <StartPicker todo={todo} onChange={onChange} />
       </PanelFact>
-      <PanelFact label="Fällig" control>
+      <PanelFact label={t('Fällig')} control>
         <DuePicker todo={todo} onChange={onChange} />
       </PanelFact>
-      <PanelFact label="Meilenstein" control>
+      <PanelFact label={t('Meilenstein')} control>
         <MilestonePicker todo={todo} onChange={onChange} />
       </PanelFact>
-      <PanelFact label="Wartet auf" control>
+      <PanelFact label={t('Wartet auf')} control>
         <BlockedByPicker todo={todo} onChange={onChange} />
       </PanelFact>
       {waiting.length > 0 && (
-        <PanelFact label="Blockiert" control>
+        <PanelFact label={t('Blockiert')} control>
           {waiting.map((each) =>
             open(each, waiting.length === 1 ? `#${each.number} ${each.title}` : `#${each.number}`),
           )}
         </PanelFact>
       )}
-      <PanelFact label="Ort" control>
+      <PanelFact label={t('Ort')} control>
         <PlacePicker todo={todo} onChange={onChange} />
       </PanelFact>
-      <PanelFact label="Projekt" control>
+      <PanelFact label={t('Projekt')} control>
         <ProjectPicker todo={todo} onChange={onChange} />
       </PanelFact>
-      <PanelFact label="Angelegt von">
+      <PanelFact label={t('Angelegt von')}>
         <span title={formatDateTime(todo.createdAt)}>
           {maker} | {formatRelativeTime(todo.createdAt)}
         </span>
       </PanelFact>
       {todo.source && (
-        <PanelFact label="Quelle" control>
+        <PanelFact label={t('Quelle')} control>
           {todo.source.kind === 'mail' && (
             <Link
               href={`${routes.cloudMail(ui.workspace.id)}/${todo.source.threadId}`}
               className={SOURCE_CLASS}
             >
               <EnvelopeSimpleIcon className="size-4 shrink-0" />
-              Mail
+              {t('Mail')}
             </Link>
           )}
           {todo.source.url && (
@@ -459,13 +469,13 @@ function Facts({ todo, onChange }: { todo: Todo; onChange: (change: TodoChange) 
               className={SOURCE_CLASS}
             >
               <ArrowSquareOutIcon className="size-4 shrink-0" />
-              <span className="truncate">{todo.source.label ?? 'Öffnen'}</span>
+              <span className="truncate">{todo.source.label ?? t('Öffnen')}</span>
             </Link>
           )}
         </PanelFact>
       )}
       {/* Its row from the start: the panel does not grow under the pointer as a new one is made. */}
-      <PanelFact label="Nummer">{todoNumber(todo) || 'Noch keine'}</PanelFact>
+      <PanelFact label={t('Nummer')}>{todoNumber(todo) || t('Noch keine')}</PanelFact>
     </PickerLook>
   );
 }
@@ -482,26 +492,31 @@ function TriageQuestion({ todo }: { todo: Todo }) {
   const waiting = waitsFor(todo, ui.userId);
   const maker = todo.agent?.title ?? todo.createdBy?.name;
   return (
-    <section aria-label="Eingang" className={pageRowsClass}>
+    <section aria-label={t('Eingang')} className={pageRowsClass}>
       <div className={cn('flex gap-3 text-sm text-foreground', rowMinHeightClass, PAGE_ROW_INSET)}>
         <span className={rowMarkClass}>
           <TicketIcon className="size-5 text-accent-violet" />
         </span>
         <p className="min-w-0 flex-1 self-center wrap-anywhere whitespace-pre-line">
           {!waiting
-            ? `Wartet im Eingang von ${new Intl.ListFormat('de').format(todo.assignees.map((each) => each.name))}.`
-            : (returned ?? `Neu im Eingang${maker ? `, angelegt von ${maker}` : ''}.`)}
+            ? t('Wartet im Eingang von {{map}}.', {
+                map: new Intl.ListFormat(locale).format(todo.assignees.map((each) => each.name)),
+              })
+            : (returned ??
+              t('Neu im Eingang{{value}}.', {
+                value: maker ? t(', angelegt von {{maker}}', { maker }) : '',
+              }))}
         </p>
       </div>
       {waiting && todo.canEdit && (
         <div className={cn('flex items-center gap-2', rowHeightClass, PAGE_ROW_INSET)}>
           <Button onPress={() => triage.accept([todo])}>
             <CheckIcon data-icon="inline-start" />
-            Annehmen
+            {t('Annehmen')}
           </Button>
           <Button variant="secondary" onPress={() => triage.decline([todo])}>
             <XCircleIcon data-icon="inline-start" />
-            Ablehnen
+            {t('Ablehnen')}
           </Button>
         </div>
       )}
@@ -520,7 +535,10 @@ function useReturned(todo: Todo) {
     return null;
   const said = thread[at + 1];
   const why = said?.kind === 'comment' && said.author?.id === event.actor?.id ? said.body : null;
-  return `Abgelehnt von ${event.agent?.title ?? event.actor?.name ?? 'jemandem'}${why ? `: „${why}“` : '.'}`;
+  return t('Abgelehnt von {{title}}{{value}}', {
+    title: event.agent?.title ?? event.actor?.name ?? t('jemandem'),
+    value: why ? `: „${why}“` : '.',
+  });
 }
 
 /**
@@ -538,15 +556,15 @@ function Subtasks({ todo, draft }: { todo: Todo; draft: boolean }) {
   const done = children.filter((each) => !isOpenTodo(each.status)).length;
   return (
     <PanelSection
-      title="Unteraufgaben"
+      title={t('Unteraufgaben')}
       count={children.length > 0 ? `${done}/${children.length}` : undefined}
       end={
         todo.canEdit && (
           <Button
             variant="ghost"
             size="icon-sm"
-            aria-label="Unteraufgabe hinzufügen"
-            title="Unteraufgabe hinzufügen"
+            aria-label={t('Unteraufgabe hinzufügen')}
+            title={t('Unteraufgabe hinzufügen')}
             // Of one that is: the press itself leaves the title and makes it.
             isDisabled={draft && !todo.title.trim()}
             onPress={() => setAdding(true)}
@@ -558,7 +576,7 @@ function Subtasks({ todo, draft }: { todo: Todo; draft: boolean }) {
     >
       {children.length > 0 && (
         <GridList
-          aria-label="Unteraufgaben"
+          aria-label={t('Unteraufgaben')}
           className={pageRowsClass}
           onAction={(key) => shown.close(String(key), true)}
         >
@@ -569,7 +587,7 @@ function Subtasks({ todo, draft }: { todo: Todo; draft: boolean }) {
       )}
       {adding && (
         <NewTodoRow
-          placeholder="Unteraufgabe hinzufügen …"
+          placeholder={t('Unteraufgabe hinzufügen …')}
           onClose={() => setAdding(false)}
           onAdd={(title) =>
             create.mutate(
@@ -651,7 +669,7 @@ function useTodoJumps(todo: Todo): { label: string; icon: ReactNode; go: () => v
       ? []
       : [
           {
-            label: 'Zu den Aufgaben',
+            label: t('Zu den Aufgaben'),
             icon: <ListChecksIcon />,
             go: () => go(routes.cloudTodos(ui.workspace.id)),
           },
@@ -659,7 +677,7 @@ function useTodoJumps(todo: Todo): { label: string; icon: ReactNode; go: () => v
     ...(agent && agentPath && !pathname.startsWith(agentPath)
       ? [
           {
-            label: `Chat mit ${agent.title}`,
+            label: t('Chat mit {{title}}', { title: agent.title }),
             icon: <AgentAvatar id={agent.id} />,
             go: () => go(agentPath),
           },
@@ -668,7 +686,7 @@ function useTodoJumps(todo: Todo): { label: string; icon: ReactNode; go: () => v
     ...people
       .filter((person) => pathname !== directPath(person))
       .map((person) => ({
-        label: `Chat mit ${person.name}`,
+        label: t('Chat mit {{name}}', { name: person.name }),
         icon: <UserAvatar author={person} size="sm" />,
         go: () => chatWith(person),
       })),

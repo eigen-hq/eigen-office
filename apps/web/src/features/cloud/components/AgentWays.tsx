@@ -20,10 +20,11 @@ import { ConfirmDialog } from '@/components/confirm-dialog';
 import { Fold, TabSlide } from '@/components/motion';
 import { PanelBody, PanelNote, PanelSection, PanelTabs } from '@/components/panel';
 import { TrashIcon } from '@phosphor-icons/react';
+import { t } from '@/lib/i18n';
 
 const TABS = [
-  { value: 'ways', label: 'Arbeitsweise' },
-  { value: 'desk', label: 'Schreibtisch' },
+  { value: 'ways', label: t('Arbeitsweise') },
+  { value: 'desk', label: t('Schreibtisch') },
 ] as const;
 
 /** Words one only reads, level with the rows' and as high as a field's round them. */
@@ -41,7 +42,7 @@ export function AgentWays({ agent, children }: { agent: CloudAgentDetail; childr
   const of = `agent-panel/${agent.id}`;
   return (
     <>
-      {desk && <PanelTabs label="Zum Agenten" segments={TABS} value={tab} onChange={setTab} />}
+      {desk && <PanelTabs label={t('Zum Agenten')} segments={TABS} value={tab} onChange={setTab} />}
       {desk && tab === 'desk' ? (
         <AgentDesk
           agent={agent}
@@ -56,9 +57,9 @@ export function AgentWays({ agent, children }: { agent: CloudAgentDetail; childr
             <AgentInstructions agent={agent} />
             <AgentMemory agent={agent} />
             {!desk && (
-              <PanelSection title="Schreibtisch">
+              <PanelSection title={t('Schreibtisch')}>
                 <PanelNote>
-                  Noch leer. Was der Agent anlegt, ändert und findet, steht hier.
+                  {t('Noch leer. Was der Agent anlegt, ändert und findet, steht hier.')}
                 </PanelNote>
               </PanelSection>
             )}
@@ -90,14 +91,14 @@ function AgentInstructions({ agent }: { agent: CloudAgentDetail }) {
     });
   };
   return (
-    <PanelSection title="Anweisungen">
+    <PanelSection title={t('Anweisungen')}>
       {agent.mine ? (
         <Textarea
-          aria-label="Anweisungen"
+          aria-label={t('Anweisungen')}
           maxLength={MAX_CLOUD_AGENT_INSTRUCTIONS}
           rows={1}
           value={text}
-          placeholder="Wie er arbeiten soll, etwa „Antworte kurz, in Stichpunkten.“"
+          placeholder={t('Wie er arbeiten soll, etwa „Antworte kurz, in Stichpunkten.“')}
           onChange={(event) => setText(event.target.value)}
           onBlur={keep}
         />
@@ -126,9 +127,9 @@ function AgentMemory({ agent }: { agent: CloudAgentDetail }) {
       .catch((error: Error) => ui.notify(error.message, 'danger'));
   if (agent.memories.length === 0 && !agent.canWrite) return null;
   return (
-    <PanelSection title="Gedächtnis" count={agent.memories.length || undefined}>
+    <PanelSection title={t('Gedächtnis')} count={agent.memories.length || undefined}>
       {agent.memories.length === 0 ? (
-        <PanelNote>Noch leer.</PanelNote>
+        <PanelNote>{t('Noch leer.')}</PanelNote>
       ) : (
         <ul className={pageRowsClass}>
           {agent.memories.map((file) => (
@@ -146,9 +147,9 @@ function AgentMemory({ agent }: { agent: CloudAgentDetail }) {
       )}
       {deleting && (
         <ConfirmDialog
-          title={`„${fileName(deleting.path)}“ löschen?`}
-          description="Der Agent weiß es dann nicht mehr – für alle, die mit ihm arbeiten."
-          confirmLabel="Löschen"
+          title={t('„{{fileName}}“ löschen?', { fileName: fileName(deleting.path) })}
+          description={t('Der Agent weiß es dann nicht mehr – für alle, die mit ihm arbeiten.')}
+          confirmLabel={t('Löschen')}
           confirmIcon={TrashIcon}
           tone="danger"
           onClose={() => setDeleting(null)}
@@ -214,8 +215,8 @@ function MemoryFile({
         </CollapsibleTrigger>
         {canWrite && (
           <Button
-            aria-label={`„${name}“ löschen`}
-            title="Löschen"
+            aria-label={t('„{{name}}“ löschen', { name })}
+            title={t('Löschen')}
             size="icon-sm"
             variant="ghost"
             onPress={onDelete}

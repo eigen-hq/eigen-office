@@ -13,6 +13,7 @@ import { CloudPage, LIST_AT_FOOT, LIST_FOOT_ROOM } from './components/CloudPage'
 import { GroupName, PeopleLeft, PickedPeople, useNewGroup } from './components/GroupDraft';
 import { useCloud } from './hooks/useCloud';
 import { COMMUNITY_QUERY } from './lib/areas';
+import { t } from '@/lib/i18n';
 
 const TABS = ['team', 'ausgewaehlt'] as const;
 type Tab = (typeof TABS)[number];
@@ -36,10 +37,10 @@ export function Component() {
   if (wide) return <Navigate to={team} replace />;
   return (
     <CloudPage
-      docTitle="Neue Gruppe"
+      docTitle={t('Neue Gruppe')}
       title={<GroupName draft={draft} />}
       cover={PAGE_COVERS.team}
-      crumbs={[{ label: 'Team', to: team }, { label: 'Neue Gruppe' }]}
+      crumbs={[{ label: t('Team'), to: team }, { label: t('Neue Gruppe') }]}
       barRow={team}
       nodes={[]}
       fill
@@ -48,12 +49,12 @@ export function Component() {
       toolbar={
         <div className="flex min-w-0 shrink-0 items-center gap-2">
           <SegmentedControl<Tab>
-            label="Personen der neuen Gruppe"
+            label={t('Personen der neuen Gruppe')}
             segments={[
-              { value: 'team', label: 'Team', icon: UsersIcon },
+              { value: 'team', label: t('Team'), icon: UsersIcon },
               {
                 value: 'ausgewaehlt',
-                label: 'Ausgewählt',
+                label: t('Ausgewählt'),
                 icon: UserCheckIcon,
                 count: draft.picked.length,
               },
@@ -64,14 +65,14 @@ export function Component() {
           />
           <PageTools className="ml-auto min-w-0">
             <ViewSearch
-              label="Personen suchen"
+              label={t('Personen suchen')}
               value={draft.query}
               onChange={draft.setQuery}
               fill
             />
             <BarMake>
               <HeadButton
-                label="Erstellen"
+                label={t('Erstellen')}
                 icon={CheckIcon}
                 first
                 isDisabled={!draft.ready}
@@ -88,7 +89,7 @@ export function Component() {
         ) : (
           <PickedPeople
             draft={draft}
-            where="Wähle unter „Team“, wer dabei sein soll."
+            where={t('Wähle unter „Team“, wer dabei sein soll.')}
             searched
             className={LIST}
           />

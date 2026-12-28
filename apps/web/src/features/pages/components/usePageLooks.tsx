@@ -8,11 +8,12 @@ import {
 import type { MenuAction } from '@/components/action-menu';
 import { setPageLook, type PageLook } from '../lib/page-look';
 import { usePageMayEdit, usePageNode } from './useBlockPick';
+import { t } from '@/lib/i18n';
 
 const LOOKS = [
-  { look: 'link', label: 'Link', icon: <LinkSimpleIcon /> },
-  { look: 'small', label: 'Widget', icon: <SquareIcon /> },
-  { look: 'wide', label: 'Breites Widget', icon: <RectangleIcon /> },
+  { look: 'link', label: t('Link'), icon: <LinkSimpleIcon /> },
+  { look: 'small', label: t('Widget'), icon: <SquareIcon /> },
+  { look: 'wide', label: t('Breites Widget'), icon: <RectangleIcon /> },
 ] as const satisfies readonly { look: PageLook; label: string; icon: React.ReactNode }[];
 
 /**
@@ -29,13 +30,13 @@ export function usePageLooks(look: PageLook, href: string): MenuAction[] {
     if (tr) editor.view.dispatch(tr);
   };
   return [
-    { label: 'Öffnen', icon: <ArrowSquareOutIcon />, onSelect: () => void navigate(href) },
+    { label: t('Öffnen'), icon: <ArrowSquareOutIcon />, onSelect: () => void navigate(href) },
     ...(mayEdit
       ? LOOKS.map((each, index) => ({
           label: each.label,
           icon: each.icon,
           picked: each.look === look,
-          ...(index === 0 && { divider: true, heading: 'Zeigen als' }),
+          ...(index === 0 && { divider: true, heading: t('Zeigen als') }),
           onSelect: () => show(each.look),
         }))
       : []),

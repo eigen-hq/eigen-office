@@ -91,6 +91,7 @@ import {
   VideoCameraIcon,
 } from '@phosphor-icons/react';
 import { SQUARE_AVATAR } from '@/lib/avatar-shape';
+import { t } from '@/lib/i18n';
 const SUGGESTIONS = 8;
 
 /** An agent to name with @. */
@@ -117,7 +118,7 @@ export function Composer({
   target,
   keepDraft = true,
   prefill,
-  label = 'Nachricht schreiben',
+  label = t('Nachricht schreiben'),
   placeholder,
   people,
   agents = [],
@@ -408,7 +409,7 @@ export function Composer({
       .some((part) => part.startsWith(fold));
   const agentsFitting = (here: boolean): Named[] =>
     agents
-      .filter((agent) => !!agent.here === here && (fits(agent.name) || fits('Agent')))
+      .filter((agent) => !!agent.here === here && (fits(agent.name) || fits(t('Agent'))))
       .map((agent) => ({ kind: 'agent' as const, ...agent }));
   // The agents (those in the conversation first), a line, then the people.
   const agentRows: Named[] = mention
@@ -471,7 +472,7 @@ export function Composer({
     attach.setFilming(null);
     focusField();
   };
-  const closeFilm = filmed ? 'Videonachricht löschen' : 'Videoaufnahme schließen';
+  const closeFilm = filmed ? t('Videonachricht löschen') : t('Videoaufnahme schließen');
   // „Senden“ while it records: the take ends, and goes once it is there.
   const sendWhenFilmed = useRef(false);
   // The conversation the field stands for by now – an answer from the server may come after.
@@ -598,7 +599,7 @@ export function Composer({
     ...(putFiles
       ? [
           {
-            label: 'Datei anhängen',
+            label: t('Datei anhängen'),
             icon: <PaperclipIcon />,
             onSelect: () => pickerRef.current?.click(),
           },
@@ -607,19 +608,19 @@ export function Composer({
     ...(canMemo
       ? [
           {
-            label: filming ? closeFilm : 'Videonachricht aufnehmen',
+            label: filming ? closeFilm : t('Videonachricht aufnehmen'),
             icon: <VideoCameraIcon />,
             onSelect: () => attach.setFilming(filming ? null : 'camera'),
           },
         ]
       : []),
     ...(canMention
-      ? [{ label: 'Jemanden erwähnen', icon: <AtIcon />, onSelect: () => afterMenu(atSign) }]
+      ? [{ label: t('Jemanden erwähnen'), icon: <AtIcon />, onSelect: () => afterMenu(atSign) }]
       : []),
     ...(rich && !formatStands
       ? [
           {
-            label: formatting ? 'Formatierung ausblenden' : 'Formatieren',
+            label: formatting ? t('Formatierung ausblenden') : t('Formatieren'),
             icon: <TextTIcon />,
             onSelect: () => {
               setFormatting((on) => !on);
@@ -667,11 +668,11 @@ export function Composer({
   const headButtons = onFiles && !voice && (
     <FileTrigger multiple onFiles={onFiles}>
       <Button
-        aria-label="Datei anhängen"
+        aria-label={t('Datei anhängen')}
         size="icon"
         onPointerDown={(event) => event.preventDefault()}
         variant="outline"
-        title="Datei anhängen"
+        title={t('Datei anhängen')}
       >
         <PaperclipIcon />
       </Button>
@@ -682,11 +683,11 @@ export function Composer({
     <div className="flex h-[calc(var(--row-height)-2px)] shrink-0 items-center self-end pr-1">
       <FileTrigger multiple onFiles={putFiles}>
         <Button
-          aria-label="Datei anhängen"
+          aria-label={t('Datei anhängen')}
           size="icon-sm"
           onPointerDown={(event) => event.preventDefault()}
           variant="ghost"
-          title="Dateien anhängen – oder direkt ins Textfeld einfügen"
+          title={t('Dateien anhängen – oder direkt ins Textfeld einfügen')}
         >
           <PaperclipIcon />
         </Button>
@@ -706,7 +707,7 @@ export function Composer({
     <div className={cn('col-start-1 mr-2 flex shrink-0 self-end', voice && 'invisible')}>
       {putFiles && <FileTrigger ref={pickerRef} multiple onFiles={putFiles} />}
       <ActionMenu
-        label="Hinzufügen"
+        label={t('Hinzufügen')}
         actions={tools}
         triggerIcon={PlusIcon}
         triggerSize="icon"
@@ -721,8 +722,8 @@ export function Composer({
       {!voice && !filming && (
         <PopoverTrigger>
           <Button
-            aria-label="Emoji"
-            title="Emoji"
+            aria-label={t('Emoji')}
+            title={t('Emoji')}
             size="icon-sm"
             variant="ghost"
             className="pointer-coarse:hidden"
@@ -730,7 +731,7 @@ export function Composer({
             <SmileyIcon />
           </Button>
           <EmojiPopover
-            label="Emoji"
+            label={t('Emoji')}
             own={ownEmoji}
             placement="top end"
             // An own one is words here: a space ends it.
@@ -779,7 +780,7 @@ export function Composer({
             emoji at the row's start, before the format bar (the user, 2026-12-28). */}
         <Toolbar
           bare
-          aria-label="Werkzeuge"
+          aria-label={t('Werkzeuge')}
           // Too narrow for both: they make way for the format bar while words are picked.
           className={cn(!roomy && 'group-has-data-[slot=format-bar]/tools:hidden')}
           // A press between the tools leaves the caret in the words.
@@ -817,14 +818,14 @@ export function Composer({
             empty field sends nothing (`deliver`). */}
           <Button
             type={micShown ? 'button' : 'submit'}
-            aria-label={micShown ? 'Sprachnachricht aufnehmen' : 'Senden'}
+            aria-label={micShown ? t('Sprachnachricht aufnehmen') : t('Senden')}
             title={
               micShown
-                ? 'Sprachnachricht aufnehmen'
+                ? t('Sprachnachricht aufnehmen')
                 : (sendKey === 'mod-enter'
-                    ? `Senden (${isApplePlatform() ? '⌘↵' : 'Strg+Enter'})`
-                    : 'Senden (Enter)') +
-                  (onSchedule ? '\nRechtsklick oder lange drücken: Später senden' : '')
+                    ? t('Senden ({{value}})', { value: isApplePlatform() ? '⌘↵' : t('Strg+Enter') })
+                    : t('Senden (Enter)')) +
+                  (onSchedule ? t('\nRechtsklick oder lange drücken: Später senden') : '')
             }
             size="icon"
             onPointerDown={micShown ? (event) => event.preventDefault() : undefined}
@@ -844,10 +845,10 @@ export function Composer({
       {picking !== null && (
         <MailTimeLine
           key={picking}
-          label="Später senden"
-          action="Planen"
+          label={t('Später senden')}
+          action={t('Planen')}
           icon={ClockIcon}
-          closeLabel="Nicht planen"
+          closeLabel={t('Nicht planen')}
           className="rounded-lg bg-background px-1"
           ready={canSend}
           onPick={later}
@@ -914,7 +915,7 @@ export function Composer({
                   isOpen
                   isNonModal
                   shouldCloseOnInteractOutside={() => false}
-                  aria-label="Videonachricht aufnehmen"
+                  aria-label={t('Videonachricht aufnehmen')}
                   // Over the field – under it where the field stands at a page's top; turned where the
                   // other side has the room.
                   placement={variant === 'top' ? 'bottom end' : 'top end'}
@@ -948,7 +949,7 @@ export function Composer({
                           : undefined
                       }
                       editor={{
-                        doneLabel: videoAlone ? 'Senden' : 'Anhängen',
+                        doneLabel: videoAlone ? t('Senden') : t('Anhängen'),
                         onDone: putVideo,
                       }}
                     />
@@ -997,7 +998,7 @@ export function Composer({
                         <ListBox
                           key={mention?.query}
                           ref={listRef}
-                          aria-label="Personen und Agenten"
+                          aria-label={t('Personen und Agenten')}
                           autoFocus="first"
                           shouldFocusWrap
                           onAction={(key) => {
@@ -1025,12 +1026,12 @@ export function Composer({
                                 <span className="truncate">{nameOf(named)}</span>
                                 {named.kind === 'everyone' && (
                                   <span className="ml-auto shrink-0 text-xs text-muted-foreground">
-                                    Alle hier
+                                    {t('Alle hier')}
                                   </span>
                                 )}
-                                {named.kind === 'agent' && named.name !== 'Agent' && (
+                                {named.kind === 'agent' && named.name !== t('Agent') && (
                                   <span className="ml-auto shrink-0 text-xs text-muted-foreground">
-                                    Agent
+                                    {t('Agent')}
                                   </span>
                                 )}
                               </ListBoxItem>
@@ -1048,7 +1049,7 @@ export function Composer({
                             <RichField
                               ref={richRef}
                               fieldRef={richElementRef}
-                              label="Nachricht"
+                              label={t('Nachricht')}
                               placeholder={placeholder}
                               value={body}
                               html={html}
@@ -1094,7 +1095,7 @@ export function Composer({
                                 maxHeight: `calc(${FOUR_ROWS} - 1lh + var(--row-height) - 2px)`,
                               }}
                               ref={fieldRef}
-                              aria-label="Nachricht"
+                              aria-label={t('Nachricht')}
                               placeholder={placeholder}
                               maxLength={maxLength}
                               value={body}
@@ -1122,7 +1123,7 @@ export function Composer({
                 <InputGroupAddon align="block-end" className="flex-col items-start empty:hidden">
                   {signatureChoice}
                   {signature && (
-                    <InputGroupText aria-label="Signatur" className="whitespace-pre-wrap">
+                    <InputGroupText aria-label={t('Signatur')} className="whitespace-pre-wrap">
                       {signature}
                     </InputGroupText>
                   )}
@@ -1150,7 +1151,7 @@ export function Composer({
                 )}
               {laterMenu.at && (
                 <ActionContextMenu
-                  label="Später senden"
+                  label={t('Später senden')}
                   at={laterMenu.at}
                   onClose={laterMenu.close}
                   actions={[
@@ -1160,7 +1161,7 @@ export function Composer({
                       onSelect: () => later(at),
                     })),
                     {
-                      label: 'Zeit wählen …',
+                      label: t('Zeit wählen …'),
                       icon: <CalendarBlankIcon />,
                       divider: true,
                       onSelect: () => setPicking((times) => (times ?? 0) + 1),

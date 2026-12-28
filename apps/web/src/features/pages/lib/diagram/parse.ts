@@ -1,3 +1,4 @@
+import { t } from '@/lib/i18n';
 /*
  * A flow diagram as a page writes it: a ```mermaid block in Mermaid's flowchart language, which
  * the agents write fluently and a person can type. Only flowcharts are read here (`flowchart` /
@@ -253,7 +254,7 @@ class Reader {
     const first = this.lines.findIndex((line) => line.trim() !== '');
     if (first >= 0 && this.lines[first]!.trim() === '---') {
       const close = this.lines.findIndex((line, index) => index > first && line.trim() === '---');
-      if (close < 0) throw new Failure('Der Kopf (---) wird nie geschlossen.', first);
+      if (close < 0) throw new Failure(t('Der Kopf (---) wird nie geschlossen.'), first);
       for (const line of this.lines.slice(first + 1, close)) {
         const title = /^\s*title:\s*(.+?)\s*$/.exec(line);
         if (title) this.title = title[1]!.replace(/^["']|["']$/g, '');
@@ -271,7 +272,9 @@ class Reader {
         );
         if (!header) {
           throw new Failure(
-            'Gezeichnet werden nur Flussdiagramme: die erste Zeile ist „flowchart LR“ oder „flowchart TD“.',
+            t(
+              'Gezeichnet werden nur Flussdiagramme: die erste Zeile ist „flowchart LR“ oder „flowchart TD“.',
+            ),
             index,
           );
         }
@@ -285,7 +288,7 @@ class Reader {
       this.statements(raw, raw.length - raw.trimStart().length);
     }
     if (this.headerLine < 0) {
-      throw new Failure('Die erste Zeile ist „flowchart LR“ oder „flowchart TD“.', null);
+      throw new Failure(t('Die erste Zeile ist „flowchart LR“ oder „flowchart TD“.'), null);
     }
     return this.finish();
   }
@@ -306,7 +309,9 @@ class Reader {
       this.space();
       if (this.at < this.text.length && this.text[this.at] !== ';') {
         throw this.fail(
-          `„${this.text.slice(this.at, this.at + 12).trim()}“ verstehe ich hier nicht.`,
+          t('„{{text}}“ verstehe ich hier nicht.', {
+            text: this.text.slice(this.at, this.at + 12).trim(),
+          }),
         );
       }
     }
@@ -340,7 +345,7 @@ class Reader {
       }
       case 'end': {
         if (!/^end\s*(;|$)/.test(rest)) return false;
-        if (!this.open.pop()) throw this.fail('„end“ ohne „subgraph“ davor.');
+        if (!this.open.pop()) throw this.fail(t('„end“ ohne „subgraph“ davor.'));
         this.at += 3;
         return true;
       }
@@ -355,14 +360,14 @@ class Reader {
       }
       case 'classDef': {
         const match = /^classDef\s+(\S+)\s+(.+?)\s*;?\s*$/.exec(rest);
-        if (!match) throw this.fail('„classDef“ braucht einen Namen und Farben.');
+        if (!match) throw this.fail(t('„classDef“ braucht einen Namen und Farben.'));
         const look = lookOf(match[2]!);
         for (const name of match[1]!.split(',')) this.classDefs.set(name.trim(), look);
         return toEnd();
       }
       case 'class': {
         const match = /^class\s+(\S+)\s+(\S+?)\s*;?\s*$/.exec(rest);
-        if (!match) throw this.fail('„class“ braucht Kästen und einen Namen.');
+        if (!match) throw this.fail(t('„class“ braucht Kästen und einen Namen.'));
         this.classed.push({
           ids: match[1]!.split(',').map((id) => id.trim()),
           names: match[2]!.split(',').map((name) => name.trim()),
@@ -371,7 +376,7 @@ class Reader {
       }
       case 'style': {
         const match = /^style\s+(\S+)\s+(.+?)\s*;?\s*$/.exec(rest);
-        if (!match) throw this.fail('„style“ braucht einen Kasten und Farben.');
+        if (!match) throw this.fail(t('„style“ braucht einen Kasten und Farben.'));
         this.styled.push({ id: match[1]!, look: lookOf(match[2]!) });
         return toEnd();
       }
@@ -399,10 +404,10 @@ class Reader {
       id = label;
     } else {
       const words = rest.replace(/;\s*$/, '').trim();
-      id = words || `Gruppe ${this.groups.size + 1}`;
+      id = words || t('Gruppe {{value}}', { value: this.groups.size + 1 });
       label = shownText(words);
     }
-    if (this.groups.has(id)) throw this.fail(`Die Gruppe „${id}“ gibt es schon.`);
+    if (this.groups.has(id)) throw this.fail(t('Die Gruppe „{{id}}“ gibt es schon.', { id }));
     const group: DiagramGroup = {
       id,
       label,
@@ -468,15 +473,17 @@ class Reader {
     const id = this.text.slice(start, this.at);
     if (!id) {
       const what = this.text.slice(this.at, this.at + 12).trim();
-      throw this.fail(what ? `„${what}“ – hier fehlt ein Kasten.` : 'Hier fehlt ein Kasten.');
+      throw this.fail(
+        what ? t('„{{what}}“ – hier fehlt ein Kasten.', { what }) : t('Hier fehlt ein Kasten.'),
+      );
     }
     if (id === 'end' || id === 'subgraph')
-      throw this.fail(`„${id}“ geht nicht als Name eines Kastens.`);
+      throw this.fail(t('„{{id}}“ geht nicht als Name eines Kastens.', { id }));
     const node = this.touch(id);
     // `A@{ shape: diam, label: "Ja?" }`
     if (this.text.startsWith('@{', this.at)) {
       const close = this.text.indexOf('}', this.at);
-      if (close < 0) throw this.fail('„@{“ wird nicht geschlossen.');
+      if (close < 0) throw this.fail(t('„@{“ wird nicht geschlossen.'));
       const body = this.text.slice(this.at + 2, close);
       const shape = /\bshape\s*:\s*([\w-]+)/.exec(body)?.[1];
       const label = /\blabel\s*:\s*(?:"([^"]*)"|([^,}]+))/.exec(body);
@@ -507,13 +514,13 @@ class Reader {
       const closers = Array.isArray(each.close) ? each.close : [each.close];
       if (this.text[contentStart] === '"') {
         const quoteEnd = this.text.indexOf('"', contentStart + 1);
-        if (quoteEnd < 0) throw this.fail('Ein Text in "…" wird nicht geschlossen.');
+        if (quoteEnd < 0) throw this.fail(t('Ein Text in "…" wird nicht geschlossen.'));
         content = this.text.slice(contentStart + 1, quoteEnd);
         const after = this.text.slice(quoteEnd + 1);
         which = closers.findIndex((close) => after.trimStart().startsWith(close));
         if (which < 0) {
           if (each.open === '>') continue;
-          throw this.fail(`„${closers[0]}“ fehlt nach dem Text.`);
+          throw this.fail(t('„{{closers}}“ fehlt nach dem Text.', { closers: closers[0] }));
         }
         end = quoteEnd + 1 + (after.length - after.trimStart().length) + closers[which]!.length;
       } else {
@@ -527,7 +534,9 @@ class Reader {
         });
         if (best < 0) {
           if (each.open === '>') continue;
-          throw this.fail(`„${closers[0]}“ fehlt – der Kasten wird nicht geschlossen.`);
+          throw this.fail(
+            t('„{{closers}}“ fehlt – der Kasten wird nicht geschlossen.', { closers: closers[0] }),
+          );
         }
         content = this.text.slice(contentStart, best);
         end = best + closers[which]!.length;
@@ -617,7 +626,7 @@ class Reader {
     this.space();
     if (this.text[this.at] === '|') {
       const close = this.text.indexOf('|', this.at + 1);
-      if (close < 0) throw this.fail('Der Text am Pfeil (|…|) wird nicht geschlossen.');
+      if (close < 0) throw this.fail(t('Der Text am Pfeil (|…|) wird nicht geschlossen.'));
       label = shownText(
         this.text
           .slice(this.at + 1, close)

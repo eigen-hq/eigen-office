@@ -36,6 +36,7 @@ import {
   TextTSlashIcon,
   type Icon as PhosphorIcon,
 } from '@phosphor-icons/react';
+import { t } from '@/lib/i18n';
 
 /*
  * What a mail's bar has beyond a message's (`RichFormatToolbar` `mail`), as Gmail's and Outlook's:
@@ -46,30 +47,30 @@ import {
 
 /** Fonts every mail program has (a web font of ours would not be there): Gmail's choice. */
 const FONTS: readonly { label: string; css: string }[] = [
-  { label: 'Sans Serif', css: 'Arial, Helvetica, sans-serif' },
-  { label: 'Serif', css: "Georgia, 'Times New Roman', serif" },
-  { label: 'Feste Breite', css: "'Courier New', Courier, monospace" },
-  { label: 'Breit', css: "'Arial Black', Arial, sans-serif" },
-  { label: 'Schmal', css: "'Arial Narrow', Arial, sans-serif" },
-  { label: 'Garamond', css: "Garamond, 'Times New Roman', serif" },
-  { label: 'Georgia', css: 'Georgia, serif' },
-  { label: 'Tahoma', css: 'Tahoma, Verdana, sans-serif' },
-  { label: 'Trebuchet MS', css: "'Trebuchet MS', Arial, sans-serif" },
-  { label: 'Verdana', css: 'Verdana, Geneva, sans-serif' },
+  { label: t('Sans Serif'), css: 'Arial, Helvetica, sans-serif' },
+  { label: t('Serif'), css: "Georgia, 'Times New Roman', serif" },
+  { label: t('Feste Breite'), css: "'Courier New', Courier, monospace" },
+  { label: t('Breit'), css: "'Arial Black', Arial, sans-serif" },
+  { label: t('Schmal'), css: "'Arial Narrow', Arial, sans-serif" },
+  { label: t('Garamond'), css: "Garamond, 'Times New Roman', serif" },
+  { label: t('Georgia'), css: 'Georgia, serif' },
+  { label: t('Tahoma'), css: 'Tahoma, Verdana, sans-serif' },
+  { label: t('Trebuchet MS'), css: "'Trebuchet MS', Arial, sans-serif" },
+  { label: t('Verdana'), css: 'Verdana, Geneva, sans-serif' },
 ];
 
 /** Gmail's four sizes; „Normal“ is none of its own (the reader's). */
 const SIZES: readonly { label: string; css: string }[] = [
-  { label: 'Klein', css: '12px' },
-  { label: 'Normal', css: '' },
-  { label: 'Groß', css: '18px' },
-  { label: 'Riesig', css: '28px' },
+  { label: t('Klein'), css: '12px' },
+  { label: t('Normal'), css: '' },
+  { label: t('Groß'), css: '18px' },
+  { label: t('Riesig'), css: '28px' },
 ];
 
 const ALIGNS: readonly { label: string; format: ElementFormatType; icon: PhosphorIcon }[] = [
-  { label: 'Linksbündig', format: 'left', icon: TextAlignLeftIcon },
-  { label: 'Zentriert', format: 'center', icon: TextAlignCenterIcon },
-  { label: 'Rechtsbündig', format: 'right', icon: TextAlignRightIcon },
+  { label: t('Linksbündig'), format: 'left', icon: TextAlignLeftIcon },
+  { label: t('Zentriert'), format: 'center', icon: TextAlignCenterIcon },
+  { label: t('Rechtsbündig'), format: 'right', icon: TextAlignRightIcon },
 ];
 
 interface Picked {
@@ -242,7 +243,7 @@ export function MailFontMenus() {
     <>
       <MailMenuButton
         icon={TextAaIcon}
-        label="Schriftart"
+        label={t('Schriftart')}
         text={FONTS.find((font) => font.css === picked.font)?.label ?? FONTS[0]!.label}
         items={FONTS.map(({ label, css }) => ({
           label,
@@ -252,7 +253,7 @@ export function MailFontMenus() {
       />
       <MailMenuButton
         icon={TextHTwoIcon}
-        label="Schriftgröße"
+        label={t('Schriftgröße')}
         items={SIZES.map(({ label, css }) => ({
           label,
           icon: picked.size === css ? <CheckIcon /> : null,
@@ -328,13 +329,13 @@ export function MailColorButtons() {
     <>
       <ColorButton
         icon={TextAUnderlineIcon}
-        label="Textfarbe"
+        label={t('Textfarbe')}
         value={picked.color}
         onChange={(color) => style({ color })}
       />
       <ColorButton
         icon={HighlighterIcon}
-        label="Hintergrundfarbe"
+        label={t('Hintergrundfarbe')}
         value={picked.ground}
         onChange={(color) => style({ 'background-color': color })}
       />
@@ -351,7 +352,7 @@ export function MailParagraphButtons() {
     <>
       <MailMenuButton
         icon={current.icon}
-        label="Ausrichtung"
+        label={t('Ausrichtung')}
         items={ALIGNS.map(({ label, format, icon: Icon }) => ({
           label,
           icon: <Icon />,
@@ -363,12 +364,12 @@ export function MailParagraphButtons() {
       />
       <BarButton
         icon={TextOutdentIcon}
-        label="Einzug verkleinern"
+        label={t('Einzug verkleinern')}
         run={() => editor.dispatchCommand(OUTDENT_CONTENT_COMMAND, undefined)}
       />
       <BarButton
         icon={TextIndentIcon}
-        label="Einzug vergrößern"
+        label={t('Einzug vergrößern')}
         run={() => editor.dispatchCommand(INDENT_CONTENT_COMMAND, undefined)}
       />
     </>
@@ -381,7 +382,7 @@ export function MailClearButton() {
   return (
     <BarButton
       icon={TextTSlashIcon}
-      label="Formatierung entfernen"
+      label={t('Formatierung entfernen')}
       run={() =>
         editor.update(() => {
           const selection = $getSelection();

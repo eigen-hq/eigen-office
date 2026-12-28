@@ -5,6 +5,7 @@ import { columnOf, originOf, useInkPreviewOf } from '../lib/ink-edit';
 import { penState, subscribePen } from '../lib/pen';
 import { StrokePath } from './InkBlock';
 import { useInkKey, usePageNode } from './useBlockPick';
+import { t } from '@/lib/i18n';
 
 /*
  * Ink over the page's text (```ink 0) – as OneNote's: drawn where it was written, on the words,
@@ -105,7 +106,7 @@ export function InkOver({ text }: { text: string }) {
       <svg
         className="page-ink-surface"
         role="img"
-        aria-label={ink.transcript?.text || 'Zeichnung'}
+        aria-label={ink.transcript?.text || t('Zeichnung')}
         // Its words, for who names a note by them (`PageScreen`).
         data-said={ink.transcript?.text || undefined}
         viewBox={`${left} ${top} ${right - left} ${bottom - top}`}

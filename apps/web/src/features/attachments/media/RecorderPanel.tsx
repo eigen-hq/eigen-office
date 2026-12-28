@@ -31,6 +31,7 @@ import {
   XIcon,
   type Icon as PhosphorIcon,
 } from '@phosphor-icons/react';
+import { t } from '@/lib/i18n';
 
 interface RecorderPanelProps {
   /** What it is opened for; the camera unless asked. */
@@ -58,20 +59,20 @@ interface RecorderPanelProps {
 
 /** The camera first, as the button that opens it shows one; then the screen, then both. */
 const VIDEO_SOURCES: readonly Segment<VideoSource>[] = [
-  { value: 'camera', label: 'Kamera', icon: VideoCameraIcon },
-  { value: 'screen', label: 'Bildschirm', icon: ScreencastIcon },
+  { value: 'camera', label: t('Kamera'), icon: VideoCameraIcon },
+  { value: 'screen', label: t('Bildschirm'), icon: ScreencastIcon },
   {
     value: 'both',
-    label: 'Beides',
+    label: t('Beides'),
     icon: PictureInPictureIcon,
-    title: 'Bildschirm mit Kamera in der Ecke',
+    title: t('Bildschirm mit Kamera in der Ecke'),
   },
 ];
 
 /** Opened for the screen, from the phone's camera: that one is there already – with oneself or not. */
 const SCREEN_SOURCES: readonly Segment<VideoSource>[] = [
-  { value: 'screen', label: 'Bildschirm', icon: ScreencastIcon },
-  { value: 'both', label: 'Mit Kamera', icon: PictureInPictureIcon },
+  { value: 'screen', label: t('Bildschirm'), icon: ScreencastIcon },
+  { value: 'both', label: t('Mit Kamera'), icon: PictureInPictureIcon },
 ];
 
 /** What the start button records – told by its icon alone, the label is always „Aufnahme starten“. */
@@ -183,11 +184,11 @@ function RecorderBody({
   // Recording again keeps the place: the take goes, the start comes back.
   const again = (
     <Button
-      aria-label="Neu aufnehmen"
+      aria-label={t('Neu aufnehmen')}
       variant="ghost"
       size="icon-sm"
       onPress={reset}
-      title="Neu aufnehmen"
+      title={t('Neu aufnehmen')}
     >
       <ArrowCounterClockwiseIcon />
     </Button>
@@ -200,11 +201,11 @@ function RecorderBody({
       ref={recordButtonRef}
       onPress={() => void start()}
       isDisabled={state.status === 'requesting'}
-      title="Aufnahme starten (Leertaste), höchstens 5 Minuten"
+      title={t('Aufnahme starten (Leertaste), höchstens 5 Minuten')}
       className="w-full"
     >
       {state.status === 'requesting' ? <Spinner /> : <IdleIcon />}
-      {state.status === 'requesting' ? requestingLabel(source) : 'Aufnahme starten'}
+      {state.status === 'requesting' ? requestingLabel(source) : t('Aufnahme starten')}
     </Button>
   );
 
@@ -213,7 +214,7 @@ function RecorderBody({
       ref={rootRef}
       role="group"
       tabIndex={-1}
-      aria-label="Videokommentar – Leertaste: Aufnahme starten/pausieren, ↵: beenden"
+      aria-label={t('Videokommentar – Leertaste: Aufnahme starten/pausieren, ↵: beenden')}
       onKeyDown={onKeyDown}
       onFocus={() => {
         holdsFocus.current = true;
@@ -229,10 +230,10 @@ function RecorderBody({
           choice where there is only the camera (`canShareScreen`). */}
       <div className="flex items-center gap-2">
         {hasTake || !screenSupported ? (
-          <PopoverTitle>Videonachricht</PopoverTitle>
+          <PopoverTitle>{t('Videonachricht')}</PopoverTitle>
         ) : (
           <SegmentedControl
-            label="Bildquelle"
+            label={t('Bildquelle')}
             segments={sources}
             value={source}
             onChange={onSourceChange}
@@ -240,8 +241,8 @@ function RecorderBody({
         )}
         {onDiscard && (
           <Button
-            aria-label={hasTake ? 'Videonachricht löschen' : 'Videoaufnahme schließen'}
-            title={hasTake ? 'Löschen und schließen' : 'Schließen'}
+            aria-label={hasTake ? t('Videonachricht löschen') : t('Videoaufnahme schließen')}
+            title={hasTake ? t('Löschen und schließen') : t('Schließen')}
             variant="ghost"
             size="icon"
             className="ml-auto"
@@ -261,7 +262,7 @@ function RecorderBody({
         <div className="flex items-start gap-2">
           <FieldError className="flex-1">{state.message}</FieldError>
           <Button variant="ghost" onPress={reset}>
-            Erneut
+            {t('Erneut')}
           </Button>
         </div>
       ) : recording ? (
@@ -283,8 +284,8 @@ function RecorderBody({
             ref={recordButtonRef}
             size="icon"
             variant="ghost"
-            aria-label={paused ? 'Aufnahme fortsetzen' : 'Aufnahme pausieren'}
-            title={paused ? 'Fortsetzen (Leertaste)' : 'Pausieren (Leertaste)'}
+            aria-label={paused ? t('Aufnahme fortsetzen') : t('Aufnahme pausieren')}
+            title={paused ? t('Fortsetzen (Leertaste)') : t('Pausieren (Leertaste)')}
             onPress={paused ? resume : pause}
           >
             {paused ? <PlayIcon /> : <PauseIcon />}
@@ -295,7 +296,7 @@ function RecorderBody({
               'shrink-0 text-xs tabular-nums',
               remaining < 30_000 ? 'text-destructive' : 'text-muted-foreground',
             )}
-            title="Höchstens 5 Minuten"
+            title={t('Höchstens 5 Minuten')}
           >
             {formatDuration(elapsedMs)} / {formatDuration(MAX_MEDIA_DURATION_MS)}
           </span>
@@ -307,16 +308,16 @@ function RecorderBody({
               <Button
                 size="icon"
                 variant="ghost"
-                aria-label="Aufnahme beenden"
-                title="Beenden und schneiden"
+                aria-label={t('Aufnahme beenden')}
+                title={t('Beenden und schneiden')}
                 onPress={stop}
               >
                 <SquareIcon />
               </Button>
               <Button
                 size="icon"
-                aria-label="Senden"
-                title="Senden"
+                aria-label={t('Senden')}
+                title={t('Senden')}
                 onPress={() => {
                   stop();
                   onSend();
@@ -329,8 +330,8 @@ function RecorderBody({
             <Button
               variant="destructive"
               size="icon"
-              aria-label="Aufnahme beenden"
-              title="Aufnahme beenden (↵)"
+              aria-label={t('Aufnahme beenden')}
+              title={t('Aufnahme beenden (↵)')}
               onPress={stop}
             >
               <SquareIcon />
@@ -343,7 +344,7 @@ function RecorderBody({
 }
 
 function requestingLabel(source: VideoSource) {
-  return source === 'camera' ? 'Zugriff auf Kamera …' : 'Bildschirm auswählen …';
+  return source === 'camera' ? t('Zugriff auf Kamera …') : t('Bildschirm auswählen …');
 }
 
 // Anchored right and clipped: in a narrow panel the oldest bars drop off instead of running under the time.
@@ -370,12 +371,14 @@ export function LiveLevels({ levels, paused }: { levels: readonly number[]; paus
 
 /** What the screen's place says while its picture does not show. */
 function screenHint(source: VideoSource, bare: boolean, recording: boolean) {
-  if (!bare) return 'Bildschirm wählst du beim Start';
+  if (!bare) return t('Bildschirm wählst du beim Start');
   if (source === 'both')
-    return 'Du bist mit im Bild, solange du hier bleibst. In anderen Apps laufen nur Bildschirm und Ton weiter.';
+    return t(
+      'Du bist mit im Bild, solange du hier bleibst. In anderen Apps laufen nur Bildschirm und Ton weiter.',
+    );
   return recording
-    ? 'Dein Bildschirm wird aufgenommen, auch in anderen Apps. Zum Beenden komm hierher zurück.'
-    : 'Dein ganzer Bildschirm, auch in anderen Apps';
+    ? t('Dein Bildschirm wird aufgenommen, auch in anderen Apps. Zum Beenden komm hierher zurück.')
+    : t('Dein ganzer Bildschirm, auch in anderen Apps');
 }
 
 /**

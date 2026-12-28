@@ -40,25 +40,26 @@ import {
   UploadSimpleIcon,
   type Icon as PhosphorIcon,
 } from '@phosphor-icons/react';
+import { t } from '@/lib/i18n';
 
 const TABS = [
   {
     value: 'fonts',
-    label: 'Fonts',
+    label: t('Fonts'),
     icon: TextTIcon,
     accept: cloudExtensionsOf('font'),
   },
   {
     value: 'folien',
-    label: 'Folien',
+    label: t('Folien'),
     icon: PresentationIcon,
     accept: CLOUD_SLIDE_TEMPLATES,
     scope: 'slideTemplates',
   },
-  { value: 'farben', label: 'Farben', icon: PaletteIcon },
-  { value: 'piktogramme', label: 'Piktogramme', icon: ShapesIcon },
-  { value: 'icons', label: 'Icons', icon: StarIcon },
-  { value: 'emojis', label: 'Emojis', icon: SmileyIcon },
+  { value: 'farben', label: t('Farben'), icon: PaletteIcon },
+  { value: 'piktogramme', label: t('Piktogramme'), icon: ShapesIcon },
+  { value: 'icons', label: t('Icons'), icon: StarIcon },
+  { value: 'emojis', label: t('Emojis'), icon: SmileyIcon },
 ] as const;
 
 /**
@@ -149,13 +150,13 @@ export function Component() {
               )
             }
           >
-            {button('Hochladen', UploadSimpleIcon, () => {})}
+            {button(t('Hochladen'), UploadSimpleIcon, () => {})}
           </FileTrigger>,
         )
       );
     if (!mayAdd) return null;
     if (tab.value === 'farben')
-      return button('Farbe hinzufügen', PlusIcon, () => {
+      return button(t('Farbe hinzufügen'), PlusIcon, () => {
         // A search left standing would hide what is added.
         setQuery('');
         setMixing(true);
@@ -170,7 +171,7 @@ export function Component() {
             setEmoji({ picture, preview: URL.createObjectURL(picture) });
           }}
         >
-          {button('Hochladen', UploadSimpleIcon, () => {})}
+          {button(t('Hochladen'), UploadSimpleIcon, () => {})}
         </FileTrigger>,
       );
     return null;
@@ -183,19 +184,21 @@ export function Component() {
   ) : all.length === 0 ? (
     <Empty
       icon={files.icon}
-      title="Noch keine Vorlagen"
-      message="Hier stehen Vorlagendateien (.potx, .otp) und jede Präsentation, bei der du im Menü „Als Vorlage verwenden“ wählst."
+      title={t('Noch keine Vorlagen')}
+      message={t(
+        'Hier stehen Vorlagendateien (.potx, .otp) und jede Präsentation, bei der du im Menü „Als Vorlage verwenden“ wählst.',
+      )}
       action={action(false, 'lg')}
     />
   ) : null;
 
   return (
     <CloudPage
-      docTitle={`Bibliothek | ${tab.label}`}
-      title="Bibliothek"
+      docTitle={t('Bibliothek | {{label}}', { label: tab.label })}
+      title={t('Bibliothek')}
       cover={PAGE_COVERS.library}
       searchRow
-      crumbs={[{ label: 'Bibliothek' }]}
+      crumbs={[{ label: t('Bibliothek') }]}
       nodes={visible}
       tab={{
         of: 'bibliothek',
@@ -208,7 +211,7 @@ export function Component() {
         <ListToolbar
           lead={
             <SegmentedControl
-              label="Bibliothek zeigen"
+              label={t('Bibliothek zeigen')}
               segments={TABS}
               value={tab.value}
               // The form goes with its tab's page, not before it: the address changes as a
@@ -223,7 +226,12 @@ export function Component() {
             />
           }
           search={
-            <ViewSearch label={`${tab.label} durchsuchen`} value={query} onChange={setQuery} fill />
+            <ViewSearch
+              label={t('{{label}} durchsuchen', { label: tab.label })}
+              value={query}
+              onChange={setQuery}
+              fill
+            />
           }
           // As rows, the header over them sorts instead (`FileBrowser`'s `heads`).
           {...(files && tiles && { sort, onSortChange: pickSort })}

@@ -28,6 +28,7 @@ import {
   WarningOctagonIcon,
   type Icon as PhosphorIcon,
 } from '@phosphor-icons/react';
+import { t } from '@/lib/i18n';
 
 /** What a person of a mail is called, a group conversation's name – as the server sorts by. */
 export { mailGroupName, mailName } from '@slider/shared';
@@ -149,25 +150,28 @@ interface SpamMarkLook {
 export function spamMarkOf(thread: SpamPlaced): SpamMarkLook | null {
   if (thread.spam && thread.spamBy === 'ai')
     return {
-      label: 'Von KI aussortiert',
-      title:
+      label: t('Von KI aussortiert'),
+      title: t(
         'Kam im Posteingang an – die KI hält sie für Spam oder Phishing. Stimmt das nicht: „Kein Spam“.',
+      ),
       variant: 'destructive',
       icon: WarningOctagonIcon,
     };
   if (thread.spam && thread.spamBy === 'rule')
     return {
-      label: 'Blockiert',
-      title:
+      label: t('Blockiert'),
+      title: t(
         'Du hast den Absender blockiert – seine Mails landen hier. Aufheben im Menü oder unter Postfächer.',
+      ),
       variant: 'secondary',
       icon: UserMinusIcon,
     };
   if (!thread.spam && thread.spamBy === 'ai')
     return {
-      label: 'Aus Spam geholt',
-      title:
+      label: t('Aus Spam geholt'),
+      title: t(
         'Dein Postfach hat sie in Spam gelegt – die KI hält sie für in Ordnung. Ist sie doch Spam: „Als Spam markieren“.',
+      ),
       variant: 'outline',
       icon: ArrowUUpLeftIcon,
     };
@@ -181,12 +185,12 @@ export function spamMarkOf(thread: SpamPlaced): SpamMarkLook | null {
  */
 export function spamActions(thread: SpamPlaced, mark: (spam: boolean) => void): MenuAction[] {
   const notSpam: MenuAction = {
-    label: 'Kein Spam',
+    label: t('Kein Spam'),
     icon: <EnvelopeSimpleIcon />,
     onSelect: () => mark(false),
   };
   const isSpam: MenuAction = {
-    label: 'Als Spam markieren',
+    label: t('Als Spam markieren'),
     icon: <WarningOctagonIcon />,
     onSelect: () => mark(true),
   };
@@ -231,7 +235,7 @@ export function ruleActions(
   const firm = sender.domain;
   const counts = ruleFor(own, rules);
   const named = (rule: Pick<MailRule, 'match' | 'value'>) =>
-    rule.match === 'address' ? 'Absender' : rule.value;
+    rule.match === 'address' ? t('Absender') : rule.value;
   const kind: MailRuleKind = spam ? 'trust' : 'block';
   const offered: { match: MailRuleMatch; value: string }[] = [
     { match: 'address', value: own },
@@ -243,8 +247,8 @@ export function ruleActions(
           {
             label:
               counts.kind === 'block'
-                ? `${named(counts)} nicht mehr blockieren`
-                : `${named(counts)} nicht mehr vertrauen`,
+                ? t('{{named}} nicht mehr blockieren', { named: named(counts) })
+                : t('{{named}} nicht mehr vertrauen', { named: named(counts) }),
             icon: <ArrowUUpLeftIcon />,
             onSelect: () => remove(counts),
           },
@@ -255,16 +259,16 @@ export function ruleActions(
       label:
         kind === 'block'
           ? one.match === 'address'
-            ? 'Absender blockieren'
-            : `Alle von ${one.value} blockieren`
+            ? t('Absender blockieren')
+            : t('Alle von {{value}} blockieren', { value: one.value })
           : one.match === 'address'
-            ? 'Absender vertrauen'
-            : `Allen von ${one.value} vertrauen`,
+            ? t('Absender vertrauen')
+            : t('Allen von {{value}} vertrauen', { value: one.value }),
       icon: kind === 'block' ? <UserMinusIcon /> : <ShieldIcon />,
       title:
         kind === 'block'
-          ? 'Neue Mails landen in Spam – auch die bisherigen'
-          : 'Landet nie mehr in Spam, wenn die Absender-Domain bestätigt ist',
+          ? t('Neue Mails landen in Spam – auch die bisherigen')
+          : t('Landet nie mehr in Spam, wenn die Absender-Domain bestätigt ist'),
       onSelect: () => add(kind, one.match, one.value),
     })),
   ]);

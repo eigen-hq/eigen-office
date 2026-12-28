@@ -15,9 +15,11 @@ import {
   MotionChoice,
   SidebarChoice,
   ThemeChoice,
+  LanguageChoice,
   TileSizeChoice,
   ViewDefaultChoice,
 } from './AppearanceChoices';
+import { t } from '@/lib/i18n';
 
 /**
  * All of „Einstellungen“ in the side panel the side bar's settings button opens
@@ -42,13 +44,14 @@ export function PreferenceRows({
     darstellung: (
       <SettingGroup
         id="darstellung"
-        title="Darstellung"
+        title={t('Darstellung')}
         named={false}
         spaced
         fill
         foot={<AppearanceReset />}
       >
         <ColorChoice color={user.color} />
+        <LanguageChoice />
         <ThemeChoice />
         <SidebarChoice />
         <ViewDefaultChoice />
@@ -63,7 +66,7 @@ export function PreferenceRows({
   };
   const tabs = PREFERENCE_TABS.filter(({ id }) => id !== 'workspace' || !!workspace);
   return (
-    <SettingPanel label="Einstellungen durchsuchen" views={tabs} picked={tab} onPick={setTab}>
+    <SettingPanel label={t('Einstellungen durchsuchen')} views={tabs} picked={tab} onPick={setTab}>
       {tabs.map(({ id, title }) => (
         <SettingView key={id} id={id} title={title}>
           {shown[id]}
@@ -79,16 +82,16 @@ function VersionRow() {
   const running = loadedVersion() ?? version;
   const newer = useNewerVersion();
   return (
-    <SettingGroup id="info" title="Info" named={false}>
-      <SettingRow label="Version">
+    <SettingGroup id="info" title={t('Info')} named={false}>
+      <SettingRow label={t('Version')}>
         <SettingValue>
-          {running ?? 'Entwicklung'}
-          {newer && ` | ${newer} ist da`}
+          {running ?? t('Entwicklung')}
+          {newer && t(' | {{newer}} ist da', { newer })}
         </SettingValue>
         {newer && (
           <Button onPress={() => window.location.reload()}>
             <ArrowClockwiseIcon data-icon="inline-start" />
-            Neu laden
+            {t('Neu laden')}
           </Button>
         )}
       </SettingRow>

@@ -7,6 +7,7 @@ import { useAreaHead } from './components/AreaViews';
 import { CloudPage } from './components/CloudPage';
 import { useCloud } from './hooks/useCloud';
 import { withOwnArea } from './lib/areas';
+import { t } from '@/lib/i18n';
 
 /**
  * „Agenten“ in an area: the view beside its files, under the same title – the agents one has, who
@@ -29,7 +30,7 @@ export function Component() {
   return (
     <CloudPage
       // The area's name first: the Cloud app names the tab by it, and this is the area's tab still.
-      docTitle={area ? `${area.name} | Agenten` : 'Agenten'}
+      docTitle={area ? t('{{name}} | Agenten', { name: area.name }) : t('Agenten')}
       {...head}
       tab={head.tab && { ...head.tab, waits: shown.agents.isPending }}
       nodes={[]}

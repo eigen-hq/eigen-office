@@ -11,6 +11,7 @@ import { ExportDataRow } from './DataSections';
 import { LinkedAccountsSection } from './LinkedAccountsSection';
 import { ProfileCover } from './ProfileCover';
 import { ProfilePicture } from './ProfilePicture';
+import { t } from '@/lib/i18n';
 
 /**
  * „Profil“ in „Einstellungen“ (`PreferenceRows`): who one is, how the others reach one, what is
@@ -32,19 +33,19 @@ export function AccountRows({
   const desktop = useAuthProviders().data?.desktop ?? false;
   return (
     <>
-      <SettingGroup id="profil" title="Profil" named={false}>
+      <SettingGroup id="profil" title={t('Profil')} named={false}>
         {workspace && <ProfileCover workspaceId={workspace.id} userId={viewer.author.id} />}
         <ProfilePicture author={viewer.author} name={name} detail={detail} />
       </SettingGroup>
       <ContactFields phone={user.phone} birthday={user.birthday} />
       <LinkedAccountsSection />
-      <SettingGroup id="anmeldung" title="Anmeldung" fill>
+      <SettingGroup id="anmeldung" title={t('Anmeldung')} fill>
         {desktop ? (
           // This local server has no login: the app's account is the one on its server.
           <CloudLoginRows />
         ) : (
-          <SettingRow label="Name, E-Mail und Passwort">
-            <SettingValue>Firmen-Anmeldung</SettingValue>
+          <SettingRow label={t('Name, E-Mail und Passwort')}>
+            <SettingValue>{t('Firmen-Anmeldung')}</SettingValue>
           </SettingRow>
         )}
         <ExportDataRow />

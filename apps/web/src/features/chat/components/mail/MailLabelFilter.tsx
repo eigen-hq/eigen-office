@@ -9,6 +9,7 @@ import {
 import { useBarMenu } from '@/lib/path-end';
 import { MAIL_LABELS } from '../../lib/mail-labels';
 import type { MailViewState } from '../../hooks/useMailView';
+import { t } from '@/lib/i18n';
 
 /**
  * „Filter“ beside „Neue Mail“ (the user, 2026-12-20): only the mails of the labels picked – several
@@ -18,19 +19,19 @@ import type { MailViewState } from '../../hooks/useMailView';
 export function MailLabelFilter({ view }: { view: MailViewState }) {
   const barMenu = useBarMenu();
   const picked = view.kinds.map((kind) => MAIL_LABELS[kind]?.name ?? kind);
-  const named = picked.length > 0 ? `Filter: ${picked.join(', ')}` : null;
+  const named = picked.length > 0 ? t('Filter: {{picked}}', { picked: picked.join(', ') }) : null;
   return (
     <DropdownMenuTrigger>
       <PageAction
         icon={<FunnelIcon />}
-        label={named ?? 'Nach Label filtern'}
-        word="Filter"
+        label={named ?? t('Nach Label filtern')}
+        word={t('Filter')}
         on={named !== null}
         className="shrink-0"
       />
       <DropdownMenu placement="bottom end" className="w-auto" {...barMenu}>
         <DropdownMenuGroup
-          aria-label="Label"
+          aria-label={t('Label')}
           selectionMode="multiple"
           selectedKeys={view.kinds}
           onSelectionChange={(keys) =>

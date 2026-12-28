@@ -2,6 +2,7 @@ import { useId, useState } from 'react';
 import type { CloudAreaColor, CloudNode } from '@slider/shared';
 import { AreaColorPicker } from '@/components/area-color-picker';
 import { ConfirmDialog } from '@/components/confirm-dialog';
+import { t } from '@/lib/i18n';
 
 /**
  * „Farbe“: a folder's colour – none (the plain folder), one on offer, or one of
@@ -21,9 +22,9 @@ export function FolderColorDialog({
   return (
     <ConfirmDialog
       onClose={onClose}
-      title="Farbe des Ordners"
+      title={t('Farbe des Ordners')}
       tone="primary"
-      confirmLabel="Sichern"
+      confirmLabel={t('Sichern')}
       onConfirm={() => onPick(color)}
     >
       <div className="flex flex-col gap-2">

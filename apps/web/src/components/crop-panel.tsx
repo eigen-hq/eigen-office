@@ -26,6 +26,7 @@ import { PanelBody, PanelFact, PanelFoot, PanelSection } from '@/components/pane
 import { PAGE_ROW_INSET, twoRowsClass } from '@/lib/page-row';
 import { cn } from '@/lib/utils';
 import { CheckIcon } from '@phosphor-icons/react';
+import { t } from '@/lib/i18n';
 
 /** The picture as `crop` shows it, filling its (clipping) frame – the stage's and every preview's. */
 function CropView({ image, crop }: { image: HTMLImageElement; crop: Crop }) {
@@ -100,7 +101,7 @@ export function CropPanel({
       onLeave={() => onApply(crop)}
       returnFocusTo={returnFocusTo}
       title={title}
-      description="Bild ziehen, mit dem Mausrad oder dem Regler zoomen."
+      description={t('Bild ziehen, mit dem Mausrad oder dem Regler zoomen.')}
     >
       {image && (
         <CropBody
@@ -224,7 +225,7 @@ function CropBody({
         <div
           ref={stageRef}
           role="img"
-          aria-label="Ausschnitt – Pfeiltasten verschieben, + und − zoomen"
+          aria-label={t('Ausschnitt – Pfeiltasten verschieben, + und − zoomen')}
           tabIndex={0}
           className="relative mx-auto aspect-square w-full max-w-sm shrink-0 cursor-grab touch-none overflow-hidden bg-muted outline-none focus-visible:ring-2 focus-visible:ring-ring/50 active:cursor-grabbing"
           style={{ borderRadius: round ? '50%' : '18.75%' }}
@@ -250,9 +251,9 @@ function CropBody({
             />
           )}
         </div>
-        <PanelFact label="Zoom" control>
+        <PanelFact label={t('Zoom')} control>
           <Slider
-            aria-label="Zoom"
+            aria-label={t('Zoom')}
             minValue={range.min}
             maxValue={range.max}
             step={(range.max - range.min) / 1000}
@@ -263,13 +264,13 @@ function CropBody({
           <Button
             variant="ghost"
             isDisabled={filled}
-            title="Füllt den Rahmen, mittig"
+            title={t('Füllt den Rahmen, mittig')}
             onPress={() => setCrop(filling)}
           >
-            Füllen
+            {t('Füllen')}
           </Button>
         </PanelFact>
-        <PanelSection title="Vorschau">
+        <PanelSection title={t('Vorschau')}>
           {/* The largest mark, one's own picture at 64px, is two rows high. */}
           <div className={cn('flex items-center gap-4', twoRowsClass, PAGE_ROW_INSET)}>
             {preview(<CropView image={image} crop={crop} />)}
@@ -278,11 +279,11 @@ function CropBody({
       </PanelBody>
       <PanelFoot>
         <Button variant="ghost" className="ml-auto" onPress={onCancel}>
-          Abbrechen
+          {t('Abbrechen')}
         </Button>
         <Button onPress={onApply}>
           <CheckIcon data-icon="inline-start" />
-          Übernehmen
+          {t('Übernehmen')}
         </Button>
       </PanelFoot>
     </>

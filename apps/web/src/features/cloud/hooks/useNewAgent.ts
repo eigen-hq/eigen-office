@@ -1,6 +1,7 @@
 import { useNavigate } from 'react-router';
 import { useNamedCloudAgent } from '@/lib/api';
 import { useCloud } from './useCloud';
+import { t } from '@/lib/i18n';
 
 /** In the history's entry: the agent was just made, its name is typed where it stands. */
 const NAMING = { naming: true };
@@ -15,7 +16,7 @@ export function useNewAgent(hrefOf: (id: string) => string) {
   return {
     busy: make.isPending,
     make: () =>
-      make.mutate('Neuer Agent', {
+      make.mutate(t('Neuer Agent'), {
         onSuccess: (agent) => void navigate(hrefOf(agent.id), { state: NAMING }),
         onError: (error) => ui.notify(error.message, 'danger'),
       }),

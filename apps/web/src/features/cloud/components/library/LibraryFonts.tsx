@@ -16,6 +16,7 @@ import { useCloud } from '../../hooks/useCloud';
 import { CopyIcon } from '@phosphor-icons/react';
 import { LibraryTiles } from './LibraryTiles';
 import { NoHits } from './NoHits';
+import { t } from '@/lib/i18n';
 
 type Font =
   | { id: string; name: string; node: CloudNode }
@@ -45,7 +46,7 @@ export function LibraryFonts({ query }: { query: string }) {
 
   const copyNames = (fonts: readonly Font[]) =>
     void copy(fonts.map(({ name }) => name).join('\n')).then((done) => {
-      if (!done) ui.notify('Der Name ließ sich nicht kopieren.', 'danger');
+      if (!done) ui.notify(t('Der Name ließ sich nicht kopieren.'), 'danger');
     });
   /** The files among those picked; `null` when something installed is picked with them. */
   const nodesOf = (fonts: readonly Font[]) => {
@@ -57,10 +58,10 @@ export function LibraryFonts({ query }: { query: string }) {
   const failed = files.isLoadingError ? files : installed.isLoadingError ? installed : null;
   if (failed)
     return <LoadFailed message={failed.error.message} onRetry={() => void failed.refetch()} />;
-  if (found.length === 0) return <NoHits label="Fonts" />;
+  if (found.length === 0) return <NoHits label={t('Fonts')} />;
   return (
     <LibraryTiles
-      label="Fonts"
+      label={t('Fonts')}
       items={found}
       query={query}
       idOf={(font) => font.id}
@@ -68,7 +69,7 @@ export function LibraryFonts({ query }: { query: string }) {
         const nodes = nodesOf(picked);
         return nodes
           ? ui.actionsFor(nodes)
-          : [{ label: 'Namen kopieren', icon: <CopyIcon />, onSelect: () => copyNames(picked) }];
+          : [{ label: t('Namen kopieren'), icon: <CopyIcon />, onSelect: () => copyNames(picked) }];
       }}
       remove={(picked) => {
         const nodes = nodesOf(picked);
@@ -86,7 +87,7 @@ export function LibraryFonts({ query }: { query: string }) {
               ...(ui.renaming?.where === 'list' &&
                 ui.renaming.id === font.id && {
                   naming: {
-                    label: 'Dateiname',
+                    label: t('Dateiname'),
                     maxLength: 255,
                     onDone: (name: string | null) => ui.endRename(font.node, name ?? undefined),
                   },
@@ -97,7 +98,11 @@ export function LibraryFonts({ query }: { query: string }) {
               name: font.name,
               picture: <FontSample path={installedFontPath(font.installed.file)} />,
               actions: [
-                { label: 'Name kopieren', icon: <CopyIcon />, onSelect: () => copyNames([font]) },
+                {
+                  label: t('Name kopieren'),
+                  icon: <CopyIcon />,
+                  onSelect: () => copyNames([font]),
+                },
               ],
             }
       }

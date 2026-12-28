@@ -15,6 +15,7 @@ import {
   ItemActions,
 } from '@/components/ui/item';
 import { ArrowUUpLeftIcon, ShieldIcon, UserMinusIcon } from '@phosphor-icons/react';
+import { t } from '@/lib/i18n';
 
 /**
  * One's rules for senders under „Postfächer“ – set in a mail's menu („Absender blockieren“,
@@ -29,7 +30,7 @@ export function MailRules() {
   if (!rules?.length) return null;
   const actionsFor = (rule: MailRule): MenuAction[] => [
     {
-      label: rule.kind === 'block' ? 'Nicht mehr blockieren' : 'Nicht mehr vertrauen',
+      label: rule.kind === 'block' ? t('Nicht mehr blockieren') : t('Nicht mehr vertrauen'),
       icon: <ArrowUUpLeftIcon />,
       onSelect: () =>
         remove.mutate(rule.id, {
@@ -39,8 +40,8 @@ export function MailRules() {
   ];
   return (
     <div className="flex flex-col gap-2">
-      <h2 className="px-2 text-base font-semibold text-foreground">Absender</h2>
-      <ItemGroup aria-label="Absender">
+      <h2 className="px-2 text-base font-semibold text-foreground">{t('Absender')}</h2>
+      <ItemGroup aria-label={t('Absender')}>
         {rules.map((rule) => (
           <Item
             key={rule.id}
@@ -59,9 +60,9 @@ export function MailRules() {
               <ItemDescription className="line-clamp-none truncate">
                 {[
                   rule.kind === 'block'
-                    ? 'Blockiert – landet in Spam'
-                    : 'Vertraut – nie in Spam, wenn die Absender-Domain bestätigt ist',
-                  rule.match === 'domain' ? 'Ganze Domain' : null,
+                    ? t('Blockiert – landet in Spam')
+                    : t('Vertraut – nie in Spam, wenn die Absender-Domain bestätigt ist'),
+                  rule.match === 'domain' ? t('Ganze Domain') : null,
                   formatRelativeTime(rule.createdAt),
                 ]
                   .filter(Boolean)
@@ -69,14 +70,17 @@ export function MailRules() {
               </ItemDescription>
             </ItemContent>
             <ItemActions>
-              <ActionMenu label={`Aktionen für ${rule.value}`} actions={actionsFor(rule)} />
+              <ActionMenu
+                label={t('Aktionen für {{value}}', { value: rule.value })}
+                actions={actionsFor(rule)}
+              />
             </ItemActions>
           </Item>
         ))}
       </ItemGroup>
       {menu.of && menu.at && (
         <ActionContextMenu
-          label={`Aktionen für ${menu.of.value}`}
+          label={t('Aktionen für {{value}}', { value: menu.of.value })}
           at={menu.at}
           onClose={menu.close}
           actions={actionsFor(menu.of)}

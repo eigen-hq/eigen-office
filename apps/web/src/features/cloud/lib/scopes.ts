@@ -2,6 +2,7 @@ import { useSearchParams } from 'react-router';
 import type { CloudArea } from '@slider/shared';
 import { useSearchParam } from '@/hooks/use-search-param';
 import { ALL_SCOPE, SCOPE_PARAM, WORKSPACE_SCOPE } from '@/lib/routes';
+import { t } from '@/lib/i18n';
 
 export { ALL_SCOPE, SCOPE_PARAM, WORKSPACE_SCOPE };
 export const OWN_SCOPE = 'meine';
@@ -30,7 +31,7 @@ const PROJECT_PARAM = 'projekt';
  * A to-do in no project (the user, 2026-12-21: a place starts with none – no „Standard“ of its
  * own, an area or one's own).
  */
-export const NO_PROJECT = 'Kein Projekt';
+export const NO_PROJECT = t('Kein Projekt');
 
 export const useProjectParam = () => useSearchParam(PROJECT_PARAM, { replace: true });
 
@@ -54,10 +55,10 @@ export function scopeTabs(
   ownName: string,
 ) {
   const tabs: ScopeTab[] = [
-    { key: ALL_SCOPE, label: 'Alle' },
+    { key: ALL_SCOPE, label: t('Alle') },
     // One's own area, by its name – renamed, renamed here too (the user, 2026-12-21).
-    { key: OWN_SCOPE, label: ownName, hint: 'Nur du siehst sie' },
-    { key: WORKSPACE_SCOPE, label: workspaceName, hint: 'Alle im Workspace sehen sie' },
+    { key: OWN_SCOPE, label: ownName, hint: t('Nur du siehst sie') },
+    { key: WORKSPACE_SCOPE, label: workspaceName, hint: t('Alle im Workspace sehen sie') },
     // One in „Archiv“ only while it is the one open.
     ...areas
       .filter((area) => !area.root && (!area.archived || area.id === scope))

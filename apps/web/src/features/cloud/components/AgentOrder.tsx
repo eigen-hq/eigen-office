@@ -14,6 +14,7 @@ import { AgentAvatar } from './AgentAvatar';
 import { AgentComposer } from './AgentComposer';
 import { Picker, PickItem, PickList } from './todos/TodoList';
 import { CaretDownIcon, ListPlusIcon, RobotIcon } from '@phosphor-icons/react';
+import { t } from '@/lib/i18n';
 
 /*
  * „Neuer Auftrag“ on „Agenten“ and in an area: the button in the row under the title, as „Neue
@@ -72,7 +73,7 @@ type Ordering = ReturnType<typeof useAgentOrdering>;
 
 export function NewOrderButton({
   ordering,
-  word = 'Neu',
+  word = t('Neu'),
 }: {
   ordering: Ordering;
   /** Under its icon in the phone's bar, where „Neuer Agent“ stands beside it. */
@@ -80,7 +81,7 @@ export function NewOrderButton({
 }) {
   return (
     <HeadButton
-      label="Neuer Auftrag"
+      label={t('Neuer Auftrag')}
       word={word}
       icon={ListPlusIcon}
       onPress={() => ordering.setOpen(true)}
@@ -92,15 +93,15 @@ export function NewOrderButton({
 function AgentPicker({ ordering }: { ordering: Ordering }) {
   const { list, to, fresh, pick } = ordering;
   const groups = [
-    { title: 'Nur du liest mit', list: list.filter((each) => !each.agent?.shared) },
-    { title: 'Andere lesen mit', list: list.filter((each) => each.agent?.shared) },
+    { title: t('Nur du liest mit'), list: list.filter((each) => !each.agent?.shared) },
+    { title: t('Andere lesen mit'), list: list.filter((each) => each.agent?.shared) },
   ].filter((group) => group.list.length > 0);
-  const name = fresh ? 'Neuer Agent' : (to?.name ?? '');
+  const name = fresh ? t('Neuer Agent') : (to?.name ?? '');
   return (
     <Picker
       wide
       fluid
-      label={`Geht an: ${name}`}
+      label={t('Geht an: {{name}}', { name })}
       disabled={false}
       trigger={
         <>
@@ -112,7 +113,7 @@ function AgentPicker({ ordering }: { ordering: Ordering }) {
     >
       {(close) => (
         <PickList
-          label="Agent"
+          label={t('Agent')}
           picked={[fresh ? NEW_AGENT : (to?.key ?? '')]}
           onPick={(key) => {
             close();
@@ -133,7 +134,7 @@ function AgentPicker({ ordering }: { ordering: Ordering }) {
             </ListBoxSection>
           ))}
           <ListBoxSeparator />
-          <PickItem id={NEW_AGENT} label="Neuer Agent" icon={<RobotIcon />} />
+          <PickItem id={NEW_AGENT} label={t('Neuer Agent')} icon={<RobotIcon />} />
         </PickList>
       )}
     </Picker>
@@ -190,7 +191,7 @@ function OrderField({
       key={draft}
       top
       autoFocus
-      placeholder="Was soll erledigt werden?"
+      placeholder={t('Was soll erledigt werden?')}
       onEscape={onEscape}
       leading={<AgentPicker ordering={ordering} />}
       // An area's own draft – on „Entwürfe“ by its name, a click comes back here.

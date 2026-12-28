@@ -1,8 +1,6 @@
 import { useState, type ReactNode } from 'react';
 import {
   TODO_PRIORITIES,
-  TODO_PRIORITY_LABELS,
-  TODO_STATUS_LABELS,
   TODO_STATUSES,
   waitsFor,
   type CloudPerson,
@@ -31,6 +29,8 @@ import {
 import { PriorityMark, StatusMark } from './TodoMarks';
 import { peopleFor } from './TodoList';
 import { useTodoTriage } from './useTodoTriage';
+import { t } from '@/lib/i18n';
+import { TODO_STATUS_LABELS, TODO_PRIORITY_LABELS } from '@/lib/labels';
 
 /**
  * „Aufgabe löschen?“ – asked the same for one (its menu) and for several picked together. Their
@@ -50,10 +50,14 @@ export function DeleteTodosDialog({
   return (
     <ConfirmDialog
       onClose={onClose}
-      title={single ? `„${first.title}“ löschen?` : `${todos.length} Aufgaben löschen?`}
+      title={
+        single
+          ? t('„{{title}}“ löschen?', { title: first.title })
+          : t('{{todos}} Aufgaben löschen?', { todos: todos.length })
+      }
       description={
         single ? (
-          'Die Aufgabe ist dann für alle weg.'
+          t('Die Aufgabe ist dann für alle weg.')
         ) : (
           <div className="flex flex-col gap-2">
             <ul className="flex flex-col gap-0.5 text-foreground">
@@ -63,11 +67,11 @@ export function DeleteTodosDialog({
                 </li>
               ))}
             </ul>
-            <span>Sie sind dann für alle weg.</span>
+            <span>{t('Sie sind dann für alle weg.')}</span>
           </div>
         )
       }
-      confirmLabel="Löschen"
+      confirmLabel={t('Löschen')}
       confirmIcon={TrashIcon}
       onConfirm={() => {
         onClose();
@@ -104,12 +108,12 @@ export function TodoActions({
   const actions: MenuAction[] = [
     ...(waiting
       ? [
-          { label: 'Annehmen', icon: <CheckIcon />, onSelect: () => triage.accept([todo]) },
-          { label: 'Ablehnen', icon: <XCircleIcon />, onSelect: () => triage.decline([todo]) },
+          { label: t('Annehmen'), icon: <CheckIcon />, onSelect: () => triage.accept([todo]) },
+          { label: t('Ablehnen'), icon: <XCircleIcon />, onSelect: () => triage.decline([todo]) },
         ]
       : []),
     {
-      label: 'Löschen',
+      label: t('Löschen'),
       icon: <TrashIcon />,
       tone: 'danger',
       divider: waiting,
@@ -118,10 +122,10 @@ export function TodoActions({
   ];
   return (
     <>
-      {button && <ActionMenu label="Mehr zur Aufgabe" actions={actions} />}
+      {button && <ActionMenu label={t('Mehr zur Aufgabe')} actions={actions} />}
       {contextAt && onContextClose && (
         <ActionContextMenu
-          label={`Aktionen für „${todo.title}“`}
+          label={t('Aktionen für „{{title}}“', { title: todo.title })}
           actions={actions}
           at={contextAt}
           onClose={onContextClose}
@@ -151,7 +155,7 @@ export function useTodoPicks(todos: readonly Todo[]): { picks: CloudPicks; dialo
   return {
     picks: {
       ids: todos.map((todo) => todo.id),
-      label: 'Ausgewählte Aufgaben',
+      label: t('Ausgewählte Aufgaben'),
       actions: (ids) => {
         const picked = pickedOf(ids);
         const editable = picked.filter((todo) => todo.canEdit);
@@ -197,7 +201,7 @@ export function useTodoPicks(todos: readonly Todo[]): { picks: CloudPicks; dialo
           places.size === 1 ? projects.filter((each) => each.areaId === (place ?? null)) : null;
         const days: [string, string | null][] = [
           ...quickDays().map(([label, day]): [string, string] => [label, iso(day)]),
-          ['Kein Datum', null],
+          [t('Kein Datum'), null],
         ];
         // In the „Eingang“: taken in or declined together.
         const waiting = editable.filter((todo) => waitsFor(todo, ui.userId));
@@ -205,12 +209,12 @@ export function useTodoPicks(todos: readonly Todo[]): { picks: CloudPicks; dialo
           waiting.length > 0
             ? [
                 {
-                  label: withCount('Annehmen', waiting.length, picked.length),
+                  label: withCount(t('Annehmen'), waiting.length, picked.length),
                   icon: <CheckIcon />,
                   onSelect: () => inbox.accept(waiting),
                 },
                 {
-                  label: withCount('Ablehnen', waiting.length, picked.length),
+                  label: withCount(t('Ablehnen'), waiting.length, picked.length),
                   icon: <XCircleIcon />,
                   onSelect: () => inbox.decline(waiting),
                 },
@@ -219,7 +223,7 @@ export function useTodoPicks(todos: readonly Todo[]): { picks: CloudPicks; dialo
         return [
           ...triage,
           {
-            label: label('Status'),
+            label: label(t('Status')),
             icon: <StatusMark status="in_progress" />,
             disabled: none,
             onSelect: () => undefined,
@@ -230,7 +234,7 @@ export function useTodoPicks(todos: readonly Todo[]): { picks: CloudPicks; dialo
             })),
           },
           {
-            label: label('Priorität'),
+            label: label(t('Priorität')),
             icon: <PriorityMark priority={3} />,
             disabled: none,
             onSelect: () => undefined,
@@ -241,18 +245,21 @@ export function useTodoPicks(todos: readonly Todo[]): { picks: CloudPicks; dialo
             })),
           },
           {
-            label: label('Zuständig'),
+            label: label(t('Zuständig')),
             icon: <UserIcon />,
             disabled: none,
             onSelect: () => undefined,
             submenu: [
               {
-                label: 'Niemand',
+                label: t('Niemand'),
                 icon: <UserIcon />,
                 onSelect: set({ assigneeIds: [] }, (todo) => todo.assignees.length === 0),
               },
               ...candidates.map((person, at) => ({
-                label: person.id === ui.userId ? `${person.name} (ich)` : person.name,
+                label:
+                  person.id === ui.userId
+                    ? t('{{name}} (ich)', { name: person.name })
+                    : person.name,
                 key: person.id,
                 icon: <UserAvatar author={person} size="sm" />,
                 divider: at === 0,
@@ -261,7 +268,7 @@ export function useTodoPicks(todos: readonly Todo[]): { picks: CloudPicks; dialo
             ],
           },
           {
-            label: label('Fällig'),
+            label: label(t('Fällig')),
             icon: <ClockIcon />,
             disabled: none,
             onSelect: () => undefined,
@@ -275,7 +282,7 @@ export function useTodoPicks(todos: readonly Todo[]): { picks: CloudPicks; dialo
           ...(placeProjects
             ? [
                 {
-                  label: label('Projekt'),
+                  label: label(t('Projekt')),
                   icon: <LayoutIcon />,
                   disabled: none,
                   onSelect: () => undefined,
@@ -299,7 +306,7 @@ export function useTodoPicks(todos: readonly Todo[]): { picks: CloudPicks; dialo
               ]
             : []),
           {
-            label: label('Löschen'),
+            label: label(t('Löschen')),
             icon: <TrashIcon />,
             tone: 'danger',
             divider: true,

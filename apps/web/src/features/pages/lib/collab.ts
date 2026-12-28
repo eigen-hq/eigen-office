@@ -31,6 +31,7 @@ import { bringPage, isToBring, keepAsNote } from './make-page';
 import { openPageStore } from './page-store';
 import { penBusy, subscribePen } from './pen';
 import { PRODUCT_NAME } from '@slider/shared';
+import { t } from '@/lib/i18n';
 
 /*
  * A page open in the browser: the page's Yjs document, shared with everyone on it through the
@@ -593,7 +594,9 @@ export class PageCollab {
     if (answer.schema !== PAGE_SCHEMA_VERSION) {
       this.outdated = true;
       this.options.onRefused(
-        `${PRODUCT_NAME} wurde erneuert. Lade die Seite neu, um weiterzuschreiben.`,
+        t('{{productName}} wurde erneuert. Lade die Seite neu, um weiterzuschreiben.', {
+          productName: PRODUCT_NAME,
+        }),
       );
     }
     const update = fromBase64(answer.update);

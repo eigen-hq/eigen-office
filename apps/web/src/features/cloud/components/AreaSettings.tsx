@@ -16,6 +16,7 @@ import { useSetCloudAreaCover } from '@/lib/api';
 import { useCloud } from '../hooks/useCloud';
 import { hasAreaAccess } from './AreaDialog';
 import { canHaveAreasUnder, isWorkspaceOwn, withOwnArea } from '../lib/areas';
+import { t } from '@/lib/i18n';
 
 /**
  * An area's one menu at its head's end, on each of its tabs – as Post's „Einstellungen“ (the
@@ -49,18 +50,30 @@ export function useAreaSettings(area: CloudArea | null): {
   const areas = withOwnArea(ui.home) ?? [];
   const actions: MenuAction[] = [
     ...(canHaveAreasUnder(areas, area)
-      ? [{ label: 'Neuer Unterbereich', icon: <UsersFourIcon />, onSelect: () => ui.newArea(area) }]
+      ? [
+          {
+            label: t('Neuer Unterbereich'),
+            icon: <UsersFourIcon />,
+            onSelect: () => ui.newArea(area),
+          },
+        ]
       : []),
     ...(area.root || area.personal
       ? []
-      : [{ label: 'Personen …', icon: <UsersIcon />, onSelect: () => ui.areaPeople(area) }]),
+      : [{ label: t('Personen …'), icon: <UsersIcon />, onSelect: () => ui.areaPeople(area) }]),
     // Its name typed in its own row in the column, as a new one's (the user, 2026-12-21). The
     // workspace's own is called as the workspace, always (the user, 2026-12-25).
     ...(isWorkspaceOwn(area)
       ? []
-      : [{ label: 'Umbenennen', icon: <PencilSimpleIcon />, onSelect: () => ui.renameArea(area) }]),
+      : [
+          {
+            label: t('Umbenennen'),
+            icon: <PencilSimpleIcon />,
+            onSelect: () => ui.renameArea(area),
+          },
+        ]),
     ...(hasAreaAccess(area)
-      ? [{ label: 'Zugriff …', icon: <LockSimpleIcon />, onSelect: () => ui.editArea(area) }]
+      ? [{ label: t('Zugriff …'), icon: <LockSimpleIcon />, onSelect: () => ui.editArea(area) }]
       : []),
     ...asGroup(cover.actions),
     ...(isWorkspaceOwn(area) || area.personal
@@ -72,20 +85,20 @@ export function useAreaSettings(area: CloudArea | null): {
             : [
                 area.archived
                   ? {
-                      label: 'Wiederherstellen',
+                      label: t('Wiederherstellen'),
                       icon: <ClockCounterClockwiseIcon />,
                       divider: true,
                       onSelect: () => ui.archiveArea(area, false),
                     }
                   : {
-                      label: 'Archivieren',
+                      label: t('Archivieren'),
                       icon: <ArchiveIcon />,
                       divider: true,
                       onSelect: () => ui.archiveArea(area, true),
                     },
               ]),
           {
-            label: 'Löschen',
+            label: t('Löschen'),
             icon: <TrashIcon />,
             tone: 'danger' as const,
             divider: area.archived && !area.archivedItself,
@@ -96,7 +109,7 @@ export function useAreaSettings(area: CloudArea | null): {
   return {
     menu: (
       <>
-        <ActionMenu label="Einstellungen" triggerIcon={GearSixIcon} actions={actions} />
+        <ActionMenu label={t('Einstellungen')} triggerIcon={GearSixIcon} actions={actions} />
         {cover.picker}
       </>
     ),
@@ -125,7 +138,7 @@ export function AreaContextMenu({
     <>
       {area && at && settings.actions.length > 0 && (
         <ActionContextMenu
-          label={`Aktionen für den Bereich ${area.name}`}
+          label={t('Aktionen für den Bereich {{name}}', { name: area.name })}
           actions={settings.actions}
           at={at}
           onClose={onClose}

@@ -45,6 +45,7 @@ import { ChatSign, chatName, useChatActions, useChatPath } from './ChatActions';
 import { ActionContextMenu } from '@/components/action-menu';
 import { FolderIcon, PushPinIcon } from '@phosphor-icons/react';
 import type { BarIcon } from '@/shell/SideBarPlaces';
+import { t } from '@/lib/i18n';
 
 /**
  * A row of the side bar as a place to drop onto: what is dragged inside the page goes to
@@ -342,10 +343,10 @@ function PinRow({ pin, isCurrent }: { pin: CloudPin; isCurrent: boolean }) {
       </BarRow>
       {menu.at && (
         <ActionContextMenu
-          label={`Aktionen für den Ordner ${pin.name}`}
+          label={t('Aktionen für den Ordner {{name}}', { name: pin.name })}
           actions={[
             {
-              label: 'Lösen',
+              label: t('Lösen'),
               icon: <PushPinIcon />,
               onSelect: () =>
                 unpin.mutate(
@@ -401,7 +402,7 @@ function ChatRow({ chat, isCurrent }: { chat: MailThreadSummary; isCurrent: bool
       </BarRow>
       {menu.at && (
         <ActionContextMenu
-          label={`Aktionen für „${name}“`}
+          label={t('Aktionen für „{{name}}“', { name })}
           actions={actions}
           at={menu.at}
           onClose={menu.close}
@@ -476,7 +477,7 @@ export function CloudSidebar({
   return (
     <Folded value={look}>
       <nav
-        aria-label="Workspace"
+        aria-label={t('Workspace')}
         {...(!(customizing && !folded) && placesMenu.groundProps)}
         className={cn(sideBarNav(folded, look), ROW_MENU_CLASS, className)}
         style={{ ...glide.style, ...ground.style }}
@@ -531,14 +532,14 @@ export function CloudSidebar({
                       look && foldedHide,
                     )}
                   >
-                    <SidebarGroupLabel>Angepinnt</SidebarGroupLabel>
+                    <SidebarGroupLabel>{t('Angepinnt')}</SidebarGroupLabel>
                   </div>
                   {look && (
                     <div className="mx-2 hidden h-8 shrink-0 items-center pointer-coarse:h-9 bar-beside:flex">
                       <div className="flex-1 border-t border-border" />
                     </div>
                   )}
-                  <Tree aria-label="Angepinnt" selectedRoute={pinRoute}>
+                  <Tree aria-label={t('Angepinnt')} selectedRoute={pinRoute}>
                     {home.pins.map((pin) => (
                       <PinItem key={pin.id} pin={pin} />
                     ))}
@@ -551,7 +552,7 @@ export function CloudSidebar({
             {chatUi && chats.length > 0 && (
               <>
                 <div className="h-8 pointer-coarse:h-9 shrink-0" />
-                <Tree aria-label="Chats" selectedRoute={chatRoute} className="shrink-0">
+                <Tree aria-label={t('Chats')} selectedRoute={chatRoute} className="shrink-0">
                   {chats.map((chat) => (
                     <ChatItem key={chat.id} chat={chat} to={chatPath(chat)} />
                   ))}

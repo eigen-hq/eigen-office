@@ -3,6 +3,7 @@ import { cloudBaseName, cloudNameSchema, type CloudNode } from '@slider/shared';
 import { cn } from '@/lib/utils';
 import { useCloud } from '../hooks/useCloud';
 import { Input } from '@/components/ui/input';
+import { said, t } from '@/lib/i18n';
 
 /**
  * „Umbenennen“ in place: the name itself turns into a field.
@@ -64,7 +65,7 @@ export function NodeNameInput({
     if (name.trim() === '' || name.trim() === shown) return finish();
     const parsed = cloudNameSchema.safeParse(`${name.trim()}${ending}`);
     if (!parsed.success) {
-      ui.notify(parsed.error.issues[0]?.message ?? 'Dieser Name geht nicht.', 'danger');
+      ui.notify(said(parsed.error.issues[0]?.message ?? 'Dieser Name geht nicht.'), 'danger');
       // Left the field with a name that cannot be: the old one stays.
       if (document.activeElement !== ref.current) finish();
       return;
@@ -96,7 +97,7 @@ export function NodeNameInput({
       onPointerDown={(event) => event.stopPropagation()}
       maxLength={200}
       placeholder={fresh ? node.name : undefined}
-      aria-label={node.kind === 'folder' ? 'Name des Ordners' : 'Name der Datei'}
+      aria-label={node.kind === 'folder' ? t('Name des Ordners') : t('Name der Datei')}
       className={cn('relative z-10 w-full min-w-0', className)}
     />
   );

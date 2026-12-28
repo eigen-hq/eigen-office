@@ -24,6 +24,7 @@ import { useShownThread } from '../hooks/useShownThread';
 import { Composer } from './Composer';
 import { ForwardDialog } from './ForwardDialog';
 import { MessageList } from './MessageList';
+import { t } from '@/lib/i18n';
 
 /** The thread: its message, the answers under it, the field – as the conversation beside it. */
 function ThreadBody({ thread, onClose }: { thread: ChatThread; onClose: () => void }) {
@@ -44,7 +45,7 @@ function ThreadBody({ thread, onClose }: { thread: ChatThread; onClose: () => vo
     workspaceId,
     keep: `chat:thread:${root.id}`,
     onError: (text, again) =>
-      ui.notify(text, 'danger', again && { label: 'Erneut versuchen', run: again }),
+      ui.notify(text, 'danger', again && { label: t('Erneut versuchen'), run: again }),
   });
   // Come from a search's hit: at that message.
   const found = (useLocation().state as { message?: string } | null)?.message;
@@ -107,8 +108,8 @@ function ThreadBody({ thread, onClose }: { thread: ChatThread; onClose: () => vo
               <Composer
                 // Kept in this browser: „Entwürfe“ lists conversations.
                 conversationId={`thread:${root.id}`}
-                label="Im Thread antworten"
-                placeholder="Im Thread antworten"
+                label={t('Im Thread antworten')}
+                placeholder={t('Im Thread antworten')}
                 people={(ui.home?.people ?? []).filter((person) => person.id !== ui.me.id)}
                 onSend={send}
                 everyone
@@ -124,9 +125,9 @@ function ThreadBody({ thread, onClose }: { thread: ChatThread; onClose: () => vo
       {forwarding && <ForwardDialog {...forwarding} onClose={() => setForwarding(null)} />}
       {deleting && (
         <ConfirmDialog
-          title="Nachricht löschen?"
-          description="Sie verschwindet für alle in dieser Unterhaltung."
-          confirmLabel="Löschen"
+          title={t('Nachricht löschen?')}
+          description={t('Sie verschwindet für alle in dieser Unterhaltung.')}
+          confirmLabel={t('Löschen')}
           onClose={() => setDeleting(null)}
           onConfirm={() => {
             setDeleting(null);
@@ -153,10 +154,16 @@ export function ThreadPanel() {
   return (
     <PanelPresence>
       {/* Its messages go on to the sheet's edge, under the field. */}
-      <SidePanel aria-label="Thread" onClose={close} className="pb-0">
+      <SidePanel aria-label={t('Thread')} onClose={close} className="pb-0">
         <PanelHead
-          title={answers > 0 ? `Thread | ${pluralize(answers, 'Antwort', 'Antworten')}` : 'Thread'}
-          closeLabel="Thread schließen (Esc)"
+          title={
+            answers > 0
+              ? t('Thread | {{amount}}', {
+                  amount: pluralize(answers, t('Antwort'), t('Antworten')),
+                })
+              : t('Thread')
+          }
+          closeLabel={t('Thread schließen (Esc)')}
           onClose={close}
         />
         {thread.data ? (

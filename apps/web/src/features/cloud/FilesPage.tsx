@@ -58,6 +58,7 @@ import {
   UploadSimpleIcon,
   UserPlusIcon,
 } from '@phosphor-icons/react';
+import { t } from '@/lib/i18n';
 
 /** The columns' folders last open in each place. */
 const lastTrails = new Map<string, readonly string[]>();
@@ -347,7 +348,7 @@ function Place({
   // As columns an area opens beside at a click, as a folder there.
   const areaKeys = asColumns ? undefined : areasShown.map(areaKey);
 
-  const subtitle = data?.sharedBy ? `Geteilt von ${data.sharedBy.name}` : null;
+  const subtitle = data?.sharedBy ? t('Geteilt von {{name}}', { name: data.sharedBy.name }) : null;
 
   // Without any files to show: they load, could not, or nothing lies here.
   const instead = pending ? (
@@ -362,19 +363,21 @@ function Place({
   ) : all.length === 0 && under.length === 0 ? (
     <Empty
       icon={folder ? FolderOpenIcon : CloudIcon}
-      title="Noch nichts hier"
+      title={t('Noch nichts hier')}
       message={
-        target ? 'Zieh Dateien oder ganze Ordner hierher.' : 'Hier wurde noch nichts abgelegt.'
+        target
+          ? t('Zieh Dateien oder ganze Ordner hierher.')
+          : t('Hier wurde noch nichts abgelegt.')
       }
       action={
         target && (
           <div className="flex gap-2">
             <Button onPress={() => ui.pickAndUpload(target)} size="lg">
               <UploadSimpleIcon data-icon="inline-start" />
-              Dateien hochladen
+              {t('Dateien hochladen')}
             </Button>
             <Button variant="secondary" onPress={() => ui.newFolder(target)} size="lg">
-              Neuer Ordner
+              {t('Neuer Ordner')}
               <FolderIcon data-icon="inline-end" />
             </Button>
           </div>
@@ -386,8 +389,8 @@ function Place({
     needle && named.length === 0 && areasFound.length === 0 ? (
       <Empty
         icon={MagnifyingGlassIcon}
-        title={`Keine Treffer für „${query.trim()}“`}
-        message="Gesucht wird in den Namen von dem, was hier liegt."
+        title={t('Keine Treffer für „{{query}}“', { query: query.trim() })}
+        message={t('Gesucht wird in den Namen von dem, was hier liegt.')}
       />
     ) : null;
   // Its lists are tabs – on an area's page within the area's own –, the views the last of them.
@@ -411,7 +414,7 @@ function Place({
         overview && across
           ? FILES_NAME
           : overview || (atAreaTop && area)
-            ? `${overview?.title ?? area?.name} | Dateien`
+            ? t('{{title}} | Dateien', { title: overview?.title ?? area?.name })
             : name
       }
       title={
@@ -450,7 +453,7 @@ function Place({
           {folder && editable && ui.home?.sharing && (
             <Button variant="outline" onPress={() => ui.share(folder)}>
               <UserPlusIcon data-icon="inline-start" />
-              Teilen
+              {t('Teilen')}
             </Button>
           )}
           {/* An area's top: its „Einstellungen“, as on its other tabs. */}
@@ -462,7 +465,9 @@ function Place({
           lead={overview || atAreaTop ? <FileListTabs lists={lists} /> : undefined}
           search={
             <ViewSearch
-              label={`${across ? 'Dateien' : name || 'Ordner'} durchsuchen`}
+              label={t('{{value}} durchsuchen', {
+                value: across ? t('Dateien') : name || t('Ordner'),
+              })}
               value={query}
               onChange={setQuery}
               fill
@@ -476,21 +481,21 @@ function Place({
           action={(tight) =>
             target ? (
               <ActionMenu
-                label="Hinzufügen"
+                label={t('Hinzufügen')}
                 actions={filesInto(ui, target)}
                 className="shrink-0"
                 triggerVariant="default"
-                triggerText={tight ? undefined : 'Hinzufügen'}
+                triggerText={tight ? undefined : t('Hinzufügen')}
                 triggerIcon={PlusIcon}
                 // „Hinzufügen“ is cut off in the phone's bar beside „Sortieren“ (tiles).
-                triggerWord="Neu"
+                triggerWord={t('Neu')}
               />
             ) : (
               inTrash &&
               all.length > 0 && (
                 <HeadButton
-                  label="Alles endgültig löschen"
-                  word="Leeren"
+                  label={t('Alles endgültig löschen')}
+                  word={t('Leeren')}
                   icon={TrashIcon}
                   tight={tight}
                   variant="ghost"
@@ -556,7 +561,7 @@ function FileListTabs({
 }) {
   return (
     <SegmentedControl
-      label="Dateien zeigen"
+      label={t('Dateien zeigen')}
       value={list}
       onChange={setList}
       // „Papierkorb“ with its name too, as in Post (the user, 2026-12-24).

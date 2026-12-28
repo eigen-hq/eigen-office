@@ -1,3 +1,4 @@
+import { t } from '@/lib/i18n';
 import { useSyncExternalStore } from 'react';
 import {
   BellIcon,
@@ -18,13 +19,13 @@ import {
 
 /** The tabs of „Einstellungen“, by what is in them, in their order; Post and Dateien with their places' icons. */
 export const PREFERENCE_TABS = [
-  { id: 'profil', title: 'Profil', icon: UserIcon },
-  { id: 'workspace', title: 'Workspace', icon: BuildingsIcon },
-  { id: 'darstellung', title: 'Darstellung', icon: PaletteIcon },
-  { id: 'mitteilungen', title: 'Benachrichtigungen', icon: BellIcon },
-  { id: 'post', title: 'Post', icon: MailboxIcon },
-  { id: 'dateien', title: 'Dateien', icon: FoldersIcon },
-  { id: 'info', title: 'Info', icon: InfoIcon },
+  { id: 'profil', title: t('Profil'), icon: UserIcon },
+  { id: 'workspace', title: t('Workspace'), icon: BuildingsIcon },
+  { id: 'darstellung', title: t('Darstellung'), icon: PaletteIcon },
+  { id: 'mitteilungen', title: t('Benachrichtigungen'), icon: BellIcon },
+  { id: 'post', title: t('Post'), icon: MailboxIcon },
+  { id: 'dateien', title: t('Dateien'), icon: FoldersIcon },
+  { id: 'info', title: t('Info'), icon: InfoIcon },
 ] as const;
 
 export type PreferenceTab = (typeof PREFERENCE_TABS)[number]['id'];

@@ -18,22 +18,28 @@ import { PanelFact } from '@/components/panel';
 import { Label } from '@/components/ui/label';
 import { ConfirmDialog } from '@/components/confirm-dialog';
 import { TrashIcon } from '@phosphor-icons/react';
+import { t } from '@/lib/i18n';
 
 /** What „Wiederholen“ offers – a series made elsewhere (every 3 weeks) is named as it is. */
 const CHOICES: { label: string; repeat: Omit<EventRepeat, 'until'> | null }[] = [
-  { label: 'Nie', repeat: null },
-  { label: 'Täglich', repeat: { freq: 'daily', interval: 1 } },
-  { label: 'Werktags', repeat: { freq: 'weekly', interval: 1, days: [0, 1, 2, 3, 4] } },
-  { label: 'Wöchentlich', repeat: { freq: 'weekly', interval: 1 } },
-  { label: 'Alle 2 Wochen', repeat: { freq: 'weekly', interval: 2 } },
-  { label: 'Monatlich', repeat: { freq: 'monthly', interval: 1 } },
-  { label: 'Jährlich', repeat: { freq: 'yearly', interval: 1 } },
+  { label: t('Nie'), repeat: null },
+  { label: t('Täglich'), repeat: { freq: 'daily', interval: 1 } },
+  { label: t('Werktags'), repeat: { freq: 'weekly', interval: 1, days: [0, 1, 2, 3, 4] } },
+  { label: t('Wöchentlich'), repeat: { freq: 'weekly', interval: 1 } },
+  { label: t('Alle 2 Wochen'), repeat: { freq: 'weekly', interval: 2 } },
+  { label: t('Monatlich'), repeat: { freq: 'monthly', interval: 1 } },
+  { label: t('Jährlich'), repeat: { freq: 'yearly', interval: 1 } },
 ];
 
 /** „Ohne Ende“ in its list, beside the calendar for the day it ends. */
 const NO_END = 'ohne-ende';
 
-const UNITS = { daily: 'Tage', weekly: 'Wochen', monthly: 'Monate', yearly: 'Jahre' } as const;
+const UNITS = {
+  daily: t('Tage'),
+  weekly: t('Wochen'),
+  monthly: t('Monate'),
+  yearly: t('Jahre'),
+} as const;
 
 const daysOf = (repeat: Pick<EventRepeat, 'days'>) =>
   [...new Set(repeat.days ?? [])].sort((a, b) => a - b).join(',');
@@ -45,12 +51,12 @@ const sameRule = (a: Omit<EventRepeat, 'until'> | null, b: EventRepeat | null) =
 /** „Wöchentlich“, „Alle 3 Wochen (Mo, Mi)“ – how a series repeats, in words. */
 function repeatLabel(repeat: EventRepeat | null): string {
   const named = CHOICES.find((choice) => sameRule(choice.repeat, repeat));
-  if (named || !repeat) return named?.label ?? 'Nie';
+  if (named || !repeat) return named?.label ?? t('Nie');
   const base =
     repeat.interval === 1
       ? (CHOICES.find((choice) => choice.repeat?.freq === repeat.freq && !choice.repeat.days)
           ?.label ?? '')
-      : `Alle ${repeat.interval} ${UNITS[repeat.freq]}`;
+      : t('Alle {{interval}} {{units}}', { interval: repeat.interval, units: UNITS[repeat.freq] });
   const days = repeat.days?.length
     ? ` (${[...repeat.days]
         .sort((a, b) => a - b)
@@ -77,9 +83,9 @@ export function RepeatField({
   onChange: (repeat: EventRepeat | null) => void;
 }) {
   return (
-    <PanelFact label="Wiederholen" control>
+    <PanelFact label={t('Wiederholen')} control>
       <Select
-        aria-label="Wiederholen"
+        aria-label={t('Wiederholen')}
         isDisabled={disabled}
         // A series made elsewhere („Alle 3 Wochen“) is none of them: nothing ticked.
         value={repeatLabel(repeat)}
@@ -89,7 +95,10 @@ export function RepeatField({
           onChange(choice.repeat && { ...choice.repeat, until: repeat?.until ?? null });
         }}
       >
-        <SelectTrigger aria-label={`Wiederholen: ${repeatLabel(repeat)}`} className="w-fit">
+        <SelectTrigger
+          aria-label={t('Wiederholen: {{repeatLabel}}', { repeatLabel: repeatLabel(repeat) })}
+          className="w-fit"
+        >
           <SelectValue className="contents">
             {() => (
               <span className={repeat ? 'text-foreground' : 'text-muted-foreground'}>
@@ -110,26 +119,30 @@ export function RepeatField({
       </Select>
       {repeat && (
         <Picker
-          label={`Endet: ${repeat.until ? longDate.format(at(repeat.until)) : 'nie'}`}
+          label={t('Endet: {{value}}', {
+            value: repeat.until ? longDate.format(at(repeat.until)) : t('nie'),
+          })}
           calendar
           disabled={disabled}
           trigger={
             <span className="text-foreground tabular-nums">
-              {repeat.until ? `bis ${longDate.format(at(repeat.until))}` : 'ohne Ende'}
+              {repeat.until
+                ? t('bis {{at}}', { at: longDate.format(at(repeat.until)) })
+                : t('ohne Ende')}
             </span>
           }
         >
           {(close) => (
             <div className="flex flex-col gap-1">
               <PickList
-                label="Endet"
+                label={t('Endet')}
                 picked={repeat.until ? [] : [NO_END]}
                 onPick={() => {
                   close();
                   if (repeat.until) onChange({ ...repeat, until: null });
                 }}
               >
-                <PickItem id={NO_END} label="Ohne Ende" />
+                <PickItem id={NO_END} label={t('Ohne Ende')} />
               </PickList>
               <Calendar
                 value={dayValue(repeat.until ?? firstDay)}
@@ -166,24 +179,24 @@ export function ScopeDialog({
   onPick: (scope: EventScope) => void;
 }) {
   const options = [
-    ...(wholeOnly ? [] : [{ scope: 'one' as const, label: 'Nur diesen Termin' }]),
-    { scope: 'following' as const, label: 'Diesen und alle folgenden' },
-    { scope: 'all' as const, label: 'Alle Termine der Serie' },
+    ...(wholeOnly ? [] : [{ scope: 'one' as const, label: t('Nur diesen Termin') }]),
+    { scope: 'following' as const, label: t('Diesen und alle folgenden') },
+    { scope: 'all' as const, label: t('Alle Termine der Serie') },
   ];
   const [scope, setScope] = useState<EventScope>(options[0]!.scope);
   const id = useId();
   return (
     <ConfirmDialog
       onClose={onClose}
-      title={`„${title}“ ${deleting ? 'löschen' : 'ändern'}?`}
-      description="Der Termin wiederholt sich."
-      confirmLabel={deleting ? 'Löschen' : 'Ändern'}
+      title={`„${title}“ ${deleting ? t('löschen') : t('ändern')}?`}
+      description={t('Der Termin wiederholt sich.')}
+      confirmLabel={deleting ? t('Löschen') : t('Ändern')}
       confirmIcon={deleting ? TrashIcon : undefined}
       tone={deleting ? 'danger' : 'primary'}
       onConfirm={() => onPick(scope)}
     >
       <RadioGroup
-        aria-label="Welche Termine"
+        aria-label={t('Welche Termine')}
         value={scope}
         onChange={(next) => setScope(next as EventScope)}
       >

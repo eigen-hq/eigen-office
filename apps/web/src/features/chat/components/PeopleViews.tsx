@@ -22,6 +22,7 @@ import { birthdayText, daysToBirthday, longDay, telHref } from '../lib/person';
 import { PersonFace } from './PersonFace';
 import { Portrait } from './PersonProfile';
 import { Link } from '@/components/ui/link';
+import { t } from '@/lib/i18n';
 
 /** „Kontakte“'s tiles and list (`usePeopleDirectory`). */
 
@@ -43,7 +44,7 @@ export function PersonTile({
       caption={
         <div className={TILE_CAPTION}>
           <TileName name={person.name}>
-            {me && <span className="font-normal text-muted-foreground"> (du)</span>}
+            {me && <span className="font-normal text-muted-foreground"> {t('(du)')}</span>}
           </TileName>
         </div>
       }
@@ -56,11 +57,11 @@ function BirthdayText({ birthday }: { birthday: string }) {
   const days = daysToBirthday(birthday);
   const soon =
     days === 0
-      ? 'heute'
+      ? t('heute')
       : days === 1
-        ? 'morgen'
+        ? t('morgen')
         : days <= BIRTHDAY_DAYS
-          ? `in ${days} Tagen`
+          ? t('in {{days}} Tagen', { days })
           : null;
   return (
     <span className="truncate">
@@ -158,31 +159,35 @@ export function PeopleList({
     <div className="@container">
       <ListHeader className="flex gap-3">
         <ColumnLabel
-          label="Name"
+          label={t('Name')}
           search={column('name')}
           sort={heads.sortBy('name')}
           afterMark
           className={COLUMNS.name}
         />
-        <ColumnLabel label="E-Mail" search={column('email')} className={COLUMNS.email} />
-        <ColumnLabel label="Bereiche" search={column('areas')} className={COLUMNS.areas} />
+        <ColumnLabel label={t('E-Mail')} search={column('email')} className={COLUMNS.email} />
+        <ColumnLabel label={t('Bereiche')} search={column('areas')} className={COLUMNS.areas} />
         <ColumnLabel
-          label="Telefon"
+          label={t('Telefon')}
           search={column('phone')}
           className={cn(COLUMNS.phone, '@max-lg:hidden')}
         />
         <ColumnLabel
-          label="Geburtstag"
+          label={t('Geburtstag')}
           sort={heads.sortBy('birthday')}
           className={COLUMNS.birthday}
         />
-        <ColumnLabel label="Dabei seit" sort={heads.sortBy('joined')} className={COLUMNS.since} />
+        <ColumnLabel
+          label={t('Dabei seit')}
+          sort={heads.sortBy('joined')}
+          className={COLUMNS.since}
+        />
       </ListHeader>
       {entries.length === 0 ? (
         <NoColumnHits />
       ) : (
         <GridList
-          aria-label="Kontakte"
+          aria-label={t('Kontakte')}
           onAction={(key) => {
             const entry = entries.find((each) => entryId(each) === key);
             if (entry) onOpen(entry);
@@ -211,7 +216,7 @@ export function PeopleList({
                   <span title={name} className="truncate text-sm font-medium text-foreground">
                     {name}
                     {person?.userId === myId && (
-                      <span className="font-normal text-muted-foreground"> (du)</span>
+                      <span className="font-normal text-muted-foreground"> {t('(du)')}</span>
                     )}
                   </span>
                 </span>

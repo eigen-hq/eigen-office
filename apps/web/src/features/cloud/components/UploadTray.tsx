@@ -15,6 +15,7 @@ import {
   CheckIcon,
   XIcon,
 } from '@phosphor-icons/react';
+import { t } from '@/lib/i18n';
 
 /**
  * The uploads under way, bottom right: one line saying how far they are, the files below it –
@@ -39,15 +40,17 @@ export function UploadTray({
   const pdfs = items.every((item) => item.made);
   const title = pdfs
     ? uploads.busy
-      ? `${done} von ${items.length} PDFs abgelegt`
+      ? t('{{done}} von {{items}} PDFs abgelegt', { done, items: items.length })
       : failed > 0
-        ? `${pluralize(failed, 'PDF', 'PDFs')} nicht abgelegt`
-        : `${pluralize(items.length, 'PDF', 'PDFs')} abgelegt`
+        ? t('{{amount}} nicht abgelegt', { amount: pluralize(failed, 'PDF', 'PDFs') })
+        : t('{{amount}} abgelegt', { amount: pluralize(items.length, 'PDF', 'PDFs') })
     : uploads.busy
-      ? `${done} von ${items.length} hochgeladen`
+      ? t('{{done}} von {{items}} hochgeladen', { done, items: items.length })
       : failed > 0
-        ? `${pluralize(failed, 'Upload', 'Uploads')} fehlgeschlagen`
-        : `${pluralize(items.length, 'Datei', 'Dateien')} hochgeladen`;
+        ? t('{{amount}} fehlgeschlagen', { amount: pluralize(failed, t('Upload'), t('Uploads')) })
+        : t('{{amount}} hochgeladen', {
+            amount: pluralize(items.length, t('Datei'), t('Dateien')),
+          });
   // What goes up can be stopped; what the server makes cannot.
   const stoppable = items.some(
     (item) => !item.made && (item.status === 'waiting' || item.status === 'sending'),
@@ -57,7 +60,7 @@ export function UploadTray({
     <Card
       size="sm"
       role="region"
-      aria-label="Uploads"
+      aria-label={t('Uploads')}
       className="fixed right-6 bottom-[calc(1.5rem+var(--app-foot))] z-50 w-[min(360px,calc(100vw-32px))]"
     >
       <CardHeader>
@@ -72,20 +75,20 @@ export function UploadTray({
         </CardTitle>
         <CardAction className="flex">
           <Button
-            aria-label={folded ? 'Uploads zeigen' : 'Uploads einklappen'}
+            aria-label={folded ? t('Uploads zeigen') : t('Uploads einklappen')}
             size="icon-sm"
             onPress={() => setFolded(!folded)}
             variant="ghost"
-            title={folded ? 'Uploads zeigen' : 'Uploads einklappen'}
+            title={folded ? t('Uploads zeigen') : t('Uploads einklappen')}
           >
             {folded ? <CaretUpIcon /> : <CaretDownIcon />}
           </Button>
           <Button
-            aria-label={stoppable ? 'Alle Uploads abbrechen' : 'Schließen'}
+            aria-label={stoppable ? t('Alle Uploads abbrechen') : t('Schließen')}
             size="icon-sm"
             onPress={uploads.clear}
             variant="ghost"
-            title={stoppable ? 'Alle Uploads abbrechen' : 'Schließen'}
+            title={stoppable ? t('Alle Uploads abbrechen') : t('Schließen')}
           >
             <XIcon />
           </Button>
@@ -93,7 +96,7 @@ export function UploadTray({
       </CardHeader>
       <CardContent className="flex flex-col gap-(--card-spacing)">
         {uploads.busy && total > 0 && (
-          <Progress aria-label="Uploads" value={(sent / total) * 100} />
+          <Progress aria-label={t('Uploads')} value={(sent / total) * 100} />
         )}
         {!folded && (
           <ul className="flex max-h-[min(320px,40vh)] flex-col overflow-y-auto">
@@ -121,22 +124,27 @@ export function UploadTray({
                       ? item.error
                       : item.status === 'done'
                         ? item.created === false
-                          ? `Neue Version | ${formatFileSize(item.size)}`
+                          ? t('Neue Version | {{filesize}}', {
+                              filesize: formatFileSize(item.size),
+                            })
                           : formatFileSize(item.size)
                         : item.made
-                          ? 'Wird erstellt'
+                          ? t('Wird erstellt')
                           : item.status === 'waiting'
-                            ? 'Wartet'
-                            : `${formatFileSize(item.sent)} von ${formatFileSize(item.size)}`}
+                            ? t('Wartet')
+                            : t('{{filesize}} von {{filesize2}}', {
+                                filesize: formatFileSize(item.sent),
+                                filesize2: formatFileSize(item.size),
+                              })}
                   </span>
                 </div>
                 {item.status === 'failed' && !item.made && (
                   <Button
-                    aria-label={`${item.name} noch einmal hochladen`}
+                    aria-label={t('{{name}} noch einmal hochladen', { name: item.name })}
                     size="icon-sm"
                     onPress={() => uploads.retry(item.id)}
                     variant="ghost"
-                    title={`${item.name} noch einmal hochladen`}
+                    title={t('{{name}} noch einmal hochladen', { name: item.name })}
                   >
                     <ArrowClockwiseIcon />
                   </Button>
@@ -145,11 +153,11 @@ export function UploadTray({
                   <CheckIcon className="size-4 shrink-0 mr-1.5 text-green-600" />
                 ) : item.made ? null : (
                   <Button
-                    aria-label={`Upload von ${item.name} abbrechen`}
+                    aria-label={t('Upload von {{name}} abbrechen', { name: item.name })}
                     size="icon-sm"
                     onPress={() => uploads.cancel(item.id)}
                     variant="ghost"
-                    title={`Upload von ${item.name} abbrechen`}
+                    title={t('Upload von {{name}} abbrechen', { name: item.name })}
                   >
                     <XIcon />
                   </Button>

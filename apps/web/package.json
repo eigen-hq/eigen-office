@@ -42,6 +42,7 @@
     "embla-carousel-react": "^8.6.0",
     "fix-webm-duration": "^1.0.6",
     "frimousse": "0.4.0",
+    "i18next": "^27.2.17",
     "idb-keyval": "^6.3.0",
     "lexical": "0.52.0",
     "libphonenumber-js": "1.13.15",

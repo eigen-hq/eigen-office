@@ -9,6 +9,7 @@ import {
   RobotIcon,
   type Icon as PhosphorIcon,
 } from '@phosphor-icons/react';
+import { t } from '@/lib/i18n';
 
 /** A draft's words in one line – a new mail without any yet: to whom it goes. */
 export const summary = (draft: Draft) =>
@@ -17,15 +18,15 @@ export const summary = (draft: Draft) =>
     .replace(/\s+/g, ' ')
     .trim() ||
   (draft.target?.kind === 'mail-new' && draft.target.to.trim()
-    ? `An ${draft.target.to.trim()}`
+    ? t('An {{to}}', { to: draft.target.to.trim() })
     : '');
 
 /** The kinds a list of drafts is filtered by – as the side bar names them; to-dos have none. */
 export const DRAFT_KINDS = [
-  { value: 'all', label: 'Alle', icon: PencilSimpleIcon },
-  { value: 'chats', label: 'Chats', icon: ChatCircleIcon },
-  { value: 'agents', label: 'Agenten', icon: RobotIcon },
-  { value: 'mails', label: 'Mails', icon: EnvelopeSimpleIcon },
+  { value: 'all', label: t('Alle'), icon: PencilSimpleIcon },
+  { value: 'chats', label: t('Chats'), icon: ChatCircleIcon },
+  { value: 'agents', label: t('Agenten'), icon: RobotIcon },
+  { value: 'mails', label: t('Mails'), icon: EnvelopeSimpleIcon },
 ] as const satisfies readonly { value: string; label: string; icon: PhosphorIcon }[];
 export type DraftKind = (typeof DRAFT_KINDS)[number]['value'];
 

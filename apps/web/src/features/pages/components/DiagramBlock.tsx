@@ -7,6 +7,7 @@ import { parseDiagram, type Diagram } from '../lib/diagram/parse';
 import { DiagramView, MIN_SCALE } from './DiagramView';
 import { useBlockPick } from './useBlockPick';
 import { WarningIcon } from '@phosphor-icons/react';
+import { t } from '@/lib/i18n';
 
 /*
  * A ```mermaid flowchart on a page (as agents and other tools write them): drawn, not edited
@@ -56,7 +57,7 @@ export function DiagramBlock({ text }: { text: string }) {
       <div className={cn('page-diagram', picked && 'page-picked')} onClick={pick}>
         <p className="page-diagram-problem">
           <WarningIcon className="size-4 shrink-0" />
-          {drawn.line !== null ? `Zeile ${drawn.line + 1}: ` : ''}
+          {drawn.line !== null ? t('Zeile {{value}}: ', { value: drawn.line + 1 }) : ''}
           {drawn.error}
         </p>
         <pre className="page-raw-text">{body}</pre>
@@ -77,7 +78,7 @@ export function DiagramBlock({ text }: { text: string }) {
             minWidth: Math.round(drawn.placed.width * MIN_SCALE),
           }}
         >
-          <DiagramView placed={drawn.placed} label={title ?? 'Diagramm'} />
+          <DiagramView placed={drawn.placed} label={title ?? t('Diagramm')} />
         </div>
       </div>
     </div>

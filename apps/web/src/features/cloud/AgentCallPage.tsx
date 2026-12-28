@@ -9,6 +9,7 @@ import { LoadFailed } from './components/Empty';
 import { useCloud } from './hooks/useCloud';
 import { Skeleton } from '@/components/ui/skeleton';
 import { PhoneIcon } from '@phosphor-icons/react';
+import { t } from '@/lib/i18n';
 
 /** A call with an agent, over: what was said like a chat, and the notes after it beside. */
 export function Component() {
@@ -20,13 +21,15 @@ export function Component() {
   const call = record.data;
   return (
     <CloudPage
-      docTitle={call ? `Anruf vom ${callWhen(call.startedAt)}` : 'Anruf'}
-      title={record.isPending ? ' ' : 'Anruf'}
+      docTitle={
+        call ? t('Anruf vom {{callWhen}}', { callWhen: callWhen(call.startedAt) }) : t('Anruf')
+      }
+      title={record.isPending ? ' ' : t('Anruf')}
       lead={<PhoneIcon className="shrink-0 text-muted-foreground" />}
       crumbs={[
-        { label: 'Agenten', to: routes.cloudAgents(ui.workspace.id) },
-        { label: agent?.title ?? 'Agent', to: routes.cloudAgent(ui.workspace.id, agentId) },
-        { label: 'Anruf' },
+        { label: t('Agenten'), to: routes.cloudAgents(ui.workspace.id) },
+        { label: agent?.title ?? t('Agent'), to: routes.cloudAgent(ui.workspace.id, agentId) },
+        { label: t('Anruf') },
       ]}
       subtitle={call ? <CallMeta record={call} /> : null}
       nodes={[]}
@@ -37,7 +40,7 @@ export function Component() {
           <Skeleton aria-hidden className="min-h-0 flex-1" />
         ) : !call ? (
           <LoadFailed
-            message={record.error?.message ?? 'Diesen Anruf gibt es nicht.'}
+            message={record.error?.message ?? t('Diesen Anruf gibt es nicht.')}
             onRetry={() => void record.refetch()}
           />
         ) : (

@@ -14,16 +14,17 @@ import {
   startOfWeek,
   weekNumber,
 } from './days';
+import { locale, t } from '@/lib/i18n';
 
 /** What the calendar shows at once – as Apple's and Google's: a day, a week, a month, a year, a list. */
 export const CALENDAR_VIEWS = ['tag', 'woche', 'monat', 'jahr', 'agenda'] as const;
 export type CalendarView = (typeof CALENDAR_VIEWS)[number];
 export const VIEW_LABELS: Record<CalendarView, string> = {
-  tag: 'Tag',
-  woche: 'Woche',
-  monat: 'Monat',
-  jahr: 'Jahr',
-  agenda: 'Agenda',
+  tag: t('Tag'),
+  woche: t('Woche'),
+  monat: t('Monat'),
+  jahr: t('Jahr'),
+  agenda: t('Agenda'),
 };
 /** The list's days: four weeks from the day picked. */
 const AGENDA_DAYS = 28;
@@ -63,8 +64,8 @@ export function stepped(view: CalendarView, anchor: Date, by: 1 | -1): Date {
   }
 }
 
-const weekdayFormat = new Intl.DateTimeFormat('de-DE', { weekday: 'long' });
-const shortDay = new Intl.DateTimeFormat('de-DE', { day: 'numeric', month: 'short' });
+const weekdayFormat = new Intl.DateTimeFormat(locale, { weekday: 'long' });
+const shortDay = new Intl.DateTimeFormat(locale, { day: 'numeric', month: 'short' });
 /** „16.–22. Nov.“, „30. Nov. – 6. Dez.“, „28. Dez. 2026 – 3. Jan. 2027“: short enough for the head beside the buttons. */
 const span = (first: Date, last: Date) =>
   first.getFullYear() !== last.getFullYear()
@@ -80,7 +81,10 @@ export function viewTitle(view: CalendarView, anchor: Date): string {
     case 'tag':
       return `${weekdayFormat.format(anchor)}, ${formatDay(anchor)}`;
     case 'woche':
-      return `KW ${weekNumber(anchor)} | ${span(days[0]!, days[6]!)}`;
+      return t('KW {{weekNumber}} | {{span}}', {
+        weekNumber: weekNumber(anchor),
+        span: span(days[0]!, days[6]!),
+      });
     case 'monat':
       return monthFormat.format(anchor);
     case 'jahr':
@@ -153,7 +157,7 @@ export function toEntries(
         allDay: true,
         start: at(todo.dueOn),
         end: plus(at(todo.dueOn), 1),
-        place: 'Aufgaben',
+        place: t('Aufgaben'),
         location: '',
         todo,
       });

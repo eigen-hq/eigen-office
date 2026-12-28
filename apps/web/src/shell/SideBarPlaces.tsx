@@ -20,6 +20,7 @@ import { FieldLabel } from '@/components/ui/field';
 import type { SideBarEditing } from './SideBarProfiles';
 import { arrangePlaces, useSideBarProfiles } from './useSideBarProfiles';
 import { SlidersHorizontalIcon } from '@phosphor-icons/react';
+import { t } from '@/lib/i18n';
 
 /** A row's icon in the bar: Phosphor's, or one of ours (`TodayIcon`). */
 export type BarIcon = ComponentType<{ className?: string }>;
@@ -159,7 +160,7 @@ export function SideBarPlaces({
         >
           <GridList
             ref={listRef}
-            aria-label="Orte anpassen"
+            aria-label={t('Orte anpassen')}
             items={ordered.map(({ place, shown }) => ({ id: place.id, place, shown }))}
             // What a row draws from beside its item: React Aria keeps its rows otherwise.
             dependencies={[customizing, selectedRoute, controls.className]}
@@ -212,7 +213,7 @@ export function SideBarPlaces({
                       onChange={(on) => toggle(place.id, on)}
                     />
                     <GridListDragHandle
-                      label={`${place.label} verschieben`}
+                      label={t('{{label}} verschieben', { label: place.label })}
                       // Its ring inside: the row cuts one drawn around it.
                       className="ring-inset"
                       // ↑ ↓ on the handle move it a step at once (not the list's focus); every other
@@ -237,10 +238,10 @@ export function SideBarPlaces({
                 onPress={() => keep(() => [])}
                 isDisabled={kept.length === 0}
               >
-                Zurücksetzen
+                {t('Zurücksetzen')}
               </Button>
               <Button variant="secondary" size="xs" onPress={() => onEditing(null)}>
-                Fertig
+                {t('Fertig')}
               </Button>
             </div>
           </Fold>
@@ -255,7 +256,7 @@ export function SideBarPlaces({
     <div className={cn('flex flex-col gap-1', className)} {...menu.captureProps}>
       {/* Their rows (`TreeItem`s) in the kit's tree – one Tab stop, the arrows between them. */}
       {shown.length > 0 && (
-        <Tree aria-label="Orte" selectedRoute={current?.place.href ?? selectedRoute}>
+        <Tree aria-label={t('Orte')} selectedRoute={current?.place.href ?? selectedRoute}>
           {shown.map((each) => (
             <Fragment key={each.place.id}>{each.place.row}</Fragment>
           ))}
@@ -266,7 +267,7 @@ export function SideBarPlaces({
         <div className="shrink-0 overflow-x-clip">
           <Button variant="ghost" size="xs" onPress={() => onEditing('places')}>
             <SlidersHorizontalIcon data-icon="inline-start" />
-            Orte anpassen
+            {t('Orte anpassen')}
           </Button>
         </div>
       )}

@@ -14,6 +14,7 @@ import { Card, CardContent } from '@/components/ui/card';
 import { InlineButton } from '@/components/ui/link';
 import { Skeleton } from '@/components/ui/skeleton';
 import { CaretRightIcon, DownloadSimpleIcon, LinkBreakIcon } from '@phosphor-icons/react';
+import { t } from '@/lib/i18n';
 
 type PublicNode = CloudPublic['node'];
 const FOLDER_PARAM = 'ordner';
@@ -40,12 +41,12 @@ function SharedFile({ token, node }: { token: string; node: PublicNode }) {
       <div className="flex flex-col items-center gap-1 text-center">
         <h1 className="text-2xl font-semibold text-foreground">{node.name}</h1>
         <p className="text-sm text-muted-foreground">
-          {formatFileSize(node.sizeBytes)} | geändert {formatRelativeTime(node.updatedAt)}
+          {formatFileSize(node.sizeBytes)} {t('| geändert')} {formatRelativeTime(node.updatedAt)}
         </p>
       </div>
       <Button size="lg" onPress={() => saveFrom(cloudPaths.publicContent(token, node.id, true))}>
         <DownloadSimpleIcon data-icon="inline-start" />
-        Herunterladen
+        {t('Herunterladen')}
       </Button>
     </div>
   );
@@ -115,13 +116,13 @@ export function Component() {
 
   return (
     <div className="flex min-h-full flex-col pt-[env(safe-area-inset-top)]">
-      <title>{data ? `${data.root.name} | Workspace` : 'Workspace'}</title>
+      <title>{data ? `${data.root.name} | Workspace` : t('Workspace')}</title>
       <header className="flex h-15 shrink-0 items-center justify-between px-4">
         <AppLogo />
         {data && (
           <p className="text-sm text-muted-foreground max-sm:hidden">
-            Geteilt von {data.sharedBy} | {data.workspaceName}
-            {data.expiresAt && ` | gültig bis ${formatDay(data.expiresAt)}`}
+            {t('Geteilt von')} {data.sharedBy} | {data.workspaceName}
+            {data.expiresAt && t(' | gültig bis {{day}}', { day: formatDay(data.expiresAt) })}
           </p>
         )}
       </header>
@@ -132,13 +133,15 @@ export function Component() {
           <div className="m-auto flex max-w-sm flex-col items-center gap-3 text-center">
             <LinkBreakIcon className="text-muted-foreground" />
             <h1 className="text-2xl font-semibold text-foreground">
-              Dieser Link führt nirgends hin
+              {t('Dieser Link führt nirgends hin')}
             </h1>
             {/* The title says it is gone, the text what to do; another refusal says itself. */}
             <p className="text-sm text-muted-foreground">
               {shared.error instanceof ApiError && shared.error.code !== 'link_revoked'
                 ? shared.error.message
-                : 'Er ist abgelaufen oder wurde entfernt. Frag die Person, die ihn geteilt hat, nach einem neuen.'}
+                : t(
+                    'Er ist abgelaufen oder wurde entfernt. Frag die Person, die ihn geteilt hat, nach einem neuen.',
+                  )}
             </p>
           </div>
         ) : data.node.kind === 'file' ? (
@@ -152,7 +155,7 @@ export function Component() {
             <div className="flex flex-wrap items-end justify-between gap-3">
               <div className="flex min-w-0 flex-col gap-1">
                 {data.path.length > 0 && (
-                  <nav aria-label="Pfad" className="flex items-center gap-1 text-sm">
+                  <nav aria-label={t('Pfad')} className="flex items-center gap-1 text-sm">
                     {data.path.map((each) => (
                       <span key={each.id} className="flex items-center gap-1">
                         <InlineButton
@@ -177,13 +180,13 @@ export function Component() {
                   size="lg"
                 >
                   <DownloadSimpleIcon data-icon="inline-start" />
-                  Alles herunterladen
+                  {t('Alles herunterladen')}
                 </Button>
               )}
             </div>
             {data.children.length === 0 ? (
               <p className="py-12 text-center text-sm text-muted-foreground">
-                Hier liegt noch nichts.
+                {t('Hier liegt noch nichts.')}
               </p>
             ) : (
               <ul className="flex flex-col">

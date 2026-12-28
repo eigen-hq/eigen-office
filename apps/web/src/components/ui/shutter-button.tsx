@@ -3,6 +3,7 @@ import { Button as ButtonPrimitive } from 'react-aria-components';
 import { useMotionTiming } from '@/components/motion';
 import { tick } from '@/lib/press';
 import { cn } from '@/lib/utils';
+import { t } from '@/lib/i18n';
 
 /** Held this long (ms) it films. */
 const HOLD_MS = 400;
@@ -105,7 +106,7 @@ function ShutterButton({
     <ButtonPrimitive
       ref={button}
       data-slot="shutter-button"
-      aria-label={runsAlone ? 'Video beenden' : 'Foto machen, halten für Video'}
+      aria-label={runsAlone ? t('Video beenden') : t('Foto machen, halten für Video')}
       isDisabled={isDisabled}
       onPressStart={({ pointerType, target, x }) => {
         // The same finger, back over it: slid quickly it leaves the circle, which then comes under it.

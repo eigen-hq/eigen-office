@@ -8,6 +8,13 @@ import { SETTING_EDGE, SettingGroup, SettingRow, SettingValue } from '@/componen
 import { SettingTextField } from '@/components/setting-text-field';
 import { dayValue } from '@/lib/date-values';
 import { PencilSimpleIcon } from '@phosphor-icons/react';
+import { said, t } from '@/lib/i18n';
+
+/** Why the server would refuse it, if it would. */
+const problemOf = (parsed: { error?: { issues: { message: string }[] } }) => {
+  const message = parsed.error?.issues[0]?.message;
+  return message ? said(message) : null;
+};
 
 /**
  * Einstellungen › Profil: phone and birthday – how the others reach one, shown in a direct chat's
@@ -23,16 +30,20 @@ export function ContactFields({
 }) {
   const { mutateAsync: update } = useUpdateMe();
   return (
-    <SettingGroup id="kontakt" title="Kontakt" note="Für alle sichtbar, der Geburtstag ohne Jahr.">
-      <SettingRow label="Telefon">
+    <SettingGroup
+      id="kontakt"
+      title={t('Kontakt')}
+      note={t('Für alle sichtbar, der Geburtstag ohne Jahr.')}
+    >
+      <SettingRow label={t('Telefon')}>
         <SettingTextField
-          label="Telefon"
+          label={t('Telefon')}
           saved={phone ?? ''}
           type="tel"
           autoComplete="tel"
-          placeholder="Nummer hinzufügen"
+          placeholder={t('Nummer hinzufügen')}
           maxLength={USER_PHONE_MAX}
-          check={(value) => userPhoneSchema.safeParse(value).error?.issues[0]?.message ?? null}
+          check={(value) => problemOf(userPhoneSchema.safeParse(value))}
           onSave={(value) => update({ phone: value || null })}
         />
       </SettingRow>
@@ -46,7 +57,7 @@ function Birthday({ saved }: { saved: string }) {
   const [draft, setDraft] = useState<string | null>(null);
   const { mutate, error } = useUpdateMe();
   const value = draft ?? saved;
-  const problem = userBirthdaySchema.safeParse(value).error?.issues[0]?.message ?? null;
+  const problem = problemOf(userBirthdaySchema.safeParse(value));
   const save = () => {
     if (draft === null || problem) return;
     if (draft === saved) return setDraft(null);
@@ -54,15 +65,17 @@ function Birthday({ saved }: { saved: string }) {
   };
   const message = problem ?? error?.message ?? null;
   return (
-    <SettingRow label="Geburtstag">
+    <SettingRow label={t('Geburtstag')}>
       <div className="flex min-w-0 items-center gap-2">
         {value && !problem && (
           <span className="max-sm:hidden">
-            <SettingValue>{`Andere sehen ${birthdayText(value)}`}</SettingValue>
+            <SettingValue>
+              {t('Andere sehen {{birthdayText}}', { birthdayText: birthdayText(value) })}
+            </SettingValue>
           </span>
         )}
         <DateField
-          aria-label="Geburtstag"
+          aria-label={t('Geburtstag')}
           value={dayValue(value)}
           onChange={(day) => setDraft(day ? day.toString() : '')}
           isInvalid={!!message}

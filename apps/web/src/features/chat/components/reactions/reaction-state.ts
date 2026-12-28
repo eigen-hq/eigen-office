@@ -1,13 +1,14 @@
 import type { AccountAuthor, ChatReaction } from '@slider/shared';
+import { t } from '@/lib/i18n';
 
 /** The emoji at hand without the picker – the user's choice (2026-12-24). */
 export const QUICK_REACTIONS = [
-  { emoji: '👍', label: 'Daumen hoch' },
-  { emoji: '❤️', label: 'Herz' },
-  { emoji: '😂', label: 'Lachen' },
-  { emoji: '🚀', label: 'Rakete' },
-  { emoji: '✅', label: 'Haken' },
-  { emoji: '❌', label: 'Kreuz' },
+  { emoji: '👍', label: t('Daumen hoch') },
+  { emoji: '❤️', label: t('Herz') },
+  { emoji: '😂', label: t('Lachen') },
+  { emoji: '🚀', label: t('Rakete') },
+  { emoji: '✅', label: t('Haken') },
+  { emoji: '❌', label: t('Kreuz') },
 ] as const;
 
 /** Those of them beside a message under the pointer (the user, 2026-12-26). */

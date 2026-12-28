@@ -33,6 +33,7 @@ import {
   UsersIcon,
   type Icon as PhosphorIcon,
 } from '@phosphor-icons/react';
+import { t } from '@/lib/i18n';
 
 /*
  * „/“ at the start of a line or after a space, on a page one may change: the blocks a page has, filtered by
@@ -78,14 +79,19 @@ function placeLater(editor: Editor, at: () => number, node: PMNode) {
 const LIVE: { kind: LiveKind; label: string; icon: PhosphorIcon; words: string }[] = [
   {
     kind: 'unterseiten',
-    label: 'Seitenübersicht',
+    label: t('Seitenübersicht'),
     icon: FileTextIcon,
     words: 'seiten unterseiten pages liste inhalt',
   },
-  { kind: 'dateien', label: 'Dateien', icon: FolderOpenIcon, words: 'files ordner' },
-  { kind: 'aufgaben', label: 'Aufgaben', icon: CheckCircleIcon, words: 'todos tasks' },
-  { kind: 'personen', label: 'Personen', icon: UsersIcon, words: 'people team mitglieder' },
-  { kind: 'termine', label: 'Termine', icon: CalendarBlankIcon, words: 'kalender calendar events' },
+  { kind: 'dateien', label: t('Dateien'), icon: FolderOpenIcon, words: 'files ordner' },
+  { kind: 'aufgaben', label: t('Aufgaben'), icon: CheckCircleIcon, words: 'todos tasks' },
+  { kind: 'personen', label: t('Personen'), icon: UsersIcon, words: 'people team mitglieder' },
+  {
+    kind: 'termine',
+    label: t('Termine'),
+    icon: CalendarBlankIcon,
+    words: 'kalender calendar events',
+  },
 ];
 
 function options(): SlashOption[] {
@@ -96,36 +102,38 @@ function options(): SlashOption[] {
     run: act,
   });
   return [
-    run('Text', TextTIcon, 'absatz paragraph', ({ editor }) =>
+    run(t('Text'), TextTIcon, 'absatz paragraph', ({ editor }) =>
       editor.chain().focus().setParagraph().run(),
     ),
-    run('Überschrift 1', TextHOneIcon, 'h1 heading titel', ({ editor }) =>
+    run(t('Überschrift 1'), TextHOneIcon, 'h1 heading titel', ({ editor }) =>
       editor.chain().focus().setHeading({ level: 1 }).run(),
     ),
-    run('Überschrift 2', TextHOneIcon, 'h2 heading', ({ editor }) =>
+    run(t('Überschrift 2'), TextHOneIcon, 'h2 heading', ({ editor }) =>
       editor.chain().focus().setHeading({ level: 2 }).run(),
     ),
-    run('Überschrift 3', TextHOneIcon, 'h3 heading', ({ editor }) =>
+    run(t('Überschrift 3'), TextHOneIcon, 'h3 heading', ({ editor }) =>
       editor.chain().focus().setHeading({ level: 3 }).run(),
     ),
-    run('Aufzählung', ListBulletsIcon, 'liste bullet ul', ({ editor }) =>
+    run(t('Aufzählung'), ListBulletsIcon, 'liste bullet ul', ({ editor }) =>
       editor.chain().focus().toggleBulletList().run(),
     ),
-    run('Nummerierung', ListNumbersIcon, 'liste numbered ol', ({ editor }) =>
+    run(t('Nummerierung'), ListNumbersIcon, 'liste numbered ol', ({ editor }) =>
       editor.chain().focus().toggleOrderedList().run(),
     ),
-    run('Checkliste', ListChecksIcon, 'todo aufgabe check', ({ editor }) =>
+    run(t('Checkliste'), ListChecksIcon, 'todo aufgabe check', ({ editor }) =>
       editor.chain().focus().toggleTaskList().run(),
     ),
-    run('Zitat', QuotesIcon, 'quote', ({ editor }) =>
+    run(t('Zitat'), QuotesIcon, 'quote', ({ editor }) =>
       editor.chain().focus().toggleBlockquote().run(),
     ),
-    run('Hinweis', InfoIcon, 'callout note box', ({ editor }) =>
+    run(t('Hinweis'), InfoIcon, 'callout note box', ({ editor }) =>
       editor.chain().focus().setNode('callout', { tone: 'NOTE' }).run(),
     ),
-    run('Code', CodeIcon, 'codeblock', ({ editor }) => editor.chain().focus().setCodeBlock().run()),
+    run(t('Code'), CodeIcon, 'codeblock', ({ editor }) =>
+      editor.chain().focus().setCodeBlock().run(),
+    ),
     run(
-      'Trennlinie',
+      t('Trennlinie'),
       MinusIcon,
       'divider linie hr',
       block((nodes) => nodes.horizontalRule!.create()),
@@ -138,12 +146,12 @@ function options(): SlashOption[] {
         block((nodes) => nodes.liveBlock!.create({ live: live.kind })),
       ),
     ),
-    run('Seite', FileTextIcon, 'page unterseite neu', ({ editor, host, at, open }) => {
+    run(t('Seite'), FileTextIcon, 'page unterseite neu', ({ editor, host, at, open }) => {
       const place = keepPos(editor, at);
       const { nodes } = editor.schema;
       // What is typed from now on is the new page's.
       const held = holdTyping();
-      void host.createPage('Neue Seite').then((page) => {
+      void host.createPage(t('Neue Seite')).then((page) => {
         if (!page) {
           if (!editor.isDestroyed) typeHeld(editor.view, held);
           return;
@@ -161,7 +169,7 @@ function options(): SlashOption[] {
         open(page.href);
       });
     }),
-    run('Seite verlinken', LinkIcon, 'link notiz startseite bereich verweis', ({ editor }) => {
+    run(t('Seite verlinken'), LinkIcon, 'link notiz startseite bereich verweis', ({ editor }) => {
       editor.view.dispatch(editor.state.tr.insertText('[['));
       editor.view.focus();
     }),
@@ -329,7 +337,7 @@ export function SlashMenu({
               key={`${found?.list} ${found?.query}`}
               className="max-h-[inherit] overflow-y-auto"
               ref={list}
-              aria-label={linking ? 'Seiten und Notizen' : 'Blöcke'}
+              aria-label={linking ? t('Seiten und Notizen') : t('Blöcke')}
               autoFocus="first"
               shouldFocusWrap
               onAction={(key) => {

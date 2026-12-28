@@ -6,6 +6,7 @@ import { Button } from '@/components/ui/button';
 import { Tooltip, TooltipTrigger } from '@/components/ui/tooltip';
 import { SettingGroup } from '@/components/settings';
 import { awaited, usePanelContent } from '@/hooks/use-panel-content';
+import { t } from '@/lib/i18n';
 
 const load = () => import('./WorkspaceRows').then((module) => module.WorkspaceRows);
 
@@ -37,7 +38,7 @@ export function useWorkspaceTab(open: boolean, onClose: () => void) {
   const rows =
     there && Content ? (
       <Content workspace={current}>
-        <SettingGroup id="andere" title="Andere Workspaces">
+        <SettingGroup id="andere" title={t('Andere Workspaces')}>
           <InstallationRows close={onClose} />
         </SettingGroup>
       </Content>
@@ -68,7 +69,7 @@ export function WorkspaceButton({
       <Button
         variant={open ? 'default' : 'ghost'}
         size="icon"
-        aria-label={`Workspace: ${current.name}`}
+        aria-label={t('Workspace: {{name}}', { name: current.name })}
         aria-expanded={open}
         onPress={onPress}
       >

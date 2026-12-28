@@ -16,6 +16,7 @@ import { useOpenedAgent } from './hooks/useOpenedAgent';
 import { BarMake } from '@/components/bar-actions';
 import { HeadButton } from '@/components/head-button';
 import { PlusIcon } from '@phosphor-icons/react';
+import { t } from '@/lib/i18n';
 
 const SPLIT: AgentOutlet = { split: true };
 
@@ -41,11 +42,11 @@ function Agents() {
   const [opened, setOpened] = useState<string | null>(null);
   return (
     <CloudPage
-      docTitle="Agenten"
-      title="Agenten"
+      docTitle={t('Agenten')}
+      title={t('Agenten')}
       cover={PAGE_COVERS.agents}
       searchRow
-      crumbs={[{ label: 'Agenten' }]}
+      crumbs={[{ label: t('Agenten') }]}
       nodes={[]}
       picks={picks}
       fill
@@ -54,7 +55,7 @@ function Agents() {
         <div className="flex min-w-0 shrink-0 items-center gap-2">
           <PageTools className="min-w-0">
             <ViewSearch
-              label="Agenten durchsuchen"
+              label={t('Agenten durchsuchen')}
               value={shown.query}
               onChange={shown.setQuery}
               yields={!!agentId}
@@ -64,15 +65,15 @@ function Agents() {
               {/* Side by side there both would be „Neu“: each by what it makes. */}
               {canUseAgents(ui.workspace) && (
                 <HeadButton
-                  label="Neuer Agent"
-                  word="Agent"
+                  label={t('Neuer Agent')}
+                  word={t('Agent')}
                   icon={PlusIcon}
                   variant="outline"
                   isDisabled={fresh.busy}
                   onPress={fresh.make}
                 />
               )}
-              {ordering.can && <NewOrderButton ordering={ordering} word="Auftrag" />}
+              {ordering.can && <NewOrderButton ordering={ordering} word={t('Auftrag')} />}
             </BarMake>
           </PageTools>
         </div>

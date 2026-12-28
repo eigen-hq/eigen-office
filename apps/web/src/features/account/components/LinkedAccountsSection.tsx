@@ -6,6 +6,7 @@ import { ActionMenu, type MenuAction } from '@/components/action-menu';
 import { Badge } from '@/components/ui/badge';
 import { SettingAction, SettingGroup, SettingRow, SettingValue } from '@/components/settings';
 import { CaretRightIcon, EnvelopeSimpleIcon } from '@phosphor-icons/react';
+import { t } from '@/lib/i18n';
 
 /**
  * „Verknüpfte Konten“ in „Einstellungen“ › „Profil“: each address at a mail server once, with
@@ -41,8 +42,12 @@ function usesLine(row: Linked, severalWorkspaces: boolean) {
   const where = (mailbox: LinkedMailAccount) =>
     severalWorkspaces ? ` (${mailbox.workspaceName})` : '';
   return [
-    ...row.mailboxes.filter((one) => one.mail).map((one) => `Post${where(one)}`),
-    ...row.mailboxes.filter((one) => one.calendars).map((one) => `Kalender${where(one)}`),
+    ...row.mailboxes
+      .filter((one) => one.mail)
+      .map((one) => t('Post{{where}}', { where: where(one) })),
+    ...row.mailboxes
+      .filter((one) => one.calendars)
+      .map((one) => t('Kalender{{where}}', { where: where(one) })),
   ].join(' | ');
 }
 
@@ -59,19 +64,19 @@ export function LinkedAccountsSection() {
       severalWorkspaces ? ` (${mailbox.workspaceName})` : '';
     return row.mailboxes.map((mailbox) => ({
       key: mailbox.accountId,
-      label: `In Post verwalten${where(mailbox)}`,
+      label: t('In Post verwalten{{where}}', { where: where(mailbox) }),
       icon: <EnvelopeSimpleIcon />,
       onSelect: () => manage(mailbox),
     }));
   };
   return (
-    <SettingGroup id="konten" title="Verknüpfte Konten">
+    <SettingGroup id="konten" title={t('Verknüpfte Konten')}>
       {linked.map((row) => {
         const name = (
           <>
             <span className="truncate">{row.address}</span>
             {row.mailboxes.some((one) => one.signedOut) && (
-              <Badge variant="outline">Nicht verbunden</Badge>
+              <Badge variant="outline">{t('Nicht verbunden')}</Badge>
             )}
           </>
         );
@@ -81,7 +86,7 @@ export function LinkedAccountsSection() {
           <SettingAction
             key={row.key}
             words={row.address}
-            aria-label={`${row.address} in Post verwalten`}
+            aria-label={t('{{address}} in Post verwalten', { address: row.address })}
             onPress={() => manage(only)}
             end={
               <>
@@ -95,7 +100,10 @@ export function LinkedAccountsSection() {
         ) : (
           <SettingRow key={row.key} words={row.address} label={name}>
             <SettingValue>{uses}</SettingValue>
-            <ActionMenu label={`Aktionen für ${row.address}`} actions={actionsFor(row)} />
+            <ActionMenu
+              label={t('Aktionen für {{address}}', { address: row.address })}
+              actions={actionsFor(row)}
+            />
           </SettingRow>
         );
       })}

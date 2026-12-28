@@ -1,6 +1,7 @@
 import type { ChatAgent, ChatChannel } from '@slider/shared';
 import { hasWords, useDrafts, useWriting, type Draft } from '@/lib/drafts';
 import { allChannels, useChatOrNull } from './useChat';
+import { t } from '@/lib/i18n';
 
 /** Where a draft of the list goes – what its row shows and opens. */
 export type DraftPlace =
@@ -67,7 +68,10 @@ export function useWorkspaceDrafts(): DraftEntry[] {
         key,
         draft,
         place: { kind: 'agent-new', areaId },
-        name: areaId && target.area ? `Neuer Auftrag | ${target.area}` : 'Neuer Auftrag',
+        name:
+          areaId && target.area
+            ? t('Neuer Auftrag | {{area}}', { area: target.area })
+            : t('Neuer Auftrag'),
       });
     } else if (target.kind === 'mail-new') {
       const subject = target.subject.trim();
@@ -75,7 +79,7 @@ export function useWorkspaceDrafts(): DraftEntry[] {
         key,
         draft,
         place: { kind: 'mail-new' },
-        name: subject ? `Neue Mail | ${subject}` : 'Neue Mail',
+        name: subject ? t('Neue Mail | {{subject}}', { subject }) : t('Neue Mail'),
       });
     }
   }

@@ -53,16 +53,17 @@ import {
   UserPlusIcon,
   XIcon,
 } from '@phosphor-icons/react';
+import { t } from '@/lib/i18n';
 
 const ROLES = [
-  { value: 'view', label: 'Kann ansehen' },
-  { value: 'edit', label: 'Kann bearbeiten' },
+  { value: 'view', label: t('Kann ansehen') },
+  { value: 'edit', label: t('Kann bearbeiten') },
 ] as const satisfies readonly { value: CloudShareRole; label: string }[];
 
 const EXPIRIES = [
-  { value: 'never', label: 'Läuft nicht ab' },
-  { value: '7', label: 'Läuft in 7 Tagen ab' },
-  { value: '30', label: 'Läuft in 30 Tagen ab' },
+  { value: 'never', label: t('Läuft nicht ab') },
+  { value: '7', label: t('Läuft in 7 Tagen ab') },
+  { value: '30', label: t('Läuft in 30 Tagen ab') },
 ] as const;
 type Expiry = (typeof EXPIRIES)[number]['value'];
 
@@ -149,7 +150,7 @@ export function ShareDialog({
     void clipboard.copy(url).then((copied) => {
       if (copied) return;
       setShownLink(true);
-      showToast('Der Link ließ sich nicht kopieren', 'danger');
+      showToast(t('Der Link ließ sich nicht kopieren'), 'danger');
     });
   const openLink = () =>
     create.mutate(
@@ -161,11 +162,11 @@ export function ShareDialog({
   const audience = detail.data?.audience;
   const subtitle = [
     area
-      ? `Bereich ${area.name}`
+      ? t('Bereich {{name}}', { name: area.name })
       : node.areaId === null && node.owner.id === userId
         ? ownAreaName(home)
         : null,
-    node.kind === 'folder' ? 'Ordner' : FILE_KINDS[node.fileType ?? 'other'].label,
+    node.kind === 'folder' ? t('Ordner') : FILE_KINDS[node.fileType ?? 'other'].label,
   ]
     .filter(Boolean)
     .join(' | ');
@@ -179,7 +180,7 @@ export function ShareDialog({
     >
       {/* `min-w-0`: a long name is cut, it does not widen the dialog (as `DestinationDialog`). */}
       <DialogHeader className="min-w-0">
-        <DialogTitle>Teilen</DialogTitle>
+        <DialogTitle>{t('Teilen')}</DialogTitle>
         <DialogDescription>
           <div className="flex">
             <FileName node={node} />
@@ -199,13 +200,13 @@ export function ShareDialog({
               setPickerOpen(true);
             }}
           >
-            <TextField aria-label="Person aus dem Workspace">
+            <TextField aria-label={t('Person aus dem Workspace')}>
               <InputGroup>
                 <InputGroupAddon>
                   <UserPlusIcon />
                 </InputGroupAddon>
                 <InputGroupInput
-                  placeholder="Name oder E-Mail"
+                  placeholder={t('Name oder E-Mail')}
                   autoFocus
                   autoComplete="off"
                   onFocus={() => setPickerOpen(true)}
@@ -242,7 +243,7 @@ export function ShareDialog({
                     ]}
                   >
                     <Select
-                      aria-label="Was die Person darf"
+                      aria-label={t('Was die Person darf')}
                       value={role}
                       onChange={(key) => setRole(key as typeof role)}
                     >
@@ -271,7 +272,7 @@ export function ShareDialog({
               placement="bottom start"
             >
               <ListBox
-                aria-label="Personen"
+                aria-label={t('Personen')}
                 items={candidates}
                 shouldFocusOnHover
                 onAction={(key) => {
@@ -294,25 +295,29 @@ export function ShareDialog({
           </Autocomplete>
         </div>
 
-        <section aria-label="Zugriff" className="flex flex-col gap-1">
-          <h3 className="pb-1 text-xs font-medium text-muted-foreground">Zugriff</h3>
+        <section aria-label={t('Zugriff')} className="flex flex-col gap-1">
+          <h3 className="pb-1 text-xs font-medium text-muted-foreground">{t('Zugriff')}</h3>
           <Row
             leading={<UserAvatar author={node.owner} size="default" />}
-            title={node.owner.id === userId ? 'Du' : node.owner.name}
-            subtitle={node.kind === 'folder' ? 'Hat den Ordner angelegt' : 'Hat die Datei angelegt'}
+            title={node.owner.id === userId ? t('Du') : node.owner.name}
+            subtitle={
+              node.kind === 'folder' ? t('Hat den Ordner angelegt') : t('Hat die Datei angelegt')
+            }
             trailing={
               node.owner.id === userId ? (
-                <span className="pr-2 text-sm text-muted-foreground">Gehört dir</span>
+                <span className="pr-2 text-sm text-muted-foreground">{t('Gehört dir')}</span>
               ) : null
             }
           />
           {area && audience && (
             <Row
               leading={<AreaMark area={area} size="head" />}
-              title={`Bereich ${area.name}`}
-              subtitle={`${audience.kind === 'workspace' ? 'Alle im Workspace | ' : ''}${pluralize(audience.count, 'Person', 'Personen')}`}
+              title={t('Bereich {{name}}', { name: area.name })}
+              subtitle={`${audience.kind === 'workspace' ? t('Alle im Workspace | ') : ''}${pluralize(audience.count, t('Person'), t('Personen'))}`}
               trailing={
-                <span className="pr-2 text-sm text-muted-foreground">Nach Rolle im Workspace</span>
+                <span className="pr-2 text-sm text-muted-foreground">
+                  {t('Nach Rolle im Workspace')}
+                </span>
               }
             />
           )}
@@ -328,7 +333,10 @@ export function ShareDialog({
 
         {/* People outside: a link to look and load – only where the instance offers links. */}
         {links && (
-          <section aria-label="Link" className="flex flex-col gap-3 border-t border-border pt-4">
+          <section
+            aria-label={t('Link')}
+            className="flex flex-col gap-3 border-t border-border pt-4"
+          >
             {/* Not known yet is not „no link“: nothing to create before it is. */}
             {detail.isPending ? (
               <Skeleton aria-hidden className="h-(--row-height)" />
@@ -336,7 +344,7 @@ export function ShareDialog({
               <p className="flex min-h-(--row-height) items-center justify-between gap-3 text-sm text-muted-foreground">
                 <span className="min-w-0">{detail.error.message}</span>
                 <InlineButton onPress={() => void detail.refetch()} className="shrink-0">
-                  Erneut versuchen
+                  {t('Erneut versuchen')}
                 </InlineButton>
               </p>
             ) : (
@@ -350,24 +358,27 @@ export function ShareDialog({
                 </span>
                 <div className="flex min-w-0 flex-1 flex-col">
                   <span className="text-sm font-medium text-foreground">
-                    {link ? 'Jede Person mit dem Link' : 'Nur geteilte Personen'}
+                    {link ? t('Jede Person mit dem Link') : t('Nur geteilte Personen')}
                   </span>
                   <span className="text-xs text-muted-foreground">
                     {link
-                      ? `Kann ansehen und herunterladen | ${pluralize(link.opens, 'Aufruf', 'Aufrufe')}${
-                          link.expiresAt ? ` | bis ${formatDay(link.expiresAt)}` : ''
-                        }`
-                      : 'Ein Link öffnet es auch Personen außerhalb des Workspace.'}
+                      ? t('Kann ansehen und herunterladen | {{amount}}{{value}}', {
+                          amount: pluralize(link.opens, t('Aufruf'), t('Aufrufe')),
+                          value: link.expiresAt
+                            ? t(' | bis {{day}}', { day: formatDay(link.expiresAt) })
+                            : '',
+                        })
+                      : t('Ein Link öffnet es auch Personen außerhalb des Workspace.')}
                   </span>
                 </div>
                 {link?.url ? (
                   <Button variant="secondary" onPress={() => link.url && copy(link.url)}>
                     <LinkSimpleIcon data-icon="inline-start" />
-                    {clipboard.state === 'copied' ? 'Kopiert' : 'Link kopieren'}
+                    {clipboard.state === 'copied' ? t('Kopiert') : t('Link kopieren')}
                   </Button>
                 ) : (
                   <Button variant="secondary" isDisabled={create.isPending} onPress={openLink}>
-                    Link erstellen
+                    {t('Link erstellen')}
                     <LinkSimpleIcon data-icon="inline-end" />
                   </Button>
                 )}
@@ -376,7 +387,7 @@ export function ShareDialog({
             {link?.url && shownLink && (
               <div className="pl-11">
                 <Input
-                  aria-label="Link"
+                  aria-label={t('Link')}
                   readOnly
                   value={link.url}
                   onFocus={(event) => event.currentTarget.select()}
@@ -386,7 +397,7 @@ export function ShareDialog({
             {link && (
               <div className="flex items-center justify-between gap-2 pl-11">
                 <Select
-                  aria-label="Wie lange der Link gilt"
+                  aria-label={t('Wie lange der Link gilt')}
                   value={link.expiresAt ? 'kept' : 'never'}
                   onChange={(key) => {
                     const value = key as Expiry | 'kept';
@@ -410,7 +421,7 @@ export function ShareDialog({
                       ))}
                       {link.expiresAt && (
                         <SelectItem id="kept">
-                          {`Läuft am ${formatDay(link.expiresAt)} ab`}
+                          {t('Läuft am {{day}} ab', { day: formatDay(link.expiresAt) })}
                         </SelectItem>
                       )}
                     </SelectGroup>
@@ -418,7 +429,7 @@ export function ShareDialog({
                 </Select>
                 <Button variant="ghost" onPress={() => remove.mutate(link.id, { onError: failed })}>
                   <LinkBreakIcon data-icon="inline-start" />
-                  Link entfernen
+                  {t('Link entfernen')}
                 </Button>
               </div>
             )}
@@ -427,7 +438,7 @@ export function ShareDialog({
       </div>
       <DialogFooter className="flex-wrap">
         <Button variant="secondary" onPress={onClose}>
-          Fertig
+          {t('Fertig')}
         </Button>
       </DialogFooter>
     </Dialog>
@@ -475,7 +486,7 @@ function PersonShare({
       trailing={
         <span className="flex items-center gap-1">
           <Select
-            aria-label={`Was ${share.user.name} darf`}
+            aria-label={t('Was {{name}} darf', { name: share.user.name })}
             value={share.role}
             onChange={(key) => onRole(key as typeof share.role)}
           >
@@ -493,11 +504,11 @@ function PersonShare({
             </SelectContent>
           </Select>
           <Button
-            aria-label={`Freigabe für ${share.user.name} entfernen`}
+            aria-label={t('Freigabe für {{name}} entfernen', { name: share.user.name })}
             size="icon-sm"
             onPress={onRemove}
             variant="ghost"
-            title={`Freigabe für ${share.user.name} entfernen`}
+            title={t('Freigabe für {{name}} entfernen', { name: share.user.name })}
           >
             <XIcon />
           </Button>

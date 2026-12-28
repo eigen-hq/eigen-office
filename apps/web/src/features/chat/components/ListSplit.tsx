@@ -4,6 +4,7 @@ import { useKeptWidth } from '@/features/cloud';
 import { cn } from '@/lib/utils';
 import { BarHandle } from '@/shell/BarHandle';
 import { useListToMiddle } from '../hooks/useListToMiddle';
+import { t } from '@/lib/i18n';
 
 /** What the list keeps at least. */
 const LIST_MIN = 240;
@@ -67,7 +68,7 @@ export function ListSplit({
         <BarHandle
           before
           even
-          label="Breite der Liste"
+          label={t('Breite der Liste')}
           target={listRef}
           min={LIST_MIN}
           max={() =>

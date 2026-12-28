@@ -7,6 +7,7 @@ import { foldedAfter, MOVING_AT_MOST, useMotionTiming } from '@/components/motio
 import { useTodos } from '@/lib/api';
 import { cn } from '@/lib/utils';
 import { useCloud } from '../../hooks/useCloud';
+import { t } from '@/lib/i18n';
 
 /** Each to-do with sub-tasks: how many there are, how many are done – counted once per list. */
 const counted = new WeakMap<readonly Todo[], Map<string, { done: number; total: number }>>();
@@ -94,9 +95,9 @@ export function SubtaskFold({
       <Button
         variant="ghost"
         size="xs"
-        aria-label={`Unteraufgaben von „${todo.title}“`}
+        aria-label={t('Unteraufgaben von „{{title}}“', { title: todo.title })}
         aria-expanded={open}
-        title={open ? 'Zuklappen' : 'Aufklappen'}
+        title={open ? t('Zuklappen') : t('Aufklappen')}
         onPress={onToggle}
       >
         <SubtaskProgress todo={todo} lit={lit} />
@@ -118,7 +119,10 @@ export function SubtaskProgress({ todo, lit = false }: { todo: Todo; lit?: boole
   return (
     <span
       className={cn('shrink-0 text-xs tabular-nums', !lit && 'text-muted-foreground')}
-      title={`${progress.done} von ${progress.total} Unteraufgaben erledigt`}
+      title={t('{{done}} von {{total}} Unteraufgaben erledigt', {
+        done: progress.done,
+        total: progress.total,
+      })}
     >
       {progress.done}/{progress.total}
     </span>

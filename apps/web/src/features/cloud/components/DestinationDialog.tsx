@@ -35,6 +35,7 @@ import { Columns, ColumnSkeleton } from './ColumnBrowser';
 import { FileBrowserSkeleton, FolderTile, RowIcon, TILE_GRID, TileName } from './FileBrowser';
 import { FileName } from './FileName';
 import { useViewSegments } from './ListToolbar';
+import { t } from '@/lib/i18n';
 
 /** A folder, an area's top, or one's own files' top. */
 export interface Destination {
@@ -48,9 +49,9 @@ type Place = { area: CloudArea; folder?: undefined } | { folder: CloudNode; area
 
 /** What is done, with its menu entry's icon. */
 const VERBS = {
-  verschieben: { title: 'Verschieben', button: 'Hierher verschieben', icon: FolderIcon },
-  kopieren: { title: 'Kopieren', button: 'Hierher kopieren', icon: CopyIcon },
-  ablegen: { title: 'Ablegen', button: 'Hier ablegen', icon: FolderUserIcon },
+  verschieben: { title: t('Verschieben'), button: t('Hierher verschieben'), icon: FolderIcon },
+  kopieren: { title: t('Kopieren'), button: t('Hierher kopieren'), icon: CopyIcon },
+  ablegen: { title: t('Ablegen'), button: t('Hier ablegen'), icon: FolderUserIcon },
 } as const;
 
 /**
@@ -165,9 +166,9 @@ export function DestinationDialog({
     if (listing?.isError) {
       return (
         <p className={cn('flex items-center gap-2 text-sm text-muted-foreground', rowHeightClass)}>
-          Die Ordner ließen sich nicht laden.
+          {t('Die Ordner ließen sich nicht laden.')}
           <Button variant="ghost" onPress={() => void listing.refetch()}>
-            Erneut versuchen
+            {t('Erneut versuchen')}
           </Button>
         </p>
       );
@@ -176,7 +177,7 @@ export function DestinationDialog({
     if (places.length === 0) {
       return (
         <p className={cn('flex items-center px-1 text-sm text-muted-foreground', rowHeightClass)}>
-          {notes ? 'Keine weiteren Bereiche' : 'Keine weiteren Ordner'}
+          {notes ? t('Keine weiteren Bereiche') : t('Keine weiteren Ordner')}
         </p>
       );
     }
@@ -227,18 +228,18 @@ export function DestinationDialog({
           ) : nodes.length === 1 && first ? (
             <FileName node={first} ending />
           ) : (
-            `${nodes.length} Elemente`
+            t('{{nodes}} Elemente', { nodes: nodes.length })
           )}
         </DialogTitle>
         <DialogClose variant="ghost" size="icon">
           <XIcon />
-          <span className="sr-only">Schließen</span>
+          <span className="sr-only">{t('Schließen')}</span>
         </DialogClose>
       </DialogHeader>
       <div className="flex min-w-0 flex-col gap-1">
         <div className={cn('flex min-w-0 items-center justify-between gap-2', rowHeightClass)}>
           {/* Where one is, each place over it a step back – as the path of „Dateien“. */}
-          <Breadcrumb aria-label="Wohin" className="min-w-0">
+          <Breadcrumb aria-label={t('Wohin')} className="min-w-0">
             <BreadcrumbList className="flex-nowrap">
               {[undefined, ...trail].map((at, depth) => {
                 const label = at ? thingAt(at).name : FILES_NAME;
@@ -260,7 +261,7 @@ export function DestinationDialog({
             </BreadcrumbList>
           </Breadcrumb>
           <SegmentedControl
-            label="Ansicht"
+            label={t('Ansicht')}
             iconOnly
             value={view}
             onChange={setView}
@@ -289,12 +290,12 @@ export function DestinationDialog({
       <div className="flex justify-end gap-2">
         <Button variant="ghost" onPress={onClose}>
           <XIcon data-icon="inline-start" />
-          Abbrechen
+          {t('Abbrechen')}
         </Button>
         <Button
           isPending={pending}
           isDisabled={!here || !mayPut || same}
-          title={same ? 'Liegt schon hier' : undefined}
+          title={same ? t('Liegt schon hier') : undefined}
           onPress={() => here && onPick(here)}
         >
           {pending ? <Spinner data-icon="inline-start" /> : <VerbIcon data-icon="inline-start" />}
@@ -325,7 +326,7 @@ interface PlaceProps {
 const lock = (
   <LockSimpleIcon
     className="size-3.5 shrink-0 text-muted-foreground"
-    aria-label="Nur für seine Personen"
+    aria-label={t('Nur für seine Personen')}
     role="img"
   />
 );
@@ -350,7 +351,7 @@ function PlaceRow({ place, closed, open, onNear, onOpen }: PlaceProps) {
       {closed && lock}
       {open === null ? (
         <span className="ml-auto shrink-0 pr-1 text-sm text-muted-foreground tabular-nums">
-          {pluralize(thingAt(place).fileCount ?? 0, 'Datei', 'Dateien')}
+          {pluralize(thingAt(place).fileCount ?? 0, t('Datei'), t('Dateien'))}
         </span>
       ) : (
         <CaretRightIcon className="ml-auto size-4 shrink-0 text-muted-foreground" />

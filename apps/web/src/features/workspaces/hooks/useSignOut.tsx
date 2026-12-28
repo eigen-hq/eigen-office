@@ -11,6 +11,7 @@ import {
 } from '@/lib/api';
 import { ConfirmDialog } from '@/components/confirm-dialog';
 import { SignOutIcon } from '@phosphor-icons/react';
+import { t } from '@/lib/i18n';
 
 /**
  * Signing out, as the account menu offers it – in the browser, in the desktop app's server pages
@@ -55,11 +56,12 @@ export function useSignOut() {
     <>
       {confirmCloudSignOut && cloud.data && (
         <ConfirmDialog
-          title="Abmelden?"
-          description={`Die Workspaces des Kontos verschwinden von diesem Computer und bleiben auf ${
-            new URL(cloud.data.server).host
-          }. Was hier erstellt wurde, bleibt hier.`}
-          confirmLabel="Abmelden"
+          title={t('Abmelden?')}
+          description={t(
+            'Die Workspaces des Kontos verschwinden von diesem Computer und bleiben auf {{host}}. Was hier erstellt wurde, bleibt hier.',
+            { host: new URL(cloud.data.server).host },
+          )}
+          confirmLabel={t('Abmelden')}
           confirmIcon={SignOutIcon}
           pending={cloudSignOut.isPending}
           error={cloudSignOut.error?.message}
@@ -74,15 +76,23 @@ export function useSignOut() {
       )}
       {confirmBridgeSignOut && bridge && (
         <ConfirmDialog
-          title="Abmelden?"
-          description={`Die Workspaces ${
-            desktopState?.account?.email ? `von ${desktopState.account.email}` : 'des Kontos'
-          } verschwinden von diesem Computer und bleiben auf ${window.location.host}. Was hier erstellt wurde, bleibt hier.`}
-          confirmLabel="Abmelden"
+          title={t('Abmelden?')}
+          description={t(
+            'Die Workspaces {{value}} verschwinden von diesem Computer und bleiben auf {{host}}. Was hier erstellt wurde, bleibt hier.',
+            {
+              value: desktopState?.account?.email
+                ? t('von {{email}}', { email: desktopState.account.email })
+                : 'des Kontos',
+              host: window.location.host,
+            },
+          )}
+          confirmLabel={t('Abmelden')}
           confirmIcon={SignOutIcon}
           pending={bridgeSigningOut}
           error={
-            bridgeSignOutFailed ? 'Abmelden hat nicht geklappt. Bitte erneut versuchen.' : undefined
+            bridgeSignOutFailed
+              ? t('Abmelden hat nicht geklappt. Bitte erneut versuchen.')
+              : undefined
           }
           onClose={() => setConfirmBridgeSignOut(false)}
           onConfirm={() => {
@@ -115,6 +125,6 @@ export function useSignOut() {
     /** Signing out. */
     busy: logout.isPending,
     /** Signing out failed where no question stands to say it. */
-    failed: logout.isError ? 'Abmelden hat nicht geklappt. Bitte erneut versuchen.' : null,
+    failed: logout.isError ? t('Abmelden hat nicht geklappt. Bitte erneut versuchen.') : null,
   };
 }

@@ -26,6 +26,7 @@ import { NoHits } from './ColumnFrame';
 import { CloudPage } from './CloudPage';
 import { ColumnSearch } from './ColumnSearch';
 import { Empty } from './Empty';
+import { t } from '@/lib/i18n';
 
 /*
  * „Neue Gruppe“ (the user, 2026-12-21): the workspace's people, found by a
@@ -198,13 +199,15 @@ function PersonPush({
 /** At a row's end: takes the person in, or out again. */
 function PersonButton({ draft, person }: { draft: GroupDraft; person: AccountAuthor }) {
   const isPicked = draft.picked.includes(person.id);
-  const word = isPicked ? 'entfernen' : 'hinzufügen';
+  const word = isPicked
+    ? t('{{name}} entfernen', { name: person.name })
+    : t('{{name}} hinzufügen', { name: person.name });
   return (
     <Button
       variant="ghost"
       size="icon-sm"
-      aria-label={`${person.name} ${word}`}
-      title={isPicked ? 'Entfernen' : 'Hinzufügen'}
+      aria-label={word}
+      title={isPicked ? t('Entfernen') : t('Hinzufügen')}
       {...itemControlProps}
       onPress={() => draft.setPicked(isPicked ? withoutPerson(person.id) : withPerson(person.id))}
     >
@@ -223,7 +226,7 @@ export function GroupPeople({ draft, className }: { draft: GroupDraft; className
   const shown = people.filter((person) => !fold || searchFold(person.name).includes(fold));
   return (
     <GridList
-      aria-label="Personen der neuen Gruppe"
+      aria-label={t('Personen der neuen Gruppe')}
       selectionMode="multiple"
       selectedKeys={draft.picked}
       onSelectionChange={(keys) => {
@@ -270,10 +273,16 @@ export function PeopleLeft({ draft, className }: { draft: GroupDraft; className?
   // Who is let go grows in, not who a search brings back (as `AreasList`).
   const came = useCameIn(left.map((person) => person.id));
   if (people.length > 0 && left.length === 0)
-    return <Empty icon={UsersIcon} title="Alle ausgewählt" message="Das ganze Team ist dabei." />;
+    return (
+      <Empty
+        icon={UsersIcon}
+        title={t('Alle ausgewählt')}
+        message={t('Das ganze Team ist dabei.')}
+      />
+    );
   return (
     <GridList
-      aria-label="Personen der neuen Gruppe"
+      aria-label={t('Personen der neuen Gruppe')}
       renderEmptyState={() => (fold ? <NoHits /> : null)}
       className={cn('w-full', pageRowsClass, className)}
     >
@@ -311,8 +320,8 @@ export function GroupName({ draft }: { draft: GroupDraft }) {
         else draft.end();
       }}
       maxLength={MAX_CHAT_NAME}
-      placeholder="Neue Gruppe"
-      aria-label="Name der neuen Gruppe"
+      placeholder={t('Neue Gruppe')}
+      aria-label={t('Name der neuen Gruppe')}
       className="w-full min-w-0 bg-transparent outline-none placeholder:text-muted-foreground"
     />
   );
@@ -328,8 +337,8 @@ export function GroupDraftList({ draft }: { draft: GroupDraft }) {
         onChange={draft.setQuery}
         onLeave={draft.end}
         autoFocus
-        label="Personen für die neue Gruppe suchen"
-        placeholder="Personen suchen …"
+        label={t('Personen für die neue Gruppe suchen')}
+        placeholder={t('Personen suchen …')}
       />
       <GroupPeople draft={draft} />
     </div>
@@ -356,11 +365,11 @@ export function PickedPeople({
   const picked = draft.picked.flatMap((id) => people.find((person) => person.id === id) ?? []);
   const came = useCameIn(draft.picked);
   if (picked.length === 0)
-    return <Empty icon={UsersIcon} title="Noch niemand ausgewählt" message={where} />;
+    return <Empty icon={UsersIcon} title={t('Noch niemand ausgewählt')} message={where} />;
   const fold = searched ? searchFold(draft.query.trim()) : '';
   return (
     <GridList
-      aria-label="Ausgewählte Personen"
+      aria-label={t('Ausgewählte Personen')}
       renderEmptyState={() => <NoHits />}
       className={cn('w-full', pageRowsClass, className)}
     >
@@ -389,15 +398,18 @@ export function GroupDraftPage({ draft }: { draft: GroupDraft }) {
   const ui = useCloud();
   return (
     <CloudPage
-      docTitle="Neue Gruppe"
+      docTitle={t('Neue Gruppe')}
       title={<GroupName draft={draft} />}
       lead={<GroupMark />}
       cover={DEFAULT_COVER}
-      crumbs={[{ label: 'Team', to: routes.cloudTeam(ui.workspace.id) }, { label: 'Neue Gruppe' }]}
+      crumbs={[
+        { label: t('Team'), to: routes.cloudTeam(ui.workspace.id) },
+        { label: t('Neue Gruppe') },
+      ]}
       nodes={[]}
       fill
     >
-      {() => <PickedPeople draft={draft} where="Wähle links, wer in die Gruppe soll." />}
+      {() => <PickedPeople draft={draft} where={t('Wähle links, wer in die Gruppe soll.')} />}
     </CloudPage>
   );
 }

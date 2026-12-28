@@ -32,6 +32,7 @@ import {
 } from '@phosphor-icons/react';
 import type { InkColor } from '../lib/ink';
 import { PAGE_COLORS, setWordColor, wordColorOf, type WordColorMark } from '../lib/word-colors';
+import { t } from '@/lib/i18n';
 
 type Block = 'paragraph' | 'h1' | 'h2' | 'ul' | 'ol' | 'quote' | 'other';
 
@@ -212,7 +213,7 @@ function PageFormatToolbar({
           autoFocus
           value={linking}
           placeholder="https://"
-          aria-label="Adresse des Links"
+          aria-label={t('Adresse des Links')}
           onChange={(event) => setLinking(event.target.value)}
           onKeyDown={(event) => {
             event.stopPropagation();
@@ -226,10 +227,10 @@ function PageFormatToolbar({
         />
         <Button
           type="submit"
-          aria-label="Link setzen"
+          aria-label={t('Link setzen')}
           size="icon-sm"
           variant="ghost"
-          title="Link setzen"
+          title={t('Link setzen')}
         >
           <CheckIcon />
         </Button>
@@ -245,7 +246,7 @@ function PageFormatToolbar({
     return (
       <Toolbar
         role="group"
-        aria-label="Farbe"
+        aria-label={t('Farbe')}
         className="flex-col items-stretch"
         onKeyDown={(event) => {
           if (event.key !== 'Escape') return;
@@ -256,8 +257,8 @@ function PageFormatToolbar({
         }}
       >
         <WordColors
-          label="Text"
-          none="Farbe Text"
+          label={t('Text')}
+          none={t('Farbe Text')}
           noneIcon={
             <span className="size-4 rounded-full bg-foreground inset-ring inset-ring-accent" />
           }
@@ -265,8 +266,8 @@ function PageFormatToolbar({
           onPick={(color) => pick('textColor', color)}
         />
         <WordColors
-          label="Hintergrund"
-          none="Kein Hintergrund"
+          label={t('Hintergrund')}
+          none={t('Kein Hintergrund')}
           noneIcon={<ProhibitIcon />}
           value={state.highlight}
           onPick={(color) => pick('highlight', color)}
@@ -284,40 +285,43 @@ function PageFormatToolbar({
           .run();
   const marks = (
     <>
-      {button(TextBIcon, 'Fett (⌘B)', state.bold, () => chain().toggleBold().run())}
-      {button(TextItalicIcon, 'Kursiv (⌘I)', state.italic, () => chain().toggleItalic().run())}
-      {button(TextUnderlineIcon, 'Unterstrichen (⌘U)', state.underline, () =>
+      {button(TextBIcon, t('Fett (⌘B)'), state.bold, () => chain().toggleBold().run())}
+      {button(TextItalicIcon, t('Kursiv (⌘I)'), state.italic, () => chain().toggleItalic().run())}
+      {button(TextUnderlineIcon, t('Unterstrichen (⌘U)'), state.underline, () =>
         chain().toggleUnderline().run(),
       )}
-      {button(TextStrikethroughIcon, 'Durchgestrichen', state.strike, () =>
+      {button(TextStrikethroughIcon, t('Durchgestrichen'), state.strike, () =>
         chain().toggleStrike().run(),
       )}
-      {button(CodeIcon, 'Code (`)', state.code, () => chain().toggleCode().run())}
+      {button(CodeIcon, t('Code (`)'), state.code, () => chain().toggleCode().run())}
     </>
   );
   const blocks = (
     <>
-      {button(ListBulletsIcon, 'Aufzählung (- )', state.block === 'ul', () => list('ul'))}
-      {button(ListNumbersIcon, 'Nummerierung (1. )', state.block === 'ol', () => list('ol'))}
-      {button(QuotesIcon, 'Zitat (> )', state.block === 'quote', () =>
+      {button(ListBulletsIcon, t('Aufzählung (- )'), state.block === 'ul', () => list('ul'))}
+      {button(ListNumbersIcon, t('Nummerierung (1. )'), state.block === 'ol', () => list('ol'))}
+      {button(QuotesIcon, t('Zitat (> )'), state.block === 'quote', () =>
         chain().toggleBlockquote().run(),
       )}
       <ToolbarSeparator />
       {(
         [
-          ['paragraph', 'Text', TextTIcon],
-          ['h2', 'Groß (## )', TextHTwoIcon],
-          ['h1', 'Überschrift (# )', TextHOneIcon],
+          ['paragraph', t('Text'), TextTIcon],
+          ['h2', t('Groß (## )'), TextHTwoIcon],
+          ['h1', t('Überschrift (# )'), TextHOneIcon],
         ] as const
       ).map(([tag, label, icon]) => button(icon, label, state.block === tag, () => block(tag)))}
     </>
   );
   const more = (
     <>
-      {button(PaletteIcon, 'Farbe', state.textColor !== 'text' || state.highlight !== 'text', () =>
-        setColoring(true),
+      {button(
+        PaletteIcon,
+        t('Farbe'),
+        state.textColor !== 'text' || state.highlight !== 'text',
+        () => setColoring(true),
       )}
-      {button(LinkSimpleIcon, state.link ? 'Link entfernen' : 'Link', state.link, () =>
+      {button(LinkSimpleIcon, state.link ? t('Link entfernen') : t('Link'), state.link, () =>
         state.link ? chain().extendMarkRange('link').unsetLink().run() : setLinking(''),
       )}
     </>
@@ -325,7 +329,7 @@ function PageFormatToolbar({
   // A phone has no room for all of them in one row: the words' over the lines'.
   if (phone)
     return (
-      <Toolbar aria-label="Text formatieren" className="flex-col items-stretch">
+      <Toolbar aria-label={t('Text formatieren')} className="flex-col items-stretch">
         <div className="flex items-center justify-between gap-1">
           {marks}
           <ToolbarSeparator />
@@ -335,7 +339,7 @@ function PageFormatToolbar({
       </Toolbar>
     );
   return (
-    <Toolbar aria-label="Text formatieren">
+    <Toolbar aria-label={t('Text formatieren')}>
       {marks}
       <ToolbarSeparator />
       {blocks}

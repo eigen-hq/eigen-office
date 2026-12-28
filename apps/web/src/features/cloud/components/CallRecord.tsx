@@ -34,6 +34,7 @@ import {
   QuestionIcon,
   type Icon as PhosphorIcon,
 } from '@phosphor-icons/react';
+import { t } from '@/lib/i18n';
 
 /*
  * A call that is over, as its chat shows it: one entry („Anruf“, when, how long, who) that opens
@@ -49,7 +50,7 @@ export function CallEntry({ call, to }: { call: CallBrief; to: string }) {
         <PhoneIcon />
       </ItemMedia>
       <ItemContent>
-        <ItemTitle>Anruf</ItemTitle>
+        <ItemTitle>{t('Anruf')}</ItemTitle>
         <ItemDescription title={formatDateTime(call.startedAt)}>
           {callWhen(call.startedAt)} | {callMinutes(call)}
         </ItemDescription>
@@ -71,7 +72,7 @@ export function Transcript({ record, agentId }: { record: CallRecord; agentId: s
     return before?.userId === line?.userId && before?.name === line?.name;
   };
   return (
-    <ol aria-label="Gesprächsverlauf" className={cn(pageRowsClass, 'select-text')}>
+    <ol aria-label={t('Gesprächsverlauf')} className={cn(pageRowsClass, 'select-text')}>
       {record.lines.map((line, index) => {
         // Someone no longer in the list (an account deleted since): grey, by the name said.
         const person = line.userId
@@ -150,9 +151,9 @@ function Point({
 }
 
 const WHY: Record<CallRecordLink['why'], string> = {
-  order: 'Im Anruf beauftragt',
-  place: 'Hier wurde telefoniert',
-  named: 'Im Gespräch genannt',
+  order: t('Im Anruf beauftragt'),
+  place: t('Hier wurde telefoniert'),
+  named: t('Im Gespräch genannt'),
 };
 
 /** What the call was about, linked – only what the viewer may open (the server filters). */
@@ -209,7 +210,7 @@ export function Notes({
 }) {
   return (
     <div className={pageRowsClass}>
-      <PanelSection title="Zusammenfassung">
+      <PanelSection title={t('Zusammenfassung')}>
         {notes.summary ? (
           <p
             className={cn(
@@ -220,11 +221,11 @@ export function Notes({
             {notes.summary}
           </p>
         ) : (
-          <PanelNote>Nichts Besonderes besprochen.</PanelNote>
+          <PanelNote>{t('Nichts Besonderes besprochen.')}</PanelNote>
         )}
       </PanelSection>
       {notes.decisions.length > 0 && (
-        <PanelSection title="Beschlüsse">
+        <PanelSection title={t('Beschlüsse')}>
           <ul className={pageRowsClass}>
             {notes.decisions.map((text, index) => (
               <Point key={index} icon={CheckIcon}>
@@ -235,7 +236,7 @@ export function Notes({
         </PanelSection>
       )}
       {notes.todos.length > 0 && (
-        <PanelSection title="Aufgaben">
+        <PanelSection title={t('Aufgaben')}>
           <ul className={pageRowsClass}>
             {notes.todos.map((todo, index) => (
               <Point key={index} icon={CircleIcon} who={todo.who}>
@@ -246,7 +247,7 @@ export function Notes({
         </PanelSection>
       )}
       {notes.open.length > 0 && (
-        <PanelSection title="Offene Fragen">
+        <PanelSection title={t('Offene Fragen')}>
           <ul className={pageRowsClass}>
             {notes.open.map((text, index) => (
               <Point key={index} icon={QuestionIcon}>
@@ -257,7 +258,7 @@ export function Notes({
         </PanelSection>
       )}
       {notes.links.length > 0 && (
-        <PanelSection title="Verlinkt">
+        <PanelSection title={t('Verlinkt')}>
           <Links links={notes.links} workspaceId={workspaceId} agentHref={agentHref} />
         </PanelSection>
       )}
@@ -269,15 +270,15 @@ export function Notes({
 export function CallFacts({ record }: { record: CallRecord }) {
   return (
     <div className={pageRowsClass}>
-      <PanelFact label="Wann">
+      <PanelFact label={t('Wann')}>
         <time dateTime={record.startedAt} title={formatDateTime(record.startedAt)}>
           {callWhen(record.startedAt)}
         </time>
       </PanelFact>
-      <PanelFact label="Dauer">{callMinutes(record)}</PanelFact>
+      <PanelFact label={t('Dauer')}>{callMinutes(record)}</PanelFact>
       {record.people.length > 0 && (
-        <PanelFact label="Dabei" control>
-          <ul aria-label="Dabei" className="flex min-w-0 flex-wrap gap-x-4 gap-y-1">
+        <PanelFact label={t('Dabei')} control>
+          <ul aria-label={t('Dabei')} className="flex min-w-0 flex-wrap gap-x-4 gap-y-1">
             {record.people.map((person) => (
               <li key={person.id} className={cn('flex min-w-0 items-center gap-2', rowHeightClass)}>
                 <UserAvatar author={person} />
@@ -335,7 +336,7 @@ export function CallRecordView({
       )}
     >
       <section
-        aria-label="Gesprächsverlauf"
+        aria-label={t('Gesprächsverlauf')}
         className={cn(
           'min-w-0 flex-1 max-lg:order-last',
           fill && 'lg:min-h-0 lg:overflow-y-auto lg:overscroll-contain lg:pr-2',
@@ -345,7 +346,7 @@ export function CallRecordView({
           <Transcript record={record} agentId={agentId} />
         ) : (
           <p className="text-sm text-muted-foreground">
-            Von diesem Anruf wurde nichts mitgeschrieben.
+            {t('Von diesem Anruf wurde nichts mitgeschrieben.')}
           </p>
         )}
       </section>
@@ -354,7 +355,7 @@ export function CallRecordView({
         <div
           ref={asideRef}
           role="complementary"
-          aria-label="Notizen"
+          aria-label={t('Notizen')}
           style={aside.style}
           className={cn(
             'lg:w-[360px] lg:shrink-0',

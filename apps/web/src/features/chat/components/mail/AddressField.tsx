@@ -15,6 +15,7 @@ import { addressesFitting, addressesIn, MAIL_ADDRESS } from '../../lib/mail-addr
 import { TextField } from '@/components/ui/text-field';
 import { Popover } from '@/components/ui/popover';
 import { MailPersonMenu } from './MailPeople';
+import { t } from '@/lib/i18n';
 
 /** Without twice the same address (as typed, case aside). */
 const withoutTwice = (addresses: string[]) => {
@@ -161,7 +162,7 @@ export function AddressField({
     <ComboboxChips ref={chipsRef} className={cn('relative min-w-0 flex-1', className)}>
       {!chipless && (
         <TagGroup
-          aria-label={`${label}: Adressen`}
+          aria-label={t('{{label}}: Adressen', { label })}
           onRemove={(keys) => onChange(value.filter((_, at) => !keys.has(chips[at]!.id)))}
         >
           <TagList items={chips}>
@@ -236,7 +237,7 @@ export function AddressField({
         >
           <ListBox
             ref={listRef}
-            aria-label="Adressen"
+            aria-label={t('Adressen')}
             items={fitting}
             shouldFocusOnHover
             // Upwards: the best at the foot, by the field.

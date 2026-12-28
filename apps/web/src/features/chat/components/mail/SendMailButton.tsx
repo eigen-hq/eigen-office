@@ -1,5 +1,6 @@
 import { PaperPlaneTiltIcon } from '@phosphor-icons/react';
 import { HeadButton } from '@/components/head-button';
+import { t } from '@/lib/i18n';
 
 /**
  * Sends the draft that is open, a reply or a new mail: in the page's head beside the list, in the
@@ -8,7 +9,7 @@ import { HeadButton } from '@/components/head-button';
 export function SendMailButton() {
   return (
     <HeadButton
-      label="Senden"
+      label={t('Senden')}
       icon={PaperPlaneTiltIcon}
       first
       onPress={() =>

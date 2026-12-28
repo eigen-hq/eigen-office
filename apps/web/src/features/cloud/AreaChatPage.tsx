@@ -11,6 +11,7 @@ import { useShownCall } from './components/CallPanel';
 import { useCloud } from './hooks/useCloud';
 import { withOwnArea } from './lib/areas';
 import { ChatCircleIcon } from '@phosphor-icons/react';
+import { t } from '@/lib/i18n';
 
 /**
  * An area's chat, its tab „Team“ – where the area opens (the user, 2026-12-24): the view beside its
@@ -50,12 +51,12 @@ export function Component() {
   const own = channels?.[0];
   return (
     <CloudPage
-      docTitle={area ? `${area.name} | Team` : 'Team'}
+      docTitle={area ? t('{{name}} | Team', { name: area.name }) : t('Team')}
       {...head}
       toolbar={
         channels && open && channels.length > 1 ? (
           <SegmentedControl
-            label="Kanäle"
+            label={t('Kanäle')}
             value={open.id}
             onChange={(id) =>
               void navigate(
@@ -64,7 +65,7 @@ export function Component() {
             }
             segments={channels.map((channel, index) => ({
               value: channel.id,
-              label: index === 0 ? 'Allgemein' : channel.name,
+              label: index === 0 ? t('Allgemein') : channel.name,
               icon: ChatCircleIcon,
               count: channel.unread || undefined,
             }))}

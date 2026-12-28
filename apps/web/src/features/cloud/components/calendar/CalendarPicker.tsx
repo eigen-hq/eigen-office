@@ -6,6 +6,7 @@ import { MeAvatar, Picker, PickItem, PickList } from '../todos/TodoList';
 import { useCalendarGroups } from './CalendarList';
 import { colorOf } from './entries';
 import { EnvelopeSimpleIcon } from '@phosphor-icons/react';
+import { t } from '@/lib/i18n';
 
 /**
  * What stands before a calendar's name, as everywhere its place is named: an area's own calendar
@@ -56,7 +57,7 @@ export function CalendarPicker({
     <Picker
       wide
       fluid
-      label={`Kalender: ${here?.name ?? ''}`}
+      label={t('Kalender: {{name}}', { name: here?.name ?? '' })}
       disabled={disabled}
       trigger={
         <>
@@ -67,7 +68,7 @@ export function CalendarPicker({
     >
       {(close) => (
         <PickList
-          label="Kalender"
+          label={t('Kalender')}
           picked={[value]}
           onPick={(id) => {
             close();

@@ -12,6 +12,7 @@ import { camera, MediaRefused, microphone, screen } from './media';
 import { Mesh, type RemoteMedia, type Slot, type Transport } from './mesh';
 import { Sfu } from './sfu';
 import { chime } from './sounds';
+import { t } from '@/lib/i18n';
 
 const RECONNECT_MS = 4000;
 
@@ -54,8 +55,8 @@ type Tell = (text: string, tone: 'danger') => void;
 
 /** Why a call came to nothing; one that was simply over says nothing. */
 const ENDED: Partial<Record<CallEndReason, string>> = {
-  declined: 'Anruf abgelehnt',
-  unanswered: 'Niemand hat abgenommen',
+  declined: t('Anruf abgelehnt'),
+  unanswered: t('Niemand hat abgenommen'),
 };
 
 const newPeerId = () =>
@@ -157,7 +158,7 @@ export class CallClient {
         // The server forgot the call (it restarted): this tab is no longer in it.
         if (active && !calls.get(active.callId)?.peers.some((p) => p.peerId === this.snap.peerId)) {
           this.teardown();
-          this.tell('Die Verbindung zum Anruf ist abgerissen.', 'danger');
+          this.tell(t('Die Verbindung zum Anruf ist abgerissen.'), 'danger');
         }
         break;
       }
@@ -289,14 +290,14 @@ export class CallClient {
       if (sfu && joined.sfu) {
         sfu.start(joined.sfu).catch(() => {
           if (this.transport !== sfu) return;
-          this.tell('Die Verbindung zum Anruf ließ sich nicht aufbauen.', 'danger');
+          this.tell(t('Die Verbindung zum Anruf ließ sich nicht aufbauen.'), 'danger');
           void this.leave();
         });
       }
       this.listen();
     } catch (error) {
       this.tell(
-        error instanceof ApiError ? error.message : 'Der Anruf ließ sich nicht starten.',
+        error instanceof ApiError ? error.message : t('Der Anruf ließ sich nicht starten.'),
         'danger',
       );
     } finally {
@@ -318,7 +319,7 @@ export class CallClient {
       this.set({ calls });
     } catch (error) {
       this.tell(
-        error instanceof ApiError ? error.message : 'Die Person ließ sich nicht dazuholen.',
+        error instanceof ApiError ? error.message : t('Die Person ließ sich nicht dazuholen.'),
         'danger',
       );
     }
@@ -468,7 +469,7 @@ export class CallClient {
   /** The way to the server's forwarding broke for good: out of the call, said once. */
   private lost(callId: string) {
     if (this.snap.active?.callId !== callId) return;
-    this.tell('Die Verbindung zum Anruf ist abgerissen.', 'danger');
+    this.tell(t('Die Verbindung zum Anruf ist abgerissen.'), 'danger');
     void this.leave();
   }
 

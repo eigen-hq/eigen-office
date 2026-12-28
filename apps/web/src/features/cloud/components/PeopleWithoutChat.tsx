@@ -12,6 +12,7 @@ import { useCloud } from '../hooks/useCloud';
 import { motion } from 'motion/react';
 import { MovingGridListItem, useSlide } from '@/components/motion';
 import { conversationOf, type Chat } from './ChatActions';
+import { t } from '@/lib/i18n';
 
 /** A person's row among the chats' (no chat has such an id). */
 const PERSON_ROW = 'person:';
@@ -48,10 +49,10 @@ export function PeopleWithoutChat({
   const open = chatUi?.home?.direct.find((each) => each.id === openChatId)?.person?.id;
   if (people.length === 0) return null;
   return (
-    <GridListSection aria-label="Weitere Personen" className={pageRowsClass}>
+    <GridListSection aria-label={t('Weitere Personen')} className={pageRowsClass}>
       <GridListHeader className={cn('flex items-center', rowHeightClass)}>
         <motion.div {...line} className="w-full">
-          <FieldSeparator className="w-full">Weitere Personen</FieldSeparator>
+          <FieldSeparator className="w-full">{t('Weitere Personen')}</FieldSeparator>
         </motion.div>
       </GridListHeader>
       {people.map((person) => (
@@ -74,7 +75,7 @@ export function PeopleWithoutChat({
             {person.name}
             {/* Oneself, as among the members (`MembersSection`). */}
             {person.id === ui.userId && (
-              <span className="font-normal text-muted-foreground"> (du)</span>
+              <span className="font-normal text-muted-foreground"> {t('(du)')}</span>
             )}
           </span>
         </MovingGridListItem>

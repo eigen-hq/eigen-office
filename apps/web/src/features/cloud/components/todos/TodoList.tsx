@@ -6,8 +6,6 @@ import {
   MAX_PROJECT_NAME,
   searchFold,
   TODO_PRIORITIES,
-  TODO_PRIORITY_LABELS,
-  TODO_STATUS_LABELS,
   TODO_STATUSES,
   type Attachment,
   type CloudAgentSummary,
@@ -93,6 +91,8 @@ import {
   UserMinusIcon,
   XIcon,
 } from '@phosphor-icons/react';
+import { locale, t } from '@/lib/i18n';
+import { TODO_STATUS_LABELS, TODO_PRIORITY_LABELS } from '@/lib/labels';
 
 // The panel beside the page, where its layout looks for it.
 export { TodoPanel } from './TodoPanel';
@@ -269,7 +269,7 @@ export function Group({
         </CollapsibleTrigger>
         {add && (
           <Button
-            aria-label={`Neue Aufgabe in „${title}“`}
+            aria-label={t('Neue Aufgabe in „{{title}}“', { title })}
             // 4px from the row's edges all round, as the Bereiche rows' buttons (the user, 2026-12-21).
             size="icon-xs"
             onPress={() => {
@@ -277,7 +277,7 @@ export function Group({
               add();
             }}
             variant="ghost"
-            title={`Neue Aufgabe in „${title}“`}
+            title={t('Neue Aufgabe in „{{title}}“', { title })}
             className="shrink-0"
           >
             <PlusIcon />
@@ -316,7 +316,7 @@ export function NewTodoRow({
           value={title}
           maxLength={300}
           placeholder={placeholder}
-          aria-label="Neue Aufgabe"
+          aria-label={t('Neue Aufgabe')}
           onChange={(event) => setTitle(event.target.value)}
           onKeyDown={(event) => {
             if (event.key === 'Escape') {
@@ -340,19 +340,19 @@ export function NewTodoRow({
   );
 }
 
-const dueFormat = new Intl.DateTimeFormat('de-DE', { day: 'numeric', month: 'short' });
+const dueFormat = new Intl.DateTimeFormat(locale, { day: 'numeric', month: 'short' });
 export const today = () => new Date().toLocaleDateString('sv-SE');
 export const dueLabel = (dueOn: string) => dueFormat.format(new Date(`${dueOn}T12:00:00`));
 
 /** As an event's day in its panel. */
-const dayFormat = new Intl.DateTimeFormat('de-DE', {
+const dayFormat = new Intl.DateTimeFormat(locale, {
   weekday: 'short',
   day: 'numeric',
   month: 'short',
   year: 'numeric',
 });
 const dayWords = (day: string | null) =>
-  day ? dayFormat.format(new Date(`${day}T12:00:00`)) : 'Kein Datum';
+  day ? dayFormat.format(new Date(`${day}T12:00:00`)) : t('Kein Datum');
 
 /**
  * What a to-do and an agent share as an item of their list (GridList), picked as a file is: its
@@ -638,7 +638,9 @@ export function StatusPicker({
   const ui = useCloud();
   return (
     <Picker
-      label={`Status: ${TODO_STATUS_LABELS[todo.status]}`}
+      label={t('Status: {{todoStatusLabels}}', {
+        todoStatusLabels: TODO_STATUS_LABELS[todo.status],
+      })}
       disabled={!todo.canEdit}
       icon={!labelled}
       trigger={
@@ -650,7 +652,7 @@ export function StatusPicker({
     >
       {(close) => (
         <PickList
-          label="Status"
+          label={t('Status')}
           picked={[todo.status]}
           onPick={pickOne(close, todo.status, (status) =>
             onChange({ status: status as TodoStatus }),
@@ -680,7 +682,9 @@ export function PriorityPicker({
   // None first, then urgent down to low.
   return (
     <Picker
-      label={`Priorität: ${TODO_PRIORITY_LABELS[todo.priority]}`}
+      label={t('Priorität: {{todoPriorityLabels}}', {
+        todoPriorityLabels: TODO_PRIORITY_LABELS[todo.priority],
+      })}
       disabled={!todo.canEdit}
       trigger={
         <>
@@ -691,7 +695,7 @@ export function PriorityPicker({
     >
       {(close) => (
         <PickList
-          label="Priorität"
+          label={t('Priorität')}
           picked={[String(todo.priority)]}
           onPick={pickOne(close, String(todo.priority), (priority) =>
             onChange({ priority: Number(priority) as TodoPriority }),
@@ -767,7 +771,7 @@ export function WhoPicker({
     <Picker
       wide
       fluid
-      label={`${part === 'agent' ? 'Agent' : 'Zuständig'}: ${label || (part === 'agent' ? 'kein Agent' : 'niemand')}`}
+      label={`${part === 'agent' ? t('Agent') : t('Zuständig')}: ${label || (part === 'agent' ? t('kein Agent') : t('niemand'))}`}
       disabled={!todo.canEdit}
       className={!label ? 'text-muted-foreground' : undefined}
       trigger={
@@ -781,7 +785,7 @@ export function WhoPicker({
             </span>
           )}
           <span className="truncate">
-            {label || (part === 'agent' ? 'Kein Agent' : named ? 'Niemand' : 'Zuständig')}
+            {label || (part === 'agent' ? t('Kein Agent') : named ? t('Niemand') : t('Zuständig'))}
           </span>
         </>
       }
@@ -789,7 +793,7 @@ export function WhoPicker({
       {(close) =>
         part === 'person' ? (
           <PickList
-            label="Zuständig"
+            label={t('Zuständig')}
             multiple
             picked={assigned.length ? assigned : [NOBODY]}
             onPick={(id, wasPicked) => {
@@ -801,19 +805,21 @@ export function WhoPicker({
               else if (!wasPicked) onChange({ assigneeIds: [] });
             }}
           >
-            <PickItem id={NOBODY} label="Niemand" icon={<UserMinusIcon />} />
+            <PickItem id={NOBODY} label={t('Niemand')} icon={<UserMinusIcon />} />
             {candidates.map((person) => (
               <PickItem
                 key={person.id}
                 id={person.id}
-                label={person.id === ui.userId ? `${person.name} (du)` : person.name}
+                label={
+                  person.id === ui.userId ? t('{{name}} (du)', { name: person.name }) : person.name
+                }
                 icon={<UserAvatar author={person} size="sm" />}
               />
             ))}
           </PickList>
         ) : (
           <PickList
-            label="Agent"
+            label={t('Agent')}
             picked={todo.assigneeAgent ? [todo.assigneeAgent.id] : []}
             actions={{
               [NEW_AGENT]: () => {
@@ -833,9 +839,11 @@ export function WhoPicker({
           >
             {/* Made for one the server has. */}
             {makes && todo.number > 0 && (
-              <PickItem id={NEW_AGENT} label="Neuer Agent" trailing={<RobotIcon />} />
+              <PickItem id={NEW_AGENT} label={t('Neuer Agent')} trailing={<RobotIcon />} />
             )}
-            {todo.assigneeAgent && <PickItem id={NO_AGENT} label="Kein Agent" icon={<XIcon />} />}
+            {todo.assigneeAgent && (
+              <PickItem id={NO_AGENT} label={t('Kein Agent')} icon={<XIcon />} />
+            )}
             {sendable.map((agent) => (
               <PickItem
                 key={agent.id}
@@ -863,7 +871,11 @@ export function DuePicker({
   return (
     <Picker
       calendar
-      label={todo.dueOn ? `Fällig am ${dueLabel(todo.dueOn)}` : 'Fällig: kein Datum'}
+      label={
+        todo.dueOn
+          ? t('Fällig am {{dueLabel}}', { dueLabel: dueLabel(todo.dueOn) })
+          : t('Fällig: kein Datum')
+      }
       disabled={!todo.canEdit}
       className={
         overdue ? 'text-destructive' : todo.dueOn ? 'text-foreground' : 'text-muted-foreground'
@@ -894,7 +906,11 @@ export function StartPicker({
   return (
     <Picker
       calendar
-      label={todo.startOn ? `Beginn am ${dueLabel(todo.startOn)}` : 'Beginn: kein Datum'}
+      label={
+        todo.startOn
+          ? t('Beginn am {{dueLabel}}', { dueLabel: dueLabel(todo.startOn) })
+          : t('Beginn: kein Datum')
+      }
       disabled={!todo.canEdit}
       className={todo.startOn ? 'text-foreground' : 'text-muted-foreground'}
       trigger={dayWords(todo.startOn)}
@@ -934,12 +950,12 @@ export function MilestonePicker({
     <Picker
       wide
       fluid
-      label={`Meilenstein: ${todo.milestone?.name ?? 'keiner'}`}
+      label={t('Meilenstein: {{name}}', { name: todo.milestone?.name ?? t('keiner') })}
       disabled={!todo.canEdit}
       className={todo.milestone ? 'text-foreground' : 'text-muted-foreground'}
       trigger={
         <>
-          <span className="truncate">{todo.milestone?.name ?? 'Kein Meilenstein'}</span>
+          <span className="truncate">{todo.milestone?.name ?? t('Kein Meilenstein')}</span>
           {todo.milestone?.dueOn && (
             <span className="shrink-0 text-xs text-muted-foreground tabular-nums">
               {dueLabel(todo.milestone.dueOn)}
@@ -953,13 +969,13 @@ export function MilestonePicker({
           {(todo.milestone || here.length > 0) && (
             <>
               <PickList
-                label="Meilenstein"
+                label={t('Meilenstein')}
                 picked={[todo.milestone?.id ?? NONE]}
                 onPick={pickOne(close, todo.milestone?.id ?? NONE, (id) =>
                   onChange({ milestoneId: id === NONE ? null : id }),
                 )}
               >
-                {todo.milestone && <PickItem id={NONE} label="Kein Meilenstein" />}
+                {todo.milestone && <PickItem id={NONE} label={t('Kein Meilenstein')} />}
                 {here.map((milestone) => (
                   <PickItem
                     key={milestone.id}
@@ -987,8 +1003,8 @@ export function MilestonePicker({
               autoFocus={!todo.milestone && here.length === 0}
               value={name}
               maxLength={MAX_MILESTONE_NAME}
-              placeholder="Neuer Meilenstein …"
-              aria-label="Neuer Meilenstein"
+              placeholder={t('Neuer Meilenstein …')}
+              aria-label={t('Neuer Meilenstein')}
               onChange={(event) => setName(event.target.value)}
               onKeyDown={(event) => {
                 // Typed letters stay in the field; Esc closes the picker as anywhere in it.
@@ -1073,34 +1089,34 @@ export function BlockedByPicker({
     <Picker
       wide
       fluid
-      label={`Wartet auf ${blockers.length ? names : 'nichts'}`}
+      label={t('Wartet auf {{value}}', { value: blockers.length ? names : t('nichts') })}
       disabled={!todo.canEdit}
       className={blockers.length ? 'text-foreground' : 'text-muted-foreground'}
       trigger={
         <span className="truncate">
           {blockers.length === 1
             ? `${todoNumber(blockers[0]!)} ${blockers[0]!.title}`.trim()
-            : names || 'Nichts'}
+            : names || t('Nichts')}
         </span>
       }
     >
       {(close) => (
         <PickList
-          label="Aufgaben"
+          label={t('Aufgaben')}
           multiple
           picked={todo.blockedBy}
           onPick={(id) => {
             const each = here.find((one) => one.id === id);
             if (each) pick(each, close);
           }}
-          empty={words.length ? 'Keine Treffer' : 'Keine andere offene Aufgabe hier'}
+          empty={words.length ? t('Keine Treffer') : t('Keine andere offene Aufgabe hier')}
           filter={
             here.length > 9
               ? {
                   value: query,
                   onChange: setQuery,
-                  label: 'Aufgabe suchen',
-                  placeholder: 'Aufgabe suchen …',
+                  label: t('Aufgabe suchen'),
+                  placeholder: t('Aufgabe suchen …'),
                   onEnter: () => {
                     if (offered[0]) pick(offered[0], close);
                   },
@@ -1168,8 +1184,8 @@ export function NewProjectField({
       ref={ref}
       value={name}
       maxLength={MAX_PROJECT_NAME}
-      placeholder="Neues Projekt …"
-      aria-label="Neues Projekt"
+      placeholder={t('Neues Projekt …')}
+      aria-label={t('Neues Projekt')}
       onChange={(event) => setName(event.target.value)}
       onBlur={stop}
       onKeyDown={(event) => {
@@ -1224,7 +1240,7 @@ export function ProjectNameField({
       ref={ref}
       value={name}
       maxLength={MAX_PROJECT_NAME}
-      aria-label="Name des Projekts"
+      aria-label={t('Name des Projekts')}
       onChange={(event) => setName(event.target.value)}
       onBlur={() => stop(true)}
       onKeyDown={(event) => {
@@ -1264,7 +1280,7 @@ export function ProjectPicker({
     <Picker
       wide
       fluid={named}
-      label={`Projekt: ${label}`}
+      label={t('Projekt: {{label}}', { label })}
       disabled={!todo.canEdit}
       className={named && !todo.project ? 'text-muted-foreground' : undefined}
       trigger={
@@ -1281,7 +1297,7 @@ export function ProjectPicker({
       {(close) => (
         <>
           <PickList
-            label="Projekt"
+            label={t('Projekt')}
             picked={[todo.project?.id ?? NONE]}
             onPick={pickOne(close, todo.project?.id ?? NONE, (id) =>
               onChange({ projectId: id === NONE ? null : id }),
@@ -1300,8 +1316,8 @@ export function ProjectPicker({
             <InputGroupInput
               value={name}
               maxLength={MAX_PROJECT_NAME}
-              placeholder="Neues Projekt …"
-              aria-label="Neues Projekt"
+              placeholder={t('Neues Projekt …')}
+              aria-label={t('Neues Projekt')}
               onChange={(event) => setName(event.target.value)}
               onKeyDown={(event) => {
                 // Typed letters stay in the field; Esc closes the picker as anywhere in it.
@@ -1324,7 +1340,7 @@ export function ProjectPicker({
 }
 
 /** One's own to-dos stand under one's own picture, as „Mein Bereich“ are one's own. */
-const MINE = 'Meine Aufgaben';
+const MINE = t('Meine Aufgaben');
 export function MeAvatar() {
   const me = useMe().data?.viewer.author;
   return me ? <UserAvatar author={me} size="sm" /> : <UserIcon className="size-3.5 shrink-0" />;
@@ -1345,7 +1361,10 @@ export function PlacePicker({
   const named = useContext(PickerLook) === 'value';
   // Only the one who wrote one's own can move it; an area's, whoever may change it.
   const button = (
-    <PickerButton label={`Ort: ${here ? here.name : MINE}`} disabled={!todo.canEdit}>
+    <PickerButton
+      label={t('Ort: {{value}}', { value: here ? here.name : MINE })}
+      disabled={!todo.canEdit}
+    >
       <span className="flex size-5 shrink-0 items-center justify-center">
         {here ? <AreaMark area={here} /> : <MeAvatar />}
       </span>
@@ -1359,7 +1378,7 @@ export function PlacePicker({
       {button}
       <DropdownMenu className="w-max">
         <ChoiceGroup
-          label="Ort"
+          label={t('Ort')}
           options={[
             { key: NONE, label: MINE, mark: <MeAvatar /> },
             // One's own area is „Meine Aufgaben“ here.

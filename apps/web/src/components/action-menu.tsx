@@ -31,6 +31,7 @@ import { askAt } from '@/lib/asked-at';
 import { useBarMenu, useInBar } from '@/lib/path-end';
 import { cn } from '@/lib/utils';
 import { DotsThreeVerticalIcon, type Icon as PhosphorIcon } from '@phosphor-icons/react';
+import { t } from '@/lib/i18n';
 
 export interface MenuAction {
   label: string;
@@ -134,7 +135,7 @@ export function ActionMenu({
   triggerClassName,
   triggerText,
   triggerIcon: TriggerIcon,
-  triggerWord = TriggerIcon ? label : 'Mehr',
+  triggerWord = TriggerIcon ? label : t('Mehr'),
   pickFirst = false,
   triggerChip,
   triggerTitle,

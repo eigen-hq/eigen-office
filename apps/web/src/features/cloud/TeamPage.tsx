@@ -32,6 +32,7 @@ import { lastPageState } from './hooks/useLastPages';
 import { PageBefore } from './hooks/useOpenedFrom';
 import { useTeam } from './hooks/useTeam';
 import { COMMUNITY_QUERY } from './lib/areas';
+import { t } from '@/lib/i18n';
 
 /**
  * A chat: its sign, its name and last message (`ChatLines`); when that was at the end. Held or by
@@ -41,7 +42,7 @@ function ChatItem({ chat }: { chat: ChatChannel }) {
   const menu = useRowMenu();
   const actions = useChatActions(chat);
   const name = chatName(chat);
-  const label = `Aktionen für „${name}“`;
+  const label = t('Aktionen für „{{name}}“', { name });
   return (
     // Written in, it goes to the top: it slides there, as Post's rows (the user, 2026-12-21).
     <MovingGridListItem
@@ -87,11 +88,11 @@ export function Component() {
   const none = chats.length === 0 && people.length === 0;
   return (
     <CloudPage
-      docTitle="Team"
-      title="Team"
+      docTitle={t('Team')}
+      title={t('Team')}
       cover={PAGE_COVERS.team}
       searchRow
-      crumbs={[{ label: 'Team' }]}
+      crumbs={[{ label: t('Team') }]}
       barRow={routes.cloudTeam(ui.workspace.id)}
       nodes={[]}
       fill
@@ -105,15 +106,15 @@ export function Component() {
                 role="status"
               >
                 {none
-                  ? 'Kein Chat gefunden'
-                  : pluralize(chats.length + people.length, 'Chat', 'Chats')}
+                  ? t('Kein Chat gefunden')
+                  : pluralize(chats.length + people.length, t('Chat'), t('Chats'))}
               </span>
             )}
-            <ViewSearch label="Team durchsuchen" value={query} onChange={setQuery} fill />
+            <ViewSearch label={t('Team durchsuchen')} value={query} onChange={setQuery} fill />
             {chatUi && (
               <BarMake>
                 <HeadButton
-                  label="Neue Gruppe"
+                  label={t('Neue Gruppe')}
                   icon={PlusIcon}
                   onPress={() => void navigate(routes.cloudNewGroup(ui.workspace.id))}
                 />
@@ -127,16 +128,16 @@ export function Component() {
         !chatUi?.home ? null : wide || none ? (
           <Empty
             icon={ChatsCircleIcon}
-            title={fold ? 'Kein Chat gefunden' : 'Noch kein Chat'}
+            title={fold ? t('Kein Chat gefunden') : t('Noch kein Chat')}
             message={
               fold
-                ? 'Kein Chat heißt so.'
-                : 'Hier stehen die Chats mit Personen und Gruppen außerhalb der Bereiche.'
+                ? t('Kein Chat heißt so.')
+                : t('Hier stehen die Chats mit Personen und Gruppen außerhalb der Bereiche.')
             }
           />
         ) : (
           <GridList
-            aria-label="Team"
+            aria-label={t('Team')}
             onAction={(id) => {
               if (chatWith(id)) return;
               const chat = chats.find((each) => each.id === String(id));

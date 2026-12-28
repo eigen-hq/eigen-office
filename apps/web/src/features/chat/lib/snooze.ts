@@ -1,3 +1,4 @@
+import { t } from '@/lib/i18n';
 /*
  * „Später“ (inbox zero): the times a mail can be put off to – local time, as the clock on the wall.
  */
@@ -19,12 +20,12 @@ export function snoozeChoices(now = new Date()): { label: string; at: Date }[] {
   const toSaturday = 6 - weekday;
   const toMonday = (8 - weekday) % 7 || 7;
   return [
-    { label: 'In 3 Stunden', at: new Date(now.getTime() + 3 * 3_600_000) },
-    ...(now.getHours() < 17 ? [{ label: 'Heute um 18:00', at: atHour(now, 0, 18) }] : []),
-    { label: 'Morgen um 9:00', at: atHour(now, 1, 9) },
+    { label: t('In 3 Stunden'), at: new Date(now.getTime() + 3 * 3_600_000) },
+    ...(now.getHours() < 17 ? [{ label: t('Heute um 18:00'), at: atHour(now, 0, 18) }] : []),
+    { label: t('Morgen um 9:00'), at: atHour(now, 1, 9) },
     ...(weekday >= 1 && weekday <= 4
-      ? [{ label: 'Samstag um 9:00', at: atHour(now, toSaturday, 9) }]
+      ? [{ label: t('Samstag um 9:00'), at: atHour(now, toSaturday, 9) }]
       : []),
-    ...(toMonday > 1 ? [{ label: 'Montag um 9:00', at: atHour(now, toMonday, 9) }] : []),
+    ...(toMonday > 1 ? [{ label: t('Montag um 9:00'), at: atHour(now, toMonday, 9) }] : []),
   ];
 }

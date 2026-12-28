@@ -27,6 +27,7 @@ import { rowMinHeightClass } from '@/lib/page-row';
 import { PHONE_QUERY } from '@/lib/path-end';
 import { iso, todayNoon } from './days';
 import { CALENDAR_VIEWS, VIEW_LABELS, viewTitle, type CalendarView } from './entries';
+import { t } from '@/lib/i18n';
 
 /** Keys as Google's calendar: T today, ← → back and on, D W M J A the views. */
 export const VIEW_KEYS: Record<string, CalendarView> = {
@@ -96,7 +97,12 @@ export function CalendarToolbar({
       className="flex min-w-0 shrink-0 items-center gap-2 max-sm:flex-col max-sm:items-stretch max-sm:gap-1"
     >
       <div className={cn(rowMinHeightClass, 'flex max-w-full min-w-0 items-center')}>
-        <SegmentedControl label="Ansicht" value={view} onChange={onView} segments={VIEW_SEGMENTS} />
+        <SegmentedControl
+          label={t('Ansicht')}
+          value={view}
+          onChange={onView}
+          segments={VIEW_SEGMENTS}
+        />
       </div>
       <div
         className={cn(
@@ -106,26 +112,26 @@ export function CalendarToolbar({
       >
         <PeriodPicker title={viewTitle(view, anchor)} anchor={anchor} busy={busy} onPick={onDay} />
         {!phone && (
-          <Button variant="ghost" isDisabled={today} onPress={onToday} title="Heute (T)">
-            Heute
+          <Button variant="ghost" isDisabled={today} onPress={onToday} title={t('Heute (T)')}>
+            {t('Heute')}
           </Button>
         )}
-        <div role="group" aria-label="Blättern" className="flex shrink-0 items-center gap-1">
+        <div role="group" aria-label={t('Blättern')} className="flex shrink-0 items-center gap-1">
           <Button
-            aria-label="Zurück (←)"
+            aria-label={t('Zurück (←)')}
             size="icon"
             onPress={() => onStep(-1)}
             variant="ghost"
-            title="Zurück (←)"
+            title={t('Zurück (←)')}
           >
             <CaretLeftIcon />
           </Button>
           <Button
-            aria-label="Weiter (→)"
+            aria-label={t('Weiter (→)')}
             size="icon"
             onPress={() => onStep(1)}
             variant="ghost"
-            title="Weiter (→)"
+            title={t('Weiter (→)')}
           >
             <CaretRightIcon />
           </Button>
@@ -138,8 +144,8 @@ export function CalendarToolbar({
           {phone && (
             <PageAction
               icon={<CalendarDotIcon />}
-              label="Heute"
-              word="Heute"
+              label={t('Heute')}
+              word={t('Heute')}
               isDisabled={today}
               onPress={onToday}
             />
@@ -147,7 +153,7 @@ export function CalendarToolbar({
           {phone && filter}
           {onNew && (
             <HeadButton
-              label="Neuer Termin"
+              label={t('Neuer Termin')}
               icon={CalendarPlusIcon}
               tight={tight}
               onPress={onNew}
@@ -177,12 +183,12 @@ function PeriodPicker({
   return (
     <h2 className="flex min-w-0" aria-live="polite">
       <PopoverTrigger>
-        <Button variant="ghost" title="Zu einem Tag" className="min-w-0 shrink tabular-nums">
+        <Button variant="ghost" title={t('Zu einem Tag')} className="min-w-0 shrink tabular-nums">
           <span className="truncate">{title}</span>
           <CaretDownIcon data-icon="inline-end" />
         </Button>
         <Popover placement="bottom end" className="w-auto">
-          <Dialog aria-label="Zu einem Tag" className="outline-hidden">
+          <Dialog aria-label={t('Zu einem Tag')} className="outline-hidden">
             {({ close }) => (
               <Calendar
                 autoFocus

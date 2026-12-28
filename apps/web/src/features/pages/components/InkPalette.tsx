@@ -50,6 +50,7 @@ import {
   TrashIcon,
   type Icon as PhosphorIcon,
 } from '@phosphor-icons/react';
+import { t } from '@/lib/i18n';
 
 /*
  * The tools of a page, always there for who may change it – the row under its title, from the
@@ -64,25 +65,25 @@ import {
  */
 
 const TOOL_LOOK: Record<PenTool, { icon: PhosphorIcon; label: string; key?: string }> = {
-  view: { icon: EyeIcon, label: 'Ansehen', key: 'V' },
-  select: { icon: KeyboardIcon, label: 'Schreiben', key: 'T' },
-  pen: { icon: PencilSimpleLineIcon, label: 'Stift' },
-  marker: { icon: HighlighterCircleIcon, label: 'Marker' },
-  eraser: { icon: EraserIcon, label: 'Radierer' },
-  lasso: { icon: LassoIcon, label: 'Lasso' },
+  view: { icon: EyeIcon, label: t('Ansehen'), key: 'V' },
+  select: { icon: KeyboardIcon, label: t('Schreiben'), key: 'T' },
+  pen: { icon: PencilSimpleLineIcon, label: t('Stift') },
+  marker: { icon: HighlighterCircleIcon, label: t('Marker') },
+  eraser: { icon: EraserIcon, label: t('Radierer') },
+  lasso: { icon: LassoIcon, label: t('Lasso') },
 };
 const TOOLS = PEN_TOOLS.map((tool) => {
   const { icon, label, key } = TOOL_LOOK[tool];
   return { value: tool, icon, label, title: key ? `${label} (${key})` : label, shortcut: key };
 });
 const ERASER_MODES = [
-  { value: 'stroke', label: 'Ganze Striche', icon: ScribbleIcon },
-  { value: 'point', label: 'Genau', icon: CrosshairSimpleIcon },
+  { value: 'stroke', label: t('Ganze Striche'), icon: ScribbleIcon },
+  { value: 'point', label: t('Genau'), icon: CrosshairSimpleIcon },
 ] as const satisfies readonly { value: EraserMode; label: string; icon: PhosphorIcon }[];
 const GRIDS = [
-  { value: 'grid-small', label: 'Klein' },
-  { value: 'grid-medium', label: 'Mittel' },
-  { value: 'grid-large', label: 'Groß' },
+  { value: 'grid-small', label: t('Klein') },
+  { value: 'grid-medium', label: t('Mittel') },
+  { value: 'grid-large', label: t('Groß') },
 ] as const satisfies readonly { value: PageBackground; label: string }[];
 /** What the background's button shows: the one picked. */
 const GROUND_ICONS: Record<PageBackground, PhosphorIcon> = {
@@ -92,7 +93,7 @@ const GROUND_ICONS: Record<PageBackground, PhosphorIcon> = {
   'grid-medium': GridNineIcon,
   'grid-large': GridNineIcon,
 };
-const SIZE_NAMES = ['Fein', 'Mittel', 'Breit'] as const;
+const SIZE_NAMES = [t('Fein'), t('Mittel'), t('Breit', { context: 'stroke' })] as const;
 
 export function InkPalette({
   editor,
@@ -132,13 +133,13 @@ export function InkPalette({
   };
   const steps = [
     {
-      label: 'Rückgängig',
+      label: t('Rückgängig'),
       icon: <ArrowUUpLeftIcon />,
       can: canUndo,
       run: () => step('undo'),
     },
     {
-      label: 'Wiederholen',
+      label: t('Wiederholen'),
       icon: <ArrowUUpRightIcon />,
       can: canRedo,
       run: () => step('redo'),
@@ -192,8 +193,8 @@ export function InkPalette({
     setReading(true);
     const strokes = heldStrokes().flatMap(({ entries }) => entries);
     const said = await readStrokesNow(editor, strokes).finally(() => setReading(false));
-    if (said === null) host.notify('Die Handschrift ließ sich nicht lesen.', 'danger');
-    else if (!said.trim()) host.notify('In der Auswahl steht kein Text.', 'danger');
+    if (said === null) host.notify(t('Die Handschrift ließ sich nicht lesen.'), 'danger');
+    else if (!said.trim()) host.notify(t('In der Auswahl steht kein Text.'), 'danger');
     return said?.trim() ? said.trim() : null;
   };
   const copyText = () => {
@@ -210,7 +211,7 @@ export function InkPalette({
         if (said === null) return;
         await navigator.clipboard.writeText(said);
       })
-      .catch(() => host.notify('Der Text ließ sich nicht kopieren.', 'danger'));
+      .catch(() => host.notify(t('Der Text ließ sich nicht kopieren.'), 'danger'));
   };
   /** The words as lines of text where the drawing is, the strokes read gone. */
   const toText = async () => {
@@ -246,19 +247,19 @@ export function InkPalette({
   const onGrid = background.startsWith('grid');
   const grounds: MenuAction[] = [
     {
-      label: 'Ohne',
+      label: t('Ohne'),
       icon: <SquareIcon />,
       picked: background === 'none',
       onSelect: () => onBackground('none'),
     },
     {
-      label: 'Punkte',
+      label: t('Punkte'),
       icon: <DotsNineIcon />,
       picked: background === 'dots',
       onSelect: () => onBackground('dots'),
     },
     {
-      label: 'Raster',
+      label: t('Raster'),
       icon: <GridNineIcon />,
       picked: onGrid,
       // Clicked itself: a grid of the middle size, one there already stays.
@@ -278,7 +279,7 @@ export function InkPalette({
     tool === 'select' || tool === 'pen' || tool === 'marker' || (tool === 'lasso' && holding);
   return (
     <Toolbar
-      aria-label="Werkzeuge (Tab wechselt)"
+      aria-label={t('Werkzeuge (Tab wechselt)')}
       bare
       // 4px around, taken back again: a focus ring is not cut by the scroll. On the page's ground:
       // its dots do not show between the tools – in a head with a picture on that (Notizen). Its buttons react as those in a page's head.
@@ -317,7 +318,7 @@ export function InkPalette({
           dock,
         )}
       <SegmentedControl
-        label="Werkzeug"
+        label={t('Werkzeug')}
         pickedWord
         className="shrink-0"
         segments={TOOLS}
@@ -331,17 +332,19 @@ export function InkPalette({
         <GroupFold open={colorShown}>
           <Toggle
             size="sm"
-            aria-label="Farbe Text"
+            aria-label={t('Farbe Text')}
             isSelected={color === 'text'}
             onChange={() => pickColor('text')}
           >
             <span className="size-4 rounded-full bg-foreground inset-ring inset-ring-accent" />
           </Toggle>
           <ColorSwatches
-            label="Farben"
+            label={t('Farben')}
             colors={PAGE_COLORS}
             value={color === 'text' ? null : color}
-            swatchLabel={(swatch) => `Farbe ${ACCENT_COLOR_NAMES[swatch]}`}
+            swatchLabel={(swatch) =>
+              t('Farbe {{accentColorNames}}', { accentColorNames: ACCENT_COLOR_NAMES[swatch] })
+            }
             onChange={pickColor}
             className="shrink-0 gap-1"
           />
@@ -350,7 +353,7 @@ export function InkPalette({
             tool is picked, the page under it stays put. */}
         <GroupFold open={tool === 'eraser'}>
           <SegmentedControl
-            label="Radieren"
+            label={t('Radieren')}
             pickedWord
             className="shrink-0"
             segments={ERASER_MODES}
@@ -361,7 +364,7 @@ export function InkPalette({
         <GroupFold open={tool === 'pen' || tool === 'marker'}>
           <ToolbarSeparator />
           <SegmentedControl
-            label="Stärke"
+            label={t('Stärke')}
             iconOnly
             className="shrink-0"
             segments={sizes.map((each, n) => ({
@@ -384,11 +387,11 @@ export function InkPalette({
           </GroupFold>
           <Button
             size="icon"
-            aria-label="Löschen"
+            aria-label={t('Löschen')}
             isDisabled={!holding}
             onPress={() => deleteHeld(editor)}
             variant="ghost"
-            title="Löschen"
+            title={t('Löschen')}
           >
             <TrashIcon />
           </Button>
@@ -397,21 +400,21 @@ export function InkPalette({
             <>
               <Button
                 size="icon"
-                aria-label="Als Text kopieren"
+                aria-label={t('Als Text kopieren')}
                 isDisabled={!holding || reading}
                 onPress={copyText}
                 variant="ghost"
-                title="Als Text kopieren"
+                title={t('Als Text kopieren')}
               >
                 <CopyIcon />
               </Button>
               <Button
                 size="icon"
-                aria-label="In Text umwandeln"
+                aria-label={t('In Text umwandeln')}
                 isDisabled={!holding || reading}
                 onPress={() => void toText()}
                 variant="ghost"
-                title="In Text umwandeln"
+                title={t('In Text umwandeln')}
               >
                 <TextAaIcon />
               </Button>
@@ -423,7 +426,11 @@ export function InkPalette({
         <GroupFold open={tool !== 'view'}>
           <ToolbarSeparator />
         </GroupFold>
-        <ActionMenu label="Hintergrund" actions={grounds} triggerIcon={GROUND_ICONS[background]} />
+        <ActionMenu
+          label={t('Hintergrund')}
+          actions={grounds}
+          triggerIcon={GROUND_ICONS[background]}
+        />
       </div>
     </Toolbar>
   );

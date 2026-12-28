@@ -11,6 +11,7 @@ import { ConfirmDialog } from '@/components/confirm-dialog';
 import { Input } from '@/components/ui/input';
 import { TrashIcon } from '@phosphor-icons/react';
 import { useCloud } from '../../hooks/useCloud';
+import { t } from '@/lib/i18n';
 
 /**
  * An account whose calendars stand in the calendar: a mailbox of Post, or calendars connected
@@ -88,7 +89,7 @@ export function ConnectionNameInput({
       onChange={(event) => setName(event.target.value)}
       maxLength={MAX_MAILBOX_LABEL}
       placeholder={account.address}
-      aria-label="Name des Kontos"
+      aria-label={t('Name des Kontos')}
       className="w-full max-w-80 min-w-0"
     />
   );
@@ -108,13 +109,15 @@ export function RemoveCalendarsDialog({
   return (
     <ConfirmDialog
       onClose={onClose}
-      title={`Kalender von ${account.address} entfernen?`}
+      title={t('Kalender von {{address}} entfernen?', { address: account.address })}
       description={
         account.connection
-          ? 'Seine Kalender verschwinden hier. Auf dem Server bleibt alles.'
-          : 'Seine Kalender verschwinden hier, das Postfach bleibt in Post. Auf dem Server bleibt alles.'
+          ? t('Seine Kalender verschwinden hier. Auf dem Server bleibt alles.')
+          : t(
+              'Seine Kalender verschwinden hier, das Postfach bleibt in Post. Auf dem Server bleibt alles.',
+            )
       }
-      confirmLabel="Entfernen"
+      confirmLabel={t('Entfernen')}
       confirmIcon={TrashIcon}
       pending={remove.isPending}
       onConfirm={() =>

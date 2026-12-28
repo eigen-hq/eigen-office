@@ -4,6 +4,7 @@ import { hexToHsv, hsvToHex, type Hsv } from '@/lib/hsv';
 import { ColorArea, ColorField as ColorFieldPrimitive, ColorSlider } from '@/components/ui/color';
 import { Button } from '@/components/ui/button';
 import { EyedropperIcon } from '@phosphor-icons/react';
+import { t } from '@/lib/i18n';
 
 /*
  * Cloud's colour mixer (an area's „Eigene“ colour): a field to pick from (saturation ×
@@ -22,7 +23,7 @@ function HexField({ value, onChange }: { value: string; onChange: (color: string
   };
   return (
     <ColorFieldPrimitive
-      aria-label="Farbe als Hex"
+      aria-label={t('Farbe als Hex')}
       value={value}
       onChange={(color) => color && take(color.toString('hex'))}
       inputProps={{
@@ -118,7 +119,7 @@ export function ColorMixer({
   return (
     <div className="flex flex-col gap-2.5">
       <ColorArea
-        aria-label="Sättigung und Helligkeit"
+        aria-label={t('Sättigung und Helligkeit')}
         colorSpace="hsb"
         xChannel="saturation"
         yChannel="brightness"
@@ -128,7 +129,7 @@ export function ColorMixer({
       <div className="flex items-center gap-2">
         {eyeDropper() && (
           <Button
-            aria-label="Farbe vom Bildschirm nehmen"
+            aria-label={t('Farbe vom Bildschirm nehmen')}
             size="icon-sm"
             onPress={() =>
               void pickFromScreen().then((color) => {
@@ -136,14 +137,14 @@ export function ColorMixer({
               })
             }
             variant="ghost"
-            title="Farbe vom Bildschirm nehmen"
+            title={t('Farbe vom Bildschirm nehmen')}
           >
             <EyedropperIcon />
           </Button>
         )}
         <div className="min-w-0 flex-1 px-1.5">
           <ColorSlider
-            aria-label="Farbton"
+            aria-label={t('Farbton')}
             channel="hue"
             colorSpace="hsb"
             value={hsbColor(hsv)}

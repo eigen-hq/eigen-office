@@ -35,6 +35,7 @@ import { TabSlide } from '@/components/motion';
 import { UserAvatar } from '@/components/user-avatar';
 import { Skeleton } from '@/components/ui/skeleton';
 import { SparkleIcon, XIcon } from '@phosphor-icons/react';
+import { t } from '@/lib/i18n';
 
 /** What the list hands to the agent open beside it (`AgentsPage`). */
 export interface AgentOutlet {
@@ -46,7 +47,7 @@ function Here({ agent }: { agent: CloudAgentDetail }) {
   if (agent.here.length === 0) return null;
   const shown = agent.here.slice(0, 5);
   return (
-    <ul aria-label="Gerade hier" className="mr-1 flex items-center -space-x-1.5">
+    <ul aria-label={t('Gerade hier')} className="mr-1 flex items-center -space-x-1.5">
       {shown.map((person) => (
         <li key={person.id} className="flex">
           <TooltipTrigger>
@@ -84,7 +85,7 @@ function useAgentView() {
   // Just made (`useNewAgent`) or „Umbenennen“: its name typed where it stands.
   const [renaming, setRenaming] = useState(false);
   const made = isNaming(location.state);
-  const name = order?.title ?? agent?.title ?? 'Agent';
+  const name = order?.title ?? agent?.title ?? t('Agent');
   return {
     ui,
     found,
@@ -134,7 +135,7 @@ function useAgentView() {
     search: (fill: boolean) =>
       agent && (
         <ViewSearch
-          label={view === 'files' ? 'Dateien durchsuchen' : 'Chat durchsuchen'}
+          label={view === 'files' ? t('Dateien durchsuchen') : t('Chat durchsuchen')}
           value={query}
           onChange={(next) => setSearched({ at, query: next })}
           fill={fill}
@@ -144,7 +145,7 @@ function useAgentView() {
       <Skeleton aria-hidden className="min-h-0 flex-1" />
     ) : !agent ? (
       <LoadFailed
-        message={found.error?.message ?? 'Diesen Agenten gibt es nicht.'}
+        message={found.error?.message ?? t('Diesen Agenten gibt es nicht.')}
         onRetry={() => void found.refetch()}
       />
     ) : view === 'files' ? (
@@ -195,8 +196,8 @@ function AgentPane() {
         <div className="flex shrink-0 items-center">
           {actions}
           <Button
-            aria-label="Schließen"
-            title="Schließen (Esc)"
+            aria-label={t('Schließen')}
+            title={t('Schließen (Esc)')}
             size="icon"
             variant="ghost"
             onPress={() => void navigate(closeHref)}
@@ -235,7 +236,7 @@ function AgentFullPage() {
       cover={PAGE_COVERS.agents}
       actions={actions}
       crumbs={[
-        { label: 'Agenten', to: routes.cloudAgents(ui.workspace.id) },
+        { label: t('Agenten'), to: routes.cloudAgents(ui.workspace.id) },
         ...(agent && order
           ? [{ label: agent.title, to: hrefOf(agent.id) }, { label: order.title }]
           : [{ label: name }]),

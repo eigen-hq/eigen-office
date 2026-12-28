@@ -1,5 +1,6 @@
+import { locale } from '@/lib/i18n';
 /** „12. März 2024“ – the day of a moment the server stored, in UTC. */
-export const longDay = new Intl.DateTimeFormat('de-DE', {
+export const longDay = new Intl.DateTimeFormat(locale, {
   day: 'numeric',
   month: 'long',
   year: 'numeric',
@@ -7,7 +8,7 @@ export const longDay = new Intl.DateTimeFormat('de-DE', {
 });
 
 /** „12. März“ – a birthday without its year: the others see the day, not the age. */
-const birthDay = new Intl.DateTimeFormat('de-DE', {
+const birthDay = new Intl.DateTimeFormat(locale, {
   day: 'numeric',
   month: 'long',
   timeZone: 'UTC',

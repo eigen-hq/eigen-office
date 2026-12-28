@@ -6,13 +6,14 @@ import { Button } from '@/components/ui/button';
 import { Textarea } from '@/components/ui/textarea';
 import { useDeclineTodo, useUpdateTodo } from '@/lib/api';
 import { useCloud } from '../../hooks/useCloud';
+import { t } from '@/lib/i18n';
 
 /** Why one declines, said politely: a press puts it into the field, to be sent or gone on with. */
 const REASONS: readonly [string, string][] = [
-  ['Keine Zeit', 'Das schaffe ich zurzeit leider nicht.'],
-  ['Nicht zuständig', 'Dafür bin ich leider nicht die richtige Person.'],
-  ['Angaben fehlen', 'Mir fehlen noch Angaben, um damit anfangen zu können.'],
-  ['Nicht nötig', 'Aus meiner Sicht ist das im Moment nicht nötig.'],
+  [t('Keine Zeit'), t('Das schaffe ich zurzeit leider nicht.')],
+  [t('Nicht zuständig'), t('Dafür bin ich leider nicht die richtige Person.')],
+  [t('Angaben fehlen'), t('Mir fehlen noch Angaben, um damit anfangen zu können.')],
+  [t('Nicht nötig'), t('Aus meiner Sicht ist das im Moment nicht nötig.')],
 ];
 
 /** The reason for those that go back to who wrote them – they read it, so there must be one. */
@@ -46,16 +47,16 @@ function DeclineDialog({
       onClose={onClose}
       title={
         todos.length === 1 && first
-          ? `„${first.title}“ ablehnen?`
-          : `${todos.length} Aufgaben ablehnen?`
+          ? t('„{{title}}“ ablehnen?', { title: first.title })
+          : t('{{todos}} Aufgaben ablehnen?', { todos: todos.length })
       }
       description={
         writers.size > 1
-          ? `Sie gehen mit deiner Begründung zurück in den Eingang von ${to}.`
-          : `Mit deiner Begründung geht sie zurück in den Eingang von ${to}.`
+          ? t('Sie gehen mit deiner Begründung zurück in den Eingang von {{to}}.', { to })
+          : t('Mit deiner Begründung geht sie zurück in den Eingang von {{to}}.', { to })
       }
       tone="primary"
-      confirmLabel="Ablehnen"
+      confirmLabel={t('Ablehnen')}
       confirmIcon={XCircleIcon}
       form={formId}
       confirmDisabled={!reason.trim()}
@@ -69,8 +70,8 @@ function DeclineDialog({
           ))}
         </div>
         <Textarea
-          aria-label="Begründung"
-          placeholder="Begründung …"
+          aria-label={t('Begründung')}
+          placeholder={t('Begründung …')}
           value={reason}
           maxLength={2000}
           onChange={(event) => setReason(event.target.value)}

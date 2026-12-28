@@ -18,6 +18,7 @@ import { formatDuration } from '@/lib/format';
 import { showToast } from '@/lib/toast';
 import { cn } from '@/lib/utils';
 import { useCamera } from './media/useCamera';
+import { t } from '@/lib/i18n';
 
 const fail = (why: string) => showToast(why, 'danger');
 
@@ -61,7 +62,7 @@ export function CameraTray({
   return (
     <aside
       ref={tray}
-      aria-label="Kamera"
+      aria-label={t('Kamera')}
       data-exiting={there ? undefined : ''}
       inert={!there}
       style={{ ...slide.style, height }}
@@ -78,7 +79,7 @@ export function CameraTray({
           className={cn('absolute inset-0 size-full object-cover', mirrored && '-scale-x-100')}
         />
         <DrawerHandle
-          aria-label="Kamera schließen"
+          aria-label={t('Kamera schließen')}
           onPress={onClose}
           className="absolute inset-x-0 top-0 [&>span]:bg-white/80"
         />
@@ -86,7 +87,7 @@ export function CameraTray({
           <div className="absolute inset-0 flex flex-col items-center justify-center gap-3 px-16 text-center text-sm">
             <p role="alert">{refused}</p>
             <Button variant="secondary" onPress={onSystem}>
-              Kamera des Telefons öffnen
+              {t('Kamera des Telefons öffnen')}
             </Button>
           </div>
         )}
@@ -103,7 +104,7 @@ export function CameraTray({
             <Button
               variant="secondary"
               size="icon-lg"
-              aria-label="Schließen"
+              aria-label={t('Schließen')}
               onPress={onClose}
               className="absolute top-3 left-4 rounded-full"
             >
@@ -113,7 +114,7 @@ export function CameraTray({
               <Button
                 variant="secondary"
                 size="icon-lg"
-                aria-label="Kamera wechseln"
+                aria-label={t('Kamera wechseln')}
                 isDisabled={!ready}
                 onPress={turn}
                 className="absolute top-3 right-4 rounded-full"
@@ -125,7 +126,7 @@ export function CameraTray({
               <Button
                 variant="secondary"
                 size="icon-lg"
-                aria-label="Aus der Galerie"
+                aria-label={t('Aus der Galerie')}
                 className="absolute bottom-[calc(var(--bottom-nav-gap)+1.5rem)] left-4 rounded-full"
               >
                 <ImageIcon />
@@ -135,7 +136,7 @@ export function CameraTray({
               <Button
                 variant="secondary"
                 size="icon-lg"
-                aria-label="Bildschirm aufnehmen"
+                aria-label={t('Bildschirm aufnehmen')}
                 onPress={onScreen}
                 className="absolute right-4 bottom-[calc(var(--bottom-nav-gap)+1.5rem)] rounded-full"
               >

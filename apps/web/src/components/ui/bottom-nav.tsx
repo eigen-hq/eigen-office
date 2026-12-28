@@ -17,6 +17,7 @@ import {
 import { BarFoldMove } from '@/components/motion';
 import { scrolledByFinger, stepTick } from '@/lib/press';
 import { cn } from '@/lib/utils';
+import { t } from '@/lib/i18n';
 
 /*
  * shadcn has no bar at a phone's lower edge: React Aria's Link (a place) and Button (what opens
@@ -149,7 +150,7 @@ function BottomNav({
         <div
           ref={actionsRef}
           role="group"
-          aria-label="Aktionen"
+          aria-label={t('Aktionen')}
           data-slot="bottom-nav-actions"
           className={cn(
             // By its slot: on the way up a picture of it is still seen (`BarFoldMove`).

@@ -8,6 +8,7 @@ import { cn } from '@/lib/utils';
 import { type Icon as PhosphorIcon } from '@phosphor-icons/react';
 import { useCloud } from '../hooks/useCloud';
 import { LIST_AT_FOOT, LIST_FOOT_ROOM } from './CloudPage';
+import { t } from '@/lib/i18n';
 
 /**
  * „Bereiche“'s, „Team“'s and „Notizen“'s, beside the page and over it: one width in px, not to be
@@ -95,7 +96,7 @@ export function ColumnFrame({
 }
 
 /** A column's search without a hit – or what else says that nothing is listed. */
-export function NoHits({ children = 'Keine Treffer' }: { children?: ReactNode }) {
+export function NoHits({ children = t('Keine Treffer') }: { children?: ReactNode }) {
   return (
     <p className={cn('flex items-center px-1 text-sm text-muted-foreground', rowHeightClass)}>
       {children}

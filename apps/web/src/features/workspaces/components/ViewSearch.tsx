@@ -12,6 +12,7 @@ import { BottomNavAction } from '@/components/ui/bottom-nav';
 import { Button } from '@/components/ui/button';
 import { InputGroup, InputGroupAddon, InputGroupInput } from '@/components/ui/input-group';
 import { MagnifyingGlassIcon, XIcon } from '@phosphor-icons/react';
+import { t } from '@/lib/i18n';
 
 /** Floating at a phone's foot it goes over the keyboard by itself: iOS would push the whole page up for it. */
 function typeInto(field: HTMLInputElement | null) {
@@ -132,7 +133,7 @@ export function ViewSearch({
           onFocus={unfold}
           onPress={unfold}
         >
-          Suchen
+          {t('Suchen')}
         </BottomNavAction>
       ) : !open ? (
         // Folded: shadcn's ghost icon button, free on the row as the path beside it; a click, Tab or the
@@ -227,7 +228,7 @@ export function ViewSearch({
                       'absolute top-full left-1/2 -translate-x-1/2 text-[0.625rem]/4 text-foreground opacity-0 group-has-[[data-slot=bottom-nav-actions]>:nth-child(2)]/bottom-nav:group-data-folded/bottom-nav-field:opacity-100',
                     )}
                   >
-                    Suchen
+                    {t('Suchen')}
                   </span>
                 )}
               </span>
@@ -256,7 +257,7 @@ export function ViewSearch({
                 <Button
                   variant="ghost"
                   size="icon-xs"
-                  aria-label="Suche leeren"
+                  aria-label={t('Suche leeren')}
                   onPress={() => {
                     onChange('');
                     typeInto(inputRef.current);
@@ -270,7 +271,7 @@ export function ViewSearch({
               <Button
                 variant="ghost"
                 size="icon-xs"
-                aria-label="Suche schließen"
+                aria-label={t('Suche schließen')}
                 onPress={() => {
                   onChange('');
                   inputRef.current?.blur();

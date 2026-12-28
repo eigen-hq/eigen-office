@@ -26,6 +26,7 @@ import { AvatarStack } from '@/components/user-avatar';
 import { ColumnLabel, ListHeader } from '@/components/list-header';
 import { Skeleton } from '@/components/ui/skeleton';
 import { UsersIcon } from '@phosphor-icons/react';
+import { t } from '@/lib/i18n';
 
 /*
  * The table of agents and their orders (`AgentGroups`) – its columns, its head, and the rows of the
@@ -81,8 +82,8 @@ const forAll = (agent: Used) =>
 
 /** Who else can use an agent (`null`: one's own, not made yet) – not where it stands. */
 function userWords(agent: Used | null): string {
-  if (agent && forAll(agent)) return 'Alle im Workspace';
-  if (!agent || agent.others.count === 0) return 'Nur du';
+  if (agent && forAll(agent)) return t('Alle im Workspace');
+  if (!agent || agent.others.count === 0) return t('Nur du');
   const { people, count } = agent.others;
   if (count === 1 && people[0]) return people[0].name;
   const named = people.slice(0, 2).map((each) => each.name.split(' ')[0]);
@@ -103,7 +104,7 @@ export function AgentUsersCell({ agent }: { agent: Used | null }) {
     <span
       title={
         people.length > 1
-          ? `${people.map((each) => each.name).join(', ')}${more > 0 ? ` und ${more} weitere` : ''}`
+          ? `${people.map((each) => each.name).join(', ')}${more > 0 ? t(' und {{more}} weitere', { more }) : ''}`
           : words
       }
       // On a phone at the row's end, where a computer has its call.
@@ -129,7 +130,9 @@ function Desk({ agent }: { agent: CloudAgentSummary }) {
   return (
     <span
       role="img"
-      aria-label={`Auf dem Schreibtisch: ${agent.desk.map((file) => file.name).join(', ')}`}
+      aria-label={t('Auf dem Schreibtisch: {{map}}', {
+        map: agent.desk.map((file) => file.name).join(', '),
+      })}
       className="pointer-events-none flex min-w-0"
     >
       {agent.desk.map((file) => (
@@ -273,16 +276,28 @@ export function AgentTableHead({ heads }: { heads: AgentHeads }) {
   return (
     <ListHeader className="flex gap-3 bar-over:hidden">
       <ColumnLabel
-        label="Name"
+        label={t('Name')}
         search={heads.column('name')}
         sort={heads.sortBy('name')}
         afterMark
         className={AGENT_COLUMNS.name}
       />
-      <ColumnLabel label="Inhalt" search={heads.column('text')} className={AGENT_COLUMNS.text} />
-      <ColumnLabel label="Mit" search={heads.column('from')} className={AGENT_COLUMNS.from} />
-      <ColumnLabel label="Status" search={heads.column('state')} className={AGENT_COLUMNS.state} />
-      <ColumnLabel label="Geändert" sort={heads.sortBy('changed')} className={AGENT_COLUMNS.date} />
+      <ColumnLabel
+        label={t('Inhalt')}
+        search={heads.column('text')}
+        className={AGENT_COLUMNS.text}
+      />
+      <ColumnLabel label={t('Mit')} search={heads.column('from')} className={AGENT_COLUMNS.from} />
+      <ColumnLabel
+        label={t('Status')}
+        search={heads.column('state')}
+        className={AGENT_COLUMNS.state}
+      />
+      <ColumnLabel
+        label={t('Geändert')}
+        sort={heads.sortBy('changed')}
+        className={AGENT_COLUMNS.date}
+      />
       <RowEnd />
     </ListHeader>
   );
@@ -313,7 +328,7 @@ export function AgentList({
   // As the Finder: a click picks, a double click or Enter opens – where nothing is picked, a click.
   return (
     <GridList
-      aria-label="Weitere Agenten"
+      aria-label={t('Weitere Agenten')}
       {...(selection && gridSelectionProps(selection, ids))}
       onAction={(key) => void navigate(hrefOf(String(key)))}
       className={pageRowsClass}

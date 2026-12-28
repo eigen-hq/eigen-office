@@ -1,3 +1,4 @@
+import { said } from '@/lib/i18n';
 import { useEffect, useId, useRef, useState, type FormEvent } from 'react';
 import { cloudNameSchema } from '@slider/shared';
 import { TextField } from '@/components/ui/text-field';
@@ -37,7 +38,7 @@ export function NameDialog({
   const [name, setName] = useState(initialName);
   const parsed = cloudNameSchema.safeParse(name);
   const trimmed = name.trim();
-  const problem = trimmed && !parsed.success ? parsed.error.issues[0]?.message : null;
+  const problem = trimmed && !parsed.success ? said(parsed.error.issues[0]?.message ?? '') : null;
   useEffect(() => {
     const input = field.current;
     if (!input || !initialName) return;

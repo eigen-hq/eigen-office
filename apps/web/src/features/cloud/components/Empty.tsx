@@ -9,6 +9,7 @@ import {
   EmptyContent,
 } from '@/components/ui/empty';
 import { type Icon as PhosphorIcon } from '@phosphor-icons/react';
+import { t } from '@/lib/i18n';
 
 /**
  * „Nothing here“ in a list (Cloud's, the chats'): shadcn's `Empty` as it ships – its
@@ -47,13 +48,13 @@ export function LoadFailed({ message, onRetry }: { message: string; onRetry: () 
     <UiEmpty>
       <EmptyHeader>
         <EmptyTitle role="heading" aria-level={2}>
-          Das konnte nicht geladen werden
+          {t('Das konnte nicht geladen werden')}
         </EmptyTitle>
         <EmptyDescription>{message}</EmptyDescription>
       </EmptyHeader>
       <EmptyContent>
         <Button variant="outline" onPress={onRetry}>
-          Erneut versuchen
+          {t('Erneut versuchen')}
         </Button>
       </EmptyContent>
     </UiEmpty>

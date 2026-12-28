@@ -6,6 +6,7 @@ import { ProjectOverview } from './components/todos/ProjectOverview';
 import { TodoInbox, TodoTitle, TodoToolbar, useTodoInbox } from './components/todos/TodoInbox';
 import { useCloud } from './hooks/useCloud';
 import { withOwnArea } from './lib/areas';
+import { t } from '@/lib/i18n';
 
 /**
  * An area's to-dos: „Aufgaben“ as on its own page (the user, 2026-12-22) – the same views, search,
@@ -23,7 +24,7 @@ export function Component() {
   if (areas && !area) return <Navigate to={routes.cloudArea(workspace.id, areaId ?? '')} replace />;
   const page = {
     // The area's name first: the Cloud app names the tab by it, and this is the area's tab still.
-    docTitle: area ? `${area.name} | Aufgaben` : 'Aufgaben',
+    docTitle: area ? t('{{name}} | Aufgaben', { name: area.name }) : t('Aufgaben'),
     ...head,
     ...(area && { title: <TodoTitle area={area} /> }),
     // Its views are tabs within the area's.

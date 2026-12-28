@@ -13,6 +13,7 @@ import { useChat } from '../../hooks/useChat';
 import { mailAuthor } from '../../lib/mail';
 import { AddressField } from './AddressField';
 import { RECIPIENT_KINDS, RecipientSign } from './MailPeople';
+import { t } from '@/lib/i18n';
 
 /** shadcn's focus ring, as its button's. */
 const FOCUS = 'outline-none focus-visible:ring-3 focus-visible:ring-ring/50';
@@ -73,7 +74,7 @@ export function ReplyPeople({
                 return (
                   <TooltipTrigger key={address}>
                     <ButtonPrimitive
-                      aria-label={`${person.name} entfernen`}
+                      aria-label={t('{{name}} entfernen', { name: person.name })}
                       onPress={() => set(addresses.filter((one) => one !== address))}
                       className={cn('flex', SQUARE_AVATAR, FOCUS)}
                     >
@@ -83,14 +84,14 @@ export function ReplyPeople({
                         className="ring-2 ring-background dark:ring-transparent"
                       />
                     </ButtonPrimitive>
-                    <Tooltip>{`${person.name} entfernen`}</Tooltip>
+                    <Tooltip>{t('{{name}} entfernen', { name: person.name })}</Tooltip>
                   </TooltipTrigger>
                 );
               })}
               {adding !== key && (
                 <TooltipTrigger>
                   <ButtonPrimitive
-                    aria-label={`Zu ${label} hinzufügen`}
+                    aria-label={t('Zu {{label}} hinzufügen', { label })}
                     onPress={() => {
                       onBook();
                       setAdding(key);
@@ -106,15 +107,15 @@ export function ReplyPeople({
                       </AvatarFallback>
                     </Avatar>
                   </ButtonPrimitive>
-                  <Tooltip>{`Zu ${label} hinzufügen`}</Tooltip>
+                  <Tooltip>{t('Zu {{label}} hinzufügen', { label })}</Tooltip>
                 </TooltipTrigger>
               )}
             </AvatarGroup>
             {adding === key && (
               <AddressField
                 id={fieldId}
-                label={`Zu ${label} hinzufügen`}
-                placeholder="Name oder Adresse"
+                label={t('Zu {{label}} hinzufügen', { label })}
+                placeholder={t('Name oder Adresse')}
                 value={addresses}
                 onChange={set}
                 names={names}

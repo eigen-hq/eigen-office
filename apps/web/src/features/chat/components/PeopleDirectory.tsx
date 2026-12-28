@@ -46,6 +46,7 @@ import {
   UsersFourIcon,
   UsersIcon,
 } from '@phosphor-icons/react';
+import { t } from '@/lib/i18n';
 
 type Filter = 'all' | 'new' | 'birthday' | 'internal' | 'external';
 
@@ -56,9 +57,9 @@ const ALL_AREAS = 'all';
 const NEW_DAYS = 90;
 
 const SORTS: { value: PeopleSort; label: string }[] = [
-  { value: 'name', label: 'Name' },
-  { value: 'joined', label: 'Neueste zuerst' },
-  { value: 'birthday', label: 'Geburtstag' },
+  { value: 'name', label: t('Name') },
+  { value: 'joined', label: t('Neueste zuerst') },
+  { value: 'birthday', label: t('Geburtstag') },
 ];
 
 /** What a person is found by: name, mail, role, areas and titles, birthday, since when. */
@@ -184,21 +185,21 @@ export function usePeopleDirectory(workspaceId: string, myId: string) {
   const entries = tiles ? sorted : columnSearch.within(sorted, cellOf);
 
   const segments: Segment<Filter>[] = [
-    { value: 'all', label: 'Alle', icon: UsersIcon, count: all.length },
+    { value: 'all', label: t('Alle'), icon: UsersIcon, count: all.length },
     {
       value: 'new',
-      label: 'Neu',
+      label: t('Neu'),
       icon: UserPlusIcon,
       count: narrowed.filter(isNew).length,
     },
     {
       value: 'birthday',
-      label: 'Geburtstag bald',
+      label: t('Geburtstag bald'),
       icon: CalendarBlankIcon,
       count: narrowed.filter(birthdaySoon).length,
     },
-    { value: 'internal', label: 'Intern', icon: BuildingsIcon, count: narrowed.length },
-    { value: 'external', label: 'Extern', icon: AddressBookIcon, count: foundContacts.length },
+    { value: 'internal', label: t('Intern'), icon: BuildingsIcon, count: narrowed.length },
+    { value: 'external', label: t('Extern'), icon: AddressBookIcon, count: foundContacts.length },
   ];
 
   const heads: PeopleHeads = {
@@ -234,7 +235,7 @@ export function usePeopleDirectory(workspaceId: string, myId: string) {
     <ListToolbar
       lead={
         <SegmentedControl
-          label="Kontakte filtern"
+          label={t('Kontakte filtern')}
           segments={segments}
           value={filter}
           onChange={setFilter}
@@ -242,11 +243,15 @@ export function usePeopleDirectory(workspaceId: string, myId: string) {
       }
       search={
         <ViewSearch
-          label="Kontakte durchsuchen"
+          label={t('Kontakte durchsuchen')}
           value={words}
           onChange={setWords}
           count={
-            wanted ? (entries.length === 1 ? '1 Person' : `${entries.length} Personen`) : undefined
+            wanted
+              ? entries.length === 1
+                ? t('1 Person')
+                : t('{{entries}} Personen', { entries: entries.length })
+              : undefined
           }
           fill
         />
@@ -255,12 +260,12 @@ export function usePeopleDirectory(workspaceId: string, myId: string) {
         !external && {
           filter: area,
           filters: [
-            { value: ALL_AREAS, label: 'Alle Bereiche', icon: UsersFourIcon },
+            { value: ALL_AREAS, label: t('Alle Bereiche'), icon: UsersFourIcon },
             ...areaChoices(({ id }) => areas.some((each) => each.id === id)).map(
               ({ key, ...choice }) => ({ value: key, ...choice }),
             ),
           ],
-          filterLabel: 'Bereich',
+          filterLabel: t('Bereich'),
           onFilterChange: setArea,
         })}
       // As rows, the heads over them sort instead; „Extern“ by name only.
@@ -293,32 +298,34 @@ export function usePeopleDirectory(workspaceId: string, myId: string) {
       {wanted ? (
         <Empty
           icon={MagnifyingGlassIcon}
-          title={`Keine Treffer für „${words.trim()}“`}
-          message="Gesucht wird in allem, was hier über jemanden steht."
+          title={t('Keine Treffer für „{{words}}“', { words: words.trim() })}
+          message={t('Gesucht wird in allem, was hier über jemanden steht.')}
         />
       ) : external ? (
         <Empty
           icon={AddressBookIcon}
-          title="Noch keine externen Kontakte"
-          message="An einer Mail: auf den Namen einer Person, dann „Als Kontakt speichern“."
+          title={t('Noch keine externen Kontakte')}
+          message={t('An einer Mail: auf den Namen einer Person, dann „Als Kontakt speichern“.')}
         />
       ) : (
         <Empty
           icon={AddressBookTabsIcon}
-          title="Niemand hier"
+          title={t('Niemand hier')}
           message={
             filter === 'new'
-              ? `Niemand ist seit weniger als ${NEW_DAYS} Tagen dabei.`
+              ? t('Niemand ist seit weniger als {{newDays}} Tagen dabei.', { newDays: NEW_DAYS })
               : filter === 'birthday'
-                ? `Niemand hat in den nächsten ${BIRTHDAY_DAYS} Tagen Geburtstag.`
-                : 'Wer in den Workspace kommt, steht hier.'
+                ? t('Niemand hat in den nächsten {{birthdayDays}} Tagen Geburtstag.', {
+                    birthdayDays: BIRTHDAY_DAYS,
+                  })
+                : t('Wer in den Workspace kommt, steht hier.')
           }
         />
       )}
     </div>
   ) : tiles ? (
     <GridList
-      aria-label="Kontakte"
+      aria-label={t('Kontakte')}
       layout="grid"
       onAction={(key) => {
         const entry = entries.find((each) => entryId(each) === key);

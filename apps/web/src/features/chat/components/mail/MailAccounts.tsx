@@ -106,6 +106,7 @@ import {
   CheckIcon,
   XIcon,
 } from '@phosphor-icons/react';
+import { said, t } from '@/lib/i18n';
 
 interface FormError {
   text: string;
@@ -149,15 +150,15 @@ interface CheckRow {
 /** The two servers a mailbox needs, and what is checked at each – in the order it is checked. */
 const SERVER_ROWS: CheckRow[] = (
   [
-    ['imap', 'Posteingang (IMAP)'],
-    ['smtp', 'Postausgang (SMTP)'],
+    ['imap', t('Posteingang (IMAP)')],
+    ['smtp', t('Postausgang (SMTP)')],
   ] as const
 ).map(([side, label]) => ({
   label,
-  steps: (['erreicht', 'verschlüsselt', 'angemeldet'] as const).map((part, at) => ({
+  steps: ([t('erreicht'), t('verschlüsselt'), t('angemeldet')] as const).map((part, at) => ({
     step: `${side}-${(['server', 'tls', 'login'] as const)[at]}` as MailCheckStep,
     ok: part,
-    failed: `nicht ${part}`,
+    failed: t('nicht {{part}}', { part }),
   })),
 }));
 
@@ -200,7 +201,7 @@ function CheckSteps({ check }: { check: MailCheckFailure }) {
       ))}
       {check.serverSays && (
         <p className="text-muted-foreground">
-          Server sagt: <q className="font-mono text-foreground">{check.serverSays}</q>
+          {t('Server sagt:')} <q className="font-mono text-foreground">{check.serverSays}</q>
         </p>
       )}
     </div>
@@ -339,7 +340,7 @@ function AccountForm({
     <form
       ref={formRef}
       onSubmit={submit}
-      aria-label="Postfach hinzufügen"
+      aria-label={t('Postfach hinzufügen')}
       className="@container flex w-full flex-col gap-5"
       onKeyDown={(event) => {
         if (event.key === 'Escape' && !event.defaultPrevented && canCancel) {
@@ -353,9 +354,16 @@ function AccountForm({
       {foreign.length > 0 ? (
         <Alert>
           <WarningIcon />
-          <AlertTitle>Server prüfen</AlertTitle>
+          <AlertTitle>{t('Server prüfen')}</AlertTitle>
           <AlertDescription>
-            {`Vom Agenten eingetragen – ${foreign.join(' und ')} ${foreign.length > 1 ? 'gehören' : 'gehört'} nicht zu ${draft.address.split('@')[1]?.trim() || 'der Adresse'}. Gib dein Passwort nur ein, wenn dein Anbieter genau diese Server nennt.`}
+            {t(
+              'Vom Agenten eingetragen – {{foreign}} {{value}} nicht zu {{split}}. Gib dein Passwort nur ein, wenn dein Anbieter genau diese Server nennt.',
+              {
+                foreign: foreign.join(t(' und ')),
+                value: foreign.length > 1 ? t('gehören') : t('gehört'),
+                split: draft.address.split('@')[1]?.trim() || t('der Adresse'),
+              },
+            )}
           </AlertDescription>
         </Alert>
       ) : (
@@ -363,8 +371,9 @@ function AccountForm({
           <Alert>
             <SparkleIcon />
             <AlertDescription>
-              Vom Agenten eingetragen – prüf die Angaben, gib dein Passwort ein und füge das
-              Postfach hinzu.
+              {t(
+                'Vom Agenten eingetragen – prüf die Angaben, gib dein Passwort ein und füge das Postfach hinzu.',
+              )}
             </AlertDescription>
           </Alert>
         )
@@ -379,27 +388,28 @@ function AccountForm({
             setError(null);
           }}
         >
-          <Label>E-Mail-Adresse</Label>
+          <Label>{t('E-Mail-Adresse')}</Label>
           <Input type="email" autoComplete="email" autoFocus />
           <FieldDescription>
             {provider && !own && !noPassword
-              ? `${provider.name} – die Server tragen sich selbst ein.`
+              ? t('{{name}} – die Server tragen sich selbst ein.', { name: provider.name })
               : undefined}
           </FieldDescription>
           <FieldError />
         </TextField>
         <TextField isRequired value={draft.password} onChange={(text) => set('password', text)}>
-          <Label>Passwort</Label>
+          <Label>{t('Passwort')}</Label>
           <Input type="password" autoComplete="current-password" />
           <FieldDescription>
             {noPassword
               ? undefined
-              : (!own && provider?.hint) || 'Wo dein Anbieter es verlangt, ein App-Passwort.'}
+              : (!own && provider?.hint && said(provider.hint)) ||
+                t('Wo dein Anbieter es verlangt, ein App-Passwort.')}
           </FieldDescription>
           <FieldError />
         </TextField>
         <TextField value={draft.name} onChange={(text) => set('name', text)}>
-          <Label>Name beim Senden</Label>
+          <Label>{t('Name beim Senden')}</Label>
           <Input placeholder={ui.me.name} />
         </TextField>
         <MailboxLabelField
@@ -410,7 +420,7 @@ function AccountForm({
         {noPassword && error?.text !== noPassword && (
           <Alert className="@xl:col-span-2 @4xl:col-span-3">
             <WarningIcon />
-            <AlertTitle>{`${provider!.name} geht hier noch nicht`}</AlertTitle>
+            <AlertTitle>{t('{{name}} geht hier noch nicht', { name: provider!.name })}</AlertTitle>
             <AlertDescription>{noPassword}</AlertDescription>
           </Alert>
         )}
@@ -418,7 +428,7 @@ function AccountForm({
       {provider && (
         <div className="grid items-start gap-x-6 gap-y-4 @xl:grid-cols-2 @4xl:grid-cols-3">
           <Field orientation="horizontal">
-            <FieldLabel htmlFor={switchId}>Server selbst eintragen</FieldLabel>
+            <FieldLabel htmlFor={switchId}>{t('Server selbst eintragen')}</FieldLabel>
             <Switch id={switchId} size="sm" isSelected={own} onChange={setOwn} />
           </Field>
         </div>
@@ -430,13 +440,13 @@ function AccountForm({
             onChange={(text) => set('username', text)}
             className="@xl:col-span-2 @4xl:col-span-1"
           >
-            <Label>Benutzername</Label>
-            <Input placeholder={draft.address || 'meist die Adresse'} />
+            <Label>{t('Benutzername')}</Label>
+            <Input placeholder={draft.address || t('meist die Adresse')} />
           </TextField>
           {(
             [
-              ['imap', 'Posteingang (IMAP)', 'imap.beispiel.de'],
-              ['smtp', 'Postausgang (SMTP)', 'smtp.beispiel.de'],
+              ['imap', t('Posteingang (IMAP)'), 'imap.beispiel.de'],
+              ['smtp', t('Postausgang (SMTP)'), 'smtp.beispiel.de'],
             ] as const
           ).map(([kind, label, placeholder]) => (
             <fieldset key={kind} className="flex min-w-0 flex-col gap-2">
@@ -448,7 +458,7 @@ function AccountForm({
                   onChange={(text) => set(`${kind}Host`, text)}
                   className="min-w-0 flex-1"
                 >
-                  <Label>Server</Label>
+                  <Label>{t('Server')}</Label>
                   <Input placeholder={placeholder} />
                   <FieldError />
                 </TextField>
@@ -457,12 +467,14 @@ function AccountForm({
                   onChange={(text) => set(`${kind}Port`, text.replace(/\D/g, ''))}
                   className="w-24"
                 >
-                  <Label>Port</Label>
+                  <Label>{t('Port')}</Label>
                   <Input inputMode="numeric" />
                 </TextField>
               </div>
               <Field orientation="horizontal">
-                <FieldLabel htmlFor={`${switchId}-${kind}`}>Verschlüsselt (SSL/TLS)</FieldLabel>
+                <FieldLabel htmlFor={`${switchId}-${kind}`}>
+                  {t('Verschlüsselt (SSL/TLS)')}
+                </FieldLabel>
                 <Switch
                   id={`${switchId}-${kind}`}
                   size="sm"
@@ -478,12 +490,12 @@ function AccountForm({
       <div className="flex justify-end gap-2">
         {canCancel && (
           <Button variant="ghost" onPress={() => onDone()} size="lg">
-            Abbrechen
+            {t('Abbrechen')}
           </Button>
         )}
         <Button type="submit" isPending={add.isPending} size="lg">
           {add.isPending && <Spinner data-icon="inline-start" />}
-          Hinzufügen
+          {t('Hinzufügen')}
         </Button>
       </div>
     </form>
@@ -509,8 +521,8 @@ function MailboxLabelField({
   const fallback = address.includes('@') ? mailboxDefaultLabel({ address }) : undefined;
   return (
     <TextField value={value} onChange={onChange}>
-      <Label>Name des Postfachs</Label>
-      <Input placeholder={fallback ?? 'Arbeit, Privat …'} maxLength={MAX_MAILBOX_LABEL} />
+      <Label>{t('Name des Postfachs')}</Label>
+      <Input placeholder={fallback ?? t('Arbeit, Privat …')} maxLength={MAX_MAILBOX_LABEL} />
     </TextField>
   );
 }
@@ -535,7 +547,7 @@ function SignaturePicker({
     <Select
       value={value ?? NO_SIGNATURE}
       onChange={(key) => onChange(key === NO_SIGNATURE || key === null ? null : String(key))}
-      aria-label="Signatur"
+      aria-label={t('Signatur')}
     >
       <SelectTrigger>
         <SelectValue />
@@ -543,7 +555,7 @@ function SignaturePicker({
       {/* Wider than its trigger: flush with its left edge, not centred under it (the user). */}
       <SelectContent placement="bottom start">
         <SelectGroup>
-          <SelectItem id={NO_SIGNATURE}>Keine</SelectItem>
+          <SelectItem id={NO_SIGNATURE}>{t('Keine')}</SelectItem>
           {signatures.map((each) => (
             <SelectItem key={each.id} id={each.id} textValue={each.name}>
               {each.name}
@@ -561,7 +573,7 @@ function SignaturePicker({
  */
 export function NewMailboxButton() {
   const ui = useChat();
-  return <HeadButton href={ui.newMailboxPath} label="Neues Postfach" icon={PlusIcon} />;
+  return <HeadButton href={ui.newMailboxPath} label={t('Neues Postfach')} icon={PlusIcon} />;
 }
 
 /** The mail page on a mailbox: where a new one is gone to once it is there. */
@@ -597,10 +609,12 @@ export function NewMailbox() {
 /** How a mailbox signs in, said in its details. */
 const signInText = (account: MailAccount) =>
   account.signIn === 'password'
-    ? 'Mit Passwort'
+    ? t('Mit Passwort')
     : account.signIn === 'cell'
-      ? `Mit deiner Anmeldung bei ${PRODUCT_NAME}`
-      : `Mit deinem Konto bei ${MAIL_OAUTH_LABELS[account.signIn]}`;
+      ? t('Mit deiner Anmeldung bei {{productName}}', { productName: PRODUCT_NAME })
+      : t('Mit deinem Konto bei {{mailOauthLabels}}', {
+          mailOauthLabels: MAIL_OAUTH_LABELS[account.signIn],
+        });
 
 /** Two letters of its name, as a person's picture („Arbeit“ → AR, „Tom Becker“ → TB). */
 export const initialsOf = (text: string) => {
@@ -653,9 +667,9 @@ function MailboxRow({
           <span className="shrink-0 truncate">{label}</span>
         )}
         {account.state === 'error' ? (
-          <Badge variant="destructive">Fehler</Badge>
+          <Badge variant="destructive">{t('Fehler')}</Badge>
         ) : account.state === 'signin' ? (
-          <Badge variant="outline">Nicht verbunden</Badge>
+          <Badge variant="outline">{t('Nicht verbunden')}</Badge>
         ) : null}
         {!renaming && line !== label && (
           <span
@@ -668,14 +682,14 @@ function MailboxRow({
       </span>
       <span className={cn('flex h-8 shrink-0 items-center pointer-coarse:h-9', rowDotsClass)}>
         <ActionMenu
-          label={`Aktionen für ${account.address}`}
+          label={t('Aktionen für {{address}}', { address: account.address })}
           actions={actions}
           triggerSize="icon-sm"
         />
       </span>
       {menu.at && (
         <ActionContextMenu
-          label={`Aktionen für ${account.address}`}
+          label={t('Aktionen für {{address}}', { address: account.address })}
           actions={actions}
           at={menu.at}
           onClose={menu.close}
@@ -838,7 +852,7 @@ function MailboxBody({
       {editing ? (
         <span className="flex min-w-0 items-center gap-3">
           <TextField
-            aria-label={`${label}: Server`}
+            aria-label={t('{{label}}: Server', { label })}
             isRequired
             value={draft[`${kind}Host`]}
             onChange={(text) => set(`${kind}Host`, text)}
@@ -847,7 +861,7 @@ function MailboxBody({
             <Input placeholder={`${kind}.beispiel.de`} />
           </TextField>
           <TextField
-            aria-label={`${label}: Port`}
+            aria-label={t('{{label}}: Port', { label })}
             value={draft[`${kind}Port`]}
             onChange={(text) => set(`${kind}Port`, text.replace(/\D/g, ''))}
             className="w-20"
@@ -862,7 +876,7 @@ function MailboxBody({
                 isSelected={draft[`${kind}Secure`]}
                 onChange={(on) => set(`${kind}Secure`, on)}
               />
-              <FieldLabel htmlFor={`${switchId}-${kind}`}>SSL</FieldLabel>
+              <FieldLabel htmlFor={`${switchId}-${kind}`}>{t('SSL')}</FieldLabel>
             </Field>
           </span>
         </span>
@@ -877,7 +891,7 @@ function MailboxBody({
     <form
       id={formId}
       onSubmit={submit}
-      aria-label={editing ? `${account.address} ändern` : undefined}
+      aria-label={editing ? t('{{address}} ändern', { address: account.address }) : undefined}
       // Its width decides: labels beside the values, or over them (`DetailRow`).
       className="@container flex flex-col gap-6"
       onKeyDown={(event) => {
@@ -894,26 +908,26 @@ function MailboxBody({
     >
       {error && <Refusal error={error} />}
       <dl className={DETAIL_ROWS}>
-        <DetailRow label="Postfach">
+        <DetailRow label={t('Postfach')}>
           {field(
             'label',
-            'Name des Postfachs',
+            t('Name des Postfachs'),
             account.label ?? '',
             mailboxDefaultLabel({ address, signIn: account.signIn }),
             { maxLength: MAX_MAILBOX_LABEL },
           )}
         </DetailRow>
-        <DetailRow label="Name beim Senden">
+        <DetailRow label={t('Name beim Senden')}>
           {field(
             'name',
-            'Name beim Senden',
+            t('Name beim Senden'),
             account.name === account.address ? '' : account.name,
             ui.me.name,
           )}
         </DetailRow>
-        <DetailRow label="Adresse">
+        <DetailRow label={t('Adresse')}>
           {byPassword ? (
-            field('address', 'E-Mail-Adresse', account.address, '', {
+            field('address', t('E-Mail-Adresse'), account.address, '', {
               type: 'email',
               autoComplete: 'email',
             })
@@ -922,7 +936,7 @@ function MailboxBody({
           )}
         </DetailRow>
         {/* In view picked at once – the words under it change with it. */}
-        <DetailRow label="Signatur">
+        <DetailRow label={t('Signatur')}>
           <SignaturePicker
             value={signatureId}
             onChange={(id) =>
@@ -932,14 +946,14 @@ function MailboxBody({
             }
           />
         </DetailRow>
-        <DetailRow label="Unter jeder Mail">
+        <DetailRow label={t('Unter jeder Mail')}>
           <DetailValue muted={!signature}>
-            <span className="whitespace-pre-wrap">{signature ?? 'Keine Signatur'}</span>
+            <span className="whitespace-pre-wrap">{signature ?? t('Keine Signatur')}</span>
           </DetailValue>
         </DetailRow>
         {/* Its rules live in Einstellungen › Automatisch, one place for all mailboxes; here how
             many, a click there on this mailbox's alone – one alone opened (the user, 2026-12-21). */}
-        <DetailRow label="Automatisch">
+        <DetailRow label={t('Automatisch')}>
           <DetailValue>
             <Link
               href={`${routes.cloudMailAccounts(ui.workspace.id)}?${new URLSearchParams({
@@ -949,42 +963,42 @@ function MailboxBody({
               })}`}
             >
               {rules.length === 0
-                ? 'Keine Regel'
+                ? t('Keine Regel')
                 : rules.length === 1
-                  ? '1 Regel'
-                  : `${rules.length} Regeln`}
+                  ? t('1 Regel')
+                  : t('{{rules}} Regeln', { rules: rules.length })}
             </Link>
           </DetailValue>
         </DetailRow>
       </dl>
       <Separator />
       <dl className={DETAIL_ROWS}>
-        <DetailRow label="Anmeldung">
+        <DetailRow label={t('Anmeldung')}>
           <DetailValue>{signInText(account)}</DetailValue>
         </DetailRow>
-        <DetailRow label="Zuletzt abgerufen">
+        <DetailRow label={t('Zuletzt abgerufen')}>
           <DetailValue>
-            {account.lastSyncAt ? formatRelativeTime(account.lastSyncAt) : 'Noch nie'}
+            {account.lastSyncAt ? formatRelativeTime(account.lastSyncAt) : t('Noch nie')}
           </DetailValue>
         </DetailRow>
         {byPassword && (
           <>
-            <DetailRow label="Benutzername">
+            <DetailRow label={t('Benutzername')}>
               {field(
                 'username',
-                'Benutzername',
+                t('Benutzername'),
                 account.username === account.address ? '' : account.username,
                 address,
               )}
             </DetailRow>
-            {server('imap', 'Eingang (IMAP)')}
-            {server('smtp', 'Ausgang (SMTP)')}
-            <DetailRow label="Passwort">
+            {server('imap', t('Eingang (IMAP)'))}
+            {server('smtp', t('Ausgang (SMTP)'))}
+            <DetailRow label={t('Passwort')}>
               {field(
                 'password',
-                'Passwort',
+                t('Passwort'),
                 '',
-                moves ? 'Für den neuen Server' : 'Verschlüsselt gespeichert',
+                moves ? t('Für den neuen Server') : t('Verschlüsselt gespeichert'),
                 { type: 'password', autoComplete: 'current-password' },
               )}
             </DetailRow>
@@ -993,7 +1007,7 @@ function MailboxBody({
       </dl>
       <Separator />
       <dl className={DETAIL_ROWS}>
-        <DetailRow label="Ordner">
+        <DetailRow label={t('Ordner')}>
           {/* Its folders as they are read: the row's height, the pills where a value's text starts. */}
           <DetailValue>
             <span className="flex flex-wrap gap-2">
@@ -1014,7 +1028,7 @@ function MailboxBody({
 function CalendarsPart({ accountId, off = false }: { accountId: string; off?: boolean }) {
   return (
     <dl className={cn('@container', DETAIL_ROWS)}>
-      <DetailRow label="Kalender">
+      <DetailRow label={t('Kalender')}>
         <AccountCalendars accountId={accountId} off={off} />
       </DetailRow>
     </dl>
@@ -1056,23 +1070,23 @@ function ConnectionDetails({
           <h2 className="flex min-w-0 flex-1 items-center gap-2 font-semibold">
             <span className="truncate">{label}</span>
             <Badge variant="outline">
-              {connection.signedOut ? 'Nicht verbunden' : 'Nur Kalender'}
+              {connection.signedOut ? t('Nicht verbunden') : t('Nur Kalender')}
             </Badge>
           </h2>
         )}
         <ActionMenu
-          label={`Aktionen für ${label}`}
+          label={t('Aktionen für {{label}}', { label })}
           actions={[
-            { label: 'Umbenennen', icon: <PencilSimpleIcon />, onSelect: () => onRename(true) },
+            { label: t('Umbenennen'), icon: <PencilSimpleIcon />, onSelect: () => onRename(true) },
             {
-              label: 'Kalender entfernen',
+              label: t('Kalender entfernen'),
               icon: <TrashIcon />,
               tone: 'danger' as const,
               onSelect: onRemove,
             },
           ]}
         />
-        <Button variant="ghost" size="icon" aria-label="Schließen" onPress={onClose}>
+        <Button variant="ghost" size="icon" aria-label={t('Schließen')} onPress={onClose}>
           <XIcon />
         </Button>
       </div>
@@ -1123,11 +1137,11 @@ function MailboxDetails({
         <h2 className="flex min-w-0 flex-1 items-center gap-2 font-semibold">
           <span className="truncate">{label}</span>
           {account.state === 'error' ? (
-            <Badge variant="destructive">Fehler</Badge>
+            <Badge variant="destructive">{t('Fehler')}</Badge>
           ) : account.state === 'signin' ? (
-            <Badge variant="outline">Nicht verbunden</Badge>
+            <Badge variant="outline">{t('Nicht verbunden')}</Badge>
           ) : (
-            <Badge variant="secondary">Verbunden</Badge>
+            <Badge variant="secondary">{t('Verbunden')}</Badge>
           )}
         </h2>
         {editing ? (
@@ -1137,7 +1151,7 @@ function MailboxDetails({
             <Button
               variant="ghost"
               size="icon"
-              aria-label="Abbrechen"
+              aria-label={t('Abbrechen')}
               onPress={() => setEditing(false)}
             >
               <XIcon />
@@ -1145,7 +1159,7 @@ function MailboxDetails({
             <Button
               variant="ghost"
               size="icon"
-              aria-label="Speichern"
+              aria-label={t('Speichern')}
               // Not a submit button: the click that opened it (Bearbeiten, at this place) lands
               // on it once it shows and would send it at once. A press of its own sends the form.
               onPress={() =>
@@ -1162,7 +1176,7 @@ function MailboxDetails({
               <Button
                 variant="ghost"
                 size="icon"
-                aria-label="Jetzt abrufen"
+                aria-label={t('Jetzt abrufen')}
                 onPress={() => sync.mutate(account.id, { onError: fail })}
               >
                 <ArrowsClockwiseIcon />
@@ -1171,7 +1185,7 @@ function MailboxDetails({
             <Button
               variant="ghost"
               size="icon"
-              aria-label="Bearbeiten"
+              aria-label={t('Bearbeiten')}
               onPress={() => setEditing(true)}
             >
               <PencilSimpleIcon />
@@ -1183,12 +1197,12 @@ function MailboxDetails({
             user, 2026-12-20); the firm's mailbox has neither. */}
         {account.signIn !== 'cell' && (
           <ActionMenu
-            label={`Aktionen für ${label}`}
+            label={t('Aktionen für {{label}}', { label })}
             actions={[
               ...(calendars
                 ? [
                     {
-                      label: 'Kalender entfernen',
+                      label: t('Kalender entfernen'),
                       icon: <TrashIcon />,
                       tone: 'danger' as const,
                       onSelect: onRemoveCalendars,
@@ -1196,7 +1210,7 @@ function MailboxDetails({
                   ]
                 : []),
               {
-                label: 'Entfernen',
+                label: t('Entfernen'),
                 icon: <TrashIcon />,
                 tone: 'danger' as const,
                 onSelect: onDelete,
@@ -1207,7 +1221,7 @@ function MailboxDetails({
         <Button
           variant="ghost"
           size="icon"
-          aria-label="Schließen"
+          aria-label={t('Schließen')}
           // Changing: given up, then closed.
           onPress={() => {
             setEditing(false);
@@ -1223,10 +1237,10 @@ function MailboxDetails({
             <Alert variant="destructive">
               <WarningCircleIcon />
               <AlertTitle>
-                {account.state === 'signin' ? 'Nicht verbunden' : 'Nicht erreichbar'}
+                {account.state === 'signin' ? t('Nicht verbunden') : t('Nicht erreichbar')}
               </AlertTitle>
               <AlertDescription>
-                {account.error ?? 'Das Postfach antwortet gerade nicht.'}
+                {account.error ?? t('Das Postfach antwortet gerade nicht.')}
               </AlertDescription>
             </Alert>
           )}
@@ -1263,7 +1277,7 @@ export function MailAccounts() {
   const ui = useChat();
   const accounts = useMailAccounts(ui.workspace.id);
   const noMailbox = useNoMailboxMessage(
-    'Trag dein Postfach ein – Gmail, iCloud oder jeden anderen Mail-Server.',
+    t('Trag dein Postfach ein – Gmail, iCloud oder jeden anderen Mail-Server.'),
   );
   const sync = useSyncMailAccount(ui.workspace.id);
   const remove = useDeleteMailAccount(ui.workspace.id);
@@ -1287,21 +1301,21 @@ export function MailAccounts() {
     // Opening it first, under Post's own sign: its mails in Post, not its details (the user,
     // 2026-12-20) – those open by its row.
     {
-      label: 'Öffnen',
+      label: t('Öffnen'),
       icon: <MailboxIcon />,
       onSelect: () => void navigate(mailboxHref(ui.mailPath, account.id)),
     },
     ...(account.state !== 'signin'
       ? [
           {
-            label: 'Jetzt abrufen',
+            label: t('Jetzt abrufen'),
             icon: <ArrowsClockwiseIcon />,
             onSelect: () => sync.mutate(account.id, { onError: fail }),
           },
         ]
       : []),
     {
-      label: 'Umbenennen',
+      label: t('Umbenennen'),
       icon: <PencilSimpleIcon />,
       onSelect: () => setRenaming(account.id),
     },
@@ -1310,12 +1324,12 @@ export function MailAccounts() {
       ? []
       : [
           {
-            label: 'Kalender verwalten',
+            label: t('Kalender verwalten'),
             icon: <CalendarBlankIcon />,
             onSelect: () => setOpen(account.id),
           },
           {
-            label: 'Entfernen',
+            label: t('Entfernen'),
             icon: <TrashIcon />,
             tone: 'danger' as const,
             onSelect: () => setDeleting(account),
@@ -1341,13 +1355,13 @@ export function MailAccounts() {
               <Empty>
                 <EmptyHeader>
                   <EmptyTitle role="heading" aria-level={2}>
-                    Noch kein Postfach
+                    {t('Noch kein Postfach')}
                   </EmptyTitle>
                   <EmptyDescription>{noMailbox}</EmptyDescription>
                 </EmptyHeader>
                 <EmptyContent>
                   <LinkButton href={ui.newMailboxPath} size="lg">
-                    Postfach hinzufügen
+                    {t('Postfach hinzufügen')}
                     <PlusIcon data-icon="inline-end" />
                   </LinkButton>
                 </EmptyContent>
@@ -1362,7 +1376,7 @@ export function MailAccounts() {
                 }}
               >
                 <GridList
-                  aria-label="Postfächer"
+                  aria-label={t('Postfächer')}
                   className={pageRowsClass}
                   onAction={(key) => setOpen(openId === key ? null : String(key))}
                 >
@@ -1382,7 +1396,7 @@ export function MailAccounts() {
                         cover={covers ? (covers[account.id] ?? DEFAULT_COVER) : null}
                         line={
                           account.state === 'error' || account.state === 'signin'
-                            ? (account.error ?? 'Nicht erreichbar')
+                            ? (account.error ?? t('Nicht erreichbar'))
                             : account.address
                         }
                       />
@@ -1401,7 +1415,7 @@ export function MailAccounts() {
                       >
                         <span className="flex h-8 min-w-0 flex-1 items-center gap-2 text-sm pointer-coarse:h-9">
                           <span className="shrink-0 truncate">{label}</span>
-                          <Badge variant="outline">Nur Kalender</Badge>
+                          <Badge variant="outline">{t('Nur Kalender')}</Badge>
                           {connection.address !== label && (
                             <span
                               className={cn('min-w-0 truncate', !isOpen && 'text-muted-foreground')}
@@ -1423,7 +1437,7 @@ export function MailAccounts() {
                               addMailbox.variables === connection.accountId && (
                                 <Spinner data-icon="inline-start" />
                               )}
-                            Verbinden
+                            {t('Verbinden')}
                           </Button>
                         )}
                       </CoverRow>
@@ -1472,13 +1486,15 @@ export function MailAccounts() {
       {deleting && (
         <ConfirmDialog
           onClose={() => setDeleting(null)}
-          title={`${deleting.address} entfernen?`}
+          title={t('{{address}} entfernen?', { address: deleting.address })}
           description={
             hasCalendars(deleting)
-              ? 'Seine Mails verschwinden hier, seine Kalender bleiben im Kalender. Auf dem Mail-Server bleibt alles.'
-              : 'Seine Mails verschwinden hier. Auf dem Mail-Server bleibt alles.'
+              ? t(
+                  'Seine Mails verschwinden hier, seine Kalender bleiben im Kalender. Auf dem Mail-Server bleibt alles.',
+                )
+              : t('Seine Mails verschwinden hier. Auf dem Mail-Server bleibt alles.')
           }
-          confirmLabel="Entfernen"
+          confirmLabel={t('Entfernen')}
           confirmIcon={TrashIcon}
           pending={remove.isPending}
           onConfirm={() =>

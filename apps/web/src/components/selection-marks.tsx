@@ -1,11 +1,12 @@
 import type { Ref } from 'react';
 import { CheckIcon } from '@phosphor-icons/react';
+import { t } from '@/lib/i18n';
 
 /** Tick in the corner of a selected item's picture – folders, files, agents alike. */
 export function SelectedMark() {
   return (
     <span className="absolute top-2 left-2 z-10 flex size-6 items-center justify-center rounded-full bg-(--selection) text-(--on-selection) shadow-md">
-      <CheckIcon aria-label="Ausgewählt" role="img" className="size-4" />
+      <CheckIcon aria-label={t('Ausgewählt')} role="img" className="size-4" />
     </span>
   );
 }

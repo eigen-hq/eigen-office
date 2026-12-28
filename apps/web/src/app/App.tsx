@@ -5,6 +5,7 @@ import { CallProvider } from '@/features/calls';
 import { followAccountSwitches } from '@/lib/api';
 import { createQueryClient } from './query-client';
 import { router } from './router';
+import { locale } from '@/lib/i18n';
 import { Toaster } from '@/components/ui/sonner';
 
 const queryClient = createQueryClient();
@@ -15,8 +16,8 @@ const navigate = (to: string) => void router.navigate(to);
 
 export function App() {
   return (
-    // React Aria's pickers in German (days, months, Monday first, the 24-hour clock).
-    <I18nProvider locale="de-DE">
+    // React Aria's pickers in the language chosen (days, months, Monday first, the 24-hour clock).
+    <I18nProvider locale={locale}>
       <QueryClientProvider client={queryClient}>
         {/* Calls ring and go on on every page – around the router, not inside a route. */}
         <CallProvider navigate={navigate}>

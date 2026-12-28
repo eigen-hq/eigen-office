@@ -346,6 +346,7 @@ import {
   WarningOctagonIcon,
   PaperclipIcon,
 } from '@phosphor-icons/react';
+import { t } from '@/lib/i18n';
 
 const byDateOf = (list: readonly MailThreadSummary[], oldestFirst: boolean) =>
   [...list].sort((a, b) =>
@@ -408,8 +409,8 @@ function withThreadMails(
 
 /** A row's swipe has room for one word an action; else its menu's. */
 const SWIPE_WORDS: Record<string, string> = {
-  'In den Posteingang': 'Posteingang',
-  'Als Spam markieren': 'Spam',
+  [t('In den Posteingang')]: t('Posteingang'),
+  [t('Als Spam markieren')]: t('Spam'),
 };
 
 /** What a mail's row uncovers, swiped (`SwipeRow`) – an action with a `submenu` opens that there. */
@@ -753,12 +754,12 @@ function ListEnd({
   return (
     <div ref={endRef}>
       {askingLong && (
-        <p className="py-3 text-center text-xs text-muted-foreground">Ältere laden …</p>
+        <p className="py-3 text-center text-xs text-muted-foreground">{t('Ältere laden …')}</p>
       )}
       {failed && (
         <p className="py-3 text-center text-xs text-muted-foreground">
-          Ältere Mails ließen sich nicht laden.{' '}
-          <InlineButton onPress={() => setFailed(false)}>Erneut versuchen</InlineButton>
+          {t('Ältere Mails ließen sich nicht laden.')}{' '}
+          <InlineButton onPress={() => setFailed(false)}>{t('Erneut versuchen')}</InlineButton>
         </p>
       )}
     </div>
@@ -783,7 +784,9 @@ export function MailInbox({
 }) {
   const ui = useChat();
   const noMailbox = useNoMailboxMessage(
-    'Trag dein Postfach ein – Gmail, iCloud oder jeden anderen Mail-Server. Mails von Kollegen landen dann im Chat mit ihnen, alle anderen hier.',
+    t(
+      'Trag dein Postfach ein – Gmail, iCloud oder jeden anderen Mail-Server. Mails von Kollegen landen dann im Chat mit ihnen, alle anderen hier.',
+    ),
   );
   const queryClient = useQueryClient();
   // A phone: a mail in two rows (the user, 2026-12-23) – who and when, under it its label and subject.
@@ -879,7 +882,7 @@ export function MailInbox({
     (!query && byColumns && columnsOnServer.isPending);
   const searchingLine = searchingServer && (
     <p className="py-3 text-center text-xs text-muted-foreground">
-      Ältere Mails werden durchsucht …
+      {t('Ältere Mails werden durchsucht …')}
     </p>
   );
   const spam = useMailSpam(ui.workspace.id);
@@ -926,8 +929,8 @@ export function MailInbox({
             <Button
               variant="ghost"
               size="icon-xs"
-              aria-label={onlyOpen ? 'Alle Mails zeigen' : 'Nur diesen Verlauf zeigen'}
-              title={onlyOpen ? 'Alle Mails zeigen' : 'Nur diesen Verlauf zeigen'}
+              aria-label={onlyOpen ? t('Alle Mails zeigen') : t('Nur diesen Verlauf zeigen')}
+              title={onlyOpen ? t('Alle Mails zeigen') : t('Nur diesen Verlauf zeigen')}
               aria-pressed={onlyOpen}
               onPress={() => setOnlyThread(onlyOpen ? null : (view.threadId ?? null))}
             >
@@ -935,14 +938,14 @@ export function MailInbox({
             </Button>
           </span>
           <ColumnLabel
-            label="Absender"
+            label={t('Absender')}
             search={typeColumn('person')}
             className={cn('w-36', COLUMNS.person)}
           />
         </>
       ) : (
         <ColumnLabel
-          label="Absender"
+          label={t('Absender')}
           search={typeColumn('person')}
           afterMark
           className={cn('w-45', COLUMNS.person)}
@@ -950,23 +953,23 @@ export function MailInbox({
       )}
       {/* „Label“ right after the sender (the user, 2026-12-20). Over two rows a mail only what still
           finds and sorts them. */}
-      {!tall && <ColumnLabel label="Label" className={COLUMNS.label} />}
+      {!tall && <ColumnLabel label={t('Label')} className={COLUMNS.label} />}
       <ColumnLabel
-        label="Betreff"
+        label={t('Betreff')}
         search={typeColumn('subject')}
         className={cn('w-80', COLUMNS.subject)}
       />
       {(!tall || typedColumns.text) && (
         <ColumnLabel
-          label="Inhalt"
+          label={t('Inhalt')}
           search={typeColumn('text')}
           className="min-w-0 flex-1 overflow-hidden"
         />
       )}
       {tall && !typedColumns.file ? null : narrowFiles && !tall ? (
-        <ColumnLabel label="Anhang" icon={PaperclipIcon} className={COLUMNS.filesNarrow} />
+        <ColumnLabel label={t('Anhang')} icon={PaperclipIcon} className={COLUMNS.filesNarrow} />
       ) : (
-        <ColumnLabel label="Anhang" search={typeColumn('file')} className={COLUMNS.files} />
+        <ColumnLabel label={t('Anhang')} search={typeColumn('file')} className={COLUMNS.files} />
       )}
       {/* As wide as the rows' date and button (`DATE_COLUMN`): every name stands over its column. The
           name itself only as wide as its word: from there it goes to its place, the rows turning. */}
@@ -977,7 +980,7 @@ export function MailInbox({
           !tall && folder === INBOX && TICK_ROOM,
         )}
       >
-        <ColumnLabel label="Datum" sort={byDate} />
+        <ColumnLabel label={t('Datum')} sort={byDate} />
       </span>
     </ListHeader>
   );
@@ -1084,7 +1087,7 @@ export function MailInbox({
   // deleted together.
   const selection = usePagePicks({
     ids: shown.map(rowKey),
-    label: 'Ausgewählte Mails',
+    label: t('Ausgewählte Mails'),
     actions: (ids) => {
       const picked = pickedOf(ids);
       const unreadOnes = picked.filter((each) => each.unread > 0);
@@ -1094,7 +1097,7 @@ export function MailInbox({
             (again ? unreadAgain : read).mutate(targetOf(each), { onError: fail });
         }),
         {
-          label: 'Löschen',
+          label: t('Löschen'),
           icon: <TrashIcon />,
           tone: 'danger',
           onSelect: () => setDeleting({ rows: picked, whole: false }),
@@ -1196,11 +1199,11 @@ export function MailInbox({
       <div className="m-auto in-data-empty-frame:my-0">
         <Empty
           icon={EnvelopeSimpleIcon}
-          title="Noch kein Postfach"
+          title={t('Noch kein Postfach')}
           message={noMailbox}
           action={
             <LinkButton href={ui.newMailboxPath} size="lg">
-              Postfach hinzufügen
+              {t('Postfach hinzufügen')}
               <PlusIcon data-icon="inline-end" />
             </LinkButton>
           }
@@ -1208,7 +1211,7 @@ export function MailInbox({
       </div>
     );
   }
-  const folderName = view.folders.find((each) => each.key === folder)?.name ?? 'Posteingang';
+  const folderName = view.folders.find((each) => each.key === folder)?.name ?? t('Posteingang');
   // The column heads stay over an empty list: typed into, what they hold stays where it is.
   // None on a phone, where a row says it all by itself: `MailSortMenu` in the page's head sorts there
   // (the user, 2026-12-23).
@@ -1246,25 +1249,43 @@ export function MailInbox({
               }
               title={
                 query || byColumns || view.kinds.length > 0
-                  ? 'Nichts gefunden'
+                  ? t('Nichts gefunden')
                   : isSpam
-                    ? 'Kein Spam'
+                    ? t('Kein Spam')
                     : folder === INBOX
-                      ? 'Alles erledigt'
-                      : 'Keine Mails'
+                      ? t('Alles erledigt')
+                      : t('Keine Mails')
               }
               message={
                 !query && byColumns
-                  ? `In „${folderName}“ passt keine Mail zu dem, was in den Spalten steht.`
+                  ? t('In „{{folderName}}“ passt keine Mail zu dem, was in den Spalten steht.', {
+                      folderName,
+                    })
                   : view.kinds.length > 0 && !query
-                    ? `In „${folderName}“ ist keine Mail mit ${view.kinds.length > 1 ? 'einem der Labels' : 'dem Label'} ${view.kinds.map((kind) => `„${MAIL_LABELS[kind]?.name ?? kind}“`).join(', ')}.`
+                    ? t('In „{{folderName}}“ ist keine Mail mit {{value}} {{map}}.', {
+                        folderName,
+                        value: view.kinds.length > 1 ? t('einem der Labels') : t('dem Label'),
+                        map: view.kinds
+                          .map((kind) => `„${MAIL_LABELS[kind]?.name ?? kind}“`)
+                          .join(', '),
+                      })
                     : query
-                      ? `Keine Mail ${account ? `in „${view.labels.get(account.id) ?? account.address}“` : 'in deinen Postfächern'} sagt „${query}“ – weder im Betreff noch im Text, bei keinem Namen und keiner Adresse.`
+                      ? t(
+                          'Keine Mail {{value}} sagt „{{query}}“ – weder im Betreff noch im Text, bei keinem Namen und keiner Adresse.',
+                          {
+                            value: account
+                              ? t('in „{{get}}“', {
+                                  get: view.labels.get(account.id) ?? account.address,
+                                })
+                              : t('in deinen Postfächern'),
+                            query,
+                          },
+                        )
                       : isSpam
-                        ? 'Was nach Spam oder Phishing aussieht, liegt hier.'
+                        ? t('Was nach Spam oder Phishing aussieht, liegt hier.')
                         : folder === INBOX
-                          ? 'Was du abhakst, liegt im Archiv. Neue Mails kommen jede Minute.'
-                          : `In „${folderName}“ liegt keine Mail.`
+                          ? t('Was du abhakst, liegt im Archiv. Neue Mails kommen jede Minute.')
+                          : t('In „{{folderName}}“ liegt keine Mail.', { folderName })
               }
             />
           </div>
@@ -1328,7 +1349,7 @@ export function MailInbox({
               '@container w-full pointer-coarse:[&>[role=presentation]]:pointer-events-auto!',
               pageRowsClass,
             )}
-            aria-label={query ? 'Treffer' : folderName}
+            aria-label={query ? t('Treffer') : folderName}
             data-mail-list
             // Kept while the old folder's list slides away (it goes after the new one comes).
             ref={(element: HTMLDivElement | null) => {
@@ -1398,7 +1419,7 @@ export function MailInbox({
                 spam.mutate({ ...target, spam: isSpam }, { onError: fail }),
               );
               const removal: MenuAction = {
-                label: 'Löschen',
+                label: t('Löschen'),
                 icon: <TrashIcon />,
                 tone: 'danger',
                 onSelect: () => setDeleting({ rows: [thread], whole: false }),
@@ -1416,7 +1437,9 @@ export function MailInbox({
                       ? [
                           {
                             ...pinAction('mail', thread.id, thread.threadPinnedAt),
-                            label: thread.threadPinnedAt ? 'Verlauf lösen' : 'Verlauf anpinnen',
+                            label: thread.threadPinnedAt
+                              ? t('Verlauf lösen')
+                              : t('Verlauf anpinnen'),
                           },
                         ]
                       : []),
@@ -1425,13 +1448,13 @@ export function MailInbox({
                       (again ? unreadAgain : read).mutate(target, { onError: fail }),
                     ),
                     // „Erledigt“ has its tick in the row, so not again here (the user, 2026-12-20).
-                    ...moves.filter((action) => folder !== INBOX || action.label !== 'Erledigt'),
+                    ...moves.filter((action) => folder !== INBOX || action.label !== t('Erledigt')),
                     ...later,
                     ...spamOrNot,
                     ...(thread.messageId && !thread.spam
                       ? [
                           {
-                            label: 'Verlauf als Spam markieren',
+                            label: t('Verlauf als Spam markieren'),
                             icon: <WarningOctagonIcon />,
                             onSelect: () =>
                               spam.mutate({ threadId: thread.id, spam: true }, { onError: fail }),
@@ -1447,7 +1470,7 @@ export function MailInbox({
                     ...(thread.messageId
                       ? [
                           {
-                            label: 'Verlauf löschen',
+                            label: t('Verlauf löschen'),
                             icon: <TrashIcon />,
                             tone: 'danger' as const,
                             onSelect: () => setDeleting({ rows: [thread], whole: true }),
@@ -1497,7 +1520,10 @@ export function MailInbox({
               const who = (
                 <>
                   {thread.reminded && (
-                    <AlarmIcon aria-label="Keine Antwort gekommen" className="size-4 shrink-0" />
+                    <AlarmIcon
+                      aria-label={t('Keine Antwort gekommen')}
+                      className="size-4 shrink-0"
+                    />
                   )}
                   {/* The name opens the mail as the row does; its picture brings the person's menu (the
                         user, 2026-12-21). */}
@@ -1536,8 +1562,8 @@ export function MailInbox({
                 <Button
                   variant="ghost"
                   size="icon-sm"
-                  aria-label={`„${name}“ erledigt`}
-                  title="Erledigt (E)"
+                  aria-label={t('„{{name}}“ erledigt', { name })}
+                  title={t('Erledigt (E)')}
                   onPress={tickOff}
                 >
                   <ChecksIcon />
@@ -1561,12 +1587,12 @@ export function MailInbox({
                     lines: tall ? 'two' : 'one',
                     lead: isSpam
                       ? spamOrNot
-                          .filter((action) => action.label === 'Kein Spam')
+                          .filter((action) => action.label === t('Kein Spam'))
                           .map((action) => swipeOf(action, 'green'))
                       : [
                           ...moves.map((action) =>
                             swipeOf(
-                              action.label === 'Erledigt'
+                              action.label === t('Erledigt')
                                 ? { ...action, onSelect: tickOff }
                                 : action,
                               'green',
@@ -1580,7 +1606,7 @@ export function MailInbox({
                     trail: [
                       swipeOf(removal, 'red'),
                       ...(thread.outgoing || thread.spam ? [] : spamOrNot)
-                        .filter((action) => action.label === 'Als Spam markieren')
+                        .filter((action) => action.label === t('Als Spam markieren'))
                         .map((action) => swipeOf(action, 'yellow')),
                     ],
                   }
@@ -1591,7 +1617,7 @@ export function MailInbox({
                   id={key}
                   isOpen={key === openId}
                   textValue={name}
-                  menuLabel={`Aktionen für „${name}“`}
+                  menuLabel={t('Aktionen für „{{name}}“', { name })}
                   actions={actions}
                   swipe={swipe}
                   several={picked && (selection?.selected.size ?? 0) > 1}
@@ -1729,7 +1755,11 @@ export function MailInbox({
                           (thread.attachments ?? 0) > 0 && (
                             <PaperclipIcon
                               role="img"
-                              aria-label={pluralize(thread.attachments ?? 0, 'Anhang', 'Anhänge')}
+                              aria-label={pluralize(
+                                thread.attachments ?? 0,
+                                t('Anhang'),
+                                t('Anhänge'),
+                              )}
                               className="size-4 shrink-0"
                             />
                           )
@@ -1778,19 +1808,21 @@ export function MailInbox({
           onClose={() => setDeleting(null)}
           title={
             deleting.whole
-              ? 'Verlauf löschen?'
+              ? t('Verlauf löschen?')
               : deleting.rows.length === 1
-                ? 'Mail löschen?'
-                : `${deleting.rows.length} Mails löschen?`
+                ? t('Mail löschen?')
+                : t('{{length}} Mails löschen?', { length: deleting.rows.length })
           }
           description={
             deleting.whole
-              ? 'Alle Mails darin verschwinden hier. Im Postfach auf dem Mail-Server bleiben sie.'
+              ? t(
+                  'Alle Mails darin verschwinden hier. Im Postfach auf dem Mail-Server bleiben sie.',
+                )
               : deleting.rows.length === 1
-                ? 'Sie verschwindet hier. Im Postfach auf dem Mail-Server bleibt sie.'
-                : 'Sie verschwinden hier. Im Postfach auf dem Mail-Server bleiben sie.'
+                ? t('Sie verschwindet hier. Im Postfach auf dem Mail-Server bleibt sie.')
+                : t('Sie verschwinden hier. Im Postfach auf dem Mail-Server bleiben sie.')
           }
-          confirmLabel="Löschen"
+          confirmLabel={t('Löschen')}
           confirmIcon={TrashIcon}
           onConfirm={() => {
             const { rows, whole } = deleting;

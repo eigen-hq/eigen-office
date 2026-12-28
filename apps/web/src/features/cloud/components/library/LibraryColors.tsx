@@ -21,6 +21,7 @@ import { useCloud } from '../../hooks/useCloud';
 import { CopyIcon, PencilSimpleIcon, TrashIcon } from '@phosphor-icons/react';
 import { LibraryTiles } from './LibraryTiles';
 import { NoHits } from './NoHits';
+import { t } from '@/lib/i18n';
 
 /** The brand's own colours: always there, nobody's to change. */
 const BRAND: readonly WorkspaceColor[] = BRAND_COLORS.map((color) => ({
@@ -57,8 +58,8 @@ export function LibraryColors({ query }: { query: string }) {
       if (!done)
         ui.notify(
           colors.length === 1
-            ? 'Der Farbwert ließ sich nicht kopieren.'
-            : 'Die Farbwerte ließen sich nicht kopieren.',
+            ? t('Der Farbwert ließ sich nicht kopieren.')
+            : t('Die Farbwerte ließen sich nicht kopieren.'),
           'danger',
         );
     });
@@ -68,11 +69,11 @@ export function LibraryColors({ query }: { query: string }) {
   if (list.isPending) return <FileBrowserSkeleton view="tiles" />;
   if (list.isLoadingError)
     return <LoadFailed message={list.error.message} onRetry={() => void list.refetch()} />;
-  if (found.length === 0) return <NoHits label="Farben" />;
+  if (found.length === 0) return <NoHits label={t('Farben')} />;
   return (
     <>
       <LibraryTiles
-        label="Farben"
+        label={t('Farben')}
         items={found}
         query={query}
         idOf={(each) => each.color}
@@ -80,14 +81,14 @@ export function LibraryColors({ query }: { query: string }) {
           const mine = deletable(picked);
           return [
             {
-              label: 'Farbwerte kopieren',
+              label: t('Farbwerte kopieren'),
               icon: <CopyIcon />,
               onSelect: () => copyValues(picked),
             },
             ...(mine.length > 0
               ? [
                   {
-                    label: withCount('Löschen', mine.length, picked.length),
+                    label: withCount(t('Löschen'), mine.length, picked.length),
                     icon: <TrashIcon />,
                     tone: 'danger' as const,
                     divider: true,
@@ -107,7 +108,7 @@ export function LibraryColors({ query }: { query: string }) {
           picture: <span className="size-full" style={{ backgroundColor: each.color }} />,
           ...(renaming === each.color && {
             naming: {
-              label: 'Name der Farbe',
+              label: t('Name der Farbe'),
               maxLength: MAX_COLOR_NAME,
               onDone: (name: string | null) => {
                 setRenaming(null);
@@ -121,19 +122,19 @@ export function LibraryColors({ query }: { query: string }) {
           }),
           actions: [
             {
-              label: 'Farbwert kopieren',
+              label: t('Farbwert kopieren'),
               icon: <CopyIcon />,
               onSelect: () => copyValues([each]),
             },
             ...(each.canEdit
               ? [
                   {
-                    label: 'Umbenennen',
+                    label: t('Umbenennen'),
                     icon: <PencilSimpleIcon />,
                     onSelect: () => setRenaming(each.color),
                   },
                   {
-                    label: 'Löschen',
+                    label: t('Löschen'),
                     icon: <TrashIcon />,
                     tone: 'danger' as const,
                     divider: true,
@@ -148,11 +149,13 @@ export function LibraryColors({ query }: { query: string }) {
         <ConfirmDialog
           title={
             deleting.length === 1
-              ? `Farbe „${deleting[0]?.name}“ löschen?`
-              : `${deleting.length} Farben löschen?`
+              ? t('Farbe „{{name}}“ löschen?', { name: deleting[0]?.name })
+              : t('{{deleting}} Farben löschen?', { deleting: deleting.length })
           }
-          description={`Sie ${deleting.length === 1 ? 'verschwindet' : 'verschwinden'} für alle im Workspace aus der Bibliothek.`}
-          confirmLabel="Löschen"
+          description={t('Sie {{value}} für alle im Workspace aus der Bibliothek.', {
+            value: deleting.length === 1 ? t('verschwindet') : t('verschwinden'),
+          })}
+          confirmLabel={t('Löschen')}
           confirmIcon={TrashIcon}
           onClose={() => setDeleting(null)}
           onConfirm={() => {
@@ -190,7 +193,7 @@ export function ColorForm({ onClose }: { onClose: () => void }) {
         if (!name) return;
         const same = withBrand(list.data ?? []).find((each) => each.color === value);
         if (same) {
-          ui.notify(`Diese Farbe gibt es schon: „${same.name}“.`, 'danger');
+          ui.notify(t('Diese Farbe gibt es schon: „{{name}}“.', { name: same.name }), 'danger');
           return;
         }
         put.mutate(
@@ -209,14 +212,14 @@ export function ColorForm({ onClose }: { onClose: () => void }) {
           className="size-8 rounded-md ring-1 ring-border"
           style={{ backgroundColor: value }}
         />
-        <TextField aria-label="Name der Farbe" value={typed} onChange={setTyped} autoFocus>
-          <Input maxLength={MAX_COLOR_NAME} placeholder="Name" />
+        <TextField aria-label={t('Name der Farbe')} value={typed} onChange={setTyped} autoFocus>
+          <Input maxLength={MAX_COLOR_NAME} placeholder={t('Name')} />
         </TextField>
         <Button type="submit" isDisabled={!name}>
-          Hinzufügen
+          {t('Hinzufügen')}
         </Button>
         <Button variant="ghost" onPress={onClose}>
-          Abbrechen
+          {t('Abbrechen')}
         </Button>
       </div>
     </form>

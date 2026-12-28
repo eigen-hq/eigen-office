@@ -5,17 +5,18 @@ import { Button } from '@/components/ui/button';
 import { Card, CardContent } from '@/components/ui/card';
 import { UserAvatar } from '@/components/user-avatar';
 import { PhoneDisconnectIcon, PhoneIcon, VideoCameraIcon } from '@phosphor-icons/react';
+import { t } from '@/lib/i18n';
 
 /** A call that rings here: who calls, from where – „Ablehnen“ or „Annehmen“ (a video call with the camera on, or with sound only). */
 export function IncomingCall({ call }: { call: CallState }) {
   const { snap, client } = useCalls();
   const joining = snap.joining === call.channelId;
-  const kind = call.video ? 'Videoanruf' : 'Anruf';
+  const kind = call.video ? t('Videoanruf') : t('Anruf');
   const where = call.kind === 'direct' ? kind : `${kind} | ${callTitle(call, snap.me)}`;
   return (
     <Card
       role="region"
-      aria-label={`${call.startedBy.name} ruft an`}
+      aria-label={t('{{name}} ruft an', { name: call.startedBy.name })}
       aria-live="assertive"
       size="sm"
       className="pointer-events-auto"
@@ -25,7 +26,7 @@ export function IncomingCall({ call }: { call: CallState }) {
           <UserAvatar author={call.startedBy} size="default" className="ring-2 ring-green-600" />
           <div className="min-w-0 flex-1">
             <p className="truncate text-sm font-medium text-foreground">
-              {call.startedBy.name} ruft an
+              {call.startedBy.name} {t('ruft an')}
             </p>
             <p className="truncate text-xs text-muted-foreground">{where}</p>
           </div>
@@ -38,16 +39,16 @@ export function IncomingCall({ call }: { call: CallState }) {
             className="flex-1"
           >
             <PhoneDisconnectIcon data-icon="inline-start" />
-            Ablehnen
+            {t('Ablehnen')}
           </Button>
           {call.video && (
             <Button
               variant="outline"
               size="icon"
-              aria-label="Nur mit Ton annehmen"
+              aria-label={t('Nur mit Ton annehmen')}
               isDisabled={joining}
               onPress={() => void client.answer(call, { video: false })}
-              title="Nur mit Ton annehmen"
+              title={t('Nur mit Ton annehmen')}
             >
               <PhoneIcon />
             </Button>
@@ -62,7 +63,7 @@ export function IncomingCall({ call }: { call: CallState }) {
             ) : (
               <PhoneIcon data-icon="inline-start" />
             )}
-            Annehmen
+            {t('Annehmen')}
           </Button>
         </div>
       </CardContent>

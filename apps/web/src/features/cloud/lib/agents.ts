@@ -6,6 +6,7 @@ import {
   type CloudArea,
   type CloudHome,
 } from '@slider/shared';
+import { t } from '@/lib/i18n';
 
 /*
  * Agents are few and stay: one's own from the start, and those a person names. They belong to no
@@ -36,7 +37,7 @@ export function agentName(
   workspaceName: string,
 ): string {
   // Made as `AI_NAME` (`ownCloudAgent`); one from when a workspace named its AI keeps that name.
-  if (agent.standing === 'own') return agent.title === AI_NAME ? 'Mein Agent' : agent.title;
+  if (agent.standing === 'own') return agent.title === AI_NAME ? t('Mein Agent') : agent.title;
   if (!agent.standing || agent.named) return agent.title;
   if (agent.standing === 'workspace') return workspaceName;
   if (agent.conversation) return conversationAgentName(agent.conversation);
@@ -61,7 +62,7 @@ export function keptAgents(
       ? [
           {
             key: OWN_AGENT,
-            name: own ? agentName(own, [], workspaceName) : 'Mein Agent',
+            name: own ? agentName(own, [], workspaceName) : t('Mein Agent'),
             agent: own,
             agentId: own?.id ?? home?.agentIds?.[OWN_AGENT] ?? OWN_AGENT,
             orders: makes,
@@ -86,7 +87,8 @@ export const otherAgents = (agents: readonly CloudAgentSummary[]) =>
 
 /** What it said last – before that, what it can do. */
 export const agentSays = ({ agent }: KeptAgent): string =>
-  agent?.summary ?? (!agent || (agent.mine && !agent.shared) ? 'Kennt alles, was du siehst' : '');
+  agent?.summary ??
+  (!agent || (agent.mine && !agent.shared) ? t('Kennt alles, was du siehst') : '');
 
 /** The orders an agent was given that nothing has answered yet. */
 export const openOrders = (agent: Pick<CloudAgentSummary, 'orders'>): number =>

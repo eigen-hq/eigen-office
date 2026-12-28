@@ -4,6 +4,7 @@ import { cn } from '@/lib/utils';
 import { useMailListLook } from '../../hooks/useMailListLook';
 import { Button } from '@/components/ui/button';
 import { ImageIcon } from '@phosphor-icons/react';
+import { t } from '@/lib/i18n';
 
 /** The mails whose pictures from outside were asked for – in this tab, until it is closed. */
 const withPictures = new Set<string>();
@@ -149,7 +150,7 @@ export function MailHtml({ threadId, message }: { threadId: string; message: Mai
       {!pictures && leftOut > 0 && (
         <p className="flex flex-wrap items-center gap-x-2 gap-y-1 px-4 text-xs text-muted-foreground">
           <ImageIcon className="size-3.5 shrink-0" />
-          <span>Bilder von außen werden nicht geladen</span>
+          <span>{t('Bilder von außen werden nicht geladen')}</span>
           <Button
             size="xs"
             variant="secondary"
@@ -158,14 +159,14 @@ export function MailHtml({ threadId, message }: { threadId: string; message: Mai
               setAsked(true);
             }}
           >
-            Bilder laden
+            {t('Bilder laden')}
           </Button>
         </p>
       )}
       <iframe
         ref={frameRef}
         src={src}
-        title={message.subject || 'Mail'}
+        title={message.subject || t('Mail')}
         sandbox="allow-same-origin allow-popups allow-popups-to-escape-sandbox"
         referrerPolicy="no-referrer"
         onLoad={loaded}

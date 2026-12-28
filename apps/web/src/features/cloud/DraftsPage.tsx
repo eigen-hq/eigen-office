@@ -11,6 +11,7 @@ import { SegmentedControl } from '@/components/segmented-control';
 import { PAGE_COVERS } from '@/lib/page-covers';
 import { CloudPage } from './components/CloudPage';
 import { ListToolbar } from './components/ListToolbar';
+import { t } from '@/lib/i18n';
 
 /**
  * Cloud's „Entwürfe“: what was written and not sent – in a conversation, to an agent, as a mail –,
@@ -27,18 +28,18 @@ export function Component() {
   }));
   return (
     <CloudPage
-      docTitle="Entwürfe"
-      title="Entwürfe"
+      docTitle={t('Entwürfe')}
+      title={t('Entwürfe')}
       cover={PAGE_COVERS.drafts}
       searchRow
-      crumbs={[{ label: 'Entwürfe' }]}
+      crumbs={[{ label: t('Entwürfe') }]}
       nodes={[]}
       tab={{ of: 'entwuerfe', at: [DRAFT_KINDS.findIndex((each) => each.value === kind)] }}
       toolbar={
         <ListToolbar
           lead={
             <SegmentedControl
-              label="Nach Art filtern"
+              label={t('Nach Art filtern')}
               segments={segments}
               value={kind}
               onChange={setKind}
@@ -46,7 +47,7 @@ export function Component() {
             />
           }
           search={
-            <ViewSearch label="Entwürfe durchsuchen" value={query} onChange={setQuery} fill />
+            <ViewSearch label={t('Entwürfe durchsuchen')} value={query} onChange={setQuery} fill />
           }
         />
       }

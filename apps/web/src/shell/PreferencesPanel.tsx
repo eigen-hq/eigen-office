@@ -8,6 +8,7 @@ import { useLinkedMailAccounts, useMailSync, useMe, useMePicture } from '@/lib/a
 import { usePreferenceTab } from '@/lib/settings-panel';
 import { SignOutIcon } from '@phosphor-icons/react';
 import type { CloudSync } from '@slider/shared';
+import { t } from '@/lib/i18n';
 
 const load = () =>
   import('@/features/account/components/PreferenceRows').then((module) => module.PreferenceRows);
@@ -50,7 +51,7 @@ export function PreferencesPanel({ open, onClose }: { open: boolean; onClose: ()
 
   return (
     <>
-      <MenuPanel {...panel} onClose={onClose} title="Einstellungen">
+      <MenuPanel {...panel} onClose={onClose} title={t('Einstellungen')}>
         {Content && (
           <Content
             name={cloudAccount?.name ?? user.name}
@@ -59,7 +60,7 @@ export function PreferencesPanel({ open, onClose }: { open: boolean; onClose: ()
                 ? user.email
                 : cloudAccount
                   ? (cloudAccount.email ?? new URL(cloud.data!.server).host)
-                  : 'Nicht angemeldet'
+                  : t('Nicht angemeldet')
             }
             workspace={workspace.rows}
             signOut={
@@ -67,7 +68,7 @@ export function PreferencesPanel({ open, onClose }: { open: boolean; onClose: ()
               (!desktop || cloudAccount) && (
                 <>
                   <SettingAction
-                    words="Abmelden"
+                    words={t('Abmelden')}
                     end={
                       <>
                         {trouble}
@@ -81,7 +82,7 @@ export function PreferencesPanel({ open, onClose }: { open: boolean; onClose: ()
                       } else signOutAll(onClose);
                     }}
                   >
-                    Abmelden
+                    {t('Abmelden')}
                   </SettingAction>
                   {failed && <FieldError className="px-1">{failed}</FieldError>}
                 </>
@@ -100,7 +101,7 @@ export function PreferencesPanel({ open, onClose }: { open: boolean; onClose: ()
  * nothing: it runs by itself every few seconds, online the pages are the server's anyway.
  */
 function syncTrouble(sync: CloudSync | null): string | null {
-  if (sync?.state === 'offline') return 'Offline, Änderungen warten';
-  if (sync?.state === 'error') return sync.message ?? 'Synchronisieren hat nicht geklappt';
+  if (sync?.state === 'offline') return t('Offline, Änderungen warten');
+  if (sync?.state === 'error') return sync.message ?? t('Synchronisieren hat nicht geklappt');
   return null;
 }

@@ -86,6 +86,7 @@ import {
   UserIcon,
   WarningIcon,
 } from '@phosphor-icons/react';
+import { locale, t } from '@/lib/i18n';
 
 /** One day's width (px). */
 const DAY = 28;
@@ -119,7 +120,7 @@ type LinkTone = keyof typeof LINK_TONES;
 /** Finger travel (px) that turns the press into scrolling (before), or into a move (after). */
 const HOLD_SLOP = 10;
 
-const dayLabel = new Intl.DateTimeFormat('de-DE', { day: 'numeric', month: 'short' });
+const dayLabel = new Intl.DateTimeFormat(locale, { day: 'numeric', month: 'short' });
 
 /** A bar's colour: its status mark's (`StatusMark`), on the page's ground. */
 const BAR_TONES: Record<TodoStatus, string> = {
@@ -659,7 +660,7 @@ export function TodoTimeline({
   return (
     <section
       ref={box}
-      aria-label="Zeitplan"
+      aria-label={t('Zeitplan')}
       // Its drags are its own (bars, diamonds, lines drawn on): never the page's selection box.
       data-own-drag
       className="relative flex min-h-0 flex-1 flex-col"
@@ -687,7 +688,12 @@ export function TodoTimeline({
       {/* On a phone among the head's buttons, as the calendar's sign for it. */}
       {phone && (
         <PageTools inHead>
-          <PageAction icon={<CalendarDotIcon />} label="Heute" word="Heute" onPress={toToday} />
+          <PageAction
+            icon={<CalendarDotIcon />}
+            label={t('Heute')}
+            word={t('Heute')}
+            onPress={toToday}
+          />
         </PageTools>
       )}
       {/* Two rows, standing still while the lines scroll under them: the list's column names and
@@ -697,10 +703,10 @@ export function TodoTimeline({
         {!phone && (
           <div className="mr-4 flex shrink-0 flex-col justify-end" style={{ width: names }}>
             <ListHeader className="flex gap-3">
-              <ColumnLabel label="Nr." afterMark className="w-19 shrink-0" />
-              <ColumnLabel label="Titel" className="min-w-0 flex-1" />
+              <ColumnLabel label={t('Nr.')} afterMark className="w-19 shrink-0" />
+              <ColumnLabel label={t('Titel')} className="min-w-0 flex-1" />
               <Button variant="ghost" size="xs" onPress={toToday}>
-                Heute
+                {t('Heute')}
               </Button>
             </ListHeader>
             {newIn && (
@@ -743,7 +749,7 @@ export function TodoTimeline({
                   style={{ left: start * DAY, width: 7 * DAY }}
                 >
                   <span className="sticky left-0 truncate px-2 text-xs text-muted-foreground tabular-nums">
-                    KW {weekNumber(days[start]!)}
+                    {t('KW')} {weekNumber(days[start]!)}
                   </span>
                 </div>
               </Fragment>
@@ -775,7 +781,7 @@ export function TodoTimeline({
           <BarHandle
             before
             even
-            label="Breite der Liste"
+            label={t('Breite der Liste')}
             target={namesColumn}
             min={NAMES_MIN}
             max={() => Math.max(NAMES_MIN, (box.current?.clientWidth ?? 0) - DAYS_MIN)}
@@ -802,7 +808,7 @@ export function TodoTimeline({
                     <div
                       key={group.key}
                       role="group"
-                      aria-label={group.milestone?.name ?? 'Ohne Meilenstein'}
+                      aria-label={group.milestone?.name ?? t('Ohne Meilenstein')}
                       className={cn(
                         'relative flex flex-col gap-1 rounded-md',
                         isTarget(group.key) && 'bg-accent',
@@ -965,7 +971,7 @@ export function TodoTimeline({
                               className="sticky left-0 z-20 flex h-full w-fit items-center gap-2 rounded-md bg-background px-2 text-sm font-medium text-foreground"
                             >
                               <FlagIcon className="size-3.5 text-muted-foreground" />
-                              {group.milestone?.name ?? 'Ohne Meilenstein'}
+                              {group.milestone?.name ?? t('Ohne Meilenstein')}
                             </InlineButton>
                           )}
                           {(() => {
@@ -985,7 +991,7 @@ export function TodoTimeline({
                                 milestone.canEdit && (
                                   <div
                                     className="absolute inset-0 cursor-crosshair"
-                                    title="Klicken, um ein Datum zu setzen"
+                                    title={t('Klicken, um ein Datum zu setzen')}
                                     onPointerDown={(event) => {
                                       const box = event.currentTarget.getBoundingClientRect();
                                       const day = dayAt(event.clientX - box.left);
@@ -1008,7 +1014,7 @@ export function TodoTimeline({
                             return (
                               <InlineButton
                                 aria-label={`${milestone.name}: ${dayLabel.format(at(span[1]))}`}
-                                title={`${milestone.name} | ${dayLabel.format(at(span[1]))}${milestone.canEdit ? ' – ziehen, um es zu verschieben' : ''}`}
+                                title={`${milestone.name} | ${dayLabel.format(at(span[1]))}${milestone.canEdit ? t(' – ziehen, um es zu verschieben') : ''}`}
                                 isDisabled={!milestone.canEdit}
                                 style={{ left: xOf(span[1]) + DAY / 2 - 7 }}
                                 onPointerDown={
@@ -1062,7 +1068,9 @@ export function TodoTimeline({
                             const tooEarly = late.get(todo.id);
                             const marked = linked.has(todo.id);
                             const waitWords = tooEarly
-                              ? ` | beginnt, bevor ${tooEarly.map((one) => `#${one.number}`).join(', ')} fertig ist`
+                              ? t(' | beginnt, bevor {{map}} fertig ist', {
+                                  map: tooEarly.map((one) => `#${one.number}`).join(', '),
+                                })
                               : '';
                             const barWidth = span
                               ? (between(at(span[0]), at(span[1])) + 1) * DAY - 4
@@ -1075,7 +1083,7 @@ export function TodoTimeline({
                               wordsWidth(todo.title) + BAR_PAD + BAR_AVATAR + faces <= barWidth;
                             const who =
                               assigneeNames(todo) ||
-                              (todo.assigneeAgent?.title ?? 'Niemand zuständig');
+                              (todo.assigneeAgent?.title ?? t('Niemand zuständig'));
                             return (
                               <div
                                 key={todo.id}
@@ -1107,7 +1115,7 @@ export function TodoTimeline({
                                     className="pointer-events-none absolute inset-y-0 z-10 flex items-center text-xs text-muted-foreground"
                                     style={{ left: todayX + DAY }}
                                   >
-                                    Ziehen, um sie zu planen
+                                    {t('Ziehen, um sie zu planen')}
                                   </span>
                                 )}
                                 {span && (
@@ -1119,7 +1127,11 @@ export function TodoTimeline({
                                   >
                                     <Button
                                       variant="ghost"
-                                      aria-label={`${todo.title}: ${dayLabel.format(at(span[0]))} bis ${dayLabel.format(at(span[1]))}`}
+                                      aria-label={t('{{title}}: {{at}} bis {{at2}}', {
+                                        title: todo.title,
+                                        at: dayLabel.format(at(span[0])),
+                                        at2: dayLabel.format(at(span[1])),
+                                      })}
                                       title={`${todo.title} | ${span[0] === span[1] ? dayLabel.format(at(span[1])) : `${dayLabel.format(at(span[0]))} – ${dayLabel.format(at(span[1]))}`} | ${who}${waitWords}`}
                                       style={
                                         {
@@ -1313,7 +1325,7 @@ function NameLine({
         style={{ backgroundColor: 'transparent' }}
         title={
           todo.canEdit
-            ? 'Ziehen, um sie zu verschieben – auch in einen anderen Meilenstein'
+            ? t('Ziehen, um sie zu verschieben – auch in einen anderen Meilenstein')
             : undefined
         }
         className={cn(
@@ -1346,14 +1358,14 @@ function NameLine({
         {inInbox(todo, ui.userId) && (
           <TicketIcon
             className="size-3.5 text-accent-violet"
-            aria-label="Im Eingang, noch nicht angenommen"
+            aria-label={t('Im Eingang, noch nicht angenommen')}
             role="img"
           />
         )}
         {early && (
           <WarningIcon
             className="text-destructive"
-            aria-label={`Beginnt, bevor ${early} fertig ist`}
+            aria-label={t('Beginnt, bevor {{early}} fertig ist', { early })}
             role="img"
           />
         )}
@@ -1408,7 +1420,7 @@ function MilestoneLine({
           autoFocus
           value={name}
           maxLength={MAX_MILESTONE_NAME}
-          aria-label="Name des Meilensteins"
+          aria-label={t('Name des Meilensteins')}
           onChange={(event) => setName(event.target.value)}
           onBlur={save}
           onKeyDown={(event) => {
@@ -1424,25 +1436,25 @@ function MilestoneLine({
         <InlineButton
           onDoubleClick={milestone?.canEdit ? startNaming : undefined}
           onPress={onFold}
-          title={milestone?.canEdit ? 'Doppelklick: umbenennen' : undefined}
+          title={milestone?.canEdit ? t('Doppelklick: umbenennen') : undefined}
           className="flex h-full min-w-0 flex-1 items-center gap-2 text-left text-sm font-medium text-foreground"
           style={{ textDecoration: 'none' }}
         >
-          <span className="truncate">{milestone?.name ?? 'Ohne Meilenstein'}</span>
+          <span className="truncate">{milestone?.name ?? t('Ohne Meilenstein')}</span>
           <span className="font-mono text-muted-foreground tabular-nums">{count}</span>
         </InlineButton>
       )}
       {milestone?.canEdit && (
         <ActionMenu
-          label="Mehr zum Meilenstein"
+          label={t('Mehr zum Meilenstein')}
           triggerSize="icon-xs"
           triggerClassName="opacity-0 group-hover:opacity-100 focus-visible:opacity-100 aria-expanded:opacity-100"
           actions={[
-            { label: 'Umbenennen', icon: <NotePencilIcon />, onSelect: startNaming },
+            { label: t('Umbenennen'), icon: <NotePencilIcon />, onSelect: startNaming },
             ...(milestone.dueOn
               ? [
                   {
-                    label: 'Datum entfernen',
+                    label: t('Datum entfernen'),
                     icon: <CalendarBlankIcon />,
                     onSelect: () =>
                       rename.mutate(
@@ -1453,7 +1465,7 @@ function MilestoneLine({
                 ]
               : []),
             {
-              label: 'Löschen',
+              label: t('Löschen'),
               icon: <TrashIcon />,
               tone: 'danger' as const,
               onSelect: () => setDeleting(true),
@@ -1462,24 +1474,28 @@ function MilestoneLine({
         />
       )}
       <Button
-        aria-label={folded ? 'Aufklappen' : 'Zuklappen'}
+        aria-label={folded ? t('Aufklappen') : t('Zuklappen')}
         size="icon-xs"
         onPress={onFold}
         variant="ghost"
-        title={folded ? 'Aufklappen' : 'Zuklappen'}
+        title={folded ? t('Aufklappen') : t('Zuklappen')}
       >
         <CaretRightIcon className={cn('text-muted-foreground', !folded && 'rotate-90')} />
       </Button>
       {onAdd && (
         <Button
-          aria-label={`Neue Aufgabe in „${milestone?.name ?? 'Ohne Meilenstein'}“`}
+          aria-label={t('Neue Aufgabe in „{{name}}“', {
+            name: milestone?.name ?? t('Ohne Meilenstein'),
+          })}
           size="icon-xs"
           onPress={() => {
             if (folded) onFold();
             onAdd();
           }}
           variant="ghost"
-          title={`Neue Aufgabe in „${milestone?.name ?? 'Ohne Meilenstein'}“`}
+          title={t('Neue Aufgabe in „{{name}}“', {
+            name: milestone?.name ?? t('Ohne Meilenstein'),
+          })}
           className="shrink-0"
         >
           <PlusIcon />
@@ -1488,9 +1504,9 @@ function MilestoneLine({
       {deleting && milestone && (
         <ConfirmDialog
           onClose={() => setDeleting(false)}
-          title={`„${milestone.name}“ löschen?`}
-          description="Seine Aufgaben bleiben, nur ohne Meilenstein."
-          confirmLabel="Löschen"
+          title={t('„{{name}}“ löschen?', { name: milestone.name })}
+          description={t('Seine Aufgaben bleiben, nur ohne Meilenstein.')}
+          confirmLabel={t('Löschen')}
           confirmIcon={TrashIcon}
           onConfirm={() => {
             setDeleting(false);
@@ -1526,7 +1542,7 @@ function NewMilestone({ areaId, projectId }: { areaId: string | null; projectId:
         className="w-full justify-start gap-2 border-0 text-muted-foreground"
       >
         <FlagIcon className="size-3.5" />
-        <span className="min-w-0 flex-1 truncate text-left">Neuer Meilenstein</span>
+        <span className="min-w-0 flex-1 truncate text-left">{t('Neuer Meilenstein')}</span>
         <PlusIcon className="size-3" />
       </Button>
     );
@@ -1539,8 +1555,8 @@ function NewMilestone({ areaId, projectId }: { areaId: string | null; projectId:
         autoFocus
         value={name}
         maxLength={MAX_MILESTONE_NAME}
-        placeholder="Neuer Meilenstein …"
-        aria-label="Neuer Meilenstein"
+        placeholder={t('Neuer Meilenstein …')}
+        aria-label={t('Neuer Meilenstein')}
         onChange={(event) => setName(event.target.value)}
         onBlur={() => {
           if (!name.trim()) close();

@@ -5,6 +5,7 @@ import { useMe } from '@/lib/api';
 import { accountGate } from './lib/gate';
 import { Button } from '@/components/ui/button';
 import { Spinner } from '@/components/ui/spinner';
+import { t } from '@/lib/i18n';
 
 /**
  * Layout route of the member area: renders its pages only for signed-in accounts.
@@ -21,9 +22,9 @@ export function Component() {
   }
   if (state === 'error') {
     return (
-      <CenteredMessage title="Das hat nicht geklappt" message={me.error?.message ?? ''}>
+      <CenteredMessage title={t('Das hat nicht geklappt')} message={me.error?.message ?? ''}>
         <Button variant="outline" onPress={() => void me.refetch()} size="lg">
-          Erneut versuchen
+          {t('Erneut versuchen')}
         </Button>
       </CenteredMessage>
     );

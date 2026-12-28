@@ -4,7 +4,6 @@ import {
   cloudAccessAtLeast,
   inInbox,
   isOpenTodo,
-  TODO_STATUS_LABELS,
   TODO_STATUSES,
   waitsFor,
   type CloudArea,
@@ -114,6 +113,8 @@ import {
   useTodoScope,
 } from './TodoList';
 import { useNewTodo, useTodosAsWritten } from './useNewTodo';
+import { t } from '@/lib/i18n';
+import { TODO_STATUS_LABELS } from '@/lib/labels';
 
 /**
  * „Aufgaben“ laid out as Post (the user, 2026-12-21): in the row under the title the views as
@@ -127,10 +128,10 @@ const VIEWS = ['overview', 'list', 'board', 'timeline'] as const;
 type TodoView = (typeof VIEWS)[number];
 const VIEW_SEGMENTS = [
   // Only with a project picked: its page (`ProjectOverview`).
-  { value: 'overview', label: 'Übersicht', icon: HouseIcon },
-  { value: 'list', label: 'Liste', icon: ListBulletsIcon },
-  { value: 'board', label: 'Board', icon: KanbanIcon },
-  { value: 'timeline', label: 'Zeitleiste', icon: ChartBarHorizontalIcon },
+  { value: 'overview', label: t('Übersicht'), icon: HouseIcon },
+  { value: 'list', label: t('Liste'), icon: ListBulletsIcon },
+  { value: 'board', label: t('Board'), icon: KanbanIcon },
+  { value: 'timeline', label: t('Zeitleiste'), icon: ChartBarHorizontalIcon },
 ] as const;
 
 /** The list's groups: what is under way first, the finished last. */
@@ -316,7 +317,7 @@ export function TodoTitle({ area = null }: { area?: CloudArea | null }) {
   const canMake =
     !everywhere && !lost && (own || cloudAccessAtLeast(target?.access ?? null, 'edit'));
   // None picked: every to-do of the place (on „Alle“ of every place), in a project or none.
-  const projectName = project?.name ?? 'Alle Projekte';
+  const projectName = project?.name ?? t('Alle Projekte');
   // On „Alle“ the picked one's place, its avatar before its name (the user, 2026-12-21).
   const pickedPlace = everywhere && project ? (project.areaId ?? OWN_SCOPE) : null;
   return (
@@ -345,7 +346,7 @@ export function TodoTitle({ area = null }: { area?: CloudArea | null }) {
           <DropdownMenuTrigger>
             <ButtonPrimitive
               ref={trigger}
-              aria-label={`Projekt: ${projectName}`}
+              aria-label={t('Projekt: {{projectName}}', { projectName })}
               className={cn(TITLE_TRIGGER, 'text-muted-foreground hover:text-foreground')}
             >
               {pickedPlace && (
@@ -359,13 +360,13 @@ export function TodoTitle({ area = null }: { area?: CloudArea | null }) {
             <DropdownMenu className="w-max">
               {canMake && (
                 <>
-                  <DropdownMenuGroup aria-label="Neu">
+                  <DropdownMenuGroup aria-label={t('Neu')}>
                     <DropdownMenuItem
                       id=":neu"
-                      textValue="Neues Projekt"
+                      textValue={t('Neues Projekt')}
                       onAction={() => setNaming('new')}
                     >
-                      <span>Neues Projekt</span>
+                      <span>{t('Neues Projekt')}</span>
                       <PlusIcon className="ml-auto" />
                     </DropdownMenuItem>
                   </DropdownMenuGroup>
@@ -373,7 +374,7 @@ export function TodoTitle({ area = null }: { area?: CloudArea | null }) {
                 </>
               )}
               <DropdownMenuGroup
-                aria-label="Projekte"
+                aria-label={t('Projekte')}
                 selectionMode="single"
                 disallowEmptySelection
                 selectedKeys={[picked]}
@@ -383,9 +384,9 @@ export function TodoTitle({ area = null }: { area?: CloudArea | null }) {
                 }}
               >
                 {/* Every to-do at once – in a place without a mark (the user, 2026-12-21). */}
-                <DropdownMenuItem id="" textValue="Alle Projekte">
+                <DropdownMenuItem id="" textValue={t('Alle Projekte')}>
                   {everywhere && <PlaceMark scope={ALL_SCOPE} />}
-                  <span>Alle Projekte</span>
+                  <span>{t('Alle Projekte')}</span>
                 </DropdownMenuItem>
                 {projectRows.map((each) => (
                   <DropdownMenuItem key={each.id} id={each.id} textValue={each.name}>
@@ -397,18 +398,20 @@ export function TodoTitle({ area = null }: { area?: CloudArea | null }) {
               {project?.canEdit && (
                 <>
                   <DropdownMenuSeparator />
-                  <DropdownMenuGroup aria-label={`Aktionen für „${project.name}“`}>
+                  <DropdownMenuGroup
+                    aria-label={t('Aktionen für „{{name}}“', { name: project.name })}
+                  >
                     <DropdownMenuItem
                       id=":umbenennen"
-                      textValue="Umbenennen"
+                      textValue={t('Umbenennen')}
                       onAction={() => setNaming('rename')}
                     >
                       <PencilSimpleIcon />
-                      <span>Umbenennen</span>
+                      <span>{t('Umbenennen')}</span>
                     </DropdownMenuItem>
                     <DropdownMenuItem
                       id=":loeschen"
-                      textValue="Löschen"
+                      textValue={t('Löschen')}
                       variant="destructive"
                       onAction={() => {
                         // As `ActionMenu`: asked where the item was, the focus back on the title.
@@ -419,7 +422,7 @@ export function TodoTitle({ area = null }: { area?: CloudArea | null }) {
                       }}
                     >
                       <TrashIcon />
-                      <span>Löschen</span>
+                      <span>{t('Löschen')}</span>
                     </DropdownMenuItem>
                   </DropdownMenuGroup>
                 </>
@@ -430,9 +433,15 @@ export function TodoTitle({ area = null }: { area?: CloudArea | null }) {
       {deleting && (
         <ConfirmDialog
           onClose={() => setDeleting(null)}
-          title={`„${deleting.name}“ löschen?`}
-          description={`Seine Aufgaben und Meilensteine bleiben ${deleting.areaId ? 'im Bereich' : 'bei dir'}, ohne Projekt.${deleting.pageId ? ' Seine Übersicht kommt in den Papierkorb.' : ''}`}
-          confirmLabel="Löschen"
+          title={t('„{{name}}“ löschen?', { name: deleting.name })}
+          description={t(
+            'Seine Aufgaben und Meilensteine bleiben {{value}}, ohne Projekt.{{value2}}',
+            {
+              value: deleting.areaId ? t('im Bereich') : t('bei dir'),
+              value2: deleting.pageId ? t(' Seine Übersicht kommt in den Papierkorb.') : '',
+            },
+          )}
+          confirmLabel={t('Löschen')}
           confirmIcon={TrashIcon}
           onConfirm={() => {
             setDeleting(null);
@@ -458,7 +467,7 @@ function TodoFilter({ inbox }: { inbox: TodoInboxState }) {
   // Only what differs from the open ones (the user, 2026-12-21): „+ Erledigt“, „ohne Backlog“.
   const added = inbox.statuses.filter((status) => !OPEN.includes(status));
   const dropped = [
-    ...(inbox.triage ? [] : ['Eingang']),
+    ...(inbox.triage ? [] : [t('Eingang')]),
     ...OPEN.filter((status) => !inbox.statuses.includes(status)).map(
       (status) => TODO_STATUS_LABELS[status],
     ),
@@ -467,21 +476,21 @@ function TodoFilter({ inbox }: { inbox: TodoInboxState }) {
     ...(added.length > 0
       ? [`+ ${added.map((status) => TODO_STATUS_LABELS[status]).join(', ')}`]
       : []),
-    ...(dropped.length > 0 ? [`ohne ${dropped.join(', ')}`] : []),
+    ...(dropped.length > 0 ? [t('ohne {{dropped}}', { dropped: dropped.join(', ') })] : []),
   ];
-  const named = picked.length > 0 ? `Filter: ${picked.join(' | ')}` : null;
+  const named = picked.length > 0 ? t('Filter: {{picked}}', { picked: picked.join(' | ') }) : null;
   return (
     <DropdownMenuTrigger>
       <PageAction
         icon={<FunnelIcon />}
-        label={named ?? 'Filtern'}
-        word="Filter"
+        label={named ?? t('Filtern')}
+        word={t('Filter')}
         on={named !== null}
         className="shrink-0"
       />
       <DropdownMenu placement="bottom end" className="w-auto" {...barMenu}>
         <DropdownMenuGroup
-          aria-label="Status"
+          aria-label={t('Status')}
           selectionMode="multiple"
           selectedKeys={[...(inbox.triage ? [TRIAGE_PARAM] : []), ...inbox.statuses]}
           onSelectionChange={(keys) =>
@@ -493,9 +502,9 @@ function TodoFilter({ inbox }: { inbox: TodoInboxState }) {
                 )
           }
         >
-          <DropdownMenuItem id={TRIAGE_PARAM} textValue="Eingang">
+          <DropdownMenuItem id={TRIAGE_PARAM} textValue={t('Eingang')}>
             <TicketIcon className="text-accent-violet" />
-            <span>Eingang</span>
+            <span>{t('Eingang')}</span>
           </DropdownMenuItem>
           {TODO_STATUSES.map((status) => (
             <DropdownMenuItem key={status} id={status} textValue={TODO_STATUS_LABELS[status]}>
@@ -515,15 +524,20 @@ function MineToggle() {
   return useInBar() ? (
     <BottomNavAction
       icon={<UserIcon />}
-      aria-label="Mir zugeteilt"
+      aria-label={t('Mir zugeteilt')}
       aria-pressed={mine}
       isOn={mine}
       onPress={() => setMine(!mine)}
     >
-      Meine
+      {t('Meine')}
     </BottomNavAction>
   ) : (
-    <Toggle aria-label="Mir zugeteilt" isSelected={mine} onChange={setMine} className="shrink-0">
+    <Toggle
+      aria-label={t('Mir zugeteilt')}
+      isSelected={mine}
+      onChange={setMine}
+      className="shrink-0"
+    >
       <UserIcon />
     </Toggle>
   );
@@ -535,7 +549,7 @@ export function TodoViews({ inbox }: { inbox: TodoInboxState }) {
   return (
     <div ref={viewsRef} className="flex max-w-full min-w-0">
       <SegmentedControl<TodoView>
-        label="Ansicht"
+        label={t('Ansicht')}
         value={view}
         onChange={pickView}
         segments={VIEW_SEGMENTS.filter(
@@ -561,14 +575,16 @@ export function TodoToolbar({
       <TodoViews inbox={inbox} />
       <PageTools className="pl-8">
         <ViewSearch
-          label="Aufgaben durchsuchen"
+          label={t('Aufgaben durchsuchen')}
           value={inbox.query}
           onChange={inbox.setQuery}
           fill
         />
         <MineToggle />
         <TodoFilter inbox={inbox} />
-        {canAdd && <HeadButton label="Neue Aufgabe" icon={ListPlusIcon} onPress={() => add()} />}
+        {canAdd && (
+          <HeadButton label={t('Neue Aufgabe')} icon={ListPlusIcon} onPress={() => add()} />
+        )}
       </PageTools>
     </div>
   );
@@ -696,21 +712,23 @@ export function TodoInbox({
     list.length > 0 || timelineStands ? null : inbox.query.trim() && shown.length > 0 ? (
       <Empty
         icon={MagnifyingGlassIcon}
-        title={`Keine Treffer für „${inbox.query.trim()}“`}
-        message="Gesucht wird im Titel, in der Beschreibung und nach wem sie gegeben ist."
+        title={t('Keine Treffer für „{{query}}“', { query: inbox.query.trim() })}
+        message={t('Gesucht wird im Titel, in der Beschreibung und nach wem sie gegeben ist.')}
       />
     ) : todos.length > 0 ? (
       <Empty
         icon={FunnelIcon}
-        title="Nichts im Filter"
-        message="Keine Aufgabe hier hat einen der Status, die der Filter zeigt."
+        title={t('Nichts im Filter')}
+        message={t('Keine Aufgabe hier hat einen der Status, die der Filter zeigt.')}
       />
     ) : (
       <Empty
         icon={ListChecksIcon}
-        title={assignedOnly ? 'Nichts zugeteilt' : 'Noch keine Aufgabe'}
+        title={assignedOnly ? t('Nichts zugeteilt') : t('Noch keine Aufgabe')}
         message={
-          assignedOnly ? 'Dir ist hier keine Aufgabe zugeteilt.' : 'Hier steht noch keine Aufgabe.'
+          assignedOnly
+            ? t('Dir ist hier keine Aufgabe zugeteilt.')
+            : t('Hier steht noch keine Aufgabe.')
         }
       />
     );
@@ -815,15 +833,24 @@ export function TodoInbox({
   );
   const columnNames = (
     <ListHeader className="flex gap-3">
-      <ColumnLabel label="Nr." search={typeColumn('number')} afterMark className="w-19 shrink-0" />
-      <ColumnLabel label="Titel" search={typeColumn('title')} className={COLUMNS.title} />
-      <ColumnLabel label="Beschreibung" search={typeColumn('text')} className={COLUMNS.text} />
-      <ColumnLabel label="Ort" search={typeColumn('place')} className={COLUMNS.place} />
-      <ColumnLabel label="Projekt" search={typeColumn('project')} className={COLUMNS.project} />
-      <ColumnLabel label="Zuständig" search={typeColumn('who')} className={COLUMNS.who} />
-      <ColumnLabel label="Fällig" className={COLUMNS.due} />
+      <ColumnLabel
+        label={t('Nr.')}
+        search={typeColumn('number')}
+        afterMark
+        className="w-19 shrink-0"
+      />
+      <ColumnLabel label={t('Titel')} search={typeColumn('title')} className={COLUMNS.title} />
+      <ColumnLabel label={t('Beschreibung')} search={typeColumn('text')} className={COLUMNS.text} />
+      <ColumnLabel label={t('Ort')} search={typeColumn('place')} className={COLUMNS.place} />
+      <ColumnLabel
+        label={t('Projekt')}
+        search={typeColumn('project')}
+        className={COLUMNS.project}
+      />
+      <ColumnLabel label={t('Zuständig')} search={typeColumn('who')} className={COLUMNS.who} />
+      <ColumnLabel label={t('Fällig')} className={COLUMNS.due} />
       <span className={cn('ml-auto flex items-center gap-2', DATE_COLUMN)}>
-        <ColumnLabel label="Geändert" className="ml-auto @max-lg:hidden" />
+        <ColumnLabel label={t('Geändert')} className="ml-auto @max-lg:hidden" />
         {/* The rows' menu. */}
         <span aria-hidden className={cn('w-8 shrink-0', rowDotsClass)} />
       </span>
@@ -849,9 +876,9 @@ export function TodoInbox({
                   <Group
                     key="eingang"
                     lead={<TicketIcon className="size-3.5 shrink-0 text-accent-violet" />}
-                    title="Eingang"
+                    title={t('Eingang')}
                     count={waiting.length}
-                    list={rows('Eingang', waiting)}
+                    list={rows(t('Eingang'), waiting)}
                   />
                 ),
                 ...LIST_ORDER.filter((status) => inbox.statuses.includes(status)).map((status) => {
@@ -960,7 +987,7 @@ function BoardColumn({
   add: (() => void) | undefined;
 }) {
   const ui = useCloud();
-  const name = column === 'triage' ? 'Eingang' : TODO_STATUS_LABELS[column];
+  const name = column === 'triage' ? t('Eingang') : TODO_STATUS_LABELS[column];
   const dropped = async (items: readonly DropItem[]) => {
     if (column === 'triage') return;
     for (const item of items)
@@ -1006,8 +1033,8 @@ function BoardColumn({
         <span className="font-mono text-sm text-muted-foreground tabular-nums">{todos.length}</span>
         {add && (
           <Button
-            aria-label={`Neue Aufgabe in „${name}“`}
-            title={`Neue Aufgabe in „${name}“`}
+            aria-label={t('Neue Aufgabe in „{{name}}“', { name })}
+            title={t('Neue Aufgabe in „{{name}}“', { name })}
             size="icon"
             variant="ghost"
             onPress={add}
@@ -1049,7 +1076,7 @@ function BoardCard({ todo }: { todo: Todo }) {
     <GridListItem
       id={todo.id}
       textValue={todo.title}
-      dragLabel={`„${todo.title}“ ziehen`}
+      dragLabel={t('„{{title}}“ ziehen', { title: todo.title })}
       {...(todo.canEdit && menuProps)}
       // The card itself shadcn's muted Item as it ships (the user, 2026-12-21): its grey, round,
       // room and rows (header, title, footer); the row round it only what is dragged and focused.
@@ -1236,7 +1263,7 @@ function TodoInboxRow({
         <SwipeRow
           lead={[
             {
-              label: 'Annehmen',
+              label: t('Annehmen'),
               icon: <CheckIcon />,
               tone: 'green',
               leaves: 'first',
@@ -1245,7 +1272,7 @@ function TodoInboxRow({
           ]}
           trail={[
             {
-              label: 'Ablehnen',
+              label: t('Ablehnen'),
               icon: <XCircleIcon />,
               tone: 'red',
               // Asked for a reason first, it stays until that is said.

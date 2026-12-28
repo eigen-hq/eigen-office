@@ -5,54 +5,58 @@ import { cn } from '@/lib/utils';
 import { useCloud } from '../hooks/useCloud';
 import { shownName, useShowExtensions } from '../hooks/useShowExtensions';
 import { UserAvatar } from '@/components/user-avatar';
+import { t } from '@/lib/i18n';
 
 /**
  * What an event says after the person's name. The file or folder is the one whose details are open:
  * never named again, only by the name it had before where it got another.
  */
 function sentence(event: CloudEvent, shown: (name: string) => string): string {
-  const thing = event.nodeKind === 'folder' ? 'den Ordner' : 'die Datei';
-  const things = event.more > 0 ? `${thing} und ${event.more} weitere` : thing;
+  const thing = event.nodeKind === 'folder' ? t('den Ordner') : t('die Datei');
+  const things =
+    event.more > 0 ? t('{{thing}} und {{more}} weitere', { thing, more: event.more }) : thing;
   // Kept as it was written down: „Fassung 2“ before versions were called so.
   const detail = event.detail?.replace(/^Fassung (?=\d+$)/, 'Version ') ?? '';
   switch (event.kind) {
     case 'uploaded':
-      return `hat ${things} hochgeladen`;
+      return t('hat {{things}} hochgeladen', { things });
     case 'version':
-      return 'hat eine neue Version hochgeladen';
+      return t('hat eine neue Version hochgeladen');
     case 'folder_created':
-      return 'hat den Ordner angelegt';
+      return t('hat den Ordner angelegt');
     case 'renamed':
-      return `hat ${thing} umbenannt, vorher „${shown(detail)}“`;
+      return t('hat {{thing}} umbenannt, vorher „{{shown}}“', { thing, shown: shown(detail) });
     case 'moved':
-      return `hat ${things} nach „${detail}“ verschoben`;
+      return t('hat {{things}} nach „{{detail}}“ verschoben', { things, detail });
     case 'copied':
-      return `hat ${things} nach „${detail}“ kopiert`;
+      return t('hat {{things}} nach „{{detail}}“ kopiert', { things, detail });
     case 'deleted':
-      return `hat ${things} gelöscht`;
+      return t('hat {{things}} gelöscht', { things });
     case 'restored':
-      return `hat ${things} wiederhergestellt`;
+      return t('hat {{things}} wiederhergestellt', { things });
     case 'purged':
-      return `hat ${things} endgültig gelöscht`;
+      return t('hat {{things}} endgültig gelöscht', { things });
     case 'shared':
-      return `hat ${thing} mit ${detail || 'jemandem'} geteilt`;
+      return t('hat {{thing}} mit {{detail}} geteilt', { thing, detail: detail || t('jemandem') });
     case 'unshared':
-      return `hat die Freigabe${detail && ` für ${detail}`} entfernt`;
+      return t('hat die Freigabe{{value}} entfernt', {
+        value: detail && t(' für {{detail}}', { detail }),
+      });
     case 'link_created':
-      return 'hat einen Link erstellt';
+      return t('hat einen Link erstellt');
     case 'link_removed':
-      return 'hat den Link entfernt';
+      return t('hat den Link entfernt');
     case 'version_restored':
-      return `hat ${detail || 'eine Version'} wiederhergestellt`;
+      return t('hat {{detail}} wiederhergestellt', { detail: detail || t('eine Version') });
     case 'version_named':
-      return `hat eine Version „${detail}“ genannt`;
+      return t('hat eine Version „{{detail}}“ genannt', { detail });
     // An area's own: about no file, so never among a file's.
     case 'area_created':
-      return 'hat den Bereich angelegt';
+      return t('hat den Bereich angelegt');
     case 'area_changed':
-      return 'hat den Bereich umbenannt';
+      return t('hat den Bereich umbenannt');
     case 'area_people':
-      return 'hat die Personen im Bereich geändert';
+      return t('hat die Personen im Bereich geändert');
   }
 }
 
@@ -92,7 +96,7 @@ export function ActivityFeed({ events, empty }: { events: readonly CloudEvent[];
               <UserAvatar author={event.actor} size="sm" />
             </span>
             <p className="min-w-0 flex-1 wrap-anywhere">
-              <span className="text-foreground">{you ? 'Du' : event.actor.name}</span>{' '}
+              <span className="text-foreground">{you ? t('Du') : event.actor.name}</span>{' '}
               {you ? said.replace(/^hat /, 'hast ') : said}
             </p>
             <time

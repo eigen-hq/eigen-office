@@ -30,6 +30,7 @@ import { Badge } from '@/components/ui/badge';
 import { Empty, EmptyHeader, EmptyMedia, EmptyTitle } from '@/components/ui/empty';
 import { Tag, TagGroup, TagList } from '@/components/ui/tag-group';
 import { FilesIcon, FolderIcon, ImageIcon, PaperclipIcon, XIcon } from '@phosphor-icons/react';
+import { t } from '@/lib/i18n';
 
 /** A file's chip symbol: a Cloud folder or file pointed to, else the clip. */
 const chipIcon = (one: Pick<Attachment, 'type' | 'nodeId'>) =>
@@ -58,8 +59,8 @@ export function AttachButton({
     // the whole field. Past the limit `files.add` refuses with its toast.
     <FileTrigger multiple onFiles={files.add}>
       <Button
-        aria-label="Datei anhängen"
-        title="Dateien anhängen – oder direkt ins Textfeld einfügen"
+        aria-label={t('Datei anhängen')}
+        title={t('Dateien anhängen – oder direkt ins Textfeld einfügen')}
         size={size}
         onPointerDown={(event) => event.preventDefault()}
         variant="ghost"
@@ -82,7 +83,7 @@ export function FileDropHint() {
         <EmptyMedia variant="icon">
           <PaperclipIcon />
         </EmptyMedia>
-        <EmptyTitle>Zum Anhängen loslassen</EmptyTitle>
+        <EmptyTitle>{t('Zum Anhängen loslassen')}</EmptyTitle>
       </EmptyHeader>
     </Empty>
   );
@@ -135,14 +136,14 @@ export function AttachmentPictures({
   };
   return (
     <>
-      <ul aria-label="Bilder" className={cn('flex items-center gap-1', className)}>
+      <ul aria-label={t('Bilder')} className={cn('flex items-center gap-1', className)}>
         {files.items.map((one) => {
           const src = pictureOf(one);
           if (!src) return null;
           return (
             <li key={one.key} className="flex shrink-0 items-center">
               <Button
-                aria-label={`${one.name} ansehen`}
+                aria-label={t('{{name}} ansehen', { name: one.name })}
                 title={one.name}
                 aria-busy={one.progress !== null || undefined}
                 size="icon"
@@ -160,8 +161,8 @@ export function AttachmentPictures({
                 )}
               </Button>
               <Button
-                aria-label={`${one.name} löschen`}
-                title="Löschen"
+                aria-label={t('{{name}} löschen', { name: one.name })}
+                title={t('Löschen')}
                 size="icon-xs"
                 variant="ghost"
                 onPress={() => files.remove(one.key)}
@@ -214,7 +215,7 @@ export function AttachmentChips({
     <div className="flex min-w-0 flex-col gap-1">
       {items.length > 0 && (
         <TagGroup
-          aria-label="Anhänge"
+          aria-label={t('Anhänge')}
           onRemove={(keys) => keys.forEach((key) => files.remove(String(key)))}
         >
           <TagList items={items} className="flex min-w-0 flex-wrap items-center gap-1">
@@ -241,7 +242,11 @@ export function AttachmentChips({
                   <ChipIcon className="relative size-3 shrink-0" />
                   <span
                     className="relative truncate"
-                    title={pointed ? `${one.name} – aus ${APP_NAME}` : one.name}
+                    title={
+                      pointed
+                        ? t('{{name}} – aus {{appName}}', { name: one.name, appName: APP_NAME })
+                        : one.name
+                    }
                   >
                     {one.name}
                   </span>
@@ -284,8 +289,8 @@ export function SentAttachments({
   const off = (one: Attachment, place: 'picture' | 'beside' | 'chip') =>
     onDelete && (
       <Button
-        aria-label={`${one.name} löschen`}
-        title="Löschen"
+        aria-label={t('{{name}} löschen', { name: one.name })}
+        title={t('Löschen')}
         variant={place === 'picture' ? 'secondary' : 'ghost'}
         size="icon-xs"
         onPress={() => onDelete(one)}
@@ -320,7 +325,11 @@ export function SentAttachments({
         <Badge
           variant="secondary"
           className="max-w-full min-w-0 shrink"
-          title={inCloud ? `${one.name} in ${APP_NAME} öffnen` : `${one.name} laden`}
+          title={
+            inCloud
+              ? t('{{name}} in {{appName}} öffnen', { name: one.name, appName: APP_NAME })
+              : t('{{name}} laden', { name: one.name })
+          }
           render={(props) =>
             inCloud ? (
               <Link to={referenceRoute(workspace.id, one)} {...props} />
@@ -342,7 +351,7 @@ export function SentAttachments({
   return (
     <div className={cn('flex min-w-0 flex-col gap-1.5', className)}>
       {pictures.length > 0 && (
-        <ul aria-label="Bilder" className="flex flex-wrap gap-1.5">
+        <ul aria-label={t('Bilder')} className="flex flex-wrap gap-1.5">
           {pictures.map((one) => (
             <li key={one.id} className="group/thumb relative">
               <a
@@ -399,7 +408,7 @@ export function SentAttachments({
         </div>
       ))}
       {files.length > 0 && (
-        <ul aria-label="Dateien" className="flex min-w-0 flex-wrap gap-1">
+        <ul aria-label={t('Dateien')} className="flex min-w-0 flex-wrap gap-1">
           {files.map((one) => (
             <li key={one.id} className="flex max-w-full min-w-0 items-center gap-1">
               {chipOf(one)}

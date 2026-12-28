@@ -4,21 +4,22 @@ import { useMailSync, useSetMailSync } from '@/lib/api';
 import { useMailListLook, type MailDelay } from '../../hooks/useMailListLook';
 import { SettingGroup, SettingRow, SettingSelect } from '@/components/settings';
 import { Switch } from '@/components/ui/switch';
+import { t } from '@/lib/i18n';
 
 const DELAYS = [
-  { value: '0', label: 'Gar nicht' },
-  { value: '10', label: '10 Sekunden' },
-  { value: '30', label: '30 Sekunden' },
-  { value: '60', label: '1 Minute' },
-  { value: '300', label: '5 Minuten' },
+  { value: '0', label: t('Gar nicht') },
+  { value: '10', label: t('10 Sekunden') },
+  { value: '30', label: t('30 Sekunden') },
+  { value: '60', label: t('1 Minute') },
+  { value: '300', label: t('5 Minuten') },
 ] as const satisfies readonly { value: `${MailDelay}`; label: string }[];
 
 const SYNCS = [
-  { value: '1', label: 'Jede Minute' },
-  { value: '5', label: 'Alle 5 Minuten' },
-  { value: '15', label: 'Alle 15 Minuten' },
-  { value: '60', label: 'Jede Stunde' },
-  { value: '0', label: 'Nur von Hand' },
+  { value: '1', label: t('Jede Minute') },
+  { value: '5', label: t('Alle 5 Minuten') },
+  { value: '15', label: t('Alle 15 Minuten') },
+  { value: '60', label: t('Jede Stunde') },
+  { value: '0', label: t('Nur von Hand') },
 ] as const satisfies readonly { value: `${MailSyncMinutes}`; label: string }[];
 
 /**
@@ -34,12 +35,12 @@ export function MailPreferences() {
   const setSync = useSetMailSync();
   const syncValue = sync ? (String(sync.minutes) as `${MailSyncMinutes}`) : null;
   return (
-    <SettingGroup id="mail" title="Post" named={false} spaced>
+    <SettingGroup id="mail" title={t('Post')} named={false} spaced>
       <SettingRow
-        label="Externe Bilder automatisch laden"
-        words="Externe Bilder automatisch gleich von außen laden nachfragen"
+        label={t('Externe Bilder automatisch laden')}
+        words={t('Externe Bilder automatisch gleich von außen laden nachfragen')}
         controlId={picturesId}
-        hint="Kann dem Absender verraten, dass du die Mail geöffnet hast."
+        hint={t('Kann dem Absender verraten, dass du die Mail geöffnet hast.')}
         hintId={`${picturesId}-hint`}
       >
         <Switch
@@ -50,8 +51,8 @@ export function MailPreferences() {
         />
       </SettingRow>
       <SettingRow
-        label="Verläufe aufgeklappt öffnen"
-        words="Verläufe aufgeklappt öffnen Unterhaltung Konversation Thread zugeklappt"
+        label={t('Verläufe aufgeklappt öffnen')}
+        words={t('Verläufe aufgeklappt öffnen Unterhaltung Konversation Thread zugeklappt')}
         controlId={threadsId}
       >
         <Switch
@@ -61,21 +62,21 @@ export function MailPreferences() {
         />
       </SettingRow>
       <SettingRow
-        label="Senden verzögern"
-        words="Senden verzögern Mail zurückholen rückgängig"
-        hint="So lange kannst du eine Mail noch zurückholen."
+        label={t('Senden verzögern')}
+        words={t('Senden verzögern Mail zurückholen rückgängig')}
+        hint={t('So lange kannst du eine Mail noch zurückholen.')}
       >
         <SettingSelect
-          label="Senden verzögern"
+          label={t('Senden verzögern')}
           options={DELAYS}
           value={String(look.delay) as `${MailDelay}`}
           onChange={(delay) => setLook({ delay: Number(delay) as MailDelay })}
         />
       </SettingRow>
       {syncValue && (
-        <SettingRow label="Mails abrufen">
+        <SettingRow label={t('Mails abrufen')}>
           <SettingSelect
-            label="Mails abrufen"
+            label={t('Mails abrufen')}
             options={SYNCS}
             value={syncValue}
             onChange={(minutes) => setSync.mutate(Number(minutes) as MailSyncMinutes)}

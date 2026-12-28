@@ -19,6 +19,7 @@ import {
   TextTIcon,
   type Icon as PhosphorIcon,
 } from '@phosphor-icons/react';
+import { t } from '@/lib/i18n';
 
 /** How a kind of file is called and drawn: its name, its symbol, its tint. */
 interface Kind {
@@ -31,53 +32,58 @@ interface Kind {
 
 export const FILE_KINDS: Record<CloudFileType, Kind> = {
   document: {
-    label: 'Dokument',
+    label: t('Dokument'),
     icon: FileTextIcon,
     tile: 'bg-accent-blue/15',
     ink: 'text-accent-blue',
   },
   presentation: {
-    label: 'Präsentation',
+    label: t('Präsentation'),
     icon: PresentationIcon,
     tile: 'bg-logo/15',
     ink: 'text-logo',
   },
   spreadsheet: {
-    label: 'Tabelle',
+    label: t('Tabelle'),
     icon: TableIcon,
     tile: 'bg-green-600/15',
     ink: 'text-green-600',
   },
   diagram: {
-    label: 'Diagramm',
+    label: t('Diagramm'),
     icon: GraphIcon,
     tile: 'bg-accent-blue/15',
     ink: 'text-accent-blue',
   },
-  pdf: { label: 'PDF', icon: FileTextIcon, tile: 'bg-destructive/15', ink: 'text-destructive' },
-  image: { label: 'Bild', icon: ImageIcon, tile: 'bg-accent-violet/15', ink: 'text-accent-violet' },
-  video: { label: 'Video', icon: FilmStripIcon, tile: 'bg-amber-600/15', ink: 'text-amber-600' },
+  pdf: { label: t('PDF'), icon: FileTextIcon, tile: 'bg-destructive/15', ink: 'text-destructive' },
+  image: {
+    label: t('Bild'),
+    icon: ImageIcon,
+    tile: 'bg-accent-violet/15',
+    ink: 'text-accent-violet',
+  },
+  video: { label: t('Video'), icon: FilmStripIcon, tile: 'bg-amber-600/15', ink: 'text-amber-600' },
   audio: {
-    label: 'Audio',
+    label: t('Audio'),
     icon: MusicNoteIcon,
     tile: 'bg-accent-cyan/15',
     ink: 'text-accent-cyan',
   },
   archive: {
-    label: 'Archiv',
+    label: t('Archiv'),
     icon: FileZipIcon,
     tile: 'bg-muted',
     ink: 'text-muted-foreground',
   },
   font: {
-    label: 'Schrift',
+    label: t('Schrift'),
     icon: TextTIcon,
     tile: 'bg-accent-violet/15',
     ink: 'text-accent-violet',
   },
-  text: { label: 'Text', icon: TextAaIcon, tile: 'bg-muted', ink: 'text-muted-foreground' },
+  text: { label: t('Text'), icon: TextAaIcon, tile: 'bg-muted', ink: 'text-muted-foreground' },
   other: {
-    label: 'Datei',
+    label: t('Datei'),
     icon: FileIcon,
     tile: 'bg-muted',
     ink: 'text-muted-foreground',
@@ -95,12 +101,12 @@ export function appFor(node: Pick<CloudNode, 'name' | 'fileType'>): 'page' | nul
 export const CLOUD_SORTS = ['changed', 'name', 'size', 'type', 'person', 'place'] as const;
 export type CloudSort = (typeof CLOUD_SORTS)[number];
 const SORT_LABELS: Record<CloudSort, string> = {
-  changed: 'Zuletzt geändert',
-  name: 'Name',
-  size: 'Größe',
-  type: 'Typ',
-  person: 'Person',
-  place: 'Ort',
+  changed: t('Zuletzt geändert'),
+  name: t('Name'),
+  size: t('Größe'),
+  type: t('Typ'),
+  person: t('Person'),
+  place: t('Ort'),
 };
 /** Those as a menu or a setting offers them. */
 export const SORT_OPTIONS = CLOUD_SORTS.map((value) => ({ value, label: SORT_LABELS[value] }));
@@ -193,8 +199,9 @@ export const SIDEBAR_DEFAULT = 'icons' satisfies (typeof SIDEBAR_STATES)[number]
 export function agentState(
   agent: Pick<CloudAgentSummary, 'summary' | 'ended' | 'openFiles'>,
 ): string {
-  if (agent.openFiles > 0) return `${agent.openFiles} auf dem Schreibtisch`;
-  if (agent.ended === 'failed') return 'Nicht geschafft';
-  if (agent.ended === 'stopped') return 'Gestoppt';
-  return agent.summary === null ? 'Offen' : 'Fertig';
+  if (agent.openFiles > 0)
+    return t('{{openFiles}} auf dem Schreibtisch', { openFiles: agent.openFiles });
+  if (agent.ended === 'failed') return t('Nicht geschafft');
+  if (agent.ended === 'stopped') return t('Gestoppt');
+  return agent.summary === null ? t('Offen') : t('Fertig');
 }

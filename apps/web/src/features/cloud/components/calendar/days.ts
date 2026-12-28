@@ -1,3 +1,4 @@
+import { locale, t } from '@/lib/i18n';
 /** Days as kept and shown: `YYYY-MM-DD` in local time, weeks from Monday (as in Germany). */
 
 export const iso = (day: Date) => day.toLocaleDateString('sv-SE');
@@ -21,15 +22,15 @@ export const todayNoon = () => {
 export const quickDays = (): [string, Date][] => {
   const today = todayNoon();
   return [
-    ['Heute', today],
-    ['Morgen', plus(today, 1)],
-    ['Nächsten Montag', plus(today, (8 - today.getDay()) % 7 || 7)],
-    ['In einer Woche', plus(today, 7)],
+    [t('Heute'), today],
+    [t('Morgen'), plus(today, 1)],
+    [t('Nächsten Montag'), plus(today, (8 - today.getDay()) % 7 || 7)],
+    [t('In einer Woche'), plus(today, 7)],
   ];
 };
 
-export const WEEKDAYS = ['Mo', 'Di', 'Mi', 'Do', 'Fr', 'Sa', 'So'];
-export const monthFormat = new Intl.DateTimeFormat('de-DE', { month: 'long', year: 'numeric' });
+export const WEEKDAYS = [t('Mo'), t('Di'), t('Mi'), t('Do'), t('Fr'), t('Sa'), t('So')];
+export const monthFormat = new Intl.DateTimeFormat(locale, { month: 'long', year: 'numeric' });
 
 /** The month's weeks, Monday first: as many as it reaches into (four to six). */
 export function monthDays(month: Date) {

@@ -18,6 +18,7 @@ import { UserAvatar } from '@/components/user-avatar';
 import { useChat } from '../hooks/useChat';
 import { useWriteMailTo } from '../hooks/useWriteMailTo';
 import { mailAuthor } from '../lib/mail';
+import { t } from '@/lib/i18n';
 
 type Field = 'name' | 'address' | 'company' | 'phone' | 'note';
 
@@ -30,23 +31,23 @@ const FIELDS: {
 }[] = [
   {
     key: 'address',
-    label: 'E-Mail',
+    label: t('E-Mail'),
     inputMode: 'email',
     autoComplete: 'email',
-    placeholder: 'E-Mail hinzufügen',
+    placeholder: t('E-Mail hinzufügen'),
   },
   {
     key: 'company',
-    label: 'Firma',
+    label: t('Firma'),
     autoComplete: 'organization',
-    placeholder: 'Firma hinzufügen',
+    placeholder: t('Firma hinzufügen'),
   },
   {
     key: 'phone',
-    label: 'Telefon',
+    label: t('Telefon'),
     inputMode: 'tel',
     autoComplete: 'tel',
-    placeholder: 'Telefon hinzufügen',
+    placeholder: t('Telefon hinzufügen'),
   },
 ];
 
@@ -98,7 +99,7 @@ export function ContactProfile({
   });
   return (
     <section
-      aria-label={`Kontakt ${name}`}
+      aria-label={t('Kontakt {{name}}', { name })}
       className="flex min-h-0 flex-1 flex-col"
       onKeyDown={(event) => closeOnFieldEscape(event, onClose)}
     >
@@ -108,13 +109,13 @@ export function ContactProfile({
         typed={
           <PanelTitleInput
             {...field('name')}
-            aria-label="Name"
+            aria-label={t('Name')}
             autoComplete="name"
             placeholder={contact.address}
             onKeyDown={leaveOnEnter}
           />
         }
-        closeLabel="Kontakt schließen (Esc)"
+        closeLabel={t('Kontakt schließen (Esc)')}
         onClose={onClose}
       />
       <PanelBody>
@@ -132,34 +133,34 @@ export function ContactProfile({
             />
           </PanelFact>
         ))}
-        <PanelSection title="Notiz">
+        <PanelSection title={t('Notiz')}>
           <Textarea
             {...field('note')}
             rows={1}
-            aria-label="Notiz"
-            placeholder="Notiz hinzufügen …"
+            aria-label={t('Notiz')}
+            placeholder={t('Notiz hinzufügen …')}
           />
         </PanelSection>
       </PanelBody>
       <PanelFoot>
         <PanelTool
-          label="Mail schreiben"
+          label={t('Mail schreiben')}
           onPress={() => {
             if (!writeMailTo(contact.address)) window.location.href = `mailto:${contact.address}`;
           }}
         >
           <EnvelopeSimpleIcon />
         </PanelTool>
-        <PanelTool label="Löschen" apart onPress={() => setAsking(true)}>
+        <PanelTool label={t('Löschen')} apart onPress={() => setAsking(true)}>
           <TrashIcon />
         </PanelTool>
       </PanelFoot>
       <ConfirmDialog
         open={asking}
         onClose={() => setAsking(false)}
-        title={`„${name}“ löschen?`}
-        description="Der Kontakt geht, seine Mails bleiben."
-        confirmLabel="Löschen"
+        title={t('„{{name}}“ löschen?', { name })}
+        description={t('Der Kontakt geht, seine Mails bleiben.')}
+        confirmLabel={t('Löschen')}
         confirmIcon={TrashIcon}
         onConfirm={() => {
           setAsking(false);

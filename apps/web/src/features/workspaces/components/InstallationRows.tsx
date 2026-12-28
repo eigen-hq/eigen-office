@@ -9,6 +9,7 @@ import { SETTING_ACTION, SettingAction, useSettingHit } from '@/components/setti
 import { rowMarkClass } from '@/lib/page-row';
 import { cn } from '@/lib/utils';
 import { GlobeIcon, PlusIcon, XIcon } from '@phosphor-icons/react';
+import { t } from '@/lib/i18n';
 
 /**
  * The other workspaces, last in the workspace's settings (`useWorkspaceTab`): each another Eigen Office, by its
@@ -54,7 +55,7 @@ export function InstallationRows({ close }: { close: () => void }) {
             <GlobeIcon className="size-5 text-muted-foreground" />
           </span>
           <TextField
-            aria-label="Adresse"
+            aria-label={t('Adresse')}
             value={typed}
             onChange={(text) => {
               setTyped(text);
@@ -76,16 +77,16 @@ export function InstallationRows({ close }: { close: () => void }) {
                 stop();
               }}
             />
-            <FieldError>{wrong ? 'Keine gültige Adresse.' : null}</FieldError>
+            <FieldError>{wrong ? t('Keine gültige Adresse.') : null}</FieldError>
           </TextField>
           <Button type="submit" isDisabled={!typed.trim()}>
-            Beitreten
+            {t('Beitreten')}
           </Button>
         </form>
       ) : (
-        <SettingAction words="Workspace beitreten" onPress={() => setTyping(true)}>
+        <SettingAction words={t('Workspace beitreten')} onPress={() => setTyping(true)}>
           <RowWords mark={<PlusIcon className="size-5 text-muted-foreground" />}>
-            Workspace beitreten …
+            {t('Workspace beitreten …')}
           </RowWords>
         </SettingAction>
       )}
@@ -103,18 +104,18 @@ function Installation({
   onGo: () => void;
   onRemove: () => void;
 }) {
-  if (!useSettingHit(`Workspace ${host}`)) return null;
+  if (!useSettingHit(t('Workspace {{host}}', { host }))) return null;
   return (
     <div data-setting-row="" className="flex items-center gap-1">
       <Button
         variant="ghost"
-        title={`Zu ${host} wechseln`}
+        title={t('Zu {{host}} wechseln', { host })}
         className={cn(SETTING_ACTION, 'min-w-0 flex-1')}
         onPress={onGo}
       >
         <RowWords mark={<GlobeIcon className="size-5 text-muted-foreground" />}>{host}</RowWords>
       </Button>
-      <PanelTool label={`${host} entfernen`} onPress={onRemove}>
+      <PanelTool label={t('{{host}} entfernen', { host })} onPress={onRemove}>
         <XIcon />
       </PanelTool>
     </div>

@@ -17,6 +17,7 @@ import {
   NotepadIcon,
   PersonSimpleTaiChiIcon,
 } from '@phosphor-icons/react';
+import { t } from '@/lib/i18n';
 
 /** As its tabs stand (`AreaTabs`): which way one goes from one to the next. */
 const VIEW_ORDER: readonly AreaView[] = ['home', 'chat', 'files', 'notes', 'todos', 'agents'];
@@ -29,7 +30,7 @@ function AreaTabs({ area, current }: { area: CloudArea; current: AreaView }) {
   const navigate = useNavigate();
   return (
     <SegmentedControl
-      label={`Ansichten von ${area.name}`}
+      label={t('Ansichten von {{name}}', { name: area.name })}
       value={current}
       onChange={(view) => {
         if (view !== current) void navigate(AREA_VIEWS[view].to(area.workspaceId, area.id));

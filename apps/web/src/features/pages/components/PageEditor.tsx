@@ -51,6 +51,7 @@ import { usePageScale } from './usePageScale';
 import { WebLinkBar } from './WebLinkBar';
 import './page.css';
 import { overlayOpen } from '@/lib/overlays';
+import { t } from '@/lib/i18n';
 
 /*
  * A page: a Markdown file in Cloud, shown as Notion shows a page – typed in by everyone on it at
@@ -194,8 +195,8 @@ function PageView(props: PageEditorProps & { collab: PageCollab; me: Author | nu
       (toolKey && canEdit ? pageTool(toolKey) : undefined) ??
       (writesAtOnce(props) ? 'select' : 'view'),
   );
-  const name = opened?.document.title ?? label ?? 'Seite';
-  const hint = 'Schreib etwas oder „/“ für Blöcke';
+  const name = opened?.document.title ?? label ?? t('Seite');
+  const hint = t('Schreib etwas oder „/“ für Blöcke');
 
   const editor = useEditor({
     extensions: pageEditorExtensions({

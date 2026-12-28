@@ -15,6 +15,7 @@ import { GearSixIcon } from '@phosphor-icons/react';
 import { useShownCall } from './components/CallPanel';
 import { CloudPage, FIELD_AT_FOOT } from './components/CloudPage';
 import { useCloud } from './hooks/useCloud';
+import { t } from '@/lib/i18n';
 
 /**
  * A group or direct conversation – from „Team“'s column. Its head as an area's (the
@@ -30,7 +31,7 @@ export function Component() {
   const channel = useChatOrNull()?.channel(channelId);
   const { view } = useChatView();
   const files = useChatFiles(channelId, view === 'files');
-  const name = channel?.name || 'Chat';
+  const name = channel?.name || t('Chat');
   const person = channel?.kind === 'direct' ? channel.person : null;
   const own = person?.id === ui.userId;
   const covers = usePeopleCovers(ui.workspace.id);
@@ -40,7 +41,7 @@ export function Component() {
   const cover = !channel ? null : own ? ownCover.cover : person ? theirs : DEFAULT_COVER;
   return (
     <CloudPage
-      docTitle={view === 'files' ? `${name} | Dateien` : name}
+      docTitle={view === 'files' ? t('{{name}} | Dateien', { name }) : name}
       title={channel ? name : ' '}
       // Its row is there before the chat is: the head keeps its shape.
       subtitle={channel ? <ChatViewTabs name={name} /> : <></>}
@@ -50,7 +51,7 @@ export function Component() {
         own ? (
           <>
             <ActionMenu
-              label="Einstellungen"
+              label={t('Einstellungen')}
               triggerIcon={GearSixIcon}
               actions={ownCover.actions}
             />
@@ -58,7 +59,7 @@ export function Component() {
           </>
         ) : undefined
       }
-      crumbs={[{ label: 'Team' }, { label: name }]}
+      crumbs={[{ label: t('Team') }, { label: name }]}
       nodes={[]}
       tab={{
         of: `chat/${channelId}`,

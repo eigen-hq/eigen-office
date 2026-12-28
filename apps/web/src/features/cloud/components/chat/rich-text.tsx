@@ -3,6 +3,7 @@ import { LinkCard, LinkChip } from '@/lib/links';
 import { cn } from '@/lib/utils';
 import { RICH_THEME as THEME } from './rich-theme';
 import { CheckIcon } from '@phosphor-icons/react';
+import { t } from '@/lib/i18n';
 
 /*
  * Rich text shown without its editor (the chat's answers): Lexical's serialised state walked into
@@ -122,7 +123,7 @@ function renderNode(node: Serialized, text: (text: string) => ReactNode): ReactN
             >
               {node.checked && <CheckIcon className="size-3 shrink-0" />}
             </span>
-            <span className="sr-only">{node.checked ? 'Erledigt: ' : 'Offen: '}</span>
+            <span className="sr-only">{node.checked ? t('Erledigt: ') : t('Offen: ')}</span>
             {children}
           </li>
         );

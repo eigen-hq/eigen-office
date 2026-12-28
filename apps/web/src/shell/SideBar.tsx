@@ -6,6 +6,7 @@ import { Button } from '@/components/ui/button';
 import { sidebarMenuButtonVariants } from '@/components/ui/sidebar';
 import { Tooltip, TooltipTrigger } from '@/components/ui/tooltip';
 import { SidebarSimpleIcon } from '@phosphor-icons/react';
+import { t } from '@/lib/i18n';
 
 /*
  * What Cloud's side bar is made of, so it looks and folds alike everywhere: the rows and the
@@ -126,7 +127,7 @@ export function SideBarFoldButton({
   folded: boolean;
   onFold: (folded: boolean) => void;
 }) {
-  const name = folded ? 'Seitenleiste ausklappen' : 'Seitenleiste einklappen';
+  const name = folded ? t('Seitenleiste ausklappen') : t('Seitenleiste einklappen');
   return (
     <TooltipTrigger isDisabled={!folded}>
       <Button

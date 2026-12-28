@@ -12,7 +12,6 @@ import {
 import {
   AI_AUTHOR,
   AI_NAME,
-  DELETED_ACCOUNT_NAME,
   emojiCount,
   ownEmojiPattern,
   MAX_MESSAGE_LENGTH,
@@ -79,6 +78,8 @@ import {
   TrashIcon,
   WarningCircleIcon,
 } from '@phosphor-icons/react';
+import { t } from '@/lib/i18n';
+import { DELETED_ACCOUNT_NAME } from '@/lib/labels';
 
 /** Messages of one author this close together stand as one block, under one name. */
 const BLOCK_MS = 5 * 60_000;
@@ -126,7 +127,7 @@ function Editor({
     <InputGroup>
       <RichField
         ref={ref}
-        label="Nachricht ändern"
+        label={t('Nachricht ändern')}
         placeholder=""
         value={text}
         maxLength={MAX_MESSAGE_LENGTH}
@@ -155,12 +156,14 @@ function Editor({
       />
       {/* Its buttons an addon row under the words, as the composer's. */}
       <InputGroupAddon align="block-end">
-        <InputGroupText className="max-sm:hidden">Esc bricht ab, Enter speichert</InputGroupText>
+        <InputGroupText className="max-sm:hidden">
+          {t('Esc bricht ab, Enter speichert')}
+        </InputGroupText>
         <InputGroupButton className="ml-auto" onPress={onCancel}>
-          Abbrechen
+          {t('Abbrechen')}
         </InputGroupButton>
         <InputGroupButton variant="default" onPress={save}>
-          Speichern
+          {t('Speichern')}
         </InputGroupButton>
       </InputGroupAddon>
     </InputGroup>
@@ -220,25 +223,30 @@ function Tools({
         <div className="flex gap-0.5">
           {reaction && (
             <PopoverTrigger>
-              <Button variant="ghost" size="icon-xs" aria-label="Reagieren" title="Reagieren">
+              <Button
+                variant="ghost"
+                size="icon-xs"
+                aria-label={t('Reagieren')}
+                title={t('Reagieren')}
+              >
                 <SmileyIcon />
               </Button>
-              <EmojiPopover label="Reagieren" onPick={reaction.toggle} />
+              <EmojiPopover label={t('Reagieren')} onPick={reaction.toggle} />
             </PopoverTrigger>
           )}
           {onReply && (
             <Button
-              aria-label="Antworten"
+              aria-label={t('Antworten')}
               size="icon-xs"
               variant="ghost"
               onPress={onReply}
-              title="Antworten"
+              title={t('Antworten')}
             >
               <ArrowUUpLeftIcon />
             </Button>
           )}
           {more.length > 1 ? (
-            <ActionMenu label="Mehr" actions={more} triggerSize="icon-xs" align="start" />
+            <ActionMenu label={t('Mehr')} actions={more} triggerSize="icon-xs" align="start" />
           ) : (
             only && (
               <Button
@@ -277,12 +285,12 @@ const SWIPES: Record<
   readonly { of: string; label: string; tone: SwipeAction['tone'] }[]
 > = {
   lead: [
-    { of: 'Antworten', label: 'Antworten', tone: 'blue' },
-    { of: 'Im Thread antworten', label: 'Thread', tone: 'green' },
+    { of: t('Antworten'), label: t('Antworten'), tone: 'blue' },
+    { of: t('Im Thread antworten'), label: t('Thread'), tone: 'green' },
   ],
   trail: [
-    { of: 'Löschen', label: 'Löschen', tone: 'red' },
-    { of: 'Weiterleiten …', label: 'Weiterleiten', tone: 'yellow' },
+    { of: t('Löschen'), label: t('Löschen'), tone: 'red' },
+    { of: t('Weiterleiten …'), label: t('Weiterleiten'), tone: 'yellow' },
   ],
 };
 const swiped = (side: keyof typeof SWIPES, actions: readonly MenuAction[]): SwipeAction[] =>
@@ -320,13 +328,15 @@ function MessageBox({
   const emoji: MenuAction[] = reaction
     ? [
         ...QUICK_REACTIONS.map((quick): MenuAction => ({
-          label: reaction.mine.has(quick.emoji) ? `${quick.label} zurücknehmen` : quick.label,
+          label: reaction.mine.has(quick.emoji)
+            ? t('{{label}} zurücknehmen', { label: quick.label })
+            : quick.label,
           icon: quick.emoji,
           tile: true,
           onSelect: () => reaction.toggle(quick.emoji),
         })),
         {
-          label: 'Alle Emoji',
+          label: t('Alle Emoji'),
           icon: <SmileyIcon />,
           tile: true,
           onSelect: () => setPicking(menu.at && placeNow(menu.at, { closed: true })),
@@ -390,7 +400,7 @@ function MessageBox({
             }}
           />
           <EmojiPopover
-            label="Reagieren"
+            label={t('Reagieren')}
             triggerRef={point}
             placement="bottom start"
             containerPadding={edgeOf(picking)}
@@ -764,7 +774,7 @@ export function MessageList({
       ...(reactable && onThread
         ? [
             {
-              label: 'Im Thread antworten',
+              label: t('Im Thread antworten'),
               icon: <ChatsIcon />,
               onSelect: () => onThread(message),
             },
@@ -773,7 +783,7 @@ export function MessageList({
       ...(reactable && onForward
         ? [
             {
-              label: 'Weiterleiten …',
+              label: t('Weiterleiten …'),
               icon: <ArrowBendUpRightIcon />,
               onSelect: () => onForward(message, words),
             },
@@ -782,7 +792,7 @@ export function MessageList({
       ...(reactable && onPin
         ? [
             {
-              label: message.pinned ? 'Lösen' : 'Anpinnen',
+              label: message.pinned ? t('Lösen') : t('Anpinnen'),
               icon: <PushPinIcon />,
               onSelect: () => onPin(message),
             },
@@ -791,11 +801,11 @@ export function MessageList({
       ...(words
         ? [
             {
-              label: 'Kopieren',
+              label: t('Kopieren'),
               icon: <CopyIcon />,
               onSelect: () =>
                 void copy(words).then((copied) => {
-                  if (!copied) showToast('Kopieren fehlgeschlagen', 'danger');
+                  if (!copied) showToast(t('Kopieren fehlgeschlagen'), 'danger');
                 }),
             },
           ]
@@ -803,7 +813,7 @@ export function MessageList({
       ...(mine
         ? [
             {
-              label: 'Bearbeiten',
+              label: t('Bearbeiten'),
               icon: <PencilSimpleIcon />,
               onSelect: () => onEditing(message.id),
             },
@@ -812,7 +822,7 @@ export function MessageList({
       ...(mine || (!readOnly && moderate && !message.call)
         ? [
             {
-              label: 'Löschen',
+              label: t('Löschen'),
               icon: <TrashIcon />,
               tone: 'danger' as const,
               onSelect: () => onDelete(message),
@@ -825,7 +835,7 @@ export function MessageList({
       touchable && !readOnly
         ? [
             ...(answers
-              ? [{ label: 'Antworten', icon: <ArrowUUpLeftIcon />, onSelect: answers }]
+              ? [{ label: t('Antworten'), icon: <ArrowUUpLeftIcon />, onSelect: answers }]
               : []),
             ...more,
           ]
@@ -859,18 +869,18 @@ export function MessageList({
           <div
             ref={newRef}
             role="separator"
-            aria-label="Neu"
+            aria-label={t('Neu')}
             className="flex items-center gap-3 py-3"
           >
             <span className="h-px flex-1" style={{ backgroundColor: accentColor(me.color) }} />
             <span className="text-xs font-semibold" style={{ color: accentColor(me.color) }}>
-              Neu
+              {t('Neu')}
             </span>
             <span className="h-px flex-1" style={{ backgroundColor: accentColor(me.color) }} />
           </div>
         )}
         <MessageBox
-          menuLabel={`Nachricht von ${name}`}
+          menuLabel={t('Nachricht von {{name}}', { name })}
           actions={menu}
           reaction={canReact}
           apart={head ? 'mt-4' : 'mt-1'}
@@ -912,7 +922,7 @@ export function MessageList({
                 <div className="relative flex min-h-6 max-w-full min-w-0 items-center gap-1.5 text-xs text-muted-foreground">
                   <Who message={message} />
                   <span className="truncate">{name}</span>
-                  {message.agent && <Badge variant="secondary">Agent</Badge>}
+                  {message.agent && <Badge variant="secondary">{t('Agent')}</Badge>}
                   {time}
                 </div>
               ))}
@@ -944,13 +954,13 @@ export function MessageList({
                 {message.mail && !message.deleted && (
                   <p className="flex items-center gap-1.5 text-xs text-muted-foreground">
                     <EnvelopeSimpleIcon className="size-3.5 shrink-0" />
-                    <span className="truncate">{message.mail.subject || '(ohne Betreff)'}</span>
+                    <span className="truncate">{message.mail.subject || t('(ohne Betreff)')}</span>
                   </p>
                 )}
                 {message.forwarded && !editingIt && (
                   <p className="flex items-center gap-1.5 text-xs text-muted-foreground">
                     <ArrowBendUpRightIcon className="size-3.5 shrink-0" />
-                    Weitergeleitet
+                    {t('Weitergeleitet')}
                   </p>
                 )}
                 {message.pinned && !message.deleted && !editingIt && (
@@ -959,7 +969,9 @@ export function MessageList({
                     title={stampOf(message.pinned.at)}
                   >
                     <PushPinIcon className="size-3.5 shrink-0" />
-                    {message.pinned.by ? `Angepinnt von ${message.pinned.by}` : 'Angepinnt'}
+                    {message.pinned.by
+                      ? t('Angepinnt von {{by}}', { by: message.pinned.by })
+                      : t('Angepinnt')}
                   </p>
                 )}
                 {message.replyTo && !message.deleted && !editingIt && (
@@ -977,7 +989,7 @@ export function MessageList({
                   />
                 )}
                 {message.deleted ? (
-                  <p className="text-sm text-muted-foreground italic">Nachricht gelöscht</p>
+                  <p className="text-sm text-muted-foreground italic">{t('Nachricht gelöscht')}</p>
                 ) : editingIt ? (
                   <Editor
                     message={message}
@@ -1014,7 +1026,7 @@ export function MessageList({
                             className="ml-1 text-xs text-muted-foreground"
                             title={stampOf(message.editedAt)}
                           >
-                            (bearbeitet)
+                            {t('(bearbeitet)')}
                           </span>
                         )}
                       </div>
@@ -1040,11 +1052,11 @@ export function MessageList({
             // No frame, in the message's own font, one size smaller (the user, 2026-12-25).
             <InlineButton
               className="flex items-center gap-1.5 text-xs text-foreground pointer-coarse:min-h-(--row-height)"
-              title={`Letzte Antwort: ${stampOf(message.thread.lastAt)}`}
+              title={t('Letzte Antwort: {{stampOf}}', { stampOf: stampOf(message.thread.lastAt) })}
               onPress={() => onThread(message)}
             >
               <AvatarStack authors={message.thread.people} max={3} />
-              {pluralize(message.thread.count, 'Antwort', 'Antworten')}
+              {pluralize(message.thread.count, t('Antwort'), t('Antworten'))}
             </InlineButton>
           )}
           {readLine && message.id === lastOwn?.id && (
@@ -1058,12 +1070,14 @@ export function MessageList({
               className="flex flex-wrap items-center gap-x-2 text-xs text-destructive"
             >
               <WarningCircleIcon className="size-3.5 shrink-0" />
-              <span>{notSent ? `Nicht gesendet: ${notSent}` : 'Nicht gesendet'}</span>
-              <InlineButton onPress={() => onRetry?.(message)}>Erneut senden</InlineButton>
+              <span>
+                {notSent ? t('Nicht gesendet: {{notSent}}', { notSent }) : t('Nicht gesendet')}
+              </span>
+              <InlineButton onPress={() => onRetry?.(message)}>{t('Erneut senden')}</InlineButton>
               <span aria-hidden className="text-muted-foreground">
                 |
               </span>
-              <InlineButton onPress={() => onDiscard?.(message)}>Löschen</InlineButton>
+              <InlineButton onPress={() => onDiscard?.(message)}>{t('Löschen')}</InlineButton>
             </p>
           )}
         </MessageBox>
@@ -1079,8 +1093,8 @@ export function MessageList({
     <Button
       variant="ghost"
       size="icon"
-      aria-label="Zu den neuesten"
-      title="Zu den neuesten"
+      aria-label={t('Zu den neuesten')}
+      title={t('Zu den neuesten')}
       onPress={() => {
         const list = listRef.current;
         if (list) list.scrollTo({ top: list.scrollHeight });
@@ -1115,18 +1129,18 @@ export function MessageList({
           // Few messages stand at its lower edge.
           {...{ [WITH_KEYBOARD]: 'bottom' }}
           role="log"
-          aria-label="Nachrichten"
+          aria-label={t('Nachrichten')}
           className="flex flex-1 shrink-0 flex-col pb-3"
         >
           <div className="flex-1" />
           {older.loading && (
             <p className="py-3 text-center text-xs text-muted-foreground">
-              {searching ? 'Ältere Nachrichten werden durchsucht …' : 'Ältere laden …'}
+              {searching ? t('Ältere Nachrichten werden durchsucht …') : t('Ältere laden …')}
             </p>
           )}
           {rows}
           {searching && rows.length === 0 && !older.more && (
-            <p className="m-auto py-3 text-sm text-muted-foreground">Nichts gefunden.</p>
+            <p className="m-auto py-3 text-sm text-muted-foreground">{t('Nichts gefunden.')}</p>
           )}
           {!searching && after}
         </div>

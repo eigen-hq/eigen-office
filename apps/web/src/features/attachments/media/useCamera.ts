@@ -5,6 +5,7 @@ import { cameraRefusal } from '@/lib/camera-refusal';
 import { AUDIO_CONSTRAINTS } from './lib/recording';
 import { recordingFile } from './lib/recording-file';
 import { collect, recorderFor, withDuration } from './useRecorder';
+import { t } from '@/lib/i18n';
 
 type Facing = 'environment' | 'user';
 
@@ -92,7 +93,7 @@ export function useCamera(
     canvas.toBlob(
       (blob) => {
         if (blob) onFile(recordingFile(blob, 'photo'));
-        else onFail('Das Foto ließ sich nicht aufnehmen.');
+        else onFail(t('Das Foto ließ sich nicht aufnehmen.'));
       },
       'image/jpeg',
       0.9,
@@ -145,13 +146,13 @@ export function useCamera(
       void done.then(async (raw) => {
         window.clearInterval(timer);
         drop();
-        if (raw.size === 0) return onFail('Das Video ist leer. Bitte erneut versuchen.');
+        if (raw.size === 0) return onFail(t('Das Video ist leer. Bitte erneut versuchen.'));
         onFile(recordingFile(await withDuration(raw, performance.now() - from), 'video'));
-        if (silent) onFail('Video ohne Ton: kein Zugriff auf das Mikrofon.');
+        if (silent) onFail(t('Video ohne Ton: kein Zugriff auf das Mikrofon.'));
       });
     } catch {
       drop();
-      onFail('Das Video ließ sich nicht aufnehmen.');
+      onFail(t('Das Video ließ sich nicht aufnehmen.'));
     }
   }, [stream, onFile, onFail]);
 

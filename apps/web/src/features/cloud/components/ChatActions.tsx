@@ -16,6 +16,7 @@ import { rowMarkClass, twoRowsClass } from '@/lib/page-row';
 import { cn } from '@/lib/utils';
 import { UsersIcon, UsersThreeIcon } from '@phosphor-icons/react';
 import { useCloud } from '../hooks/useCloud';
+import { t } from '@/lib/i18n';
 
 /** A chat outside the areas: a person, a group, a mail a colleague is on – agents have their own. */
 export type Chat = ChatChannel | MailThreadSummary;
@@ -59,7 +60,7 @@ export function ChatLines({
   const who = toOneself
     ? null
     : mine
-      ? 'Du'
+      ? t('Du')
       : last && (chat.kind !== 'direct' || !last.userId)
         ? last.userId
           ? last.name?.split(' ')[0]

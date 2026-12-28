@@ -7,6 +7,7 @@ import {
 } from '@slider/shared';
 import { forgetOffline } from './offline';
 import { readString, writeString } from './storage';
+import { said, t } from '@/lib/i18n';
 
 /** Error thrown for every non-2xx API response. `code` is stable; `message` is user-facing German copy. */
 export class ApiError extends Error {
@@ -23,12 +24,13 @@ export class ApiError extends Error {
 }
 
 const fromBody = (status: number, error: ApiErrorBody['error']) =>
-  new ApiError(status, error.code, error.message, error.mailCheck);
+  new ApiError(status, error.code, said(error.message), error.mailCheck);
 
-const FALLBACK_MESSAGE = 'Etwas ist schiefgelaufen. Bitte versuche es erneut.';
+const FALLBACK_MESSAGE = t('Etwas ist schiefgelaufen. Bitte versuche es erneut.');
 
 /** No answer at all (no connection, the request failed on the way): status 0. */
-export const unreachableError = () => new ApiError(0, 'internal', 'Keine Verbindung zum Server.');
+export const unreachableError = () =>
+  new ApiError(0, 'internal', t('Keine Verbindung zum Server.'));
 
 /**
  * An error without Slider's JSON body – it came from a reverse proxy in front of the API (an
@@ -40,14 +42,16 @@ function proxyError(status: number): ApiError {
     return new ApiError(
       status,
       'file_too_large',
-      'Die Datei ist für diesen Server zu groß. Der Betreiber muss das Upload-Limit des Reverse-Proxys erhöhen (z. B. nginx client_max_body_size).',
+      t(
+        'Die Datei ist für diesen Server zu groß. Der Betreiber muss das Upload-Limit des Reverse-Proxys erhöhen (z. B. nginx client_max_body_size).',
+      ),
     );
   }
   if (status === 502 || status === 503 || status === 504) {
     return new ApiError(
       status,
       'internal',
-      'Der Server ist gerade nicht erreichbar. Bitte versuche es gleich noch einmal.',
+      t('Der Server ist gerade nicht erreichbar. Bitte versuche es gleich noch einmal.'),
     );
   }
   return new ApiError(status, 'internal', FALLBACK_MESSAGE);
@@ -79,7 +83,7 @@ const DOT_SEGMENT = /^(?:\.|%2e){1,2}$/i;
 function checkPath(path: string): void {
   const pathname = path.split(/[?#]/)[0]!.replace(/[\t\n\r]/g, '');
   if (pathname.split(/\/|\\/).some((segment) => DOT_SEGMENT.test(segment))) {
-    throw new ApiError(404, 'not_found', 'Nicht gefunden.');
+    throw new ApiError(404, 'not_found', t('Nicht gefunden.'));
   }
 }
 
@@ -309,7 +313,7 @@ export function uploadWithProgress<T>(
       reject(body?.error ? fromBody(xhr.status, body.error) : proxyError(xhr.status));
     };
     xhr.onerror = () => reject(unreachableError());
-    const aborted = () => new DOMException('Upload abgebrochen', 'AbortError');
+    const aborted = () => new DOMException(t('Upload abgebrochen'), 'AbortError');
     xhr.onabort = () => reject(aborted());
     if (signal?.aborted) return reject(aborted());
     signal?.addEventListener('abort', () => xhr.abort(), { once: true });

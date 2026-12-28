@@ -23,6 +23,7 @@ import {
   type CloudVersion,
   type MailboxCover,
   type WriterOpened,
+  OWN_AREA_NAME,
 } from '@slider/shared';
 import {
   keepPreviousData,
@@ -52,6 +53,7 @@ import {
   withWaitingPages,
 } from './waiting-pages';
 import { writerKeys } from './writer';
+import { said, t } from '@/lib/i18n';
 
 /**
  * Cloud – the workspace's files. Everything of one workspace lives under `['cloud', id]`, so a
@@ -106,7 +108,12 @@ const queryOf = (values: Record<string, string | undefined>) => {
 export const useCloudHome = (workspaceId: string) =>
   useQuery({
     queryKey: cloudKeys.home(workspaceId),
-    queryFn: () => api.get<CloudHome>(base(workspaceId)),
+    queryFn: async () => {
+      const home = await api.get<CloudHome>(base(workspaceId));
+      // One's own area as it came, not renamed: in the language chosen.
+      if (home.ownArea?.name === OWN_AREA_NAME) home.ownArea.name = t('Mein Bereich');
+      return home;
+    },
     enabled: workspaceId !== '',
     staleTime: 15_000,
   });
@@ -279,7 +286,7 @@ export async function postPage(
   { title, parentId, areaId, path, onlyNew }: PagePlaceAndName,
   markdown: string,
 ): Promise<CloudNode> {
-  const params = new URLSearchParams({ id, name: `${title.trim() || 'Neue Seite'}.md` });
+  const params = new URLSearchParams({ id, name: `${title.trim() || t('Neue Seite')}.md` });
   // A page, not a file among the files (and „Notizen“ made on the way with it).
   params.set('app', 'pages');
   if (onlyNew) params.set('ifVersion', 'none');
@@ -350,7 +357,7 @@ export function useRenameCloudNode(workspaceId: string) {
     ({ id, name, fromText }) => {
       // Refused here as the server would: later nobody is there to say it to.
       const { error } = cloudNameSchema.safeParse(name);
-      if (error) throw new Error(error.issues[0]?.message ?? 'Dieser Name geht nicht.');
+      if (error) throw new Error(said(error.issues[0]?.message ?? 'Dieser Name geht nicht.'));
       const node = changeWaitingPage(id, {
         title: name.replace(/\.md$/i, ''),
         namedByHand: !fromText,

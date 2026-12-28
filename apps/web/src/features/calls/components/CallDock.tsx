@@ -28,6 +28,7 @@ import {
   VideoCameraIcon,
   VideoCameraSlashIcon,
 } from '@phosphor-icons/react';
+import { t } from '@/lib/i18n';
 
 /** Ticks once a second while shown – the call's clock. */
 function useNow(): number {
@@ -153,7 +154,7 @@ export function CallDock({ call, look }: { call: CallState; look: CallLook }) {
 
   // Who shows a screen: theirs comes first and large.
   const sharer = snap.local.screen
-    ? { peerId: me, stream: snap.own.screen, attach: undefined, name: 'Dein Bildschirm' }
+    ? { peerId: me, stream: snap.own.screen, attach: undefined, name: t('Dein Bildschirm') }
     : others
         .filter((peer) => peer.screen)
         .map((peer) => {
@@ -162,7 +163,7 @@ export function CallDock({ call, look }: { call: CallState; look: CallLook }) {
             peerId: peer.peerId,
             stream: media?.screen ?? null,
             attach: media?.attach?.screen,
-            name: `Bildschirm von ${peer.author.name.split(' ')[0]}`,
+            name: t('Bildschirm von {{split}}', { split: peer.author.name.split(' ')[0] }),
           };
         })[0];
 
@@ -176,7 +177,7 @@ export function CallDock({ call, look }: { call: CallState; look: CallLook }) {
                 bare={bare}
                 key={me}
                 author={self.author}
-                label="Du"
+                label={t('Du')}
                 stream={snap.local.camera ? snap.own.camera : null}
                 mirrored
                 mic={snap.local.mic}
@@ -226,7 +227,7 @@ export function CallDock({ call, look }: { call: CallState; look: CallLook }) {
   return (
     <Card
       role="region"
-      aria-label={`Anruf: ${title}`}
+      aria-label={t('Anruf: {{title}}', { title })}
       size="sm"
       className={cn('pointer-events-auto flex-1', expanded && 'min-h-0')}
     >
@@ -235,7 +236,7 @@ export function CallDock({ call, look }: { call: CallState; look: CallLook }) {
           <span className="size-2 shrink-0 rounded-full bg-green-600" aria-hidden />
           <InlineButton
             onPress={() => open(call)}
-            title="Zur Unterhaltung"
+            title={t('Zur Unterhaltung')}
             className="min-w-0 flex-1 truncate text-left"
           >
             {title}
@@ -246,20 +247,20 @@ export function CallDock({ call, look }: { call: CallState; look: CallLook }) {
           {look !== 'window' && (
             <Button
               size="icon-xs"
-              aria-label={dock ? 'Andocken' : 'Frei schweben lassen'}
+              aria-label={dock ? t('Andocken') : t('Frei schweben lassen')}
               onPress={dock ?? float}
               variant="ghost"
-              title={dock ? 'Andocken' : 'Frei schweben lassen'}
+              title={dock ? t('Andocken') : t('Frei schweben lassen')}
             >
               {dock ? <ArrowSquareInIcon /> : <PictureInPictureIcon />}
             </Button>
           )}
           <Button
             size="icon-xs"
-            aria-label={expanded ? 'Verkleinern' : 'Vergrößern'}
+            aria-label={expanded ? t('Verkleinern') : t('Vergrößern')}
             onPress={() => setExpanded(!expanded)}
             variant="ghost"
-            title={expanded ? 'Verkleinern' : 'Vergrößern'}
+            title={expanded ? t('Verkleinern') : t('Vergrößern')}
           >
             {expanded ? <ArrowsInIcon /> : <ArrowsOutIcon />}
           </Button>
@@ -299,7 +300,7 @@ export function CallDock({ call, look }: { call: CallState; look: CallLook }) {
                   />
                 ))}
               </div>
-              <p className="text-xs text-muted-foreground">Klingelt …</p>
+              <p className="text-xs text-muted-foreground">{t('Klingelt …')}</p>
             </div>
           ) : many ? (
             <div className="relative flex min-h-40 flex-1 flex-col">
@@ -308,11 +309,11 @@ export function CallDock({ call, look }: { call: CallState; look: CallLook }) {
                 variant="secondary"
                 size="xs"
                 onPress={() => setExpanded(true)}
-                title="Alle zeigen"
+                title={t('Alle zeigen')}
                 className="absolute right-1 bottom-1"
               >
                 <UsersIcon data-icon="inline-start" />
-                {entries.length} im Anruf
+                {entries.length} {t('im Anruf')}
               </Button>
             </div>
           ) : other ? (
@@ -337,11 +338,11 @@ export function CallDock({ call, look }: { call: CallState; look: CallLook }) {
           <div className="flex items-center justify-center gap-1">
             <Button
               size="icon"
-              aria-label="Vorherige Seite"
+              aria-label={t('Vorherige Seite')}
               isDisabled={at === 0}
               onPress={() => turnTo(at - 1)}
               variant="ghost"
-              title="Vorherige Seite"
+              title={t('Vorherige Seite')}
             >
               <CaretLeftIcon />
             </Button>
@@ -350,11 +351,11 @@ export function CallDock({ call, look }: { call: CallState; look: CallLook }) {
             </span>
             <Button
               size="icon"
-              aria-label="Nächste Seite"
+              aria-label={t('Nächste Seite')}
               isDisabled={at === pages.length - 1}
               onPress={() => turnTo(at + 1)}
               variant="ghost"
-              title="Nächste Seite"
+              title={t('Nächste Seite')}
             >
               <CaretRightIcon />
             </Button>
@@ -367,27 +368,27 @@ export function CallDock({ call, look }: { call: CallState; look: CallLook }) {
           <Button
             size={buttonSize}
             variant={snap.local.mic ? 'outline' : 'destructive'}
-            aria-label={snap.local.mic ? 'Stummschalten' : 'Mikrofon an'}
+            aria-label={snap.local.mic ? t('Stummschalten') : t('Mikrofon an')}
             onPress={() => client.toggleMic()}
-            title={snap.local.mic ? 'Stummschalten' : 'Mikrofon an'}
+            title={snap.local.mic ? t('Stummschalten') : t('Mikrofon an')}
           >
             {snap.local.mic ? <MicrophoneIcon /> : <MicrophoneSlashIcon />}
           </Button>
           <Button
             size={buttonSize}
             variant={snap.local.camera ? 'outline' : 'destructive'}
-            aria-label={snap.local.camera ? 'Kamera aus' : 'Kamera an'}
+            aria-label={snap.local.camera ? t('Kamera aus') : t('Kamera an')}
             onPress={() => void client.toggleCamera()}
-            title={snap.local.camera ? 'Kamera aus' : 'Kamera an'}
+            title={snap.local.camera ? t('Kamera aus') : t('Kamera an')}
           >
             {snap.local.camera ? <VideoCameraIcon /> : <VideoCameraSlashIcon />}
           </Button>
           <Button
             size={buttonSize}
             variant={snap.local.screen ? 'default' : 'outline'}
-            aria-label={snap.local.screen ? 'Teilen beenden' : 'Bildschirm teilen'}
+            aria-label={snap.local.screen ? t('Teilen beenden') : t('Bildschirm teilen')}
             onPress={() => void client.toggleScreen()}
-            title={snap.local.screen ? 'Teilen beenden' : 'Bildschirm teilen'}
+            title={snap.local.screen ? t('Teilen beenden') : t('Bildschirm teilen')}
           >
             <ScreencastIcon />
           </Button>
@@ -396,15 +397,15 @@ export function CallDock({ call, look }: { call: CallState; look: CallLook }) {
           {expanded ? (
             <Button variant="destructive" size="lg" onPress={() => void client.leave()}>
               <PhoneDisconnectIcon data-icon="inline-start" />
-              Auflegen
+              {t('Auflegen')}
             </Button>
           ) : (
             <Button
               variant="destructive"
               size={buttonSize}
-              aria-label="Auflegen"
+              aria-label={t('Auflegen')}
               onPress={() => void client.leave()}
-              title="Auflegen"
+              title={t('Auflegen')}
             >
               <PhoneDisconnectIcon />
             </Button>
@@ -444,13 +445,13 @@ function AddToCall({
         ),
         onSelect: () => void client.invite(member.userId),
         disabled: ringing,
-        title: ringing ? 'Klingelt gerade' : undefined,
+        title: ringing ? t('Klingelt gerade') : undefined,
       };
     });
   if (actions.length === 0) return null;
   return (
     <ActionMenu
-      label="Hinzufügen"
+      label={t('Hinzufügen')}
       triggerIcon={UserPlusIcon}
       triggerVariant="outline"
       triggerSize={size}

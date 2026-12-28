@@ -2,6 +2,7 @@ import { useState } from 'react';
 import type { RawKind } from '@slider/shared/page';
 import { useBlockPick } from './useBlockPick';
 import { Textarea } from '@/components/ui/textarea';
+import { t } from '@/lib/i18n';
 
 /** A table's rows as cells: the line under the head left out, `\|` a bar in a cell. */
 function tableRows(text: string): string[][] {
@@ -41,7 +42,7 @@ export function RawBlock({ text, raw }: { text: string; raw: RawKind }) {
         rows={1}
         autoFocus
         value={typing}
-        aria-label="Markdown"
+        aria-label={t('Markdown')}
         className="font-mono"
         onChange={(event) => setTyping(event.target.value)}
         onBlur={done}
@@ -65,7 +66,7 @@ export function RawBlock({ text, raw }: { text: string; raw: RawKind }) {
       className={picked ? 'page-picked' : undefined}
       onClick={pick}
       onDoubleClick={() => editable && setTyping(text)}
-      title={editable ? 'Doppelklick: als Markdown bearbeiten' : undefined}
+      title={editable ? t('Doppelklick: als Markdown bearbeiten') : undefined}
     >
       {rows ? (
         <table className="page-table">

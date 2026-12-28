@@ -12,6 +12,7 @@ import { CloudPage } from './components/CloudPage';
 import { useCloud } from './hooks/useCloud';
 import { ActionMenu, asGroup } from '@/components/action-menu';
 import { GearSixIcon } from '@phosphor-icons/react';
+import { t } from '@/lib/i18n';
 
 /**
  * Cloud's „Post“: the mailboxes as the title, the open one's folders, its mail
@@ -26,21 +27,21 @@ export function Component() {
   if (view.threadId && !view.wide) return <Outlet />;
   return (
     <CloudPage
-      docTitle="Post"
+      docTitle={t('Post')}
       title={<MailboxTitle view={view} />}
       cover={coverActions.preview ?? cover}
       searchRow
-      crumbs={[{ label: 'Post' }]}
+      crumbs={[{ label: t('Post') }]}
       // One menu at the head's end: the mailboxes, the open one's picture (the user, 2026-12-20).
       actions={
         <>
           <ActionMenu
-            label="Einstellungen"
+            label={t('Einstellungen')}
             triggerIcon={GearSixIcon}
             actions={[
               // Mailboxes and signatures, one page with their tabs: „Einstellungen“ (the user).
               {
-                label: 'Einstellungen',
+                label: t('Einstellungen'),
                 icon: <GearSixIcon />,
                 onSelect: () => navigate(routes.cloudMailAccounts(ui.workspace.id)),
               },

@@ -16,6 +16,7 @@ import { cn } from '@/lib/utils';
 import { useCommunityOpen } from '../hooks/useCommunity';
 import { AreaContextMenu } from './AreaSettings';
 import { AreasColumn, useAreaMenu } from './AreasColumn';
+import { t } from '@/lib/i18n';
 
 /*
  * „Bereiche“'s column floating over an area that fills the page (the user, 2026-12-22): it
@@ -188,7 +189,7 @@ export function CommunityFloatCard({ children }: { children: ReactNode }) {
       {children}
       <UNSAFE_PortalProvider getContainer={() => place}>
         <HoverCard
-          aria-label="Bereiche"
+          aria-label={t('Bereiche')}
           // Back within half a second React Aria shows it at once: it slides every time – but gives way
           // to the column beside the page without a movement.
           shouldSkipAnimation={beside}

@@ -9,14 +9,16 @@ import { Spinner } from '@/components/ui/spinner';
 import { FieldError } from '@/components/ui/field';
 import { CheckCircleIcon, DesktopIcon, DeviceTabletIcon } from '@phosphor-icons/react';
 import { useAccount } from './hooks/useAccount';
+import { t } from '@/lib/i18n';
 
 /**
  * Any app may claim the app's scheme and open this page with its own challenge: the page says to go
  * on only from one's own app (a verified https return would close it – App Links, associated
  * domains).
  */
-const ONLY_FROM_THE_APP =
-  'Bestätige nur, wenn du die Anmeldung gerade selbst in der App begonnen hast.';
+const ONLY_FROM_THE_APP = t(
+  'Bestätige nur, wenn du die Anmeldung gerade selbst in der App begonnen hast.',
+);
 
 /**
  * `/desktop-anmelden?challenge=…&state=…` – „Anmelden“ in the desktop app opens it in the
@@ -37,8 +39,10 @@ export function Component() {
   const scheme = tablet || app === 'cloud' ? app : 'slider';
   // Only in compounds („Eigen-Office-App“), hyphenated like everywhere.
   const name = app === 'cloud' ? APP_NAME : PRODUCT_COMPOUND;
-  const device = tablet ? 'Tablet' : 'Computer';
-  const docTitle = tablet ? `${PRODUCT_NAME} App | ${PRODUCT_NAME}` : `${name} Desktop | ${name}`;
+  const device = tablet ? t('Tablet') : t('Computer');
+  const docTitle = tablet
+    ? t('{{productName}} App | {{productName}}', { productName: PRODUCT_NAME })
+    : t('{{name}} Desktop | {{name}}', { name });
   const { user } = useAccount();
   const [link, setLink] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
@@ -49,8 +53,10 @@ export function Component() {
       <CenteredLayout docTitle={docTitle}>
         <CenteredCard
           icon={tablet ? <DeviceTabletIcon /> : <DesktopIcon />}
-          title="Dieser Link ist unvollständig"
-          message={`Starte die Anmeldung in der ${name}-App noch einmal über „Anmelden“.`}
+          title={t('Dieser Link ist unvollständig')}
+          message={t('Starte die Anmeldung in der {{name}}-App noch einmal über „Anmelden“.', {
+            name,
+          })}
         />
       </CenteredLayout>
     );
@@ -64,7 +70,7 @@ export function Component() {
       setLink(target);
       window.location.assign(target);
     } catch (caught) {
-      setError(caught instanceof Error ? caught.message : 'Das hat nicht geklappt.');
+      setError(caught instanceof Error ? caught.message : t('Das hat nicht geklappt.'));
     } finally {
       setBusy(false);
     }
@@ -75,11 +81,15 @@ export function Component() {
       <CenteredLayout docTitle={docTitle}>
         <CenteredCard
           icon={<CheckCircleIcon />}
-          title="Zurück zur App"
+          title={t('Zurück zur App')}
           message={
             add
-              ? `Das Konto ist jetzt in der ${name}-App. Du kannst dieses Fenster schließen.`
-              : `Die ${name}-App ist jetzt angemeldet. Du kannst dieses Fenster schließen.`
+              ? t('Das Konto ist jetzt in der {{name}}-App. Du kannst dieses Fenster schließen.', {
+                  name,
+                })
+              : t('Die {{name}}-App ist jetzt angemeldet. Du kannst dieses Fenster schließen.', {
+                  name,
+                })
           }
         >
           <Button
@@ -88,7 +98,7 @@ export function Component() {
             size="lg"
             className="w-full"
           >
-            {name}-App öffnen
+            {t('{{name}}-App öffnen', { name })}
           </Button>
         </CenteredCard>
       </CenteredLayout>
@@ -99,17 +109,27 @@ export function Component() {
     <CenteredLayout docTitle={docTitle}>
       <CenteredCard
         icon={tablet ? <DeviceTabletIcon /> : <DesktopIcon />}
-        title={add ? `Konto zur ${name}-App hinzufügen` : `In der ${name}-App anmelden`}
+        title={
+          add
+            ? t('Konto zur {{name}}-App hinzufügen', { name })
+            : t('In der {{name}}-App anmelden', { name })
+        }
         message={`${
           add
-            ? `Das Konto ${user.name} (${user.email}) kommt in der App zu deinen anderen dazu.`
-            : `Die App auf deinem ${device} bekommt Zugriff auf das Konto ${user.name}.`
+            ? t('Das Konto {{name}} ({{email}}) kommt in der App zu deinen anderen dazu.', {
+                name: user.name,
+                email: user.email,
+              })
+            : t('Die App auf deinem {{device}} bekommt Zugriff auf das Konto {{name}}.', {
+                device,
+                name: user.name,
+              })
         } ${ONLY_FROM_THE_APP}`}
       >
         <div className="flex w-full flex-col gap-3">
           <Button size="lg" isPending={busy} onPress={() => void confirm()} className="w-full">
             {busy && <Spinner data-icon="inline-start" />}
-            {add ? 'Dieses Konto hinzufügen' : 'In der App anmelden'}
+            {add ? t('Dieses Konto hinzufügen') : t('In der App anmelden')}
           </Button>
           {error && <FieldError>{error}</FieldError>}
         </div>

@@ -87,6 +87,7 @@ import {
   EmptyDescription,
   EmptyContent,
 } from '@/components/ui/empty';
+import { t } from '@/lib/i18n';
 
 interface Addresses {
   to: string[];
@@ -102,8 +103,8 @@ function mailRefusal(
   const wrong = addressRefusal({ to, cc, bcc });
   if (wrong) return { field: 'to', text: wrong };
   if (Math.max(to.length, cc.length, bcc.length) > 50)
-    return { field: 'to', text: 'An höchstens 50 Adressen auf einmal.' };
-  if (!text.trim()) return { field: 'text', text: 'Schreib etwas.' };
+    return { field: 'to', text: t('An höchstens 50 Adressen auf einmal.') };
+  if (!text.trim()) return { field: 'text', text: t('Schreib etwas.') };
   return null;
 }
 
@@ -116,7 +117,7 @@ export function NewMailButton() {
   return (
     <HeadButton
       href={`${ui.mailThreadPath(NEW_MAIL)}${search}`}
-      label="Neue Mail"
+      label={t('Neue Mail')}
       icon={PencilSimpleLineIcon}
     />
   );
@@ -268,7 +269,7 @@ export function MailCompose() {
     for (const file of takeHandedFiles()) {
       file.then(
         (one) => addFiles.current([one]),
-        (error: unknown) => notify(error instanceof Error ? error.message : 'Fehler', 'danger'),
+        (error: unknown) => notify(error instanceof Error ? error.message : t('Fehler'), 'danger'),
       );
     }
   }, [fromId, notify]);
@@ -401,7 +402,7 @@ export function MailCompose() {
       <span className={rowMarkClass}>
         <PencilSimpleIcon className="size-4 shrink-0 text-muted-foreground" />
       </span>
-      <h1 className={cn(MAIL_SUBJECT, 'flex-1')}>{subject.trim() || 'Neue Mail'}</h1>
+      <h1 className={cn(MAIL_SUBJECT, 'flex-1')}>{subject.trim() || t('Neue Mail')}</h1>
       {/* Its clip and delete in the head (the user, 2026-12-20); on a phone the clip and „Senden“ in
           the bar beside the folded one, „Löschen“ up here – and „Senden“ too
           while the keyboard hides that bar (the user, 2026-12-26). */}
@@ -409,8 +410,8 @@ export function MailCompose() {
         (inDock ? (
           <>
             <Button
-              aria-label="Entwurf löschen"
-              title="Entwurf löschen"
+              aria-label={t('Entwurf löschen')}
+              title={t('Entwurf löschen')}
               size="icon"
               variant="ghost"
               onPress={askDelete}
@@ -420,8 +421,8 @@ export function MailCompose() {
             {typing && <SendMailButton />}
             <BarActions>
               <FileTrigger multiple onFiles={files.add}>
-                <BottomNavAction icon={<PaperclipIcon />} aria-label="Datei anhängen">
-                  Anhängen
+                <BottomNavAction icon={<PaperclipIcon />} aria-label={t('Datei anhängen')}>
+                  {t('Anhängen')}
                 </BottomNavAction>
               </FileTrigger>
               <SendMailButton />
@@ -434,8 +435,8 @@ export function MailCompose() {
           </>
         ))}
       <Button
-        aria-label="Schließen"
-        title="Schließen (Esc)"
+        aria-label={t('Schließen')}
+        title={t('Schließen (Esc)')}
         size="icon"
         onPress={() => void navigate(closeHref)}
         variant="ghost"
@@ -447,24 +448,24 @@ export function MailCompose() {
     </header>
   );
 
-  if (accounts === undefined) return <section aria-label="Neue Mail">{header}</section>;
+  if (accounts === undefined) return <section aria-label={t('Neue Mail')}>{header}</section>;
   if (accounts.length === 0 || !from) {
     return (
-      <section aria-label="Neue Mail" className="flex min-h-0 flex-1 flex-col gap-3">
+      <section aria-label={t('Neue Mail')} className="flex min-h-0 flex-1 flex-col gap-3">
         {header}
         <div className="m-auto">
           <Empty>
             <EmptyHeader>
               <EmptyTitle role="heading" aria-level={2}>
-                Kein Postfach
+                {t('Kein Postfach')}
               </EmptyTitle>
               <EmptyDescription>
-                Verbinde ein Postfach, dann schreibst du hier Mails – von deiner Adresse aus.
+                {t('Verbinde ein Postfach, dann schreibst du hier Mails – von deiner Adresse aus.')}
               </EmptyDescription>
             </EmptyHeader>
             <EmptyContent>
               <LinkButton href={ui.newMailboxPath} variant="outline" size="lg">
-                Neues Postfach
+                {t('Neues Postfach')}
                 <PlusIcon data-icon="inline-end" />
               </LinkButton>
             </EmptyContent>
@@ -476,7 +477,7 @@ export function MailCompose() {
 
   return (
     <section
-      aria-label="Neue Mail"
+      aria-label={t('Neue Mail')}
       onDragOver={(event) => {
         if (!event.dataTransfer.types.includes('Files')) return;
         event.preventDefault();
@@ -496,7 +497,7 @@ export function MailCompose() {
     >
       {header}
       <form
-        aria-label="Neue Mail"
+        aria-label={t('Neue Mail')}
         data-mail-new
         noValidate
         onSubmit={(event) => {
@@ -511,12 +512,12 @@ export function MailCompose() {
             before An, Cc, Bcc and its subject, the people as pills; the chevron opens Cc and Bcc. */}
         <div className="flex min-w-0 flex-col">
           <div className="flex h-8 pointer-coarse:h-9 min-w-0 items-center gap-3">
-            <span className={rowMarkClass} title="Von">
+            <span className={rowMarkClass} title={t('Von')}>
               <UserAvatar author={ui.me} size="sm" />
             </span>
             {accounts.length > 1 ? (
               <Select
-                aria-label="Von"
+                aria-label={t('Von')}
                 className="max-w-full"
                 value={from.id}
                 onChange={(key) => {
@@ -545,13 +546,13 @@ export function MailCompose() {
             )}
           </div>
           <div className="flex min-h-8 pointer-coarse:min-h-9 min-w-0 items-center gap-3">
-            <Mark label="An" icon={AtIcon} />
+            <Mark label={t('An', { context: 'to' })} icon={AtIcon} />
             <AddressField
               inputRef={toRef}
               id={ids.to}
               book={book}
-              label="An"
-              placeholder="name@firma.de, …"
+              label={t('An', { context: 'to' })}
+              placeholder={t('name@firma.de, …')}
               invalid={refusal?.field === 'to'}
               describedBy={refusal?.field === 'to' ? ids.error : undefined}
               value={to}
@@ -563,8 +564,8 @@ export function MailCompose() {
               variant="ghost"
               size="icon-sm"
               aria-expanded={copies}
-              aria-label={copies ? 'Cc und Bcc zuklappen' : 'Cc und Bcc'}
-              title={copies ? 'Cc und Bcc zuklappen' : 'Cc und Bcc'}
+              aria-label={copies ? t('Cc und Bcc zuklappen') : t('Cc und Bcc')}
+              title={copies ? t('Cc und Bcc zuklappen') : t('Cc und Bcc')}
               onPress={() => setCopies(!copies)}
               className="shrink-0"
             >
@@ -574,11 +575,11 @@ export function MailCompose() {
           {copies && (
             <>
               <div className="flex min-h-8 pointer-coarse:min-h-9 min-w-0 items-center gap-3">
-                <Mark label="Cc" icon={CopyIcon} />
+                <Mark label={t('Cc')} icon={CopyIcon} />
                 <AddressField
                   id={ids.cc}
                   book={book}
-                  label="Cc"
+                  label={t('Cc')}
                   value={cc}
                   onChange={(addresses) => setAddresses('cc', addresses)}
                   onKeyDown={onFieldKey}
@@ -586,11 +587,11 @@ export function MailCompose() {
                 />
               </div>
               <div className="flex min-h-8 pointer-coarse:min-h-9 min-w-0 items-center gap-3">
-                <Mark label="Bcc" icon={EyeSlashIcon} />
+                <Mark label={t('Bcc')} icon={EyeSlashIcon} />
                 <AddressField
                   id={ids.bcc}
                   book={book}
-                  label="Bcc"
+                  label={t('Bcc')}
                   value={bcc}
                   onChange={(addresses) => setAddresses('bcc', addresses)}
                   onKeyDown={onFieldKey}
@@ -601,10 +602,10 @@ export function MailCompose() {
           )}
           {/* Its subject a row as those over it, with a sign (the user, 2026-12-26). */}
           <div className="flex min-h-8 pointer-coarse:min-h-9 min-w-0 items-center gap-3 text-sm">
-            <Mark label="Betreff" icon={EnvelopeSimpleIcon} />
+            <Mark label={t('Betreff')} icon={EnvelopeSimpleIcon} />
             <Input
-              aria-label="Betreff"
-              placeholder="Betreff"
+              aria-label={t('Betreff')}
+              placeholder={t('Betreff')}
               value={subject}
               maxLength={500}
               onChange={(event) => {
@@ -621,7 +622,7 @@ export function MailCompose() {
         {((forwarded && forwarded.attachments.length > 0) ||
           uploads.length + files.pending.length > 0) && (
           <Field>
-            <FieldTitle>Anhänge</FieldTitle>
+            <FieldTitle>{t('Anhänge')}</FieldTitle>
             <div className="flex min-w-0 flex-wrap items-center gap-1">
               {forwarded && forwarded.attachments.length > 0 && (
                 <span className="inline-flex max-w-full min-w-0 items-center gap-1">
@@ -632,14 +633,14 @@ export function MailCompose() {
                     </Badge>
                   ))}
                   <Button
-                    aria-label="Ohne weitergeleitete Anhänge senden"
+                    aria-label={t('Ohne weitergeleitete Anhänge senden')}
                     size="icon-xs"
                     onPress={() => {
                       setForward(null);
                       keep({}, null);
                     }}
                     variant="ghost"
-                    title="Ohne weitergeleitete Anhänge senden"
+                    title={t('Ohne weitergeleitete Anhänge senden')}
                   >
                     <XIcon />
                   </Button>
@@ -661,8 +662,8 @@ export function MailCompose() {
           <InputGroup className={cn(FIELD_BARE, 'h-auto min-h-0 flex-1 flex-col rounded-none')}>
             <RichField
               ref={textRef}
-              label="Text"
-              placeholder="Text"
+              label={t('Text')}
+              placeholder={t('Text')}
               maxLength={MAX_MAIL_TEXT}
               value={text}
               html={html}
@@ -698,7 +699,7 @@ export function MailCompose() {
             {signatureText(signatures, signatureId, from.signature) && (
               // Added on sending (`withSignature`) – shown where it will stand, not typed into.
               <p
-                aria-label="Signatur"
+                aria-label={t('Signatur')}
                 className="text-sm whitespace-pre-wrap text-muted-foreground select-none"
               >
                 {signatureText(signatures, signatureId, from.signature)}
@@ -717,9 +718,9 @@ export function MailCompose() {
       {phone && <div ref={setFormatBar} className="shrink-0" />}
       {deleting && (
         <ConfirmDialog
-          title="Entwurf löschen?"
-          description="Was du geschrieben hast, ist dann weg."
-          confirmLabel="Löschen"
+          title={t('Entwurf löschen?')}
+          description={t('Was du geschrieben hast, ist dann weg.')}
+          confirmLabel={t('Löschen')}
           confirmIcon={TrashIcon}
           onClose={() => setDeleting(false)}
           onConfirm={() => {
@@ -743,13 +744,18 @@ function DraftActions({
   return (
     <ButtonGroup>
       <FileTrigger multiple onFiles={onFiles}>
-        <Button aria-label="Datei anhängen" size="icon" variant="outline" title="Datei anhängen">
+        <Button
+          aria-label={t('Datei anhängen')}
+          size="icon"
+          variant="outline"
+          title={t('Datei anhängen')}
+        >
           <PaperclipIcon />
         </Button>
       </FileTrigger>
       <Button
-        aria-label="Entwurf löschen"
-        title="Entwurf löschen"
+        aria-label={t('Entwurf löschen')}
+        title={t('Entwurf löschen')}
         size="icon"
         variant="outline"
         onPress={onDelete}

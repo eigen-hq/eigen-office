@@ -10,6 +10,7 @@ import { SettingGroup, SettingValue, useSettingHit } from '@/components/settings
 import { cn } from '@/lib/utils';
 import { PAGE_ROW_INSET, rowHeightClass } from '@/lib/page-row';
 import { GlobeIcon, UsersIcon } from '@phosphor-icons/react';
+import { t } from '@/lib/i18n';
 
 /**
  * „Speicher“: what the workspace takes, and for admins what of it is what – one bar in its parts –,
@@ -18,7 +19,7 @@ import { GlobeIcon, UsersIcon } from '@phosphor-icons/react';
 export function CloudUsage({ workspace }: { workspace: Workspace }) {
   if (workspace.role === 'admin') return <Evaluation workspaceId={workspace.id} />;
   return (
-    <SettingGroup id="nutzung" title="Speicher">
+    <SettingGroup id="nutzung" title={t('Speicher')}>
       <Used bytes={workspace.usage.storageBytes} />
     </SettingGroup>
   );
@@ -26,10 +27,10 @@ export function CloudUsage({ workspace }: { workspace: Workspace }) {
 
 /** What is taken in all; without `bytes` its number is still on its way. */
 function Used({ bytes }: { bytes?: number }) {
-  if (!useSettingHit('Speicher Belegt')) return null;
+  if (!useSettingHit(t('Speicher Belegt'))) return null;
   return (
     <div data-setting-row="">
-      <PanelFact label="Belegt">{bytes !== undefined && formatFileSize(bytes)}</PanelFact>
+      <PanelFact label={t('Belegt')}>{bytes !== undefined && formatFileSize(bytes)}</PanelFact>
     </div>
   );
 }
@@ -67,17 +68,17 @@ function Evaluation({ workspaceId }: { workspaceId: string }) {
   if (!overview.data) return <Used />;
   const { storage, totals, byArea } = overview.data;
   const parts = [
-    { name: 'Dateien', bytes: storage.fileBytes },
-    { name: 'Mails', bytes: storage.mailBytes },
-    { name: 'Anhänge', bytes: storage.attachmentBytes },
-    { name: 'Papierkorb', bytes: storage.trashBytes },
+    { name: t('Dateien'), bytes: storage.fileBytes },
+    { name: t('Mails'), bytes: storage.mailBytes },
+    { name: t('Anhänge'), bytes: storage.attachmentBytes },
+    { name: t('Papierkorb'), bytes: storage.trashBytes },
   ]
     .filter((part) => part.bytes > 0)
     .sort((a, b) => b.bytes - a.bytes);
   const areas = byArea.filter((area) => area.files > 0).sort((a, b) => b.bytes - a.bytes);
   return (
     <>
-      <SettingGroup id="nutzung" title="Speicher">
+      <SettingGroup id="nutzung" title={t('Speicher')}>
         <Used bytes={storage.usedBytes} />
         {parts.length > 0 && (
           <div
@@ -106,7 +107,7 @@ function Evaluation({ workspaceId }: { workspaceId: string }) {
         ))}
       </SettingGroup>
       {areas.length > 0 && (
-        <SettingGroup id="nutzung-bereiche" title="Dateien nach Bereich">
+        <SettingGroup id="nutzung-bereiche" title={t('Dateien nach Bereich')}>
           {areas.map((area) => (
             <Part
               key={area.areaId ?? 'own'}
@@ -118,7 +119,7 @@ function Evaluation({ workspaceId }: { workspaceId: string }) {
                   style={area.color ? { background: areaColor(area.color) } : undefined}
                 />
               }
-              value={`${pluralize(area.files, 'Datei', 'Dateien')} | ${formatFileSize(area.bytes)}`}
+              value={`${pluralize(area.files, t('Datei'), t('Dateien'))} | ${formatFileSize(area.bytes)}`}
             >
               {area.areaId ? (
                 <Link href={routes.cloudArea(workspaceId, area.areaId)}>{area.name}</Link>
@@ -129,16 +130,16 @@ function Evaluation({ workspaceId }: { workspaceId: string }) {
           ))}
         </SettingGroup>
       )}
-      <SettingGroup id="nutzung-geteilt" title="Geteilt">
+      <SettingGroup id="nutzung-geteilt" title={t('Geteilt')}>
         <Part
-          words="Links nach außen"
+          words={t('Links nach außen')}
           mark={<GlobeIcon className="size-5 text-muted-foreground" />}
-          value={totals.links || 'Keine'}
+          value={totals.links || t('Keine')}
         />
         <Part
-          words="Freigaben"
+          words={t('Freigaben')}
           mark={<UsersIcon className="size-5 text-muted-foreground" />}
-          value={totals.shares || 'Keine'}
+          value={totals.shares || t('Keine')}
         />
       </SettingGroup>
     </>

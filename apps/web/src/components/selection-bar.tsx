@@ -14,6 +14,7 @@ import { Button } from '@/components/ui/button';
 import { Toolbar, ToolbarSeparator, type ToolbarProps } from '@/components/ui/toolbar';
 import { cn } from '@/lib/utils';
 import { DotsThreeVerticalIcon, XIcon } from '@phosphor-icons/react';
+import { t } from '@/lib/i18n';
 
 interface SelectionBarProps extends Omit<ToolbarProps, 'aria-label' | 'role' | 'children'> {
   count: number;
@@ -154,11 +155,11 @@ export function SelectionBar({
       {...props}
     >
       <Button
-        aria-label="Auswahl aufheben (Esc)"
+        aria-label={t('Auswahl aufheben (Esc)')}
         size="icon"
         onPress={onClear}
         variant="ghost"
-        title="Auswahl aufheben (Esc)"
+        title={t('Auswahl aufheben (Esc)')}
       >
         <XIcon />
       </Button>
@@ -166,14 +167,14 @@ export function SelectionBar({
         className="px-2 text-sm font-medium whitespace-nowrap text-foreground tabular-nums"
         aria-live="polite"
       >
-        {count} ausgewählt
+        {count} {t('ausgewählt')}
       </span>
       <ToolbarSeparator />
       <div className="relative flex items-center gap-1">
         {actions.slice(0, shown).map((action) => (
           <Fragment key={action.key ?? action.label}>{button(action)}</Fragment>
         ))}
-        {rest.length > 0 && <ActionMenu label="Weitere Aktionen" actions={rest} />}
+        {rest.length > 0 && <ActionMenu label={t('Weitere Aktionen')} actions={rest} />}
         {/* The invisible copies the row is measured by – out of reach for focus and readers. */}
         <div
           ref={measureRef}
@@ -192,10 +193,10 @@ export function SelectionBar({
           ))}
           <div className="flex shrink-0" data-measure="more">
             <Button
-              aria-label="Weitere Aktionen"
+              aria-label={t('Weitere Aktionen')}
               size="icon"
               variant="ghost"
-              title="Weitere Aktionen"
+              title={t('Weitere Aktionen')}
             >
               <DotsThreeVerticalIcon />
             </Button>

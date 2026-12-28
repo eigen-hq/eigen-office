@@ -44,6 +44,7 @@ import { ActionMenu, type MenuAction } from '@/components/action-menu';
 import { Spinner } from '@/components/ui/spinner';
 import { Empty } from '@/components/ui/empty';
 import { GearSixIcon, MailboxIcon } from '@phosphor-icons/react';
+import { t } from '@/lib/i18n';
 
 const VIEWS = {
   tag: TimeGridView,
@@ -198,7 +199,7 @@ export function Component() {
     source && source !== WORKSPACE_SOURCE
       ? [
           {
-            label: 'Postfach verwalten',
+            label: t('Postfach verwalten'),
             icon: <MailboxIcon />,
             onSelect: () => void leave(routes.cloudMailAccounts(workspaceId, source)),
           },
@@ -207,15 +208,15 @@ export function Component() {
   const canPut = (calendars.data ?? []).some((each) => each.canEdit);
   return (
     <CloudPage
-      docTitle="Kalender"
+      docTitle={t('Kalender')}
       title={<CalendarSourceTitle calendars={calendars.data} source={source} />}
       cover={cover}
-      crumbs={[{ label: 'Kalender' }]}
+      crumbs={[{ label: t('Kalender') }]}
       // On a mailbox's calendars the way to it, on „Alle“ the picture over the head. No way to the
       // calendars' settings: they are Post's „Einstellungen“ (the user, 2026-12-22).
       actions={
         menu.length > 0 && (
-          <ActionMenu label="Einstellungen" triggerIcon={GearSixIcon} actions={menu} />
+          <ActionMenu label={t('Einstellungen')} triggerIcon={GearSixIcon} actions={menu} />
         )
       }
       toolbar={

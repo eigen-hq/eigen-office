@@ -9,6 +9,7 @@ import {
 } from '@phosphor-icons/react';
 import { useSearchParam } from '@/hooks/use-search-param';
 import { CLOUD_LIST_PARAM } from '@/lib/routes';
+import { t } from '@/lib/i18n';
 
 /**
  * The tabs of „Dateien“ (`?liste=`, none given: the folders): what lies in the place open in the
@@ -17,12 +18,12 @@ import { CLOUD_LIST_PARAM } from '@/lib/routes';
  */
 export const FILE_LISTS = [
   // Files and folders lie there, so not „Ordner“ (the user, 2026-12-25).
-  { value: 'ordner', label: 'Alle', icon: FolderIcon, scope: null },
-  { value: 'zuletzt', label: 'Zuletzt', icon: ClockCounterClockwiseIcon, scope: 'recent' },
-  { value: 'favoriten', label: 'Favoriten', icon: StarIcon, scope: 'starred' },
-  { value: 'geteilt', label: 'Geteilt', icon: UsersIcon, scope: 'shared' },
+  { value: 'ordner', label: t('Alle'), icon: FolderIcon, scope: null },
+  { value: 'zuletzt', label: t('Zuletzt'), icon: ClockCounterClockwiseIcon, scope: 'recent' },
+  { value: 'favoriten', label: t('Favoriten'), icon: StarIcon, scope: 'starred' },
+  { value: 'geteilt', label: t('Geteilt'), icon: UsersIcon, scope: 'shared' },
   // Post's sign for it.
-  { value: 'papierkorb', label: 'Papierkorb', icon: RecycleIcon, scope: 'trash' },
+  { value: 'papierkorb', label: t('Papierkorb'), icon: RecycleIcon, scope: 'trash' },
 ] as const satisfies readonly {
   value: string;
   label: string;
@@ -34,20 +35,23 @@ export type FileList = (typeof FILE_LISTS)[number]['value'];
 /** What a list without anything in it says. */
 export const EMPTY_LIST: Record<Exclude<FileList, 'ordner'>, { title: string; message: string }> = {
   zuletzt: {
-    title: 'Noch nichts hier',
-    message: 'Hier steht, was du zuletzt geöffnet hast und was sich zuletzt geändert hat.',
+    title: t('Noch nichts hier'),
+    message: t('Hier steht, was du zuletzt geöffnet hast und was sich zuletzt geändert hat.'),
   },
   favoriten: {
-    title: 'Noch keine Favoriten',
-    message: 'Leg Dateien und Ordner über ihr Menü zu den Favoriten.',
+    title: t('Noch keine Favoriten'),
+    message: t('Leg Dateien und Ordner über ihr Menü zu den Favoriten.'),
   },
   geteilt: {
-    title: 'Nichts geteilt',
-    message: 'Hier steht, was andere mit dir teilen und was du teilst.',
+    title: t('Nichts geteilt'),
+    message: t('Hier steht, was andere mit dir teilen und was du teilst.'),
   },
   papierkorb: {
-    title: 'Nichts im Papierkorb',
-    message: `Was du löschst, liegt hier noch ${CLOUD_TRASH_DAYS} Tage, mit allem, was darin war.`,
+    title: t('Nichts im Papierkorb'),
+    message: t(
+      'Was du löschst, liegt hier noch {{cloudTrashDays}} Tage, mit allem, was darin war.',
+      { cloudTrashDays: CLOUD_TRASH_DAYS },
+    ),
   },
 };
 

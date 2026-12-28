@@ -2,11 +2,11 @@ import {
   CLOUD_AREA_LIST_DEPTH,
   CLOUD_AREA_MAX_DEPTH,
   cloudAccessAtLeast,
-  OWN_AREA_NAME,
   searchFold,
   type CloudArea,
 } from '@slider/shared';
 import { routes } from '@/lib/routes';
+import { t } from '@/lib/i18n';
 
 /** The areas as lists show them: each followed by those under it, with how deep it lies. */
 function areaTree<A extends Pick<CloudArea, 'id' | 'parentId'>>(
@@ -66,12 +66,12 @@ export const foundAreas = (areas: readonly CloudArea[], fold: string): CloudArea
 
 /** An area's views, the tabs under its name (`AreaTabs`): what each is called and where it is. */
 export const AREA_VIEWS = {
-  home: { label: 'Seite', to: routes.cloudAreaPage },
-  chat: { label: 'Team', to: routes.cloudAreaChat },
-  files: { label: 'Dateien', to: routes.cloudArea },
-  notes: { label: 'Notizen', to: routes.cloudAreaNotes },
-  todos: { label: 'Aufgaben', to: routes.cloudAreaTodos },
-  agents: { label: 'Agenten', to: routes.cloudAreaAgents },
+  home: { label: t('Seite'), to: routes.cloudAreaPage },
+  chat: { label: t('Team'), to: routes.cloudAreaChat },
+  files: { label: t('Dateien'), to: routes.cloudArea },
+  notes: { label: t('Notizen'), to: routes.cloudAreaNotes },
+  todos: { label: t('Aufgaben'), to: routes.cloudAreaTodos },
+  agents: { label: t('Agenten'), to: routes.cloudAreaAgents },
 } as const;
 export type AreaView = keyof typeof AREA_VIEWS;
 
@@ -193,7 +193,7 @@ export const placeIdOf = (area: Pick<CloudArea, 'id' | 'personal'> | null | unde
 
 /** What one's own area – and so one's own files – is called: its name, renamed or not. */
 export const ownAreaName = (home: { ownArea: CloudArea | null } | undefined): string =>
-  home?.ownArea?.name ?? OWN_AREA_NAME;
+  home?.ownArea?.name ?? t('Mein Bereich');
 
 /** The areas as one sees them, one's own („Mein Bereich“) among them. */
 export const withOwnArea = (
@@ -207,7 +207,7 @@ export const intoArea = (area: CloudArea): { areaId?: string; name: string } | n
     : null;
 
 /** What the top of „Dateien“ is called, as the side bar's row. */
-export const FILES_NAME = 'Dateien';
+export const FILES_NAME = t('Dateien');
 
 /** The top of „Dateien“ as a place files go to: in no area. */
 export const intoTop = (home: { top: CloudArea | null } | undefined) => {

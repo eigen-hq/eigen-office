@@ -3,6 +3,7 @@ import { ActionMenu, type MenuAction } from '@/components/action-menu';
 import { Badge } from '@/components/ui/badge';
 import { Spinner } from '@/components/ui/spinner';
 import { cn } from '@/lib/utils';
+import { t } from '@/lib/i18n';
 
 /**
  * What changes a picture, on the picture itself (the user, 2026-12-28): „Ändern“ comes as the pointer
@@ -43,7 +44,7 @@ export function PictureChange({
         >
           <Badge variant="secondary">
             {busy ? <Spinner data-icon="inline-start" /> : <ImageIcon data-icon="inline-start" />}
-            Ändern
+            {t('Ändern')}
           </Badge>
         </span>
       }

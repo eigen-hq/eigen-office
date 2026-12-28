@@ -10,6 +10,7 @@ import { Button } from '@/components/ui/button';
 import { FieldError } from '@/components/ui/field';
 import { Spinner } from '@/components/ui/spinner';
 import { PaperPlaneTiltIcon, PauseIcon, PlayIcon, TrashIcon } from '@phosphor-icons/react';
+import { t } from '@/lib/i18n';
 
 /**
  * A voice memo right in a reply field, like a messenger's: recording starts at once, pause on the
@@ -84,8 +85,8 @@ export function VoiceMemoBar({
   const remaining = MAX_MEDIA_DURATION_MS - elapsedMs;
   const discard = (
     <Button
-      aria-label="Sprachmemo löschen"
-      title="Löschen"
+      aria-label={t('Sprachmemo löschen')}
+      title={t('Löschen')}
       variant="ghost"
       size="icon-sm"
       onPress={onDiscard}
@@ -99,7 +100,7 @@ export function VoiceMemoBar({
       ref={rootRef}
       role="group"
       tabIndex={-1}
-      aria-label="Sprachmemo – Leertaste: pausieren/fortsetzen, ↵: beenden"
+      aria-label={t('Sprachmemo – Leertaste: pausieren/fortsetzen, ↵: beenden')}
       onKeyDown={onKeyDown}
       className="flex min-w-0 items-center gap-1.5 rounded-lg outline-none"
     >
@@ -116,7 +117,7 @@ export function VoiceMemoBar({
               void start();
             }}
           >
-            Erneut
+            {t('Erneut')}
           </Button>
         </>
       ) : recording ? (
@@ -132,8 +133,8 @@ export function VoiceMemoBar({
           <Button
             size="icon-sm"
             variant="ghost"
-            aria-label={paused ? 'Aufnahme fortsetzen' : 'Aufnahme pausieren'}
-            title={paused ? 'Fortsetzen (Leertaste)' : 'Pausieren (Leertaste)'}
+            aria-label={paused ? t('Aufnahme fortsetzen') : t('Aufnahme pausieren')}
+            title={paused ? t('Fortsetzen (Leertaste)') : t('Pausieren (Leertaste)')}
             onPress={paused ? resume : pause}
           >
             {paused ? <PlayIcon /> : <PauseIcon />}
@@ -144,15 +145,15 @@ export function VoiceMemoBar({
               'shrink-0 text-xs tabular-nums',
               remaining < 30_000 ? 'text-destructive' : 'text-muted-foreground',
             )}
-            title="Höchstens 5 Minuten"
+            title={t('Höchstens 5 Minuten')}
           >
             {formatDuration(elapsedMs)}
           </span>
           <LiveLevels levels={levels} paused={paused} />
           <Button
             size="icon-sm"
-            aria-label="Antwort senden"
-            title="Senden"
+            aria-label={t('Antwort senden')}
+            title={t('Senden')}
             onPress={() => {
               stop();
               onSendNow();
@@ -168,7 +169,7 @@ export function VoiceMemoBar({
           className="flex min-w-0 flex-1 items-center gap-2 text-xs text-muted-foreground"
         >
           <Spinner />
-          Zugriff auf Mikrofon …
+          {t('Zugriff auf Mikrofon …')}
         </p>
       )}
     </div>

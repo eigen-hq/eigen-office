@@ -9,6 +9,7 @@ import { drawCrop, loadPicture } from '@/lib/image-crop';
 import { useOwnPictures } from '@/lib/people-pictures';
 import type { ShowToast } from '@/lib/toast';
 import { AgentAvatar } from '../components/AgentAvatar';
+import { t } from '@/lib/i18n';
 
 /** Width and height the cut picture is sent at – the server draws the kept one smaller still. */
 const PICTURE_SIDE = 1024;
@@ -39,7 +40,10 @@ export function useAgentPicture(
   const [panelIn, setPanelIn] = useState(false);
   const [deleting, setDeleting] = useState<string | null>(null);
   const refused = (error: unknown) =>
-    notify(error instanceof Error && error.message ? error.message : 'Das ging nicht.', 'danger');
+    notify(
+      error instanceof Error && error.message ? error.message : t('Das ging nicht.'),
+      'danger',
+    );
 
   const choose = (agentId: string) => {
     picking.current = agentId;
@@ -62,19 +66,19 @@ export function useAgentPicture(
     remove,
     actionsFor: (agentId) => [
       {
-        label: 'Bild',
+        label: t('Bild'),
         icon: <ImageIcon />,
         onSelect: () => undefined,
         submenu: [
           {
-            label: 'Aus Dateien …',
+            label: t('Aus Dateien …'),
             icon: <UploadSimpleIcon />,
             onSelect: () => choose(agentId),
           },
           ...(own[agentId]
             ? [
                 {
-                  label: 'Bild löschen',
+                  label: t('Bild löschen'),
                   icon: <TrashIcon />,
                   tone: 'danger' as const,
                   onSelect: () => remove(agentId),
@@ -89,7 +93,7 @@ export function useAgentPicture(
         <FileTrigger ref={input} accept={['image/*']} onFiles={([file]) => void picked(file)} />
         {panelIn && (
           <CropPanel
-            title="Bild zuschneiden"
+            title={t('Bild zuschneiden')}
             image={cutting?.image ?? null}
             cover
             preview={(picture) =>
@@ -119,9 +123,9 @@ export function useAgentPicture(
         {deleting && (
           <ConfirmDialog
             onClose={() => setDeleting(null)}
-            title="Bild löschen?"
-            description="Der Agent zeigt dann wieder das Bild, das er von Anfang an hatte."
-            confirmLabel="Löschen"
+            title={t('Bild löschen?')}
+            description={t('Der Agent zeigt dann wieder das Bild, das er von Anfang an hatte.')}
+            confirmLabel={t('Löschen')}
             confirmIcon={TrashIcon}
             onConfirm={() => {
               change.mutateAsync({ agentId: deleting, picture: null }).catch(refused);

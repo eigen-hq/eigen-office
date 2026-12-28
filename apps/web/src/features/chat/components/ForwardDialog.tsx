@@ -10,6 +10,7 @@ import { TextField } from '@/components/ui/text-field';
 import { MagnifyingGlassIcon } from '@phosphor-icons/react';
 import { allChannels, useChat } from '../hooks/useChat';
 import { ConversationMark } from './ConversationSearch';
+import { t } from '@/lib/i18n';
 
 type Target = { id: string; name: string; mark: ReactNode } & (
   { channel: ChatChannel } | { person: AccountAuthor }
@@ -75,16 +76,16 @@ export function ForwardDialog({
       }}
     >
       <DialogHeader>
-        <DialogTitle>Nachricht weiterleiten</DialogTitle>
+        <DialogTitle>{t('Nachricht weiterleiten')}</DialogTitle>
       </DialogHeader>
       <Autocomplete inputValue={query} onInputChange={setQuery}>
-        <TextField aria-label="Personen und Chats suchen">
+        <TextField aria-label={t('Personen und Chats suchen')}>
           <InputGroup>
             <InputGroupAddon>
               <MagnifyingGlassIcon />
             </InputGroupAddon>
             <InputGroupInput
-              placeholder="An wen?"
+              placeholder={t('An wen?')}
               autoFocus
               onKeyDown={(event) => {
                 // Moved to one (↑ ↓, or typed): the Autocomplete took it already.
@@ -97,14 +98,16 @@ export function ForwardDialog({
           </InputGroup>
         </TextField>
         <ListBox
-          aria-label="Personen und Chats"
+          aria-label={t('Personen und Chats')}
           items={shown}
           onAction={(key) => {
             const target = shown.find((each) => each.id === key);
             if (target) void send(target);
           }}
           renderEmptyState={() => (
-            <p className="px-2.5 py-2 text-xs text-muted-foreground">Nichts mit diesem Namen.</p>
+            <p className="px-2.5 py-2 text-xs text-muted-foreground">
+              {t('Nichts mit diesem Namen.')}
+            </p>
           )}
           className="max-h-80 min-h-0 overflow-y-auto"
         >

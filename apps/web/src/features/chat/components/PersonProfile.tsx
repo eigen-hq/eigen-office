@@ -24,6 +24,7 @@ import { useWriteMailTo } from '../hooks/useWriteMailTo';
 import { birthdayText, longDay, telHref, todayMonthDay } from '../lib/person';
 import { InlineButton, Link as TextLink } from '@/components/ui/link';
 import { ChatCircleIcon, EnvelopeSimpleIcon, PhoneIcon } from '@phosphor-icons/react';
+import { t } from '@/lib/i18n';
 
 /** Guests see the others' addresses masked: nothing to write to. */
 const masked = (email: string) => email.includes('…');
@@ -52,20 +53,25 @@ export function PersonProfile({
   const birthdayToday = !!profile?.birthday && profile.birthday.slice(5) === todayMonthDay();
 
   return (
-    <section aria-label={`Profil von ${person.name}`} className="flex min-h-0 flex-1 flex-col">
+    <section
+      aria-label={t('Profil von {{name}}', { name: person.name })}
+      className="flex min-h-0 flex-1 flex-col"
+    >
       <PanelHead
         title={person.name}
         mark={<UserAvatar author={person} size="sm" />}
-        closeLabel="Profil schließen (Esc)"
+        closeLabel={t('Profil schließen (Esc)')}
         onClose={onClose}
       />
       <PanelBody>
         {query.isError && <PanelNote>{query.error.message}</PanelNote>}
         {profile && (
           <>
-            <PanelFact label="Rolle">{ROLE_LABELS[profile.role]}</PanelFact>
-            <PanelFact label="Dabei seit">{longDay.format(new Date(profile.joinedAt))}</PanelFact>
-            <PanelFact label="E-Mail">
+            <PanelFact label={t('Rolle')}>{ROLE_LABELS[profile.role]}</PanelFact>
+            <PanelFact label={t('Dabei seit')}>
+              {longDay.format(new Date(profile.joinedAt))}
+            </PanelFact>
+            <PanelFact label={t('E-Mail')}>
               {masked(profile.email) ? (
                 profile.email
               ) : (
@@ -73,32 +79,32 @@ export function PersonProfile({
               )}
             </PanelFact>
             {profile.phone && (
-              <PanelFact label="Telefon">
+              <PanelFact label={t('Telefon')}>
                 <TextLink href={telHref(profile.phone)}>{profile.phone}</TextLink>
               </PanelFact>
             )}
             {profile.birthday && (
-              <PanelFact label="Geburtstag">
+              <PanelFact label={t('Geburtstag')}>
                 {birthdayText(profile.birthday)}
-                {birthdayToday && ' | heute'}
+                {birthdayToday && t(' | heute')}
               </PanelFact>
             )}
             {own && (!profile.phone || !profile.birthday) && (
               <PanelNote>
                 {/* One child: the note is a flex box, which would swallow the blanks. */}
                 <span>
-                  Telefon und Geburtstag trägst du unter{' '}
+                  {t('Telefon und Geburtstag trägst du unter')}{' '}
                   <InlineButton onPress={() => openSettings('profil')}>
-                    Einstellungen › Profil
+                    {t('Einstellungen › Profil')}
                   </InlineButton>{' '}
-                  ein.
+                  {t('ein.')}
                 </span>
               </PanelNote>
             )}
-            <PanelSection title="Bereiche">
+            <PanelSection title={t('Bereiche')}>
               {profile.areas.length === 0 && (
                 <PanelNote>
-                  {own ? 'Du bist in keinem Bereich.' : 'In keinem Bereich, den du siehst.'}
+                  {own ? t('Du bist in keinem Bereich.') : t('In keinem Bereich, den du siehst.')}
                 </PanelNote>
               )}
               {profile.areas.map((area) => {
@@ -150,13 +156,13 @@ function PersonTools({ userId, email }: { userId: string; email: string }) {
   return (
     <PanelFoot>
       {!inChat && (
-        <PanelTool label="Nachricht schreiben" onPress={() => openPerson(userId, false)}>
+        <PanelTool label={t('Nachricht schreiben')} onPress={() => openPerson(userId, false)}>
           <ChatCircleIcon />
         </PanelTool>
       )}
       {!masked(email) && (
         <PanelTool
-          label="Mail schreiben"
+          label={t('Mail schreiben')}
           onPress={() => {
             if (!writeMailTo(email)) window.location.href = `mailto:${email}`;
           }}
@@ -166,7 +172,7 @@ function PersonTools({ userId, email }: { userId: string; email: string }) {
       )}
       {calls && channel && canCall && (
         <PanelTool
-          label={active ? 'Im Anruf' : running ? 'Beitreten' : 'Anrufen'}
+          label={active ? t('Im Anruf') : running ? t('Beitreten') : t('Anrufen')}
           isDisabled={!active && calls.snap.joining !== null}
           onPress={() =>
             active ? calls.setExpanded(true) : void calls.client.join(channel.id, { video: false })

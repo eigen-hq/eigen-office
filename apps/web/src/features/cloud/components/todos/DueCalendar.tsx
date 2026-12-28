@@ -3,8 +3,9 @@ import { dayValue } from '@/lib/date-values';
 import { iso, quickDays } from '../calendar/days';
 import { ListBox, ListBoxItem } from '@/components/ui/list-box';
 import { Separator } from '@/components/ui/separator';
+import { locale, t } from '@/lib/i18n';
 
-const weekdayFormat = new Intl.DateTimeFormat('de-DE', { weekday: 'short' });
+const weekdayFormat = new Intl.DateTimeFormat(locale, { weekday: 'short' });
 /** „Kein Datum“'s key – no day's label. */
 const NONE = ':kein';
 
@@ -27,7 +28,7 @@ export function DueCalendar({
   return (
     <>
       <ListBox
-        aria-label="Tage"
+        aria-label={t('Tage')}
         selectionMode="single"
         selectedKeys={ticked ? [ticked] : []}
         escapeKeyBehavior="none"
@@ -47,8 +48,8 @@ export function DueCalendar({
           </ListBoxItem>
         ))}
         {value && (
-          <ListBoxItem id={NONE} textValue="Kein Datum">
-            <span className="min-w-0 flex-1 truncate">Kein Datum</span>
+          <ListBoxItem id={NONE} textValue={t('Kein Datum')}>
+            <span className="min-w-0 flex-1 truncate">{t('Kein Datum')}</span>
           </ListBoxItem>
         )}
       </ListBox>

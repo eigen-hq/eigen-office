@@ -5,6 +5,7 @@ import { Input } from '@/components/ui/input';
 import { cn } from '@/lib/utils';
 import { PAGE_ROW_INSET, rowHeightClass } from '@/lib/page-row';
 import { CaretDownIcon, CaretUpIcon, type Icon as PhosphorIcon } from '@phosphor-icons/react';
+import { t } from '@/lib/i18n';
 
 /**
  * Over a page's rows (`pageRowClass`): what each column is – a plain header, no icons, 32px as a
@@ -49,7 +50,7 @@ interface ColumnSearch {
 export function NoColumnHits() {
   return (
     <p className={cn('flex items-center px-2 text-sm text-muted-foreground', rowHeightClass)}>
-      Keine Treffer
+      {t('Keine Treffer')}
     </p>
   );
 }
@@ -117,8 +118,8 @@ function SortButton({ label, sort }: { label: string; sort: ColumnSort }) {
     <Button
       variant="ghost"
       size="icon-xs"
-      aria-label={`Nach ${label} sortieren`}
-      title={`Nach ${label} sortieren`}
+      aria-label={t('Nach {{label}} sortieren', { label })}
+      title={t('Nach {{label}} sortieren', { label })}
       onPress={sort.onSort}
       className="absolute right-full"
     >
@@ -141,8 +142,8 @@ function ColumnSearchField({ label, search }: { label: string; search: ColumnSea
       // Clicked open, not open for its words: it gets the focus as it comes.
       autoFocus={focused}
       type="search"
-      aria-label={`${label} durchsuchen`}
-      placeholder={`${label} durchsuchen …`}
+      aria-label={t('{{label}} durchsuchen', { label })}
+      placeholder={t('{{label}} durchsuchen …', { label })}
       value={search.value}
       onFocus={() => setFocused(true)}
       onBlur={() => setFocused(false)}
@@ -163,7 +164,7 @@ function ColumnSearchField({ label, search }: { label: string; search: ColumnSea
     <Button
       variant="ghost"
       size="xs"
-      title={`${label} durchsuchen`}
+      title={t('{{label}} durchsuchen', { label })}
       onPress={() => setFocused(true)}
       className="-mx-2 min-w-0 justify-start"
     >

@@ -22,6 +22,7 @@ import { FileIcon } from './FileIcon';
 import { LinkedPage } from './LinkedPage';
 import { UserAvatar } from '@/components/user-avatar';
 import { CalendarBlankIcon, CircleIcon, FileTextIcon, NotepadIcon } from '@phosphor-icons/react';
+import { t } from '@/lib/i18n';
 
 /*
  * What a page shows of the place it lies in, as it is now (`{{dateien}}`, …): its pages under it,
@@ -147,7 +148,9 @@ function Files({ place }: { place: PagePlace }) {
           />
         ))}
       </Rows>
-      {nodes.length > SHOWN && <More to={all} label={`Alle ${nodes.length} ansehen`} />}
+      {nodes.length > SHOWN && (
+        <More to={all} label={t('Alle {{nodes}} ansehen', { nodes: nodes.length })} />
+      )}
     </>
   );
 }
@@ -161,18 +164,20 @@ function Todos({ place }: { place: PagePlace }) {
     : routes.cloudTodos(place.workspaceId);
   return (
     <>
-      <Rows empty="Keine offenen Aufgaben.">
+      <Rows empty={t('Keine offenen Aufgaben.')}>
         {open.slice(0, SHOWN).map((todo) => (
           <Row
             key={todo.id}
             to={all}
             icon={<CircleIcon className="size-4 shrink-0" />}
             label={todo.title}
-            meta={todo.dueOn ? `fällig ${formatDay(todo.dueOn)}` : undefined}
+            meta={todo.dueOn ? t('fällig {{day}}', { day: formatDay(todo.dueOn) }) : undefined}
           />
         ))}
       </Rows>
-      {open.length > SHOWN && <More to={all} label={`Alle ${open.length} ansehen`} />}
+      {open.length > SHOWN && (
+        <More to={all} label={t('Alle {{open}} ansehen', { open: open.length })} />
+      )}
     </>
   );
 }
@@ -180,7 +185,7 @@ function Todos({ place }: { place: PagePlace }) {
 function People({ place }: { place: PagePlace }) {
   const ui = useCloud();
   const area = ui.home?.areas.find((each) => each.id === place.areaId) ?? null;
-  if (!area) return <p className="page-live-empty">Nur auf der Seite eines Bereichs.</p>;
+  if (!area) return <p className="page-live-empty">{t('Nur auf der Seite eines Bereichs.')}</p>;
   return (
     <ul className="page-live-people">
       {area.members.map((member) => (
@@ -206,7 +211,7 @@ function Events({ place }: { place: PagePlace }) {
   if (!events.data) return null;
   const next = [...events.data].sort((a, b) => a.start.localeCompare(b.start)).slice(0, SHOWN);
   return (
-    <Rows empty="Keine Termine in den nächsten zwei Wochen.">
+    <Rows empty={t('Keine Termine in den nächsten zwei Wochen.')}>
       {next.map((event) => {
         const day = event.start.slice(0, 10);
         return (
@@ -214,7 +219,7 @@ function Events({ place }: { place: PagePlace }) {
             key={event.id}
             to={routes.cloudCalendar(place.workspaceId, day)}
             icon={<CalendarBlankIcon className="size-4 shrink-0" />}
-            label={event.title || 'Ohne Titel'}
+            label={event.title || t('Ohne Titel')}
             meta={
               event.allDay
                 ? formatDay(day)
@@ -255,12 +260,12 @@ function useTargets(pages: readonly CloudNode[] | undefined, selfId: string | nu
           title: pageTitle(node.name),
           place: node.location?.areaName ?? ownAreaName(home),
           mark: <Mark />,
-          group: note ? 'Notizen' : 'Seiten',
+          group: note ? t('Notizen') : t('Seiten'),
         };
       });
     return [
-      ...fromPages.filter((each) => each.group === 'Notizen'),
-      ...fromPages.filter((each) => each.group === 'Seiten'),
+      ...fromPages.filter((each) => each.group === t('Notizen')),
+      ...fromPages.filter((each) => each.group === t('Seiten')),
       ...areas
         .filter((area) => !area.archived)
         .map((area): PageTarget => ({
@@ -269,7 +274,7 @@ function useTargets(pages: readonly CloudNode[] | undefined, selfId: string | nu
           name: area.name,
           title: area.name,
           mark: <AreaMark area={area} />,
-          group: 'Startseiten der Bereiche',
+          group: t('Startseiten der Bereiche'),
         })),
     ];
   }, [home, pages, selfId]);
@@ -319,7 +324,7 @@ export function useCloudPageHost(place: PagePlace): PageHost {
           const fresh = `${href.includes('?') ? '&' : '?'}${NEW_PAGE_PARAM}`;
           return { id: node.id, name: node.name, href: `${href}${fresh}` };
         } catch (error) {
-          notify(error instanceof Error ? error.message : 'Seite nicht angelegt', 'danger');
+          notify(error instanceof Error ? error.message : t('Seite nicht angelegt'), 'danger');
           return null;
         }
       },

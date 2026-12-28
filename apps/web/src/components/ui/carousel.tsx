@@ -4,6 +4,7 @@ import useEmblaCarousel, { type UseEmblaCarouselType } from 'embla-carousel-reac
 
 import { Button } from '@/components/ui/button';
 import { CaretLeftIcon, CaretRightIcon } from '@phosphor-icons/react';
+import { t } from '@/lib/i18n';
 
 type CarouselApi = UseEmblaCarouselType[1];
 type UseCarouselParameters = Parameters<typeof useEmblaCarousel>;
@@ -184,7 +185,7 @@ function CarouselPrevious({
       {...props}
     >
       <CaretLeftIcon />
-      <span className="sr-only">Zurück</span>
+      <span className="sr-only">{t('Zurück')}</span>
     </Button>
   );
 }
@@ -214,7 +215,7 @@ function CarouselNext({
       {...props}
     >
       <CaretRightIcon />
-      <span className="sr-only">Weiter</span>
+      <span className="sr-only">{t('Weiter')}</span>
     </Button>
   );
 }

@@ -17,6 +17,7 @@ import {
 import { dropAttachment, uploadAttachment } from '@/lib/api';
 import { isQuickTime, mp4Name, quickTimeToMp4 } from './lib/quicktime';
 import type { VideoSource } from './media/lib/recording';
+import { t } from '@/lib/i18n';
 
 /** A file put on what is being written: up already (`id`), or on its way (`progress`). */
 export interface FieldAttachment {
@@ -153,13 +154,18 @@ export function useAttachments({
         if (file.size > attachmentLimit(type)) {
           say(
             isVideoAttachment(type)
-              ? `„${file.name}“ ist zu groß – höchstens 200 MB je Video.`
-              : `„${file.name}“ ist zu groß – höchstens 25 MB je Datei.`,
+              ? t('„{{name}}“ ist zu groß – höchstens 200 MB je Video.', { name: file.name })
+              : t('„{{name}}“ ist zu groß – höchstens 25 MB je Datei.', { name: file.name }),
           );
           continue;
         }
         if (count >= MAX_ATTACHMENTS) {
-          say(`Höchstens ${MAX_ATTACHMENTS} Dateien auf einmal.`, () => addAgain.current([file]));
+          say(
+            t('Höchstens {{maxAttachments}} Dateien auf einmal.', {
+              maxAttachments: MAX_ATTACHMENTS,
+            }),
+            () => addAgain.current([file]),
+          );
           break;
         }
         count += 1;
@@ -169,7 +175,7 @@ export function useAttachments({
         const field = keepRef.current;
         const item: FieldAttachment = {
           key,
-          name: film ? mp4Name(file.name) : file.name || 'Datei',
+          name: film ? mp4Name(file.name) : file.name || t('Datei'),
           type,
           size: file.size,
           progress: 0,
@@ -213,8 +219,10 @@ export function useAttachments({
               change((list) => list.filter((one) => one.key !== key));
               if (item.preview) URL.revokeObjectURL(item.preview);
               if (controller.signal.aborted) return;
-              const why = reason instanceof Error ? reason.message : 'Fehler';
-              say(`„${item.name}“ nicht angehängt: ${why}`, () => addAgain.current([file]));
+              const why = reason instanceof Error ? reason.message : t('Fehler');
+              say(t('„{{name}}“ nicht angehängt: {{why}}', { name: item.name, why }), () =>
+                addAgain.current([file]),
+              );
             },
           );
       }
@@ -235,7 +243,12 @@ export function useAttachments({
       setError(null);
       const fresh = refs.filter((ref) => !current.current.some((one) => one.key === ref.id));
       const room = MAX_ATTACHMENTS - current.current.length;
-      if (fresh.length > room) say(`Höchstens ${MAX_ATTACHMENTS} Dateien auf einmal.`);
+      if (fresh.length > room)
+        say(
+          t('Höchstens {{maxAttachments}} Dateien auf einmal.', {
+            maxAttachments: MAX_ATTACHMENTS,
+          }),
+        );
       const added = fresh.slice(0, Math.max(0, room)).map(asField);
       if (added.length > 0) update([...current.current, ...added]);
     },

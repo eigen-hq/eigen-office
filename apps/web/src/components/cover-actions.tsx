@@ -1,10 +1,12 @@
 import { useEffect, useEffectEvent, useRef, useState, type ReactNode } from 'react';
 import { ImageIcon, TrashIcon, UploadSimpleIcon } from '@phosphor-icons/react';
-import { COVER_BANNERS, type MailboxCover } from '@slider/shared';
+import { type MailboxCover } from '@slider/shared';
 import type { MenuAction } from '@/components/action-menu';
 import { FileTrigger } from '@/components/ui/file-trigger';
 import { useDayPart } from '@/hooks/use-day-part';
 import { bannerUrl } from '@/lib/cover-banner';
+import { t } from '@/lib/i18n';
+import { COVER_BANNERS } from '@/lib/labels';
 
 /**
  * A banner's small picture for the menu: the light one, the dark one by night. `onGone`: the menu
@@ -75,7 +77,7 @@ export function useCoverActions(
       ? []
       : [
           {
-            label: 'Aus Dateien …',
+            label: t('Aus Dateien …'),
             icon: <UploadSimpleIcon />,
             divider: true,
             onSelect: () => input.current?.click(),
@@ -84,7 +86,7 @@ export function useCoverActions(
     ...(shown
       ? [
           {
-            label: 'Bild löschen',
+            label: t('Bild löschen'),
             icon: <TrashIcon />,
             tone: 'danger' as const,
             onSelect: () => pick(null),
@@ -93,7 +95,9 @@ export function useCoverActions(
       : []),
   ];
   return {
-    actions: [{ label: 'Bild', icon: <ImageIcon />, onSelect: () => undefined, submenu: choices }],
+    actions: [
+      { label: t('Bild'), icon: <ImageIcon />, onSelect: () => undefined, submenu: choices },
+    ],
     choices,
     picker: (
       <FileTrigger ref={input} accept={['image/*']} onFiles={([file]) => file && pick({ file })} />

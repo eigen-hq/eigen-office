@@ -38,6 +38,7 @@ import { AgentComposer } from './AgentComposer';
 import { useShownCall } from './CallPanel';
 import { WithNamed } from './Named';
 import { ConfirmDialog } from '@/components/confirm-dialog';
+import { said, t } from '@/lib/i18n';
 
 /** Opens what an answer named in Cloud: a file shows its details beside, the rest is gone to. */
 function useOpenNamed(cloud: CloudUi) {
@@ -160,7 +161,7 @@ export function AgentChat({
     <div ref={composerRef} className="flex shrink-0 flex-col gap-1.5">
       {replying && <ReplyBar message={replying} onCancel={() => setReplying(null)} />}
       <AgentComposer
-        placeholder={`Nachricht an ${agent.title}`}
+        placeholder={t('Nachricht an {{title}}', { title: agent.title })}
         autoFocus={autoFocus ?? !chat}
         keep={
           chat
@@ -186,12 +187,12 @@ export function AgentChat({
     </div>
   ) : (
     <p className="shrink-0 rounded-lg bg-background text-xs text-muted-foreground">
-      Hier schreiben Mitglieder und Admins des Workspace. Du liest mit.
+      {t('Hier schreiben Mitglieder und Admins des Workspace. Du liest mit.')}
     </p>
   );
   return (
     <section
-      aria-label="Chat"
+      aria-label={t('Chat')}
       {...drop.props}
       className="relative flex min-h-0 min-w-0 flex-1 flex-col gap-3"
     >
@@ -243,7 +244,7 @@ export function AgentChat({
                 entry={{
                   text: withoutChoices(answer.text),
                   state: answer.state ?? 'done',
-                  error: answer.error,
+                  error: answer.error && said(answer.error),
                 }}
                 renderText={(run) => (
                   <WithNamed text={run} workspaceId={ui.workspaceId} onOpen={ui.openNamed} />
@@ -259,9 +260,9 @@ export function AgentChat({
       {forwarding && <ForwardDialog {...forwarding} onClose={() => setForwarding(null)} />}
       {deleting && (
         <ConfirmDialog
-          title="Nachricht löschen?"
-          description="Sie verschwindet für alle in diesem Chat."
-          confirmLabel="Löschen"
+          title={t('Nachricht löschen?')}
+          description={t('Sie verschwindet für alle in diesem Chat.')}
+          confirmLabel={t('Löschen')}
           onClose={() => setDeleting(null)}
           onConfirm={() => {
             const each = deleting;

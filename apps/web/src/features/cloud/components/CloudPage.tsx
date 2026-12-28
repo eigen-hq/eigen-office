@@ -68,6 +68,7 @@ import {
   InfoIcon,
   UploadSimpleIcon,
 } from '@phosphor-icons/react';
+import { t } from '@/lib/i18n';
 
 export interface Crumb {
   label: string;
@@ -288,7 +289,7 @@ function usePickedBar({
     menu:
       menuAt && count > 0 ? (
         <ActionContextMenu
-          label={`Aktionen für ${count} ausgewählte Elemente`}
+          label={t('Aktionen für {{number}} ausgewählte Elemente', { number: count })}
           actions={done}
           at={menuAt}
           onClose={() => setMenuAt(null)}
@@ -625,7 +626,7 @@ export function CloudPage({
 
   // Floating at the page's foot; what does not fit beside the details goes behind its „…“.
   const picked = usePickedBar({
-    label: picks?.label ?? 'Ausgewählte Dateien',
+    label: picks?.label ?? t('Ausgewählte Dateien'),
     count,
     actions: picks ? picks.actions(selection.selectedIds) : ui.actionsFor(selected),
     clear: selection.clear,
@@ -643,14 +644,14 @@ export function CloudPage({
   const pageActions: MenuAction[] = [
     ...(target
       ? [
-          { label: 'Neuer Ordner', icon: <FolderIcon />, onSelect: () => ui.newFolder(target) },
+          { label: t('Neuer Ordner'), icon: <FolderIcon />, onSelect: () => ui.newFolder(target) },
           {
-            label: 'Dateien hochladen …',
+            label: t('Dateien hochladen …'),
             icon: <UploadSimpleIcon />,
             onSelect: () => ui.pickAndUpload(target),
           },
           {
-            label: 'Ordner hochladen …',
+            label: t('Ordner hochladen …'),
             icon: <FolderSimplePlusIcon />,
             onSelect: () => ui.pickAndUpload(target, true),
           },
@@ -659,7 +660,7 @@ export function CloudPage({
     ...(info
       ? [
           {
-            label: 'Info',
+            label: t('Info'),
             icon: <InfoIcon />,
             divider: !!target,
             onSelect: () => ui.openFile(info),
@@ -916,7 +917,7 @@ export function CloudPage({
         >
           <HistoryButtons />
           {crumbs?.length ? (
-            <Breadcrumb aria-label="Pfad" className="min-w-0">
+            <Breadcrumb aria-label={t('Pfad')} className="min-w-0">
               <BreadcrumbList className="flex-nowrap">
                 {crumbs.map((crumb, index) => (
                   <BreadcrumbItem key={index} id={index} className="min-w-0">
@@ -1192,7 +1193,7 @@ export function CloudPage({
             {picked.menu}
             {pageMenu.at && (
               <ActionContextMenu
-                label="Aktionen für diesen Ort"
+                label={t('Aktionen für diesen Ort')}
                 actions={pageActions}
                 at={pageMenu.at}
                 onClose={pageMenu.close}
@@ -1207,7 +1208,7 @@ export function CloudPage({
               )}
             >
               <span className="rounded-md bg-popover px-4 py-2 text-sm font-medium text-popover-foreground shadow-md">
-                Loslassen zum Hochladen nach „{target?.name}“
+                {t('Loslassen zum Hochladen nach „{{name}}“', { name: target?.name })}
               </span>
             </div>
           </div>

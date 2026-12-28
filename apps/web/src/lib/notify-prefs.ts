@@ -9,6 +9,7 @@ import {
 } from '@slider/shared';
 import { useKept } from './api';
 import { createStoredStore } from './storage';
+import { t } from '@/lib/i18n';
 
 /** Whether this browser shows notifications, and whether it was allowed. */
 type NotifyState = 'on' | 'ask' | 'off' | 'none';
@@ -63,8 +64,8 @@ export async function askToNotify(): Promise<NotifyState> {
 
 /** Shows one, to see how they come and whether the computer lets them through. */
 export function tryNotify() {
-  const sample = new Notification(`So meldet sich ${BRAND_NAME}`, {
-    body: 'Neue Nachrichten, Mails, Aufgaben und Anrufe kommen hier an.',
+  const sample = new Notification(t('So meldet sich {{brandName}}', { brandName: BRAND_NAME }), {
+    body: t('Neue Nachrichten, Mails, Aufgaben und Anrufe kommen hier an.'),
     tag: 'chat:sample',
   });
   sample.onclick = () => {

@@ -6,6 +6,7 @@ import { Switch } from '@/components/ui/switch';
 import { Field, FieldContent, FieldDescription, FieldLabel } from '@/components/ui/field';
 import { ConfirmDialog } from '@/components/confirm-dialog';
 import { ValueChoice } from '@/components/value-choice';
+import { t } from '@/lib/i18n';
 
 /**
  * „Zugriff …“ (the user, 2026-12-21): who sees an area – everyone in the workspace or only its
@@ -37,9 +38,9 @@ export function AreaDialog({
   return (
     <ConfirmDialog
       onClose={onClose}
-      title={`Zugriff auf „${area.name}“`}
+      title={t('Zugriff auf „{{name}}“', { name: area.name })}
       tone="primary"
-      confirmLabel="Sichern"
+      confirmLabel={t('Sichern')}
       form={formId}
       pending={pending}
       error={error}
@@ -48,32 +49,34 @@ export function AreaDialog({
         {/* An Unterbereich: as the area above, for all, or for its people only. */}
         {area.parentId && (
           <Field>
-            <FieldLabel>Wer ihn sieht</FieldLabel>
+            <FieldLabel>{t('Wer ihn sieht')}</FieldLabel>
             <ValueChoice
-              label="Wer den Bereich sieht"
+              label={t('Wer den Bereich sieht')}
               value={visibility}
               onChange={setVisibility}
               segments={[
-                { value: 'parent', label: 'Wie darüber' },
-                { value: 'workspace', label: 'Alle' },
-                { value: 'members', label: 'Nur seine Personen' },
+                { value: 'parent', label: t('Wie darüber') },
+                { value: 'workspace', label: t('Alle') },
+                { value: 'members', label: t('Nur seine Personen') },
               ]}
             />
             <FieldDescription>
               {visibility === 'parent'
-                ? 'Wer den Bereich darüber sieht, sieht ihn – seine Personen dazu.'
+                ? t('Wer den Bereich darüber sieht, sieht ihn – seine Personen dazu.')
                 : visibility === 'workspace'
-                  ? 'Alle im Workspace sehen ihn.'
-                  : 'Nur wer dazugehört und die Admins.'}
+                  ? t('Alle im Workspace sehen ihn.')
+                  : t('Nur wer dazugehört und die Admins.')}
             </FieldDescription>
           </Field>
         )}
         {!area.parentId && (
           <Field orientation="horizontal">
             <FieldContent>
-              <FieldLabel htmlFor={switchId}>Nur für die Personen des Bereichs</FieldLabel>
+              <FieldLabel htmlFor={switchId}>{t('Nur für die Personen des Bereichs')}</FieldLabel>
               <FieldDescription id={`${switchId}-description`}>
-                Aus: alle im Workspace sehen den Bereich. An: nur wer dazugehört und die Admins.
+                {t(
+                  'Aus: alle im Workspace sehen den Bereich. An: nur wer dazugehört und die Admins.',
+                )}
               </FieldDescription>
             </FieldContent>
             <Switch

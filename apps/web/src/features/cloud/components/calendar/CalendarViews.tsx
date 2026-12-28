@@ -22,6 +22,7 @@ import { useShownEvent, type NewEvent } from './EventPanel';
 import { InlineButton } from '@/components/ui/link';
 import { Button } from '@/components/ui/button';
 import { pageRowClass, pageRowsClass, PLAIN_ROW_INSET } from '@/lib/page-row';
+import { locale, t } from '@/lib/i18n';
 
 /** What every view is given: its days, what lies in them, and where a click goes. */
 export interface ViewProps {
@@ -189,7 +190,7 @@ export function MonthView({ anchor, days, entries, picked, onOpen, onDay, onNew 
       }}
     >
       <span aria-hidden className={cn(KW, 'h-8 items-center')}>
-        KW
+        {t('KW')}
       </span>
       {WEEKDAYS.map((weekday, index) => (
         <span
@@ -217,7 +218,7 @@ export function MonthView({ anchor, days, entries, picked, onOpen, onDay, onNew 
           <div
             key={key}
             role="gridcell"
-            aria-label={`${dayFormat.format(date)}${here.length ? `, ${here.length} Einträge` : ''}`}
+            aria-label={`${dayFormat.format(date)}${here.length ? t(', {{here}} Einträge', { here: here.length }) : ''}`}
             data-day={key}
             {...clicks(() => ({ day: key }))}
             className={cn(
@@ -240,7 +241,9 @@ export function MonthView({ anchor, days, entries, picked, onOpen, onDay, onNew 
                 className="justify-start text-muted-foreground"
               >
                 {/* A phone's narrow day: only the count. */}
-                <span className="@max-[4.5rem]:hidden">{here.length - shown.length} weitere</span>
+                <span className="@max-[4.5rem]:hidden">
+                  {here.length - shown.length} {t('weitere')}
+                </span>
                 <span className="@min-[4.5rem]:hidden">+{here.length - shown.length}</span>
               </Button>
             )}
@@ -325,7 +328,7 @@ export function TimeGridView({ days, entries, onOpen, onDay, onNew }: ViewProps)
           aria-hidden
           className="flex items-end justify-center pb-1 text-xs text-muted-foreground tabular-nums"
         >
-          {week ? `KW ${weekNumber(days[0]!)}` : ''}
+          {week ? t('KW {{weekNumber}}', { weekNumber: weekNumber(days[0]!) }) : ''}
         </span>
         {days.map((day) => {
           const key = iso(day);
@@ -484,11 +487,11 @@ export function YearView({ anchor, entries, onOpen }: ViewProps) {
                 aria-current={sameMonth(month, todayNoon()) ? 'date' : undefined}
                 className="self-start"
               >
-                {new Intl.DateTimeFormat('de-DE', { month: 'long' }).format(month)}
+                {new Intl.DateTimeFormat(locale, { month: 'long' }).format(month)}
               </Button>
               <div className="grid grid-cols-[1.75rem_repeat(7,minmax(0,1fr))] text-center text-xs">
                 <span aria-hidden className="text-muted-foreground">
-                  KW
+                  {t('KW')}
                 </span>
                 {WEEKDAYS.map((weekday) => (
                   <span key={weekday} aria-hidden className="text-muted-foreground">
@@ -517,7 +520,7 @@ export function YearView({ anchor, entries, onOpen }: ViewProps) {
                         variant={key === today ? 'destructive' : 'ghost'}
                         size="icon-sm"
                         onPress={() => onOpen('tag', key)}
-                        aria-label={`${dayFormat.format(date)}${busy ? `, ${daysOf.get(key)!.length} Einträge` : ''}`}
+                        aria-label={`${dayFormat.format(date)}${busy ? t(', {{length}} Einträge', { length: daysOf.get(key)!.length }) : ''}`}
                         data-day={key}
                         className="relative mx-auto tabular-nums"
                       >
@@ -544,7 +547,7 @@ export function YearView({ anchor, entries, onOpen }: ViewProps) {
   );
 }
 
-const agendaDay = new Intl.DateTimeFormat('de-DE', {
+const agendaDay = new Intl.DateTimeFormat(locale, {
   weekday: 'short',
   day: 'numeric',
   month: 'short',
@@ -558,7 +561,9 @@ export function AgendaView({ days, entries, onOpen }: ViewProps) {
   const filled = days.filter((day) => daysOf.has(iso(day)));
   if (!filled.length) {
     return (
-      <p className="px-3 text-sm text-muted-foreground">In diesen vier Wochen steht nichts an.</p>
+      <p className="px-3 text-sm text-muted-foreground">
+        {t('In diesen vier Wochen steht nichts an.')}
+      </p>
     );
   }
   return (
@@ -582,7 +587,7 @@ export function AgendaView({ days, entries, onOpen }: ViewProps) {
             >
               {agendaDay.format(day)}
               <span className="text-xs font-normal text-muted-foreground tabular-nums">
-                KW {weekNumber(day)}
+                {t('KW')} {weekNumber(day)}
               </span>
             </InlineButton>
             <ul className={pageRowsClass}>

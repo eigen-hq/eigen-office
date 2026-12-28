@@ -19,6 +19,7 @@ import {
   SquaresFourIcon,
   type Icon as PhosphorIcon,
 } from '@phosphor-icons/react';
+import { t } from '@/lib/i18n';
 
 /** What the filter offers: the first keeps everything. */
 interface ListFilter<Filter extends string> {
@@ -36,9 +37,9 @@ type ViewSegment = { value: CloudView; label: string; icon: PhosphorIcon };
 
 /** How files are drawn, „Spalten“ last: not everywhere. */
 const VIEW_SEGMENTS: readonly ViewSegment[] = [
-  { value: 'list', label: 'Liste', icon: ListBulletsIcon },
-  { value: 'tiles', label: 'Kacheln', icon: SquaresFourIcon },
-  { value: 'columns', label: 'Spalten', icon: ColumnsIcon },
+  { value: 'list', label: t('Liste'), icon: ListBulletsIcon },
+  { value: 'tiles', label: t('Kacheln'), icon: SquaresFourIcon },
+  { value: 'columns', label: t('Spalten'), icon: ColumnsIcon },
 ];
 
 /** Those a place offers: „Spalten“ where it has them, never on a phone (`useCloudView`). */
@@ -100,7 +101,7 @@ export function ListToolbar<Filter extends string = string, Sort extends string 
   const shownAs = view === 'columns' && !columns ? 'list' : view;
   const views = shownAs && onViewChange && (
     <SegmentedControl<CloudView>
-      label="Ansicht"
+      label={t('Ansicht')}
       // At the right end their signs alone; as a phone's only tabs, as on „Notizen“, with their names.
       iconOnly={!phone}
       value={shownAs}
@@ -116,8 +117,8 @@ export function ListToolbar<Filter extends string = string, Sort extends string 
         {!phone && sort && onSortChange && (
           // A ghost button as the row's others, no field's frame (the user, 2026-12-24).
           <DropdownMenuTrigger>
-            <Button variant="ghost" title="Sortieren nach" className="shrink-0">
-              <span className="sr-only">Sortieren nach</span>
+            <Button variant="ghost" title={t('Sortieren nach')} className="shrink-0">
+              <span className="sr-only">{t('Sortieren nach')}</span>
               {sorts.find((each) => each.value === sort)?.label}
               <CaretDownIcon data-icon="inline-end" />
             </Button>
@@ -170,8 +171,8 @@ function ViewTurn({
   return (
     <PageAction
       icon={<now.icon />}
-      label={`Ansicht: ${now.label}`}
-      word="Ansicht"
+      label={t('Ansicht: {{label}}', { label: now.label })}
+      word={t('Ansicht')}
       onPress={() => onViewChange(next.value)}
       className="shrink-0"
     />
@@ -195,13 +196,14 @@ function FilterMenu<Filter extends string>({
 }) {
   const barMenu = useBarMenu();
   const picked = filters.find((each) => each.value === filter);
-  const named = !picked || picked === filters[0] ? null : `Filter: ${picked.label}`;
+  const named =
+    !picked || picked === filters[0] ? null : t('Filter: {{label}}', { label: picked.label });
   return (
     <DropdownMenuTrigger>
       <PageAction
         icon={<FunnelIcon />}
-        label={named ?? `Nach ${label} filtern`}
-        word="Filter"
+        label={named ?? t('Nach {{label}} filtern', { label })}
+        word={t('Filter')}
         on={named !== null}
         className="shrink-0"
       />
@@ -239,7 +241,7 @@ export function SortMenu<Sort extends string>({
 }) {
   return (
     <DropdownMenuTrigger>
-      <Button variant="ghost" size="icon" aria-label="Sortieren" title="Sortieren">
+      <Button variant="ghost" size="icon" aria-label={t('Sortieren')} title={t('Sortieren')}>
         <SortAscendingIcon />
       </Button>
       <DropdownMenu placement="bottom end" className="w-auto">
@@ -261,7 +263,7 @@ function SortGroup<Sort extends string>({
 }) {
   return (
     <ChoiceGroup
-      label="Sortieren nach"
+      label={t('Sortieren nach')}
       options={sorts.map(({ value, label }) => ({ key: value, label }))}
       current={sort}
       onPick={(key) => {

@@ -25,6 +25,7 @@ import { useOpenProfile } from '../ProfilePanel';
 import { useChat } from '../../hooks/useChat';
 import { useWriteMailTo } from '../../hooks/useWriteMailTo';
 import { mailAuthor, mailName } from '../../lib/mail';
+import { t } from '@/lib/i18n';
 
 type Person = Pick<MailPerson, 'name' | 'address' | 'userId'>;
 
@@ -107,12 +108,12 @@ function usePersonActions(person: Person): MenuAction[] {
   // One's own contact – open it, or keep them as one (the user, 2026-12-20).
   const contactAction: MenuAction = contact
     ? {
-        label: 'Kontakt öffnen',
+        label: t('Kontakt öffnen'),
         icon: <AddressBookIcon />,
         onSelect: () => openProfile('contact', contact.id),
       }
     : {
-        label: 'Als Kontakt speichern',
+        label: t('Als Kontakt speichern'),
         icon: <UserPlusIcon />,
         onSelect: () =>
           addContact.mutate(
@@ -125,31 +126,31 @@ function usePersonActions(person: Person): MenuAction[] {
       };
   const actions: MenuAction[] = [
     {
-      label: 'Mail schreiben',
+      label: t('Mail schreiben'),
       icon: <PencilSimpleIcon />,
       onSelect: () => {
         if (!writeMailTo(person.address)) window.location.href = `mailto:${person.address}`;
       },
     },
     {
-      label: 'Adresse kopieren',
+      label: t('Adresse kopieren'),
       icon: <CopyIcon />,
       onSelect: () =>
         void navigator.clipboard
           .writeText(person.address)
-          .catch(() => ui.notify('Kopieren fehlgeschlagen', 'danger')),
+          .catch(() => ui.notify(t('Kopieren fehlgeschlagen'), 'danger')),
     },
     ...(colleague
       ? [
           {
-            label: 'Nachricht schreiben',
+            label: t('Nachricht schreiben'),
             icon: <ChatCircleIcon />,
             divider: true,
             onSelect: () => openPerson(colleague.id, false),
           },
           // One wording for both: a colleague's profile, one's own contact.
           {
-            label: 'Kontakt öffnen',
+            label: t('Kontakt öffnen'),
             icon: <AddressBookIcon />,
             onSelect: () => openProfile('person', colleague.id),
           },
@@ -201,9 +202,9 @@ export function MailPeopleAvatars({ people }: { people: readonly Person[] }) {
 
 /** To whom, Cc and Bcc: each kind's sign, the same wherever people of a mail are shown. */
 export const RECIPIENT_KINDS = [
-  { key: 'to', label: 'An', icon: AtIcon },
-  { key: 'cc', label: 'Cc', icon: CopyIcon },
-  { key: 'bcc', label: 'Bcc', icon: EyeSlashIcon },
+  { key: 'to', label: t('An', { context: 'to' }), icon: AtIcon },
+  { key: 'cc', label: t('Cc'), icon: CopyIcon },
+  { key: 'bcc', label: t('Bcc'), icon: EyeSlashIcon },
 ] as const;
 
 /** A kind's sign before its people's pictures (`RECIPIENT_KINDS`), one look and gap everywhere. */
@@ -238,7 +239,7 @@ export function MailRecipientLines({
       variant="ghost"
       size="icon-sm"
       aria-expanded={parted}
-      aria-label={parted ? 'Empfänger zusammenklappen' : 'Empfänger aufklappen'}
+      aria-label={parted ? t('Empfänger zusammenklappen') : t('Empfänger aufklappen')}
       onPress={() => setParted(!parted)}
       className="ml-auto"
     >

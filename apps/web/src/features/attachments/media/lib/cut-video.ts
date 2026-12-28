@@ -1,3 +1,4 @@
+import { t } from '@/lib/i18n';
 /*
  * A recorded video cut in the browser: the parts kept are decoded and encoded again into one MP4
  * (WebCodecs, through Mediabunny) – what was cut never leaves the device, and the server needs no
@@ -62,7 +63,7 @@ export async function cutVideo(
   keep: readonly TimeRange[],
   { onProgress, signal }: { onProgress?: (share: number) => void; signal?: AbortSignal } = {},
 ): Promise<Blob> {
-  if (!canCutVideo()) throw new Error('Schneiden geht in diesem Browser nicht.');
+  if (!canCutVideo()) throw new Error(t('Schneiden geht in diesem Browser nicht.'));
   const {
     ALL_FORMATS,
     AudioSampleSink,
@@ -81,7 +82,7 @@ export async function cutVideo(
   const input = new Input({ source: new BlobSource(blob), formats: ALL_FORMATS });
   try {
     const video = await input.getPrimaryVideoTrack();
-    if (!video) throw new Error('Die Aufnahme hat kein Bild.');
+    if (!video) throw new Error(t('Die Aufnahme hat kein Bild.'));
     const audio = await input.getPrimaryAudioTrack();
     const format = new Mp4OutputFormat({ fastStart: 'in-memory' });
     const width = video.displayWidth;
@@ -97,14 +98,14 @@ export async function cutVideo(
       height,
       bitrate,
     });
-    if (!videoCodec) throw new Error('Schneiden geht in diesem Browser nicht.');
+    if (!videoCodec) throw new Error(t('Schneiden geht in diesem Browser nicht.'));
     const audioCodec = audio
       ? await getFirstEncodableAudioCodec(format.getSupportedAudioCodecs(), {
           numberOfChannels: audio.numberOfChannels,
           sampleRate: audio.sampleRate,
         })
       : null;
-    if (audio && !audioCodec) throw new Error('Schneiden geht in diesem Browser nicht.');
+    if (audio && !audioCodec) throw new Error(t('Schneiden geht in diesem Browser nicht.'));
 
     const output = new Output({ format, target: new BufferTarget() });
     const videoSource = new VideoSampleSource({
@@ -173,7 +174,7 @@ export async function cutVideo(
       throw error;
     }
     const buffer = output.target.buffer;
-    if (!buffer) throw new Error('Die Aufnahme ließ sich nicht schneiden.');
+    if (!buffer) throw new Error(t('Die Aufnahme ließ sich nicht schneiden.'));
     return new Blob([buffer], { type: 'video/mp4' });
   } finally {
     input.dispose();

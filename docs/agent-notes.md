@@ -143,6 +143,8 @@ Rules: [`CLAUDE.md`](../CLAUDE.md); invariants: [`do-not-break.md`](do-not-break
 
 ## eigen-platform – `cell.yaml`, `EIGEN_PLATFORM` (2026-12-10, the user's call)
 
+- A release: raise the version in `cell.yaml` **before** the tag – v0.1.25 was tagged without and has no image.
+
 Office is an app of eigen-platform: `cell.yaml` (an `App` of `cell.internal/v1alpha1`) declares
 what it needs, the platform gives it as environment. Plan and the issue texts:
 `docs/plan-platform.md`. Not tested live on a cell – validated against the CRD (envtest dry run in
@@ -380,6 +382,21 @@ what was not sent):
 
 Not kept: files and uploads, agents' chats. Check: `bun run e2e:bundle` (`08-bundle`) – under Vite there is no
 worker. A Playwright route that answers itself does so offline too: let it abort meanwhile.
+
+## Language – German or English (2026-12-28, the user's call)
+
+- The German text is the key: `t('Seite {{value}} von {{number}}', { value, number })`
+  (`apps/web/src/lib/i18n.ts`, i18next), its English in `locales/en.json`. **New text in the UI goes
+  through `t()` and gets its English there** – `i18n.test.ts` names what is missing. One German word for
+  two things: `{ context: 'stroke' }`, kept as `Breit_stroke`. Dates and numbers: `locale`, never `'de-DE'`.
+- German by default. Chosen at the side bar's foot (`shell/LanguageButton.tsx`) or in „Darstellung“, kept in
+  this browser (`slider.language`); the page loads anew, since a module's constants are translated once.
+- The server and the schemas of `@slider/shared` speak German; the web puts it into English
+  (`said()`, `locales/en-server.json`, `{{v1}}` for what is put in) as an error comes in
+  (`api-client.ts`) and where a stored reason shows. A text not in there stays German.
+- German stays: what the server writes itself (push messages, mails, the export, what an agent is told),
+  and what people named or wrote.
+- The emoji picker's words: `public/emoji/18/{de,en}`, one cut of emojibase-data for both.
 
 ## What made movements stutter (measured 2026-12-27, production build, 4× slowed CPU)
 
@@ -2254,7 +2271,7 @@ list is asked anew each time „Zuletzt“ opens.
   right click, long press, „Mehr“) – the browser's own menu stays on marked words, links and
   pictures; any emoji as a reaction (`chat_reactions.kind` is the emoji itself since 0222,
   `isEmoji`). The picker's names and search words are ours, not a CDN's:
-  `apps/web/public/emoji/18/de` (emojibase-data, trimmed) – new data goes into a new folder number
+  `apps/web/public/emoji/18/{de,en}` (emojibase-data, trimmed) – new data goes into a new folder number
   (`emojibaseUrl` in `components/ui/emoji-picker.tsx`), frimousse keeps it in localStorage.
   „Gelesen“ under one's last message: `ChatMessagePage.reads` + the live event `read`.
   „Weiterleiten“ (`POST /chat/messages/:id/forward`, `chat_messages.forwarded`, 0224): files

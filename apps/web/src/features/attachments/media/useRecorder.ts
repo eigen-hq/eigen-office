@@ -18,6 +18,7 @@ import {
 import { holdReload } from '@/lib/app-version';
 import { describeError, describeScreenError } from './lib/recorder-errors';
 import { composeScreenAndCamera } from './lib/screen-compositor';
+import { t } from '@/lib/i18n';
 
 /** A finished recording, ready to send. */
 export interface Recording {
@@ -95,7 +96,7 @@ export function useRecorder(
     !canRecord()
       ? {
           status: 'error',
-          message: 'Aufnehmen geht nur über https (oder localhost) in einem aktuellen Browser.',
+          message: t('Aufnehmen geht nur über https (oder localhost) in einem aktuellen Browser.'),
         }
       : previewsCamera || autoStart
         ? { status: 'requesting' }
@@ -196,7 +197,7 @@ export function useRecorder(
         source === 'both' && !recordsBareScreen() ? composeScreenAndCamera(display, base) : null;
     } catch {
       stopDisplay();
-      setState({ status: 'error', message: 'Bildschirm teilen ist fehlgeschlagen.' });
+      setState({ status: 'error', message: t('Bildschirm teilen ist fehlgeschlagen.') });
       return null;
     }
     screenRef.current = () => {
@@ -282,7 +283,7 @@ export function useRecorder(
           if (blob.size === 0) {
             setState({
               status: 'error',
-              message: 'Die Aufnahme ist leer. Bitte erneut versuchen.',
+              message: t('Die Aufnahme ist leer. Bitte erneut versuchen.'),
             });
             return;
           }

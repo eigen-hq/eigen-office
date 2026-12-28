@@ -19,11 +19,12 @@ import {
   VideoCameraIcon,
   XIcon,
 } from '@phosphor-icons/react';
+import { said, t } from '@/lib/i18n';
 
 /** Where a meeting is held, as one says it: a conversation by name, a link by its host. */
 function meetingPlace(meeting: EventMeeting, channel: ChatChannel | undefined): string {
   if (meeting.kind === 'link') return hostOf(meeting.url);
-  return channel ? `Anruf in ${channel.name}` : 'Anruf';
+  return channel ? t('Anruf in {{name}}', { name: channel.name }) : t('Anruf');
 }
 
 /** The meeting picker's „Kein Meeting“ and the link one has – no conversation's id (`c:…`). */
@@ -134,7 +135,7 @@ function JoinMeeting({ meeting }: { meeting: EventMeeting }) {
     return (
       <Button onPress={() => openMeetingLink(meeting.url)}>
         <VideoCameraIcon data-icon="inline-start" />
-        Beitreten
+        {t('Beitreten')}
       </Button>
     );
   }
@@ -144,7 +145,7 @@ function JoinMeeting({ meeting }: { meeting: EventMeeting }) {
     return (
       <Button variant="secondary" onPress={() => setExpanded(true)}>
         <PhoneIcon data-icon="inline-start" />
-        Im Anruf
+        {t('Im Anruf')}
       </Button>
     );
   }
@@ -154,7 +155,7 @@ function JoinMeeting({ meeting }: { meeting: EventMeeting }) {
       onPress={() => void client.join(meeting.channelId, { video: true })}
     >
       <VideoCameraIcon data-icon="inline-start" />
-      Beitreten
+      {t('Beitreten')}
     </Button>
   );
 }
@@ -197,7 +198,7 @@ export function MeetingField({
     const url = /^[a-z][\w+.-]*:/i.test(text) ? text : `https://${text}`;
     const parsed = meetingUrlSchema.safeParse(url);
     if (!parsed.success)
-      return ui.notify(parsed.error.issues[0]?.message ?? 'Kein Link.', 'danger');
+      return ui.notify(said(parsed.error.issues[0]?.message ?? 'Kein Link.'), 'danger');
     if (meeting?.kind !== 'link' || meeting.url !== parsed.data) {
       onChange({ kind: 'link', url: parsed.data });
     }
@@ -215,17 +216,17 @@ export function MeetingField({
       (made) => onChange({ kind: 'call', channelId: made.id }),
       (error: Error) => ui.notify(error.message, 'danger'),
     );
-  const label = meeting ? meetingPlace(meeting, channel) : 'Kein Meeting';
+  const label = meeting ? meetingPlace(meeting, channel) : t('Kein Meeting');
 
   // Nothing to pick where no call may be set (a mailbox's calendar): its link comes as the place.
   if (!meeting && (!canEdit || !callsAllowed)) return null;
   return (
     <>
-      <PanelFact label="Meeting" control>
+      <PanelFact label={t('Meeting')} control>
         <Picker
           wide
           fluid
-          label={`Meeting: ${label}`}
+          label={t('Meeting: {{label}}', { label })}
           disabled={!canEdit}
           trigger={
             <>
@@ -266,7 +267,7 @@ export function MeetingField({
             const first = channels[0] ? `c:${channels[0].id}` : others[0] && `p:${others[0].id}`;
             return (
               <PickList
-                label="Meeting"
+                label={t('Meeting')}
                 picked={[current]}
                 onPick={pick}
                 className="max-h-96"
@@ -275,8 +276,8 @@ export function MeetingField({
                     ? {
                         value: filter,
                         onChange: setFilter,
-                        label: 'Wo angerufen wird',
-                        placeholder: 'Bereich, Gruppe oder Person …',
+                        label: t('Wo angerufen wird'),
+                        placeholder: t('Bereich, Gruppe oder Person …'),
                         // Typed: the first hit (the Autocomplete moves to it); else nothing.
                         onEnter: () => {
                           if (words && first) pick(first);
@@ -290,7 +291,7 @@ export function MeetingField({
                 }
               >
                 {/* Searched, only the hits: the first of them is what ↵ takes. */}
-                {!words && <PickItem id={NONE} label="Kein Meeting" icon={<XIcon />} />}
+                {!words && <PickItem id={NONE} label={t('Kein Meeting')} icon={<XIcon />} />}
                 {!words && meeting?.kind === 'link' && (
                   <PickItem id={LINK} label={hostOf(meeting.url)} icon={<LinkSimpleIcon />} />
                 )}
@@ -326,7 +327,7 @@ export function MeetingField({
         )}
       </PanelFact>
       {linkShown && (
-        <PanelFact label="Link" control>
+        <PanelFact label={t('Link')} control>
           <Input
             value={typing ?? (meeting?.kind === 'link' ? meeting.url : '')}
             readOnly={!canEdit}
@@ -340,7 +341,7 @@ export function MeetingField({
             }}
             inputMode="url"
             placeholder="https://zoom.us/j/…"
-            aria-label="Link zum Meeting"
+            aria-label={t('Link zum Meeting')}
             className="min-w-0 flex-1"
           />
         </PanelFact>

@@ -14,6 +14,7 @@ import { PersonProfile } from './PersonProfile';
 import { ContactProfile } from './ContactProfile';
 import { useEscapeToClose } from '@/hooks/use-escape-to-close';
 import { InlineButton } from '@/components/ui/link';
+import { t } from '@/lib/i18n';
 
 type ProfileKind = 'person' | 'agent' | 'contact';
 
@@ -70,7 +71,7 @@ export function ProfileButton({
   return (
     // React Aria's button without shadcn's box: the picture is what one presses.
     <InlineButton
-      aria-label={`Profil von ${name}`}
+      aria-label={t('Profil von {{name}}', { name })}
       aria-pressed={shown?.kind === kind && shown.id === id}
       onPress={() => toggle(kind, id)}
       className={cn('flex shrink-0 hover:opacity-80', className)}
@@ -84,7 +85,11 @@ export function ProfileButton({
 function Nobody({ message, onClose }: { message: string; onClose: () => void }) {
   return (
     <>
-      <PanelHead closeLabel="Profil schließen (Esc)" title="Nicht gefunden" onClose={onClose} />
+      <PanelHead
+        closeLabel={t('Profil schließen (Esc)')}
+        title={t('Nicht gefunden')}
+        onClose={onClose}
+      />
       <PanelBody>
         <PanelNote>{message}</PanelNote>
       </PanelBody>
@@ -129,7 +134,7 @@ function ContactBody({
   if (contacts.data || contacts.isError)
     return (
       <Nobody
-        message={contacts.error?.message ?? 'Diesen Kontakt gibt es nicht (mehr).'}
+        message={contacts.error?.message ?? t('Diesen Kontakt gibt es nicht (mehr).')}
         onClose={onClose}
       />
     );
@@ -159,7 +164,7 @@ export function ProfilePanel() {
     <>
       <PanelPresence loading={loading}>
         {shown && !loading && (
-          <SidePanel aria-label="Profil" onClose={close}>
+          <SidePanel aria-label={t('Profil')} onClose={close}>
             {shown.kind === 'agent' ? (
               <AgentBody
                 key={shown.id}

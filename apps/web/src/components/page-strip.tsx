@@ -10,6 +10,7 @@ import {
 } from '@/components/ui/carousel';
 import { SWIPE_QUIET_MS, useMotionTiming, wheelX } from '@/components/motion';
 import { Skeleton } from '@/components/ui/skeleton';
+import { t } from '@/lib/i18n';
 
 /**
  * A file's pages one at a time – shadcn's carousel (Embla): dragged or swiped, stepped with the
@@ -72,7 +73,7 @@ export function PageStrip({
 
   return (
     <section
-      aria-label="Vorschau"
+      aria-label={t('Vorschau')}
       className="flex max-w-full flex-col gap-2"
       style={
         maxHeight
@@ -94,18 +95,18 @@ export function PageStrip({
           event.preventDefault();
           turn();
         }}
-        aria-roledescription="Seiten"
-        aria-label={`Seite ${current + 1} von ${count}`}
+        aria-roledescription={t('Seiten')}
+        aria-label={t('Seite {{value}} von {{number}}', { value: current + 1, number: count })}
         className="group overflow-hidden"
       >
         <CarouselContent>
           {Array.from({ length: count }, (_, index) => (
-            <CarouselItem key={index} aria-roledescription="Seite">
+            <CarouselItem key={index} aria-roledescription={t('Seite')}>
               <Page
                 src={pageSrc(index)}
                 under={index === 0 ? small : null}
                 ratio={ratio}
-                label={`Seite ${index + 1}`}
+                label={t('Seite {{value}}', { value: index + 1 })}
                 onShape={index === 0 ? onShape : undefined}
               />
             </CarouselItem>
@@ -115,14 +116,14 @@ export function PageStrip({
           <>
             <CarouselPrevious
               excludeFromTabOrder
-              aria-label="Vorige Seite"
-              title="Vorige Seite"
+              aria-label={t('Vorige Seite')}
+              title={t('Vorige Seite')}
               className={cn(STEP, 'left-2')}
             />
             <CarouselNext
               excludeFromTabOrder
-              aria-label="Nächste Seite"
-              title="Nächste Seite"
+              aria-label={t('Nächste Seite')}
+              title={t('Nächste Seite')}
               className={cn(STEP, 'right-2')}
             />
           </>
@@ -130,7 +131,7 @@ export function PageStrip({
       </Carousel>
       {counted && count > 1 && (
         <p className="text-center text-xs text-muted-foreground tabular-nums">
-          Seite {current + 1} von {count}
+          {t('Seite')} {current + 1} {t('von')} {count}
         </p>
       )}
     </section>

@@ -1,41 +1,42 @@
+import { locale, t } from '@/lib/i18n';
 /** German UI copy helpers – short, relative, like the Figma design ("vor 5 Min.", "gestern"). */
 
 const MINUTE = 60_000;
 const HOUR = 60 * MINUTE;
 export const DAY = 24 * HOUR;
 
-const shortDate = new Intl.DateTimeFormat('de-DE', { day: 'numeric', month: 'short' });
-export const longDate = new Intl.DateTimeFormat('de-DE', {
+const shortDate = new Intl.DateTimeFormat(locale, { day: 'numeric', month: 'short' });
+export const longDate = new Intl.DateTimeFormat(locale, {
   day: 'numeric',
   month: 'short',
   year: 'numeric',
 });
 /** „Montag, 3. Oktober“ */
-export const dayFormat = new Intl.DateTimeFormat('de-DE', {
+export const dayFormat = new Intl.DateTimeFormat(locale, {
   weekday: 'long',
   day: 'numeric',
   month: 'long',
 });
 /** „Montag, 3. Oktober 2025“ */
-export const fullDayFormat = new Intl.DateTimeFormat('de-DE', {
+export const fullDayFormat = new Intl.DateTimeFormat(locale, {
   weekday: 'long',
   day: 'numeric',
   month: 'long',
   year: 'numeric',
 });
-const time = new Intl.DateTimeFormat('de-DE', { hour: '2-digit', minute: '2-digit' });
-const dateTime = new Intl.DateTimeFormat('de-DE', { dateStyle: 'medium', timeStyle: 'short' });
+const time = new Intl.DateTimeFormat(locale, { hour: '2-digit', minute: '2-digit' });
+const dateTime = new Intl.DateTimeFormat(locale, { dateStyle: 'medium', timeStyle: 'short' });
 
 export function formatRelativeTime(iso: string, now: Date = new Date()): string {
   const date = new Date(iso);
   const diff = now.getTime() - date.getTime();
 
-  if (diff < MINUTE) return 'jetzt';
-  if (diff < HOUR) return `vor ${Math.floor(diff / MINUTE)} Min.`;
-  if (diff < DAY) return `vor ${Math.floor(diff / HOUR)} Std.`;
-  if (diff < 2 * DAY) return 'gestern';
-  if (diff < 7 * DAY) return `vor ${Math.floor(diff / DAY)} Tagen`;
-  if (diff < 14 * DAY) return 'vor 1 Woche';
+  if (diff < MINUTE) return t('jetzt');
+  if (diff < HOUR) return t('vor {{floor}} Min.', { floor: Math.floor(diff / MINUTE) });
+  if (diff < DAY) return t('vor {{floor}} Std.', { floor: Math.floor(diff / HOUR) });
+  if (diff < 2 * DAY) return t('gestern');
+  if (diff < 7 * DAY) return t('vor {{floor}} Tagen', { floor: Math.floor(diff / DAY) });
+  if (diff < 14 * DAY) return t('vor 1 Woche');
   return formatDay(date, now);
 }
 
@@ -67,7 +68,7 @@ export const withCount = (label: string, count: number, selected: number) =>
  * storage drew it at every fold.
  */
 const sizeNumber = [0, 1].map(
-  (digits) => new Intl.NumberFormat('de-DE', { maximumFractionDigits: digits }),
+  (digits) => new Intl.NumberFormat(locale, { maximumFractionDigits: digits }),
 ) as [Intl.NumberFormat, Intl.NumberFormat];
 
 /**

@@ -11,6 +11,7 @@ import {
 import { useBarMenu } from '@/lib/path-end';
 import { useCalendarGroups } from './CalendarList';
 import { colorOf, TODOS } from './entries';
+import { t } from '@/lib/i18n';
 
 /**
  * „Filter“ as Aufgaben's and Post's (`TodoFilter`): the calendars shown, each with its colour, and
@@ -48,8 +49,8 @@ export function CalendarFilter({
       ? [
           {
             key: TODOS,
-            title: 'Weiteres',
-            rows: [{ id: TODOS, name: 'Aufgaben', mark: <ListChecksIcon /> }],
+            title: t('Weiteres'),
+            rows: [{ id: TODOS, name: t('Aufgaben'), mark: <ListChecksIcon /> }],
           },
         ]
       : []),
@@ -57,13 +58,15 @@ export function CalendarFilter({
   const barMenu = useBarMenu();
   const dropped = parts.flatMap((part) => part.rows).filter((row) => hidden.has(row.id));
   const named =
-    dropped.length > 0 ? `Filter: ohne ${dropped.map((row) => row.name).join(', ')}` : null;
+    dropped.length > 0
+      ? t('Filter: ohne {{map}}', { map: dropped.map((row) => row.name).join(', ') })
+      : null;
   return (
     <DropdownMenuTrigger>
       <PageAction
         icon={<FunnelIcon />}
-        label={named ?? 'Filtern'}
-        word="Filter"
+        label={named ?? t('Filtern')}
+        word={t('Filter')}
         on={named !== null}
         className="shrink-0"
       />

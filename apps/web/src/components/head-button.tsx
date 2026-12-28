@@ -3,6 +3,7 @@ import { Button, LinkButton } from '@/components/ui/button';
 import { useMediaQuery } from '@/hooks/use-media-query';
 import { BottomNavAction } from '@/components/ui/bottom-nav';
 import { PHONE_QUERY, useInBar } from '@/lib/path-end';
+import { t } from '@/lib/i18n';
 
 type HeadButtonProps = {
   label: string;
@@ -26,7 +27,7 @@ type HeadButtonProps = {
 export function HeadButton({
   label,
   // „Neue Aufgabe“, „Neuer Termin“: its sign says what.
-  word = /^Neue[rs]? /.test(label) ? 'Neu' : label,
+  word = /^(Neue[rs]?|New) /.test(label) ? t('Neu') : label,
   icon: Icon,
   first,
   tight,

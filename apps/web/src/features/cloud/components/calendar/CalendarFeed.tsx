@@ -7,8 +7,13 @@ import { ConfirmDialog } from '@/components/confirm-dialog';
 import { ActionMenu } from '@/components/action-menu';
 import { SettingRow } from '@/components/settings';
 import { ArrowClockwiseIcon, CheckIcon, CopyIcon } from '@phosphor-icons/react';
+import { t } from '@/lib/i18n';
 
-const COPY_LABELS = { idle: 'Link kopieren', copied: 'Kopiert', failed: 'Nicht kopiert' } as const;
+const COPY_LABELS = {
+  idle: t('Link kopieren'),
+  copied: t('Kopiert'),
+  failed: t('Nicht kopiert'),
+} as const;
 
 /**
  * „Kalender abonnieren“ under Post's „Einstellungen“ › „Kalender“: one's private calendar and one's areas'
@@ -25,8 +30,8 @@ export function CalendarFeed() {
   return (
     <>
       <SettingRow
-        label="Kalender abonnieren"
-        hint="Privat und deine Bereiche in Apple- oder Google-Kalender, dort zum Ansehen."
+        label={t('Kalender abonnieren')}
+        hint={t('Privat und deine Bereiche in Apple- oder Google-Kalender, dort zum Ansehen.')}
       >
         <div className="flex items-center gap-1.5">
           <Button
@@ -36,7 +41,7 @@ export function CalendarFeed() {
               if (feed) window.location.href = feed.url.replace(/^https?:/, 'webcal:');
             }}
           >
-            Abonnieren
+            {t('Abonnieren')}
           </Button>
           <Button
             variant="ghost"
@@ -52,10 +57,10 @@ export function CalendarFeed() {
             <span className="max-sm:sr-only">{COPY_LABELS[state]}</span>
           </Button>
           <ActionMenu
-            label="Aktionen für das Abo"
+            label={t('Aktionen für das Abo')}
             actions={[
               {
-                label: 'Neuer Link',
+                label: t('Neuer Link'),
                 icon: <ArrowClockwiseIcon />,
                 onSelect: () => setRenewing(true),
               },
@@ -64,14 +69,18 @@ export function CalendarFeed() {
         </div>
       </SettingRow>
       <p role="status" className="sr-only">
-        {state === 'copied' ? 'Link kopiert' : state === 'failed' ? 'Kopieren fehlgeschlagen' : ''}
+        {state === 'copied'
+          ? t('Link kopiert')
+          : state === 'failed'
+            ? t('Kopieren fehlgeschlagen')
+            : ''}
       </p>
       {renewing && (
         <ConfirmDialog
           onClose={() => setRenewing(false)}
-          title="Neuen Link erstellen?"
-          description="Wo der bisherige Link abonniert ist, kommen dann keine Termine mehr an."
-          confirmLabel="Neuer Link"
+          title={t('Neuen Link erstellen?')}
+          description={t('Wo der bisherige Link abonniert ist, kommen dann keine Termine mehr an.')}
+          confirmLabel={t('Neuer Link')}
           confirmIcon={ArrowClockwiseIcon}
           pending={renew.isPending}
           onConfirm={() =>

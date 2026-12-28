@@ -26,14 +26,15 @@ import { CloudPage } from './components/CloudPage';
 import { CalendarSettings } from './components/calendar/CalendarSettings';
 import { useCloud } from './hooks/useCloud';
 import { PageTools } from '@/features/workspaces';
+import { t } from '@/lib/i18n';
 
 /** The tab in its address (`?tab=signaturen`): „Postfächer“ without. */
 const TAB_PARAM = 'tab';
 const TABS = [
-  { value: 'postfaecher', label: 'Postfächer', icon: EnvelopeSimpleIcon },
-  { value: 'kalender', label: 'Kalender', icon: CalendarBlankIcon },
-  { value: 'signaturen', label: 'Signaturen', icon: SignatureIcon },
-  { value: 'automatisch', label: 'Automatisch', icon: LightningIcon },
+  { value: 'postfaecher', label: t('Postfächer'), icon: EnvelopeSimpleIcon },
+  { value: 'kalender', label: t('Kalender'), icon: CalendarBlankIcon },
+  { value: 'signaturen', label: t('Signaturen'), icon: SignatureIcon },
+  { value: 'automatisch', label: t('Automatisch'), icon: LightningIcon },
 ] as const;
 type Tab = (typeof TABS)[number]['value'];
 
@@ -66,21 +67,21 @@ export function Component() {
     setParams(next === 'postfaecher' ? {} : { [TAB_PARAM]: next }, { replace: true });
   return (
     <CloudPage
-      docTitle="Einstellungen"
-      title="Einstellungen"
+      docTitle={t('Einstellungen')}
+      title={t('Einstellungen')}
       cover={PAGE_COVERS.mail}
       crumbs={[
-        { label: 'Post', to: routes.cloudMail(ui.workspace.id) },
-        { label: 'Einstellungen' },
+        { label: t('Post'), to: routes.cloudMail(ui.workspace.id) },
+        { label: t('Einstellungen') },
       ]}
       // The gear where Post has it (the user, 2026-12-20): back to Post.
       actions={
         <ActionMenu
-          label="Einstellungen"
+          label={t('Einstellungen')}
           triggerIcon={GearSixIcon}
           actions={[
             {
-              label: 'Post',
+              label: t('Post'),
               icon: <MailboxIcon />,
               onSelect: () => navigate(routes.cloudMail(ui.workspace.id)),
             },
@@ -91,11 +92,11 @@ export function Component() {
         // The tabs, and at the right end „Neues Postfach“ or „Neue Signatur“ – where Post has „Neue
         // Mail“ (the user, 2026-12-20).
         <div className="flex min-w-0 shrink-0 items-center gap-2">
-          <SegmentedControl label="Einstellungen" value={tab} onChange={go} segments={TABS} />
+          <SegmentedControl label={t('Einstellungen')} value={tab} onChange={go} segments={TABS} />
           {oneOrAll && (
             <PageTools inHead>
               <SegmentedControl
-                label="Postfach"
+                label={t('Postfach')}
                 value={view.all ? ALL_MAILBOXES : (view.account?.id ?? ALL_MAILBOXES)}
                 onChange={(id) =>
                   setParams(
@@ -106,7 +107,7 @@ export function Component() {
                   )
                 }
                 segments={[
-                  { value: ALL_MAILBOXES, label: 'Alle' },
+                  { value: ALL_MAILBOXES, label: t('Alle') },
                   ...(view.accounts ?? []).map((account) => ({
                     value: account.id,
                     label: view.labels.get(account.id) ?? account.address,
