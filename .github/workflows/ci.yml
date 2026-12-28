@@ -141,6 +141,8 @@ jobs:
         uses: actions/upload-artifact@v4
         with:
           name: playwright-report-${{ matrix.id }}
+          # Run again after a failure, it has that name already.
+          overwrite: true
           path: |
             e2e/.report
             e2e/.results

@@ -10,7 +10,7 @@ edits, access boundaries, corrupted documents and concurrency.
 ```sh
 bun run test               # all Vitest projects (CI: API split in 5 via scripts/api-test-group.ts)
 bun run e2e                # Playwright, dev server
-bun run e2e:bundle         # Playwright, production bundle (+ service worker, „without a connection“), three files at once
+bun run e2e:bundle         # Playwright, production bundle (+ service worker, „without a connection“), two files at a time
 bun run e2e:slow           # e2e:bundle with slowed pages and late answers: before a push
 bunx vitest list --no-staticParse --json                     # inventory incl. each variant
 bunx playwright test -c e2e/playwright.config.ts --list
@@ -32,11 +32,12 @@ TEST_DATABASE_URL=… bun run test --project api apps/api/test/postgres.test.ts 
 - Every e2e test, and every second try in CI, starts on an empty instance of its own (`e2e/office.ts`,
   the `office` fixture): a spec makes what it needs itself.
 - Red on GitHub, green here: a test that goes on before the page is ready. `bun run e2e:slow`
-  (`e2e/slow.ts`: every page's CPU 6× slower, every answer 0.2 s later) shows many of these, not
-  each one every time (tried on undone fixes, 2026-12-28; the efficiency cores by `taskpolicy -b`
-  showed fewer). First look whether the app itself loses something: that day two did – letters
-  typed while a Startseite is made, a planned message edited at once. Then let the test wait for
-  what a person would see, never a fixed time.
+  (`e2e/slow.ts`: every page's CPU 6× slower, every answer 0.2 s later) shows some of these, no
+  proof that GitHub stays green: of four fixes undone for a trial (2026-12-28) it showed one, in
+  about every third run. It did find four other hasty spots and two losses in the app itself –
+  letters typed while a Startseite is made, a planned message edited at once. So first look whether
+  the app loses something; then let the test wait for what a person would see, never a fixed time.
+  Hung on a click for minutes: was the Mac asleep (`pmset -g log`)?
 
 ## Release
 

@@ -23,9 +23,9 @@ export default defineConfig({
   testDir: './specs',
   outputDir: './.results',
   // Under Vite one after another (its proxy knows one API). The build served by the API itself:
-  // files side by side – in CI each has a machine of its own instead (`ci.yml`, --shard).
+  // two files at a time – in CI each has a machine of its own instead (`ci.yml`, --shard).
   fullyParallel: false,
-  workers: BUNDLE && !CI ? 3 : 1,
+  workers: BUNDLE && !CI ? 2 : 1,
   forbidOnly: CI,
   retries: CI ? 1 : 0,
   timeout: 60_000,

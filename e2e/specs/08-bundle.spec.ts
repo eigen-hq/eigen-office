@@ -193,6 +193,8 @@ test.describe('without a connection', () => {
     await shot(page, 'offline-note');
     // One deleted before the server had it: into the „Papierkorb“ there.
     await page.getByRole('row', { name: 'Neue Notiz' }).click();
+    // The note before stands there until the new one is ready.
+    await expect(body).not.toContainText('Zahnbürste');
     await body.click();
     await page.keyboard.type('Verworfen');
     const dropped = page.getByRole('row', { name: /Verworfen/ });
