@@ -1,9 +1,10 @@
 import { Navigate, useLocation, useParams, useSearchParams } from 'react-router';
-import { useCloudNode } from '@/lib/api';
+import { useCloudNode, usePageCard } from '@/lib/api';
 import { routes } from '@/lib/routes';
 import type { Crumb } from './components/CloudPage';
 import { PageScreen } from './components/PageScreen';
 import { useCloud } from './hooks/useCloud';
+import { placeCover } from './hooks/useScopeCover';
 import { areaTrail, filesTrail } from './lib/areas';
 import { isNoteIn, NEW_PAGE_PARAM } from './lib/pages';
 
@@ -20,6 +21,8 @@ export function Component() {
   const areas = ui.home?.areas ?? [];
   const detail = useCloudNode(workspace.id, pageId);
   const node = detail.data?.node;
+  // Its own picture, else its area's – none until that is known: it would change at once.
+  const card = usePageCard(workspace.id, pageId).data;
   const area = detail.data?.area ?? null;
   // The folders it lies in, from the top; the page itself is not one of them.
   const folders = (detail.data?.path ?? []).filter((each) => each.id !== pageId);
@@ -64,6 +67,7 @@ export function Component() {
         areaId: node?.areaId ?? null,
         parentId: node?.parentId ?? null,
       }}
+      cover={card ? (card.cover ?? placeCover(ui.home, card.areaId)) : null}
       crumbs={node ? crumbs : undefined}
       barRow={
         area && !area.top

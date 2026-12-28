@@ -1,7 +1,6 @@
 import { useNavigate } from 'react-router';
 import {
   ArrowSquareOutIcon,
-  CardsIcon,
   LinkSimpleIcon,
   RectangleIcon,
   SquareIcon,
@@ -12,9 +11,8 @@ import { usePageMayEdit, usePageNode } from './useBlockPick';
 
 const LOOKS = [
   { look: 'link', label: 'Link', icon: <LinkSimpleIcon /> },
-  { look: 'small', label: 'Kleines Widget', icon: <SquareIcon /> },
+  { look: 'small', label: 'Widget', icon: <SquareIcon /> },
   { look: 'wide', label: 'Breites Widget', icon: <RectangleIcon /> },
-  { look: 'large', label: 'Großes Widget', icon: <CardsIcon /> },
 ] as const satisfies readonly { look: PageLook; label: string; icon: React.ReactNode }[];
 
 /**

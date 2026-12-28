@@ -689,21 +689,31 @@ export const usePageCard = (workspaceId: string, nodeId: string | null) =>
 
 /** A page's own picture, set as an area's (`useSetCloudAreaCover`). */
 export function useSetPageCover(workspaceId: string) {
-  const queryClient = useQueryClient();
+  const { queryClient, patch } = useListPatch(workspaceId);
   const keyOf = (id: string) => cloudKeys.card(workspaceId, id);
-  const put = (id: string, cover: CloudPageCard['cover']) =>
+  // The notes' lists have it too (`CloudNode.cover`).
+  const inLists = (id: string, cover: CloudPageCard['cover']) =>
+    patch((node) => (node.id === id ? { ...node, cover } : node));
+  const put = (id: string, cover: CloudPageCard['cover']) => {
     queryClient.setQueryData<CloudPageCard>(keyOf(id), (card) => card && { ...card, cover });
+    inLists(id, cover);
+  };
   return useMutation({
     mutationFn: ({ id, file, preset }: CoverInput) =>
       sendCover(`/cloud/nodes/${id}/cover`, { file, preset }),
     onMutate: async ({ id, file, preset }) => {
-      await queryClient.cancelQueries({ queryKey: keyOf(id) });
+      await Promise.all([
+        queryClient.cancelQueries({ queryKey: keyOf(id) }),
+        queryClient.cancelQueries({ queryKey: cloudKeys.lists(workspaceId) }),
+      ]);
       const before = queryClient.getQueryData<CloudPageCard>(keyOf(id));
       if (preset || !file) put(id, shownAtOnce(preset));
       return { before };
     },
     onSuccess: (cover, { id }) => put(id, cover),
     onError: (_error, { id }, context) => queryClient.setQueryData(keyOf(id), context?.before),
+    // A list asked for meanwhile was cancelled, a refused picture still stands in them.
+    onSettled: () => queryClient.invalidateQueries({ queryKey: cloudKeys.lists(workspaceId) }),
   });
 }
 

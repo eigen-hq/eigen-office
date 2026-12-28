@@ -42,7 +42,16 @@ const nodeOf = (id: string, make: PageToMake): CloudNode => ({
   shared: { people: 0, link: false },
   deleted: null,
   access: 'edit',
+  // A note is told by the folder it lies in (`isNoteIn`), made with it.
+  location: {
+    areaId: make.areaId ?? null,
+    areaName: null,
+    areaColor: null,
+    folders: foldersOf(make),
+  },
 });
+/** By its name alone: there is no such folder here yet, or its id is not known. */
+const foldersOf = ({ path }: PageToMake) => (path ? [{ id: `waiting:${path}`, name: path }] : []);
 
 /** What is kept of the page, while the server has no file of it. */
 function waiting(id: string) {
@@ -58,16 +67,13 @@ export function waitingPage(id: string): CloudNode | null {
   return found && !found.kept.trash ? nodeOf(id, found.make) : null;
 }
 
-/** The folders on the way to where it goes, made with it. */
-export const waitingPath = (id: string): string | undefined => waiting(id)?.make.path;
-
 export function waitingDetail(id: string): CloudNodeDetail | null {
   const node = waitingPage(id);
   return (
     node && {
       node,
       area: null,
-      path: [],
+      path: node.location?.folders ?? [],
       versions: [],
       shares: [],
       audience: { kind: 'owner', count: 1 },
@@ -78,7 +84,7 @@ export function waitingDetail(id: string): CloudNodeDetail | null {
 
 export function waitingCard(id: string): CloudPageCard | null {
   const node = waitingPage(id);
-  return node && { name: node.name, cover: null, canEdit: false };
+  return node && { name: node.name, areaId: node.areaId, cover: null, canEdit: false };
 }
 
 /** A page just made, as opening it says: what stands on it is its shared document's. */

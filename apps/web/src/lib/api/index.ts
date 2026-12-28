@@ -15,7 +15,7 @@ export * from './workspace-emoji';
 export * from './status';
 export * from './workspaces';
 export * from './writer';
-export { waitingPage, waitingPath } from './waiting-pages';
+export { waitingPage } from './waiting-pages';
 export * from './chat';
 export * from './mail';
 export * from './todos';

@@ -1875,7 +1875,8 @@ list is asked anew each time „Zuletzt“ opens.
   the trash, a click opens nothing) in its first row, search, the places as a filter (`PlaceFilter`, `?von=`; the user, 2026-12-26: as the title „Alle“
   over an open note said nothing) and order under them, „Neue Notiz“ at its foot; on a phone (`PHONE_QUERY`) search, „Neu“ and filter in the dock,
   the order in the head (the user, 2026-12-27) –,
-  the head beside it: the picture of the place filtered by (`useScopeCover`), the open note's area as title – a click
+  the head beside it: the open note's own picture, else its area's (`placeCover`; without one open that
+  of the place filtered by, `useScopeCover`), the open note's area as title – a click
   moves the note to another (`TitleChoice`, the user, 2026-12-26; an unwritten one is made there;
   a filtered list goes along to the new place; `NotesPage` `putInto`), words alone where one may not –, the
   open note's tools. One's own pages moved or copied to no area go into „Notizen“ (`targetOf` in
@@ -1905,7 +1906,10 @@ list is asked anew each time „Zuletzt“ opens.
   1.2 s after typing stands still beside the list; none in the trash; the open one's row reads name and
   words from the page itself as it is typed, `lib/open-note.ts`), the last changed first;
   the details by a right click. `OpensHere` opens a note there directly, `PagePage` sends one
-  opened elsewhere. (A `Composer` under three times as wide as its tools puts them in „Mehr“.)
+  opened elsewhere (a chat, the search) to its area's tab. Two ways lead to a note, „Notizen“ and
+  „Bereiche“ (the user, 2026-12-28): what opens from the open one – a link, a widget,
+  `{{unterseiten}}`, a page made with „/Seite“ – stays on the way one came, and so do the
+  breadcrumbs: `PagePlace.noteHref` from `NotesView`; from an area's page `noteInAreas`. (A `Composer` under three times as wide as its tools puts them in „Mehr“.)
   No Startseite of its own (a `Startseite.md` there from before is one note; `PageScreen` keeps „Löschen“ off only an area's top one). Tried and
   dropped the same day: „Seiten“ (every place's Startseite as tabs – a second way to the areas)
   and a place „Privat“ shaped as an area. `/dateien/seiten` leads to „Notizen“, `?von=` a place
@@ -2041,13 +2045,15 @@ list is asked anew each time „Zuletzt“ opens.
   The lasso shows colours only while it holds something; over that the cursor is the open hand,
   closed while dragging (`data-ink-grab`).
 - **A page's own picture, and pages as widgets** (`PAGE_SCHEMA_VERSION` 4; the user, 2026-12-25):
-  „Bild“ in a page's ⋯ menu (who may write it; not a note beside its list, not a Startseite) – the
-  areas' pictures (`useCoverActions`), kept in `head_covers` as `page:<id>` without `userId`
-  (`services/cloud/page-covers.ts`), shown over its head. A right click on a page's link offers
-  „Zeigen als“: Link, Kleines (256px, a list's row), Breites (the page's width, both two rows high)
-  or Großes Widget (four rows), drawn as an area's row with that picture; also with „Ansehen“ in
+  „Bild“ in a page's ⋯ menu (who may write it; not a Startseite, which wears its area's), a note's
+  also in its row's menu (`NoteList`: beside its list it has no ⋯) – the areas' pictures (`useCoverActions`), kept in `head_covers` as `page:<id>` without `userId`
+  (`services/cloud/page-covers.ts`), shown over its head; without
+  one the picture of the area it lies in (`placeCover`; the user, 2026-12-28), also on its widget. The
+  pages' lists carry it (`CloudNode.cover`). A right click on a page's link offers „Zeigen als“: Link,
+  Widget (256px, a list's row) or Breites Widget (the page's width, both two rows high; a large one from
+  before 2026-12-28 is drawn wide), drawn as an area's row with that picture; also with „Ansehen“ in
   hand, for who may write. Out of a sentence it goes under its block. File: the link alone on its
-  line and `<!-- widget: small|wide|large -->` after it (node `pageCard`; other readers see the
+  line and `<!-- widget: small|wide -->` after it (node `pageCard`; other readers see the
   link). `features/pages` knows nothing of Cloud: `PageHost.LinkedPage` draws widget and menu, from
   `GET /cloud/nodes/:id/card` (never the node's detail, which marks it „Zuletzt“).
 - **Columns** (since `PAGE_SCHEMA_VERSION` 2): nodes `columns` > `column+` > `block+`. File syntax:

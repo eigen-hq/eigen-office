@@ -186,6 +186,19 @@ test.describe('without a connection', () => {
     await page.reload();
     await expect(body).toContainText('Zahnbürste und Buch');
     await shot(page, 'offline-note');
+    // One deleted before the server had it: into the „Papierkorb“ there.
+    await page.getByRole('row', { name: 'Neue Notiz' }).click();
+    await body.click();
+    await page.keyboard.type('Verworfen');
+    const dropped = page.getByRole('row', { name: /Verworfen/ });
+    await expect(dropped).toBeVisible();
+    await page.waitForTimeout(2500);
+    await dropped.click({ button: 'right' });
+    await page.getByRole('menuitem', { name: /Löschen/ }).click();
+    await expect(dropped).toHaveCount(0);
+    await page.goto(at.notes);
+    await expect(note).toBeVisible();
+    await expect(dropped).toHaveCount(0);
 
     // The to-dos: a new one among them.
     await page.goto(at.todos);
@@ -239,6 +252,13 @@ test.describe('without a connection', () => {
     // Its answer lost, it is sent again.
     await expect.poll(() => made, { timeout: 45_000 }).toBeGreaterThan(1);
     await expect.poll(notes).toEqual([['Packliste.md', true]]);
+    const trashed = async () => {
+      const { nodes } = (await (
+        await page.request.get(`${base}/cloud/nodes?scope=trash`)
+      ).json()) as { nodes: { name: string }[] };
+      return nodes.map(({ name }) => name);
+    };
+    await expect.poll(trashed, { timeout: 45_000 }).toEqual(['Verworfen.md']);
     await page.goto(at.notes);
     await expect(note).toHaveCount(1);
     await expect(body).toContainText('Zahnbürste und Buch');

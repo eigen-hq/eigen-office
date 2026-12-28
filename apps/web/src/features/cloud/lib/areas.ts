@@ -284,6 +284,23 @@ export function areaCover(
   return null;
 }
 
+/**
+ * A note's address on the way through „Bereiche“: in its area's tab „Notizen“, one's own in „Mein
+ * Bereich“'s. In no area (`top`), which has no page there: among all.
+ */
+export function noteInAreas(
+  workspaceId: string,
+  home: { areas: CloudArea[]; ownArea: CloudArea | null } | undefined,
+  note: { id: string; areaId: string | null },
+) {
+  const area = withOwnArea(home)?.find((each) =>
+    note.areaId === null ? each.personal : each.id === note.areaId,
+  );
+  return area
+    ? routes.cloudAreaNotes(workspaceId, area.id, note.id)
+    : routes.cloudNote(workspaceId, note.id);
+}
+
 /** The area a note lies in, the files in no area (`top`) too – none: one's own „Notizen“. */
 export const areaOfNote = (
   home: { areas: CloudArea[]; top: CloudArea | null } | undefined,

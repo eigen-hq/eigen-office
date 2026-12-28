@@ -49,6 +49,8 @@ export interface PageTarget {
 export interface LinkedPageProps {
   id: string;
   name: string;
+  /** Where it opens (`PageHost.linkTo`). */
+  href: string;
   size: PageCardSize | null;
   /** The box around the widget: its clicks and its menu's. */
   frame?: ComponentProps<'div'>;

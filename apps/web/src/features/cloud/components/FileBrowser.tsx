@@ -354,13 +354,18 @@ export function useAreaItem(area: CloudArea, selection: CloudItems, onOpen: () =
 }
 
 /** What a row, a tile and a column's row share: its menu, its look while picked or dropped onto. */
-export function useItem(node: CloudNode, selection: CloudItems) {
+export function useItem(
+  node: CloudNode,
+  selection: CloudItems,
+  /** Its menu, where a list adds to it (a note's „Bild“). */
+  actions?: () => readonly MenuAction[],
+) {
   const ui = useCloud();
   const queryClient = useQueryClient();
   const item = usePickedItem({
     id: node.id,
     name: node.name,
-    actions: () => ui.actionsFor([node]),
+    actions: actions ?? (() => ui.actionsFor([node])),
     selection,
   });
   const editable = cloudAccessAtLeast(node.access, 'edit') && !node.deleted;
@@ -623,10 +628,13 @@ export function ItemControls({
   node,
   className,
   menu = false,
+  actions,
 }: {
   node: CloudNode;
   className?: string;
   menu?: boolean;
+  /** As `useItem`'s. */
+  actions?: () => readonly MenuAction[];
 }) {
   const ui = useCloud();
   if (!menu && !node.deleted) return null;
@@ -650,7 +658,7 @@ export function ItemControls({
       {menu && (
         <ActionMenu
           label={`Aktionen für „${node.name}“`}
-          actions={ui.actionsFor([node])}
+          actions={actions?.() ?? ui.actionsFor([node])}
           className={rowDotsClass}
           triggerSize="icon-sm"
         />

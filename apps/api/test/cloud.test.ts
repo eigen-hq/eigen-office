@@ -1044,7 +1044,7 @@ describe('Cloud – the workspace’s files', () => {
       ((await (await cardOf(diary.node.id, anna.cookie)).json()) as { cover: unknown }).cover,
     ]).toMatchObject([
       200,
-      { name: 'Notizen.md', cover: { preset: 'wal-tag' }, canEdit: true },
+      { name: 'Notizen.md', areaId: null, cover: { preset: 'wal-tag' }, canEdit: true },
       404,
       404,
       400,

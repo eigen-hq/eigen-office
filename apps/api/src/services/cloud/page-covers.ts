@@ -41,10 +41,15 @@ export async function pageCard(
   const covers = await listCovers(deps, node.workspaceId, null, pageHead(node).head);
   return {
     name: node.name,
+    areaId: node.areaId,
     cover: covers[''] ?? null,
     canEdit: cloudAccessAtLeast(access, 'edit'),
   };
 }
+
+/** The pages' own pictures in a workspace, by their ids. */
+export const pageCovers = (deps: Pick<CloudDeps, 'db'>, workspaceId: string) =>
+  listCovers(deps, workspaceId, null, PAGE_HEAD);
 
 /** The page whose picture `userId` may change: who may write it. */
 async function coveredPage(deps: CloudDeps, userId: string, nodeId: string) {

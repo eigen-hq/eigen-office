@@ -1,8 +1,9 @@
+import type { CloudHome } from '@slider/shared';
 import { useLocation } from 'react-router';
 import { DEFAULT_COVER } from '@/features/chat';
 import { PAGE_COVERS } from '@/lib/page-covers';
 import { routes } from '@/lib/routes';
-import { areaCover, withOwnArea } from '../lib/areas';
+import { areaCover, areaOfNote, withOwnArea } from '../lib/areas';
 import { ALL_SCOPE, OWN_SCOPE, WORKSPACE_SCOPE } from '../lib/scopes';
 import { useCloud } from './useCloud';
 
@@ -13,6 +14,12 @@ const PAGES = [
   [routes.cloudFiles, PAGE_COVERS.files],
   [routes.cloudCalendar, PAGE_COVERS.calendar],
 ] as const;
+
+/** The picture a page or a note wears without one of its own (the user, 2026-12-28): its area's. */
+export function placeCover(home: CloudHome | undefined, areaId: string | null) {
+  const area = areaId === null ? home?.ownArea : areaOfNote(home, areaId);
+  return (area && areaCover(area, withOwnArea(home) ?? [])) ?? DEFAULT_COVER;
+}
 
 /**
  * The picture over an overview's head („Aufgaben“, „Notizen“) by the place open in it: the area's as

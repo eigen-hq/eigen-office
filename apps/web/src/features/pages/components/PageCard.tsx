@@ -22,6 +22,7 @@ export function PageCard({ id, name, size }: { id: string; name: string; size: P
     <LinkedPage
       id={id}
       name={name}
+      href={href}
       size={size}
       actions={actions}
       at={at}
