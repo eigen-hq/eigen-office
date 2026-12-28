@@ -193,6 +193,22 @@ describe('Cloud – the workspace’s files', () => {
     // Unless both are wanted.
     const both = await uploaded('Bericht.txt', 'daneben', { keepBoth: '1' });
     expect(both).toMatchObject({ created: true, node: { name: 'Bericht 2.txt' } });
+    // Its id given by the app: sent again after a lost answer (both at once too), it is there once –
+    // whatever it is called by then. Never another file's new version.
+    const named = { id: crypto.randomUUID(), keepBoth: '1' };
+    const twice = await Promise.all([
+      uploaded('Notiz.md', 'unterwegs', named),
+      uploaded('Notiz.md', 'unterwegs', named),
+    ]);
+    expect(twice.map(({ node }) => node.id)).toEqual([named.id, named.id]);
+    await ctx.request(`/api/cloud/nodes/${named.id}`, {
+      method: 'PATCH',
+      json: { name: 'Zug.md' },
+    });
+    expect((await uploaded('Notiz.md', 'unterwegs', named)).node.name).toBe('Zug.md');
+    expect((await upload('Zug.md', 'unterwegs', { id: crypto.randomUUID() })).status).toBe(409);
+    await ctx.request('/api/cloud/nodes/trash', { method: 'POST', json: { ids: [named.id] } });
+    await ctx.request('/api/cloud/nodes/purge', { method: 'POST', json: { ids: [named.id] } });
 
     // The bytes: whole, a range, an earlier version, and saved under its real name.
     const whole = await content(first.node.id);

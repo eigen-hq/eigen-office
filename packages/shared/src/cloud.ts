@@ -536,6 +536,11 @@ export const inCloudNotes = (folders: readonly { name: string }[]) =>
  * same name in the same place gets the new version (no „Bericht (1).pdf“) unless `keepBoth`.
  */
 export const cloudUploadQuerySchema = z.object({
+  /**
+   * A new file's own id, given by the app: sent again after a lost answer, it is there once. Never
+   * a new version of another file (409 `cloud_conflict` where one of its name takes it).
+   */
+  id: z.uuid().optional(),
   name: cloudNameSchema,
   parentId: z.string().min(1).optional(),
   areaId: z.string().min(1).optional(),

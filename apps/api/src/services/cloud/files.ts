@@ -125,6 +125,8 @@ export const uploadSource = (bytes: Uint8Array, mimeType: string | null) => ({
 });
 
 interface UploadInput {
+  /** A new file's own id, where the app gave it one: there already, it is that one. */
+  id?: string;
   name: string;
   parentId?: string;
   areaId?: string;
@@ -165,6 +167,20 @@ export async function storeUpload(
       : cloudMaxFileBytes(deps.config);
   if (source.size !== null && source.size > maxBytes) throw fileTooLarge(maxBytes);
 
+  // Sent again by an app that never got the answer – whatever became of the file since.
+  const sentBefore = async () => {
+    if (!input.id) return null;
+    const [known] = await deps.db
+      .select({ id: cloudNodes.id })
+      .from(cloudNodes)
+      .where(eq(cloudNodes.id, input.id));
+    if (!known) return null;
+    const { node } = await loadNode(deps, userId, known.id, 'edit');
+    return { node: await nodeDto(deps, ctx, node), created: false };
+  };
+  const before = await sentBefore();
+  if (before) return before;
+
   let place: Place;
   let fixed: CloudNodeRow | null = null;
   if (input.nodeId) {
@@ -184,7 +200,7 @@ export async function storeUpload(
   const { held } = source;
   // The bytes go under an id of their own first – whose version they are is settled after.
   const versionId = crypto.randomUUID();
-  const holdingId = fixed?.id ?? crypto.randomUUID();
+  const holdingId = fixed?.id ?? input.id ?? crypto.randomUUID();
   const key = held?.key ?? blobKeys.cloudVersion(workspaceId, holdingId, versionId);
   const hash = createHash('sha256');
   let size = 0;
@@ -226,6 +242,7 @@ export async function storeUpload(
         // Read again under the lock: another upload may have just added a version.
         const [fresh] = await tx.select().from(cloudNodes).where(eq(cloudNodes.id, existing.id));
         if (!fresh || fresh.deletedAt) throw nodeNotFound();
+        if (input.id) throw changedMeanwhile();
         const [current] = fresh.currentVersionId
           ? await tx
               .select()
@@ -316,6 +333,9 @@ export async function storeUpload(
     });
   } catch (error) {
     await drop();
+    // Both at once: the other one made it.
+    const made = await sentBefore();
+    if (made) return made;
     throw error;
   }
   if (!outcome.stored) {
