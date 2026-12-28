@@ -154,12 +154,23 @@ async function rename(id: string, name: string, fromText: boolean) {
  * Brings a page made here to the server, `doc` as it stands now. Throws where the server is out of
  * reach or refuses it: it stays kept, and to be brought. False: it went into the „Papierkorb“.
  */
-export async function bringPage(
+export function bringPage(
   account: string,
   id: string,
   lineage: string,
   doc: Y.Doc,
 ): Promise<boolean> {
+  // Open here and brought by `sendKeptPages` at once: one goes, the sync after it sends the rest.
+  const under = bringing.get(id);
+  if (under) return under;
+  const going = bring(account, id, lineage, doc).finally(() => bringing.delete(id));
+  bringing.set(id, going);
+  return going;
+}
+
+const bringing = new Map<string, Promise<boolean>>();
+
+async function bring(account: string, id: string, lineage: string, doc: Y.Doc): Promise<boolean> {
   const { make } = keptPage(account, id) ?? {};
   if (make) {
     const markdown = fileOfY(doc, [])
@@ -172,8 +183,7 @@ export async function bringPage(
     if (!called) await rename(id, `${now.title}.md`, !now.namedByHand);
     // As it is called there now, it stays: the number a taken name got too.
     if (now.namedByHand && called) await rename(id, name, false);
-    // Open and by `sendKeptPages`, or in two tabs, it is brought twice at once: the other was
-    // through first, and what it wrote down stands.
+    // Another tab brought it at once and was through first: what it wrote down stands.
     const there = keptPage(account, id);
     if (there && !isToBring(there)) return true;
     const { make: _, ...kept } = there ?? { lineage, at: Date.now() };
