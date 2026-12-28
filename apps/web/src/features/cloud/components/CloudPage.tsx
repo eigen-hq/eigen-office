@@ -539,8 +539,9 @@ export function CloudPage({
   const [params, setParams] = useSearchParams();
   const shownId = params.get(CLOUD_FILE_PARAM) ?? params.get(CLOUD_TODO_PARAM);
   const before = useRef<ReadonlySet<string>>(new Set());
-  // What was picked when the selection was emptied, and when – the address may follow a click a
-  // moment after the pick (a ⌫ right after the click came before the details did).
+  const shownBefore = useRef(shownId);
+  // What was picked when the selection was emptied beside open details, and when – those follow a
+  // pick, and the address may a moment later. None open: an „Info“ right after is asked for.
   const unpicked = useRef<{ ids: ReadonlySet<string>; at: number } | null>(null);
   // When Esc was last pressed: the selection's own Esc may hear it before the details' does.
   const escAt = useRef(0);
@@ -567,7 +568,11 @@ export function CloudPage({
   useEffect(() => {
     const now = selection.selected;
     if (now.size > 0) unpicked.current = null;
-    else if (before.current.size > 0 && Date.now() - escAt.current < 500)
+    else if (
+      before.current.size > 0 &&
+      (shownId || shownBefore.current) &&
+      Date.now() - escAt.current < 500
+    )
       unpicked.current = { ids: before.current, at: Date.now() };
     before.current = now;
     const gone = unpicked.current;
@@ -578,7 +583,6 @@ export function CloudPage({
   }, [selection.selected, shownId, closeDetails]);
   // And the other way: its details closed (Esc, ✕), the file picked for them is let go too – one
   // Esc ends both, whichever listener hears it first (the details' stays from page to page).
-  const shownBefore = useRef(shownId);
   const onDetailsGone = useEffectEvent((was: string) => {
     if (selection.selected.size === 1 && selection.selected.has(was)) selection.clear();
   });
