@@ -156,7 +156,7 @@ function PersonTools({ userId, email }: { userId: string; email: string }) {
   return (
     <PanelFoot>
       {!inChat && (
-        <PanelTool label={t('Nachricht schreiben')} onPress={() => openPerson(userId, false)}>
+        <PanelTool label={t('Nachricht schreiben')} onPress={() => openPerson(userId)}>
           <ChatCircleIcon />
         </PanelTool>
       )}
