@@ -24,6 +24,7 @@ import type { Attachments, FieldAttachment } from './useAttachments';
 import { referenceRoute } from './useFileDrop';
 import { Button } from '@/components/ui/button';
 import { FileTrigger } from '@/components/ui/file-trigger';
+import { Dialog, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { FieldError } from '@/components/ui/field';
 import { Badge } from '@/components/ui/badge';
 import { Empty, EmptyHeader, EmptyMedia, EmptyTitle } from '@/components/ui/empty';
@@ -87,13 +88,122 @@ export function FileDropHint() {
   );
 }
 
+/** A picture or video put on a field that can be shown: from the file itself, else as it is up. */
+const pictureOf = (one: FieldAttachment): string | null =>
+  (isPictureAttachment(one.type) || isVideoAttachment(one.type)) &&
+  !(one.attachment && isCloudReference(one.attachment))
+    ? (one.preview ?? (one.attachment && attachmentUrl(one.attachment.id)))
+    : null;
+
+/** Whether it stands among the field's pictures (`AttachmentPictures`), not its chips. */
+// eslint-disable-next-line react-refresh/only-export-components -- read beside the parts
+export const hasPicture = (one: FieldAttachment) => pictureOf(one) !== null;
+
+/**
+ * The pictures and videos on a message being written, small and a row high, in the row at the field
+ * (`Composer`; the user, 2026-12-28): a press shows one large before it is sent, its ✕ takes it off.
+ * One on its way up is covered as far as it still has to go.
+ */
+export function AttachmentPictures({
+  files,
+  className,
+}: {
+  files: Attachments;
+  className?: string;
+}) {
+  const [open, setOpen] = useState<string | null>(null);
+  // Its key changes once it is up (`useAttachments`): the preview stays the same.
+  const large = files.items.find((one) => open !== null && pictureOf(one) === open);
+  const draw = (one: FieldAttachment, src: string, whole: boolean) => {
+    const box = whole
+      ? 'max-h-[70dvh] w-full rounded-lg object-contain'
+      : 'absolute inset-0 size-full object-cover';
+    return isPictureAttachment(one.type) ? (
+      <img src={src} alt={whole ? one.name : ''} className={box} />
+    ) : (
+      <video
+        aria-label={whole ? one.name : undefined}
+        // Safari draws no first frame for `metadata` alone; a start just past 0 makes it.
+        src={`${src}#t=0.001`}
+        controls={whole}
+        muted={!whole}
+        playsInline
+        preload="metadata"
+        className={box}
+      />
+    );
+  };
+  return (
+    <>
+      <ul aria-label="Bilder" className={cn('flex items-center gap-1', className)}>
+        {files.items.map((one) => {
+          const src = pictureOf(one);
+          if (!src) return null;
+          return (
+            <li key={one.key} className="flex shrink-0 items-center">
+              <Button
+                aria-label={`${one.name} ansehen`}
+                title={one.name}
+                aria-busy={one.progress !== null || undefined}
+                size="icon"
+                variant="secondary"
+                className="relative overflow-hidden"
+                onPress={() => setOpen(src)}
+              >
+                {draw(one, src, false)}
+                {one.progress !== null && (
+                  <span
+                    aria-hidden
+                    style={{ width: `${Math.round((1 - one.progress) * 100)}%` }}
+                    className="absolute inset-y-0 right-0 bg-background/60"
+                  />
+                )}
+              </Button>
+              <Button
+                aria-label={`${one.name} löschen`}
+                title="Löschen"
+                size="icon-xs"
+                variant="ghost"
+                onPress={() => files.remove(one.key)}
+              >
+                <XIcon />
+              </Button>
+            </li>
+          );
+        })}
+      </ul>
+      {large && open && (
+        <Dialog
+          isOpen
+          onOpenChange={(next) => {
+            if (!next) setOpen(null);
+          }}
+          className="sm:max-w-[min(56rem,calc(100%-2rem))]"
+        >
+          <DialogHeader className="min-w-0">
+            <DialogTitle className="truncate pr-8">{large.name}</DialogTitle>
+          </DialogHeader>
+          {draw(large, open, true)}
+        </Dialog>
+      )}
+    </>
+  );
+}
+
 /**
  * The files on a field being written, under its words, as shadcn's chips that wrap (`Tag`, its ✕
  * removes – as a mail's, `MailUploads`): each with its size; one on its way up fills as it goes
- * (✕ stops it).
+ * (✕ stops it). `pictures={false}`: those stand elsewhere (`AttachmentPictures`).
  */
-export function AttachmentChips({ files }: { files: Attachments }) {
-  if (files.items.length === 0 && !files.error) return null;
+export function AttachmentChips({
+  files,
+  pictures = true,
+}: {
+  files: Attachments;
+  pictures?: boolean;
+}) {
+  const items = pictures ? files.items : files.items.filter((one) => !pictureOf(one));
+  if (items.length === 0 && !files.error) return null;
   const icon = (one: FieldAttachment) =>
     one.attachment
       ? chipIcon(one.attachment)
@@ -102,12 +212,12 @@ export function AttachmentChips({ files }: { files: Attachments }) {
         : PaperclipIcon;
   return (
     <div className="flex min-w-0 flex-col gap-1">
-      {files.items.length > 0 && (
+      {items.length > 0 && (
         <TagGroup
           aria-label="Anhänge"
           onRemove={(keys) => keys.forEach((key) => files.remove(String(key)))}
         >
-          <TagList items={files.items} className="flex min-w-0 flex-wrap items-center gap-1">
+          <TagList items={items} className="flex min-w-0 flex-wrap items-center gap-1">
             {(one) => {
               const going = one.progress !== null;
               const pointed = !!one.attachment && isCloudReference(one.attachment);

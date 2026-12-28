@@ -33,7 +33,7 @@ export function MailPreferences() {
   const setSync = useSetMailSync();
   const syncValue = sync ? (String(sync.minutes) as `${MailSyncMinutes}`) : null;
   return (
-    <SettingGroup id="mail" title="Post" named={false}>
+    <SettingGroup id="mail" title="Post" named={false} spaced>
       <SettingRow
         label="Bilder gleich laden"
         words="Bilder von außen laden nachfragen"

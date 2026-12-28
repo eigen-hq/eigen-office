@@ -338,7 +338,6 @@ export function InkPalette({
             <span className="size-4 rounded-full bg-foreground inset-ring inset-ring-accent" />
           </Toggle>
           <ColorSwatches
-            variant="dot"
             label="Farben"
             colors={PAGE_COLORS}
             value={color === 'text' ? null : color}

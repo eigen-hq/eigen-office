@@ -2,6 +2,8 @@ import type { ReactNode } from 'react';
 import { useAccount } from '@/features/auth';
 import { useActiveWorkspace } from '@/features/workspaces';
 import { useAuthProviders } from '@/lib/api';
+import { pageRowsClass } from '@/lib/page-row';
+import { cn } from '@/lib/utils';
 import { SettingGroup, SettingRow, SettingValue } from '@/components/settings';
 import { CloudLoginRows } from './AccountSections';
 import { ContactFields } from './ContactFields';
@@ -21,7 +23,7 @@ export function AccountRows({
 }: {
   name: string;
   detail: string;
-  /** Its last rows, the panel's own: signing out. */
+  /** The panel's last row (the user, 2026-12-28): signing out. */
   children?: ReactNode;
 }) {
   const { user, viewer } = useAccount();
@@ -36,7 +38,7 @@ export function AccountRows({
       </SettingGroup>
       <ContactFields phone={user.phone} birthday={user.birthday} />
       <LinkedAccountsSection />
-      <SettingGroup id="anmeldung" title="Anmeldung">
+      <SettingGroup id="anmeldung" title="Anmeldung" fill>
         {desktop ? (
           // This local server has no login: the app's account is the one on its server.
           <CloudLoginRows />
@@ -46,7 +48,7 @@ export function AccountRows({
           </SettingRow>
         )}
         <ExportDataRow />
-        {children}
+        {children && <div className={cn(pageRowsClass, 'mt-auto empty:hidden')}>{children}</div>}
       </SettingGroup>
     </>
   );

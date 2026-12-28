@@ -371,7 +371,6 @@ function WordColors({
         {noneIcon}
       </Toggle>
       <ColorSwatches
-        variant="dot"
         label={label}
         colors={PAGE_COLORS}
         value={value === 'text' ? null : value}

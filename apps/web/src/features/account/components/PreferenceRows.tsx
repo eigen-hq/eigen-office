@@ -10,19 +10,18 @@ import { SettingPanel } from '@/shell/layouts/SettingPanel';
 import { ArrowClockwiseIcon } from '@phosphor-icons/react';
 import { AccountRows } from './AccountRows';
 import {
+  ColorChoice,
   MotionChoice,
   SidebarChoice,
   ThemeChoice,
   TileSizeChoice,
   ViewDefaultChoice,
 } from './AppearanceChoices';
-import { ColorPicker } from './PreferenceSections';
 
 /**
  * All of „Einstellungen“ in the side panel the side bar's settings button opens
  * (`PreferencesPanel`, the user, 2026-12-22), a tab for each kind of thing (the user, 2026-12-27),
- * first who one is; in rows (`SettingRow`), a choice shows what it does (pictures, a sample) rather
- * than naming it.
+ * first who one is; in rows (`SettingRow`), a choice shows what it does by an icon or a sample.
  */
 export function PreferenceRows({
   signOut,
@@ -37,26 +36,22 @@ export function PreferenceRows({
   const { user } = useAccount();
   const [tab, setTab] = usePreferenceTab();
   const shown: Record<PreferenceTab, ReactNode> = {
-    profil: (
-      <>
-        <AccountRows {...account}>{signOut}</AccountRows>
-        <VersionRow />
-      </>
-    ),
+    profil: <AccountRows {...account}>{signOut}</AccountRows>,
     workspace,
     darstellung: (
-      <SettingGroup id="darstellung" title="Darstellung" named={false}>
-        <ColorPicker color={user.color} />
-        <ThemeChoice color={user.color} />
-        <SidebarChoice color={user.color} />
-        <ViewDefaultChoice color={user.color} />
-        <TileSizeChoice color={user.color} />
+      <SettingGroup id="darstellung" title="Darstellung" named={false} spaced>
+        <ColorChoice color={user.color} />
+        <ThemeChoice />
+        <SidebarChoice />
+        <ViewDefaultChoice />
+        <TileSizeChoice />
         <MotionChoice color={user.color} />
       </SettingGroup>
     ),
     mitteilungen: <NotifyPreferences />,
     post: <MailPreferences />,
     dateien: <FilesPreferences />,
+    info: <VersionRow />,
   };
   const tabs = PREFERENCE_TABS.filter(({ id }) => id !== 'workspace' || !!workspace);
   return (
@@ -76,7 +71,7 @@ function VersionRow() {
   const running = loadedVersion() ?? version;
   const newer = useNewerVersion();
   return (
-    <SettingGroup id="app" title="App">
+    <SettingGroup id="info" title="Info" named={false}>
       <SettingRow label="Version">
         <SettingValue>
           {running ?? 'Entwicklung'}

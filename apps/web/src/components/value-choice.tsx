@@ -1,7 +1,10 @@
+import type { ReactNode } from 'react';
+import { usePickedInSight } from '@/hooks/use-picked-in-sight';
 import { Tabs, TabsList, TabsTrigger } from '@/components/ui/tabs';
 
 interface ValueChoiceProps<T extends string> {
-  segments: readonly { value: T; label: string }[];
+  /** `icon`: a picture of it before its name. */
+  segments: readonly { value: T; label: string; icon?: ReactNode }[];
   value: T;
   onChange: (value: T) => void;
   /** Accessible name of the group, e.g. "Animationsdauer". */
@@ -9,10 +12,9 @@ interface ValueChoiceProps<T extends string> {
 }
 
 /**
- * Sets a value – a setting, a form's choice (the user, 2026-12-22): shadcn's tabs looking like
- * its buttons, the picked one filled, the others only text (`button`, `ui/tabs.tsx`). What switches
- * the view, filters or changes folder is `SegmentedControl` (the line tabs). One is always picked;
- * the arrow keys pick the next.
+ * Sets a value – a setting, a form's choice: shadcn's tabs in their default look, on one ground
+ * (the user, 2026-12-28). What switches the view, filters or changes folder is `SegmentedControl`
+ * (the line tabs). One is always picked; the arrow keys pick the next.
  */
 export function ValueChoice<T extends string>({
   segments,
@@ -20,6 +22,7 @@ export function ValueChoice<T extends string>({
   onChange,
   label,
 }: ValueChoiceProps<T>) {
+  const row = usePickedInSight(value);
   return (
     <Tabs
       className="contents"
@@ -29,9 +32,15 @@ export function ValueChoice<T extends string>({
         if (next && next.value !== value) onChange(next.value);
       }}
     >
-      <TabsList variant="button" aria-label={label}>
+      <TabsList
+        ref={row}
+        aria-label={label}
+        // Wider than its room (a phone) it scrolls sideways, from its start (`safe`), as `SegmentedControl`.
+        className="no-scrollbar max-w-full min-w-0 justify-center-safe overflow-x-auto overflow-y-hidden"
+      >
         {segments.map((segment) => (
-          <TabsTrigger key={segment.value} id={segment.value}>
+          <TabsTrigger key={segment.value} id={segment.value} className="flex-none">
+            {segment.icon}
             {segment.label}
           </TabsTrigger>
         ))}

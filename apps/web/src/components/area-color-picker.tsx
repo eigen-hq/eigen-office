@@ -5,7 +5,6 @@ import { ACCENT_COLOR_NAMES, areaColor, onAccentClass } from '@/lib/accent';
 import { cn } from '@/lib/utils';
 import { usePickAgain } from '@/hooks/use-pick-again';
 import { Button } from '@/components/ui/button';
-import { colorBarClass } from '@/components/ui/color';
 import { ColorMixer } from '@/components/color-mixer';
 import { CheckIcon, PlusIcon } from '@phosphor-icons/react';
 
@@ -22,13 +21,12 @@ function onFill(color: CloudAreaColor): string {
 }
 
 /**
- * React Aria's Radio: a label round its hidden input – the swatch; its ring where the focus is. As
+ * React Aria's Radio: a label round its hidden input – the swatch, a flat bar (the press reaches
+ * above and below it, as at shadcn's checkbox); its ring where the focus is. As
  * wide as its column: on a phone all of them narrower, still in one row.
  */
-const SWATCH = cn(
-  colorBarClass,
-  'flex w-full items-center justify-center outline-none data-focus-visible:ring-3 data-focus-visible:ring-ring/50',
-);
+const SWATCH =
+  'relative flex h-5 w-full items-center justify-center rounded-md outline-none after:absolute after:-inset-x-1 after:-inset-y-2 data-focus-visible:ring-3 data-focus-visible:ring-ring/50';
 const SWATCH_FACE = 'flex size-full items-center justify-center [&_svg]:size-3.5';
 /** The swatches' values besides the colours: none of its own, one's own. */
 const NONE = 'none';

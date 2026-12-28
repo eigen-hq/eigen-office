@@ -65,14 +65,17 @@ test('Messages: a message is formatted, answered with its quote, found from the 
   await field.focus();
   await expect(fieldTools.locator('xpath=ancestor::*[@inert]')).toHaveCount(0);
   const withTools = await where();
-  // The format bar stands with them, at the field's start, they at its end; a link's address set
+  // The emoji stands at the field's start, the format bar after it; „+“ left of the field. A link's address set
   // there does not send the message.
   const formats = page.getByRole('toolbar', { name: 'Text formatieren' });
   const fieldBox = await page.locator('form [data-slot=input-group]').last().boundingBox();
   const formatsBox = await formats.boundingBox();
   const toolsBox = await fieldTools.boundingBox();
-  expect(formatsBox!.x).toBeCloseTo(fieldBox!.x, 0);
-  expect(toolsBox!.x + toolsBox!.width).toBeCloseTo(fieldBox!.x + fieldBox!.width, 0);
+  expect(toolsBox!.x).toBeCloseTo(fieldBox!.x, 0);
+  expect(formatsBox!.x).toBeGreaterThanOrEqual(toolsBox!.x + toolsBox!.width);
+  const plus = await page.getByRole('button', { name: 'Hinzufügen', exact: true }).boundingBox();
+  expect(plus!.x + plus!.width).toBeLessThan(fieldBox!.x);
+  expect([plus!.y, plus!.height]).toEqual([fieldBox!.y, fieldBox!.height]);
   const count = await page.locator('[data-message]').count();
   await field.fill('Plan');
   await field.press('ControlOrMeta+a');

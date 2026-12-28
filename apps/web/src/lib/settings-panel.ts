@@ -3,6 +3,7 @@ import {
   BellIcon,
   BuildingsIcon,
   FoldersIcon,
+  InfoIcon,
   MailboxIcon,
   PaletteIcon,
   UserIcon,
@@ -23,6 +24,7 @@ export const PREFERENCE_TABS = [
   { id: 'mitteilungen', title: 'Benachrichtigungen', icon: BellIcon },
   { id: 'post', title: 'Post', icon: MailboxIcon },
   { id: 'dateien', title: 'Dateien', icon: FoldersIcon },
+  { id: 'info', title: 'Info', icon: InfoIcon },
 ] as const;
 
 export type PreferenceTab = (typeof PREFERENCE_TABS)[number]['id'];

@@ -76,13 +76,6 @@ function ColorSlider({ className, ...props }: Omit<ColorSliderProps, 'children'>
   );
 }
 
-/**
- * A colour to pick as a flat bar, lower than the words beside it; the press reaches above and
- * below it, as shadcn's checkbox does.
- */
-const colorBarClass =
-  'relative h-5 w-10 rounded-md after:absolute after:-inset-x-1 after:-inset-y-2';
-
 function ColorSwatch({ className, ...props }: ColorSwatchProps) {
   return (
     <ColorSwatchPrimitive
@@ -152,5 +145,4 @@ export {
   ColorSwatch,
   ColorSwatchPicker,
   ColorSwatchPickerItem,
-  colorBarClass,
 };
