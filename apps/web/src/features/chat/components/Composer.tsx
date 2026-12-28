@@ -83,6 +83,7 @@ import {
   AtIcon,
   CalendarBlankIcon,
   ClockIcon,
+  HourglassMediumIcon,
   MicrophoneIcon,
   PaperclipIcon,
   PlusIcon,
@@ -94,6 +95,8 @@ import {
 import { SQUARE_AVATAR } from '@/lib/avatar-shape';
 import { t } from '@/lib/i18n';
 const SUGGESTIONS = 8;
+/** On „Senden“ while the message waits for a file still going up. */
+const WAITS = t('Geht los, sobald der Anhang da ist');
 
 /** An agent to name with @. */
 export interface TagAgent {
@@ -452,10 +455,34 @@ export function Composer({
     richRef.current?.replaceMention(nameOf(named));
   };
   const files = attach?.ready ?? [];
-  // Words or files – and nothing still on its way up.
-  const sendable = (!!markupTrim(body) || files.length > 0) && !attach?.busy && !busy;
+  // Words or files – one still on its way up too: the message goes once it is there (`waiting`).
+  const sendable = (!!markupTrim(body) || !!attach?.items.length) && !busy;
   // The memo going up, sent (or planned) once it is.
   const memoGoing = useRef<{ name: string; conversationId: string; at?: Date } | null>(null);
+  // „Senden“ (or a time to send it) while a file is still going up: it goes as it stands once all
+  // are there. Changed meanwhile – typed on, a file more or less, one refused –, it stays, and one
+  // sends it anew. `memo`: a memo on its way beside it goes by itself.
+  const [waiting, setWaiting] = useState<{
+    conversationId: string;
+    body: string;
+    files: string;
+    memo: string | undefined;
+    at: Date | undefined;
+  } | null>(null);
+  const filesBut = (memo: string | undefined) =>
+    (attach?.items ?? [])
+      .map((one) => one.name)
+      .filter((name) => name !== memo)
+      .join('\n');
+  if (
+    waiting &&
+    (waiting.conversationId !== conversationId ||
+      waiting.body !== body ||
+      waiting.files !== filesBut(waiting.memo) ||
+      voice ||
+      busy)
+  )
+    setWaiting(null);
   const canSend = voice ? !!memo && !memoRunning && !busy : sendable;
   const sendMemo = (at?: Date) => {
     if (!memo || !canSend || !attach) return;
@@ -486,11 +513,16 @@ export function Composer({
   }, [conversationId]);
   const deliver = (
     go: (text: string, files: Attachment[], html?: string | null) => void | Promise<boolean>,
+    at?: Date,
   ) => {
     const text = rich ? markupTrim(body) : body.trim();
     const written = styled ? html : null;
     if (voice) return sendMemo();
     if (!sendable) return;
+    if (attach?.busy) {
+      const memo = memoGoing.current?.name;
+      return setWaiting({ conversationId, body, files: filesBut(memo), memo, at });
+    }
     change('');
     setMention(null);
     attach?.clear();
@@ -506,6 +538,9 @@ export function Composer({
     });
   };
   const send = () => deliver(onSend);
+  const plan = (at: Date) => {
+    if (onSchedule) deliver((text, sent) => onSchedule(text, sent, at), at);
+  };
   // Up: it goes alone – the words and other files stay in the field. Refused, its error stands
   // there; another conversation picked meanwhile, it waits in its own field as a file.
   const memoUp = useEffectEvent(() => {
@@ -523,6 +558,15 @@ export function Composer({
     });
   });
   useEffect(() => memoUp(), [attach?.busy, attach?.error]);
+  const memoIn = !!waiting && !!attach?.items.some((one) => one.name === waiting.memo);
+  const allUp = useEffectEvent(() => {
+    // The memo is taken out first (`memoUp`), then the rest goes.
+    if (!waiting || memoIn || attach?.busy) return;
+    if (waiting.at) plan(waiting.at);
+    else send();
+  });
+  // eslint-disable-next-line react-hooks/set-state-in-effect -- once, as the last file is up
+  useEffect(() => allUp(), [attach?.busy, memoIn]);
   // „Senden“ on the bar while it records: the memo ends, and goes once it is there.
   const sendWhenRecorded = useRef(false);
   const memoDone = useEffectEvent(() => {
@@ -541,7 +585,7 @@ export function Composer({
     if (!onSchedule) return;
     setPicking(null);
     if (voice) return sendMemo(at);
-    deliver((text, sent) => onSchedule(text, sent, at));
+    plan(at);
     focusField();
   };
   const atSign = () => richRef.current?.insertMentionSign();
@@ -824,22 +868,32 @@ export function Composer({
             empty field sends nothing (`deliver`). */}
           <Button
             type={micShown ? 'button' : 'submit'}
-            aria-label={micShown ? t('Sprachnachricht aufnehmen') : t('Senden')}
+            aria-label={micShown ? t('Sprachnachricht aufnehmen') : waiting ? WAITS : t('Senden')}
             title={
               micShown
                 ? t('Sprachnachricht aufnehmen')
-                : (sendKey === 'mod-enter'
-                    ? t('Senden ({{value}})', { value: isApplePlatform() ? '⌘↵' : t('Strg+Enter') })
-                    : t('Senden (Enter)')) +
-                  (onSchedule ? t('\nRechtsklick oder lange drücken: Später senden') : '')
+                : waiting
+                  ? WAITS
+                  : (sendKey === 'mod-enter'
+                      ? t('Senden ({{value}})', {
+                          value: isApplePlatform() ? '⌘↵' : t('Strg+Enter'),
+                        })
+                      : t('Senden (Enter)')) +
+                    (onSchedule ? t('\nRechtsklick oder lange drücken: Später senden') : '')
             }
             size="icon"
             onPointerDown={micShown ? (event) => event.preventDefault() : undefined}
             onPress={micShown ? () => setVoice(true) : undefined}
             className={cn(circle)}
           >
-            <IconSwitch at={micShown ? 'mic' : 'send'}>
-              {micShown ? <MicrophoneIcon /> : <PaperPlaneTiltIcon />}
+            <IconSwitch at={micShown ? 'mic' : waiting ? 'waits' : 'send'}>
+              {micShown ? (
+                <MicrophoneIcon />
+              ) : waiting ? (
+                <HourglassMediumIcon />
+              ) : (
+                <PaperPlaneTiltIcon />
+              )}
             </IconSwitch>
           </Button>
         </span>
