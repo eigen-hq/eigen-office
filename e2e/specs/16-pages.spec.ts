@@ -486,6 +486,8 @@ test('a page opens in Ansehen, Schreiben writes back only what changed; areas op
   // The page made opens to be written („Schreiben“ in hand); the note kept its
   // link, named as it is now.
   await expect(page).toHaveURL(/\/notizen\/[^/?]+\?neu/);
+  // The note stands there until the new page is ready: what is typed goes on the new one.
+  await expect(body).not.toContainText('Meine Woche');
   await inHand('Schreiben');
   await expect(body).toBeFocused();
   // A page made begins with a heading too – ⌫ makes it text.
@@ -895,6 +897,7 @@ test('a page opens in Ansehen, Schreiben writes back only what changed; areas op
   await column.getByRole('button', { name: 'Filter: Mein Bereich' }).click();
   await page.getByRole('menuitemradio', { name: 'Alle' }).click();
   await expect(page).toHaveURL(/\/dateien\/notizen$/);
+  await expect(column.getByRole('button', { name: 'Nach Bereich filtern' })).toBeVisible();
   // The area over the open note is a choice: another one picked, the note lies there.
   const lies = page.locator('.page-head').getByRole('button', { name: /^Bereich: / });
   for (const name of ['Mein Workspace', 'Mein Bereich']) {
