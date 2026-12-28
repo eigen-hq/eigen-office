@@ -9,7 +9,7 @@ import { dropUnsent, isKeptUnsent, keepUnsent, keptUnsent, type Unsent } from '.
 import { retryDelay, sendOutcome } from '../outbox';
 
 /*
- * What must not get lost on its way – messages, changes to to-dos. TanStack's mutations send it,
+ * What must not get lost on its way – messages, mails, changes to to-dos. TanStack's mutations send it,
  * one after the other per `scope`, again and again while the server is out of reach; beside them
  * each one is kept in this browser until the server has it (`lib/kept-unsent.ts`) and goes on
  * after a reload (`restoreUnsent`). What waits is laid over what the server's lists say
@@ -53,6 +53,34 @@ const failures = new Map<string, number>();
 const outcomes = new WeakMap<object, ReturnType<typeof sendOutcome>>();
 
 export const waitingUnsent = (): readonly Unsent[] => [...waiting.values()];
+
+/** With a request on its way just now: what becomes of it is not known. */
+const flying = new Set<string>();
+
+/** Taken back before it went: nobody is told, nothing is shown of it. */
+class WithdrawnError extends Error {}
+export const isWithdrawn = (error: unknown): boolean => error instanceof WithdrawnError;
+
+/** What waits is changed before it goes; `null`: it is on its way just now, or gone. */
+export function changeUnsent<Args, Input extends object>(
+  id: string,
+  change: Partial<Input>,
+): Unsent<Args, Input> | null {
+  const entry = waiting.get(id) as Unsent<Args, Input> | undefined;
+  if (!entry || flying.has(id)) return null;
+  // The same object: its mutation holds it.
+  Object.assign(entry.input, change);
+  keep(entry);
+  return entry;
+}
+
+/** Takes back what waits, never sent then; `null`: it is on its way just now, or gone. */
+export function withdrawUnsent<Args, Input>(id: string): Unsent<Args, Input> | null {
+  const entry = waiting.get(id) as Unsent<Args, Input> | undefined;
+  if (!entry || flying.has(id)) return null;
+  discardUnsent(id);
+  return entry;
+}
 
 let last = 0;
 /** Now – later than the one before, made within the same millisecond. */
@@ -104,6 +132,8 @@ function sending<Args, Input extends object, Answer>(
     },
     mutationFn: async (input) => {
       const entry = entryOf(input);
+      if (!waiting.has(entry.id)) throw new WithdrawnError();
+      flying.add(entry.id);
       try {
         return await kind.send(entry);
       } catch (error) {
@@ -114,6 +144,8 @@ function sending<Args, Input extends object, Answer>(
         const said = error instanceof Error ? error : new Error(String(error));
         outcomes.set(said, outcome);
         throw said;
+      } finally {
+        flying.delete(entry.id);
       }
     },
     retry: (_count, error) => {
@@ -127,6 +159,7 @@ function sending<Args, Input extends object, Answer>(
       kind.sent(queryClient, entry, answer);
     },
     onError: (error, input) => {
+      if (isWithdrawn(error)) return;
       // The session ended: kept until its account is signed in again.
       if (outcomes.get(error) === 'signedOut') return;
       const entry = entryOf(input);

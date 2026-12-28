@@ -254,7 +254,7 @@ export function useMessageCloudAgent(workspaceId: string, agentId: string) {
 
 /**
  * A message of the agent's chats changed by the messages' own routes (a reaction, a change, deleted):
- * shown in place at once, what only an agent's message has kept (`useEditChatMessage` …).
+ * shown in place at once, what only an agent's message has kept (`useEditAgentMessage` …).
  */
 export function usePlaceAgentMessage(workspaceId: string, agentId: string): PlaceMessage {
   const queryClient = useQueryClient();

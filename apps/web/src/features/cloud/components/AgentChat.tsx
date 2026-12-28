@@ -9,13 +9,13 @@ import type {
 } from '@slider/shared';
 import {
   tellTypingInCloudAgent,
-  useDeleteChatMessage,
-  useEditChatMessage,
+  useDeleteAgentMessage,
+  useEditAgentMessage,
   useMe,
   useMessageCloudAgent,
-  usePinChatMessage,
+  usePinAgentMessage,
   usePlaceAgentMessage,
-  useReactChatMessage,
+  useReactAgentMessage,
 } from '@/lib/api';
 import { draftKeys } from '@/lib/drafts';
 import { routes } from '@/lib/routes';
@@ -95,12 +95,12 @@ export function AgentChat({
   const chatId = chat?.id ?? agent.id;
   const message = useMessageCloudAgent(ui.workspaceId, agent.id);
   const place = usePlaceAgentMessage(ui.workspaceId, agent.id);
-  const edit = useEditChatMessage(ui.workspaceId, chatId, place);
-  const remove = useDeleteChatMessage(ui.workspaceId, chatId, place);
+  const edit = useEditAgentMessage(chatId, place);
+  const remove = useDeleteAgentMessage(chatId, place);
   // Not loaded yet: nobody, so the hooks have an author.
   const author: AccountAuthor = ui.me ?? { id: '', name: '', type: 'owner', color: 'blue' };
-  const react = useReactChatMessage(ui.workspaceId, chatId, author, place);
-  const pin = usePinChatMessage(ui.workspaceId, chatId, author, place);
+  const react = useReactAgentMessage(chatId, author, place);
+  const pin = usePinAgentMessage(chatId, author, place);
   // A pinned one clicked: gone to.
   const [goingTo, setGoingTo] = useState<{ id: string } | null>(null);
   const composerRef = useRef<HTMLDivElement>(null);

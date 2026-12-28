@@ -31,7 +31,7 @@ import {
   type QueryClient,
 } from '@tanstack/react-query';
 import { useCallback, useEffect, useRef, useSyncExternalStore } from 'react';
-import { api } from '../api-client';
+import { ApiError, api } from '../api-client';
 import { sendCover } from './cloud';
 import { CLOUD_THREAD_PARAM } from '../routes';
 import { cloudAgentKeys } from './cloud-agents';
@@ -39,8 +39,16 @@ import { emojiChanged } from './workspace-emoji';
 import { mailChanged, mailKeys, updateMailLists } from './mail';
 import { todosChanged } from './todos';
 import { calendarChanged } from './calendar';
-import { discardUnsent, unsentKind, useUnsent, waitingUnsent } from './unsent';
+import {
+  changeUnsent,
+  discardUnsent,
+  unsentKind,
+  useUnsent,
+  waitingUnsent,
+  withdrawUnsent,
+} from './unsent';
 import type { Unsent } from '../kept-unsent';
+import { showToast } from '../toast';
 
 /*
  * The workspace's conversations. The side bar (`useChatHome`) and an open
@@ -127,7 +135,7 @@ export function useChatMessages(workspaceId: string, channelId: string) {
       const page = await api.get<ChatMessagePage>(
         `/chat/channels/${channelId}/messages${pageParam === null ? '' : `?before=${pageParam}`}`,
       );
-      if (pageParam !== null) return page;
+      if (pageParam !== null) return withChanges(page, page.messages);
       // Asked again (the stream was gone): an open chat has read up to its end, so the server
       // names no answers from before – those not opened yet stay named.
       const shown = new URLSearchParams(window.location.search).get(CLOUD_THREAD_PARAM);
@@ -137,17 +145,16 @@ export function useChatMessages(workspaceId: string, channelId: string) {
         ...page.newThreads,
         ...before.filter((each) => !page.newThreads.some((now) => now.id === each.id)),
       ].filter((each) => each.id !== shown);
-      return { ...page, messages: withUnsent(page.messages, channelId), newThreads };
+      return { ...withChanges(page, withUnsent(page.messages, channelId)), newThreads };
     },
     meta: {
       withWaiting: (data) => {
         const { pages, ...kept } = data as Pages;
         return {
           ...kept,
-          pages: pages.map((page, index) => ({
-            ...page,
-            messages: withUnsent(page.messages, index === 0 ? channelId : null),
-          })),
+          pages: pages.map((page, index) =>
+            withChanges(page, withUnsent(page.messages, index === 0 ? channelId : null)),
+          ),
         };
       },
     },
@@ -194,6 +201,7 @@ export function useChatThread(workspaceId: string, rootId: string | null) {
 function threadQuery(workspaceId: string, rootId: string) {
   const withWaiting = (thread: ChatThread): ChatThread => ({
     ...thread,
+    root: withChange(thread.root),
     messages: withUnsent(thread.messages, thread.channelId, rootId),
   });
   return {
@@ -335,9 +343,11 @@ function placeMessage(
   queryClient: QueryClient,
   workspaceId: string,
   channelId: string,
-  message: ChatMessage,
+  came: ChatMessage,
   replaces?: string,
 ) {
+  // One's own changes still waiting stay on it, whatever comes meanwhile.
+  const message = withChange(came);
   const { threadId } = message;
   if (replaces) sentAs.set(message.id, replaces);
   if (threadId) placeInThread(queryClient, workspaceId, threadId, message, replaces);
@@ -517,7 +527,7 @@ function withUnsent(
         !sent.some((each) => each.id === id),
     )
     .map(pendingMessage);
-  return [...sent, ...waiting];
+  return [...sent, ...waiting].map(withChange);
 }
 
 export const usePostChatMessage = (workspaceId: string, channelId: string, me: AccountAuthor) =>
@@ -644,21 +654,177 @@ export function useDiscardFailedSend(workspaceId: string, channelId: string) {
   };
 }
 
+/*
+ * What one does to a message – edited, reacted to, pinned, deleted: shown at once and kept until
+ * the server has it, as a message itself, and behind it in the same line.
+ */
+interface ChangeArgs {
+  workspaceId: string;
+  channelId: string;
+}
+/** `id`: the message's own – also of one still waiting itself. */
+type MessageChange = { id: string };
+type MessageEdit = MessageChange & { text: string };
+type MessageReaction = MessageChange & { kind: string; on: boolean; me: AccountAuthor };
+type MessagePin = MessageChange & { pinned: boolean; by: string };
+
+const ownId = (id: string) => (id.startsWith(PENDING) ? id.slice(PENDING.length) : id);
+
+/** By kind: the message with the change on it. Laid on it twice it is the same. */
+const CHANGES: Record<string, (message: ChatMessage, input: never, at: number) => ChatMessage> = {
+  'chat-edit': (message, { text }: MessageEdit, at) => ({
+    ...message,
+    text,
+    editedAt: new Date(at).toISOString(),
+  }),
+  'chat-react': (message, { kind, on, me }: MessageReaction) => {
+    const reactions = message.reactions ?? [];
+    const mine = reactions.some((each) => each.kind === kind && each.author.id === me.id);
+    if (mine === on) return message;
+    return {
+      ...message,
+      reactions: on
+        ? [...reactions, { kind, author: me }]
+        : reactions.filter((each) => each.kind !== kind || each.author.id !== me.id),
+    };
+  },
+  'chat-pin': (message, { pinned, by }: MessagePin, at) =>
+    Boolean(message.pinned) === pinned
+      ? message
+      : { ...message, pinned: pinned ? { at: new Date(at).toISOString(), by } : undefined },
+  'chat-delete': (message) => ({
+    ...message,
+    text: '',
+    attachments: [],
+    pinned: undefined,
+    deleted: true,
+  }),
+};
+
+const changesOf = (id: string) =>
+  waitingUnsent().filter(
+    (entry) => entry.kind in CHANGES && (entry.input as MessageChange).id === ownId(id),
+  );
+
+/** The message with what waits to be done to it. */
+const withChange = (message: ChatMessage): ChatMessage =>
+  changesOf(message.id).reduce(
+    (now, { kind, input, at }) => (now.deleted ? now : CHANGES[kind]!(now, input as never, at)),
+    message,
+  );
+
+/** A page of the server's with `messages` (what waits is on them already): its pins as they say. */
+const withChanges = (page: ChatMessagePage, messages: ChatMessage[]): ChatMessagePage => {
+  const now = messages.map(withChange);
+  return {
+    ...page,
+    messages: now,
+    pins: now
+      .filter((each) => changesOf(each.id).length > 0)
+      .reduce(
+        withPin,
+        page.pins.map(withChange).filter((each) => each.pinned && !each.deleted),
+      ),
+  };
+};
+
+/** The message as it is kept: in its conversation, above it, or in a thread. */
+const keptMessage = (
+  queryClient: QueryClient,
+  { workspaceId, channelId }: ChangeArgs,
+  id: string,
+) => {
+  const is = (each: ChatMessage) => ownId(each.id) === id;
+  const data = queryClient.getQueryData<Pages>(chatKeys.messages(workspaceId, channelId));
+  return (
+    messagesOf(data).find(is) ??
+    data?.pages[0]?.pins.find(is) ??
+    queryClient
+      .getQueriesData<ChatThread>({ queryKey: ['chat', workspaceId, 'thread'] })
+      .flatMap(([, thread]) => (thread ? [thread.root, ...thread.messages] : []))
+      .find(is)
+  );
+};
+
+const changeKind = <Input extends MessageChange>(
+  name: string,
+  send: (input: Input) => Promise<ChatMessage | null>,
+) =>
+  unsentKind<ChangeArgs, Input, ChatMessage | null>({
+    name,
+    scope: ({ channelId }) => `chat ${channelId}`,
+    send: ({ input }) => send(input),
+    show: (queryClient, { args, input }) => {
+      const message = keptMessage(queryClient, args, input.id);
+      if (message) placeMessage(queryClient, args.workspaceId, args.channelId, message);
+    },
+    sent: (queryClient, { args }, message) => {
+      if (message) placeMessage(queryClient, args.workspaceId, args.channelId, message);
+    },
+    refused: (queryClient, { args: { workspaceId, channelId } }, error) => {
+      // Said here: after a reload nobody else is there to.
+      showToast(error.message, 'danger');
+      // As the server has it.
+      void queryClient.invalidateQueries({ queryKey: chatKeys.messages(workspaceId, channelId) });
+      void queryClient.invalidateQueries({ queryKey: ['chat', workspaceId, 'thread'] });
+    },
+  });
+
+const pathOf = (id: string) => `/chat/messages/${encodeURIComponent(id)}`;
+const chatEdit = changeKind<MessageEdit>('chat-edit', ({ id, text }) =>
+  api.patch<ChatMessage>(pathOf(id), { text }),
+);
+const chatReact = changeKind<MessageReaction>('chat-react', ({ id, kind, on }) =>
+  api.put<ChatMessage>(`${pathOf(id)}/reaction`, { kind, on }),
+);
+const chatPin = changeKind<MessagePin>('chat-pin', ({ id, pinned }) =>
+  api.put<ChatMessage>(`${pathOf(id)}/pin`, { pinned }),
+);
+const chatDelete = changeKind<MessageChange>('chat-delete', ({ id }) =>
+  api.delete<ChatMessage>(pathOf(id)).catch((error: unknown) => {
+    // Deleted already (its answer got lost, or someone else did).
+    if (error instanceof ApiError && error.status === 404) return null;
+    throw error;
+  }),
+);
+
+/** One's messages of a conversation changed – one that waits itself is changed before it goes. */
+export function useChangeChatMessage(workspaceId: string, channelId: string, me: AccountAuthor) {
+  const queryClient = useQueryClient();
+  const args = { workspaceId, channelId };
+  const { mutate: edit } = useUnsent(chatEdit, args);
+  const { mutate: react } = useUnsent(chatReact, args);
+  const { mutate: pin } = useUnsent(chatPin, args);
+  const { mutate: remove } = useUnsent(chatDelete, args);
+  return {
+    edit: (message: ChatMessage, text: string) => {
+      const id = ownId(message.id);
+      const waits = isPending(message) && changeUnsent<PostArgs, PostInput>(id, { text });
+      if (waits) placeMessage(queryClient, workspaceId, channelId, pendingMessage(waits));
+      else edit({ id, text });
+    },
+    react: (message: ChatMessage, kind: string, on: boolean) =>
+      react({ id: ownId(message.id), kind, on, me }),
+    pin: (message: ChatMessage) =>
+      pin({ id: ownId(message.id), pinned: !message.pinned, by: me.name }),
+    remove: (message: ChatMessage) => {
+      const id = ownId(message.id);
+      if (isPending(message) && withdrawUnsent(id))
+        dropMessage(queryClient, workspaceId, channelId, (each) => each.id === message.id);
+      else remove({ id });
+    },
+  };
+}
+
 export const newPendingId = () => `${PENDING}${crypto.randomUUID()}`;
 
-/**
- * Where a changed message is shown at once: the conversation's pages – or, for a chat with an
- * agent, the agent's own (`placeAgentMessage`).
+/*
+ * In a chat with an agent a changed message is shown at once in the agent's own pages (`put`,
+ * `usePlaceAgentMessage`); it does not wait for a connection.
  */
 export type PlaceMessage = (message: ChatMessage) => void;
 
-function usePlace(workspaceId: string, channelId: string, place?: PlaceMessage): PlaceMessage {
-  const queryClient = useQueryClient();
-  return place ?? ((message) => placeMessage(queryClient, workspaceId, channelId, message));
-}
-
-export function useEditChatMessage(workspaceId: string, channelId: string, place?: PlaceMessage) {
-  const put = usePlace(workspaceId, channelId, place);
+export function useEditAgentMessage(channelId: string, put: PlaceMessage) {
   return useMutation({
     mutationKey: inChannel(channelId, 'edit'),
     mutationFn: ({ id, text }: { id: string; text: string; before: ChatMessage }) =>
@@ -674,13 +840,7 @@ export function useEditChatMessage(workspaceId: string, channelId: string, place
  * put back if refused. Several pressed quickly go one after the other; only the last one's answer is
  * shown, or an earlier one would take the later ones away for a moment.
  */
-export function useReactChatMessage(
-  workspaceId: string,
-  channelId: string,
-  me: AccountAuthor,
-  place?: PlaceMessage,
-) {
-  const put = usePlace(workspaceId, channelId, place);
+export function useReactAgentMessage(channelId: string, me: AccountAuthor, put: PlaceMessage) {
   /** By message: how the server last had it, and how many presses it has not answered yet. */
   const open = useRef(new Map<string, { known: ChatMessage; waiting: number }>());
   return useMutation({
@@ -711,13 +871,7 @@ export function useReactChatMessage(
 }
 
 /** „Anpinnen“ / „Lösen“ on a message, for everyone there: shown at once, put back if refused. */
-export function usePinChatMessage(
-  workspaceId: string,
-  channelId: string,
-  me: AccountAuthor,
-  place?: PlaceMessage,
-) {
-  const put = usePlace(workspaceId, channelId, place);
+export function usePinAgentMessage(channelId: string, me: AccountAuthor, put: PlaceMessage) {
   return useMutation({
     mutationKey: inChannel(channelId, 'pin'),
     mutationFn: (before: ChatMessage) =>
@@ -733,8 +887,7 @@ export function usePinChatMessage(
   });
 }
 
-export function useDeleteChatMessage(workspaceId: string, channelId: string, place?: PlaceMessage) {
-  const put = usePlace(workspaceId, channelId, place);
+export function useDeleteAgentMessage(channelId: string, put: PlaceMessage) {
   return useMutation({
     mutationKey: inChannel(channelId, 'delete'),
     mutationFn: (before: ChatMessage) =>

@@ -18,14 +18,11 @@ import {
   newPendingId,
   tellTypingInChat,
   useDeleteChatChannel,
-  useDeleteChatMessage,
-  useEditChatMessage,
+  useChangeChatMessage,
   useLeaveChatGroup,
   useDiscardFailedSend,
   useFailedSends,
-  usePinChatMessage,
   usePostChatMessage,
-  useReactChatMessage,
   useReadChatChannel,
   useChatMessages,
   useCloudAgents,
@@ -202,10 +199,7 @@ export function Conversation({
   useLayoutEffect(() => {
     openChannel.current = channelId;
   }, [channelId]);
-  const edit = useEditChatMessage(workspaceId, channelId);
-  const remove = useDeleteChatMessage(workspaceId, channelId);
-  const react = useReactChatMessage(workspaceId, channelId, ui.me);
-  const pin = usePinChatMessage(workspaceId, channelId, ui.me);
+  const change = useChangeChatMessage(workspaceId, channelId, ui.me);
   const update = useUpdateChatChannel(workspaceId, channelId);
   const removeAgent = useRemoveChatAgent(workspaceId, channelId);
   const cloudAgents = useCloudAgents(workspaceId);
@@ -558,9 +552,7 @@ export function Conversation({
                 setSearch('');
                 setGoingTo({ id: message.id });
               }}
-              onUnpin={
-                channel.canWrite ? (message) => pin.mutate(message, { onError: fail }) : undefined
-              }
+              onUnpin={channel.canWrite ? change.pin : undefined}
             />
             <NewThreadLines
               key={`threads:${channelId}`}
@@ -585,17 +577,11 @@ export function Conversation({
                   load: () => void query.fetchNextPage(),
                 }}
                 onEditing={setEditing}
-                onSave={(message, text) =>
-                  edit.mutate({ id: message.id, text, before: message }, { onError: fail })
-                }
+                onSave={change.edit}
+                unsentToo
                 onDelete={(message) => setAsking({ kind: 'message', message })}
                 moderate={channel.canManage}
-                onReact={
-                  channel.canWrite
-                    ? (message, kind, on) =>
-                        react.mutate({ before: message, kind, on }, { onError: fail })
-                    : undefined
-                }
+                onReact={channel.canWrite ? change.react : undefined}
                 failed={(message) => failedOf(message.id)?.reason}
                 onRetry={(message) => {
                   const again = failedOf(message.id);
@@ -605,9 +591,7 @@ export function Conversation({
                 onReply={channel.canWrite ? reply : undefined}
                 onThread={(message) => thread.open(message.id)}
                 onForward={(message, text) => setForwarding({ message, text })}
-                onPin={
-                  channel.canWrite ? (message) => pin.mutate(message, { onError: fail }) : undefined
-                }
+                onPin={channel.canWrite ? change.pin : undefined}
                 readBy={(message) =>
                   readByLine(page?.reads ?? {}, message.seq, people, channel.kind === 'direct')
                 }
@@ -664,7 +648,7 @@ export function Conversation({
           onConfirm={() => {
             const { message } = asking;
             setAsking(null);
-            remove.mutate(message, { onError: fail });
+            change.remove(message);
           }}
         />
       )}

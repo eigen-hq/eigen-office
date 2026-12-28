@@ -5,12 +5,10 @@ import {
   isPending,
   newPendingId,
   useCloudAgents,
-  useDeleteChatMessage,
+  useChangeChatMessage,
   useDiscardFailedSend,
-  useEditChatMessage,
   useFailedSends,
   usePostChatMessage,
-  useReactChatMessage,
   useSeenChatThread,
   useChatThread,
 } from '@/lib/api';
@@ -35,9 +33,7 @@ function ThreadBody({ thread, onClose }: { thread: ChatThread; onClose: () => vo
   const channel = ui.channel(channelId);
   const cloudAgents = useCloudAgents(workspaceId);
   const post = usePostChatMessage(workspaceId, channelId, ui.me);
-  const edit = useEditChatMessage(workspaceId, channelId);
-  const remove = useDeleteChatMessage(workspaceId, channelId);
-  const react = useReactChatMessage(workspaceId, channelId, ui.me);
+  const change = useChangeChatMessage(workspaceId, channelId, ui.me);
   const discard = useDiscardFailedSend(workspaceId, channelId);
   const failedOf = useFailedSends();
   const [editing, setEditing] = useState<string | null>(null);
@@ -67,7 +63,6 @@ function ThreadBody({ thread, onClose }: { thread: ChatThread; onClose: () => vo
   const drop = useFileDrop(canWrite ? attach : undefined, () =>
     composerRef.current?.querySelector<HTMLElement>('[contenteditable="true"]')?.focus(),
   );
-  const fail = (error: Error) => ui.notify(error.message, 'danger');
   const send = (text: string, attachments: Attachment[]) =>
     post.mutate({ text, attachments, pendingId: newPendingId(), threadId: root.id });
   const lastOwn = thread.messages.findLast(
@@ -94,16 +89,11 @@ function ThreadBody({ thread, onClose }: { thread: ChatThread; onClose: () => vo
         editing={editing}
         older={{ more: false, loading: false, load: () => {} }}
         onEditing={setEditing}
-        onSave={(message, text) =>
-          edit.mutate({ id: message.id, text, before: message }, { onError: fail })
-        }
+        onSave={change.edit}
+        unsentToo
         onDelete={setDeleting}
         moderate={channel?.canManage}
-        onReact={
-          canWrite
-            ? (message, kind, on) => react.mutate({ before: message, kind, on }, { onError: fail })
-            : undefined
-        }
+        onReact={canWrite ? change.react : undefined}
         failed={(message) => failedOf(message.id)?.reason}
         onRetry={(message) => {
           const again = failedOf(message.id);
@@ -140,7 +130,7 @@ function ThreadBody({ thread, onClose }: { thread: ChatThread; onClose: () => vo
           onClose={() => setDeleting(null)}
           onConfirm={() => {
             setDeleting(null);
-            remove.mutate(deleting, { onError: fail });
+            change.remove(deleting);
           }}
         />
       )}

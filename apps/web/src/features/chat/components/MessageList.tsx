@@ -428,6 +428,7 @@ export function MessageList({
   older,
   onEditing,
   onSave,
+  unsentToo = false,
   onDelete,
   readOnly = false,
   moderate = false,
@@ -482,6 +483,8 @@ export function MessageList({
   older: { more: boolean; loading: boolean; load: () => void };
   onEditing: (id: string | null) => void;
   onSave: (message: ChatMessage, text: string) => void;
+  /** One's own still on its way can be edited and deleted too. */
+  unsentToo?: boolean;
   onDelete: (message: ChatMessage) => void;
   /** Nothing to change or delete (a mail conversation shown as a chat): copying only. */
   readOnly?: boolean;
@@ -704,6 +707,9 @@ export function MessageList({
       (!message.deleted || message.thread) &&
       (!searching || chatMatches(`${message.mail?.subject ?? ''}\n${message.text}`, query)),
   );
+  // Sent while it is edited, it is the same one still.
+  const isEditing = (message: ChatMessage) =>
+    editing !== null && (editing === message.id || editing === messageKey(message));
   for (const [index, message] of listed.entries()) {
     const newDay = before === undefined || before !== dayKey(message.createdAt);
     before = dayKey(message.createdAt);
@@ -719,8 +725,9 @@ export function MessageList({
     const mine = !readOnly && own;
     const notSent = isPending(message) ? failed?.(message) : undefined;
     const settled = !isPending(message);
+    const editingIt = isEditing(message);
     const reactable = !message.call && !message.deleted && settled;
-    const custom = message.deleted || editing === message.id ? undefined : body?.(message);
+    const custom = message.deleted || editingIt ? undefined : body?.(message);
     const reaction = reactable
       ? reactionState(message.reactions ?? [], me.id, Boolean(onReact), (emoji, on) =>
           onReact?.(message, emoji, on),
@@ -746,11 +753,12 @@ export function MessageList({
       bare &&
       !!next &&
       !next.call &&
-      editing !== next.id &&
+      !isEditing(next) &&
       stampOf(next.createdAt) === stampOf(message.createdAt);
     const words = copyOf?.(message) ?? message.text;
     const answers = reactable && onReply ? () => onReply(message) : undefined;
-    const touchable = !message.deleted && settled && editing !== message.id;
+    const touchable =
+      !message.deleted && !editingIt && (settled || (unsentToo && mine && notSent === undefined));
     const canReact = touchable && reaction?.canReact ? reaction : undefined;
     const more: MenuAction[] = [
       ...(reactable && onThread
@@ -824,7 +832,7 @@ export function MessageList({
         : [];
     // A few emoji and nothing else: large, without a bubble.
     const large =
-      !message.replyTo && !message.attachments?.length && editing !== message.id
+      !message.replyTo && !message.attachments?.length && !editingIt
         ? emojiCount(
             message.text.replace(ownEmojiPattern(), (whole, name: string) =>
               ownEmoji.has(name) ? '👍' : whole,
@@ -874,7 +882,7 @@ export function MessageList({
             'relative flex max-w-full min-w-0 flex-col gap-1',
             fade.className,
             // Editing, or a call over: as wide as the conversation.
-            editing === message.id || (message.call && !message.deleted)
+            editingIt || (message.call && !message.deleted)
               ? 'self-stretch'
               : own
                 ? 'ml-12 items-end self-end pointer-fine:ml-24 sm:ml-24'
@@ -890,7 +898,7 @@ export function MessageList({
             className={cn(
               'group/message relative flex max-w-full min-w-0 flex-col gap-1',
               own ? 'items-end' : 'items-start',
-              (editing === message.id || message.call) && 'w-full',
+              (editingIt || message.call) && 'w-full',
             )}
           >
             {head &&
@@ -909,10 +917,7 @@ export function MessageList({
                 </div>
               ))}
             <div
-              className={cn(
-                'relative max-w-full min-w-0',
-                (editing === message.id || message.call) && 'w-full',
-              )}
+              className={cn('relative max-w-full min-w-0', (editingIt || message.call) && 'w-full')}
             >
               <div
                 title={(bare ? !timeBelow : head) ? undefined : stampOf(message.createdAt)}
@@ -920,7 +925,7 @@ export function MessageList({
                 data-hold-ground={bubbles || (own && !jumbo)}
                 className={cn(
                   'relative max-w-full min-w-0',
-                  editing === message.id || message.call
+                  editingIt || message.call
                     ? 'w-full'
                     : bubbles
                       ? cn(
@@ -942,13 +947,13 @@ export function MessageList({
                     <span className="truncate">{message.mail.subject || '(ohne Betreff)'}</span>
                   </p>
                 )}
-                {message.forwarded && editing !== message.id && (
+                {message.forwarded && !editingIt && (
                   <p className="flex items-center gap-1.5 text-xs text-muted-foreground">
                     <ArrowBendUpRightIcon className="size-3.5 shrink-0" />
                     Weitergeleitet
                   </p>
                 )}
-                {message.pinned && !message.deleted && editing !== message.id && (
+                {message.pinned && !message.deleted && !editingIt && (
                   <p
                     className="flex items-center gap-1.5 text-xs text-muted-foreground"
                     title={stampOf(message.pinned.at)}
@@ -957,7 +962,7 @@ export function MessageList({
                     {message.pinned.by ? `Angepinnt von ${message.pinned.by}` : 'Angepinnt'}
                   </p>
                 )}
-                {message.replyTo && !message.deleted && editing !== message.id && (
+                {message.replyTo && !message.deleted && !editingIt && (
                   <ReplyQuote
                     quote={message.replyTo}
                     className="mb-1"
@@ -973,7 +978,7 @@ export function MessageList({
                 )}
                 {message.deleted ? (
                   <p className="text-sm text-muted-foreground italic">Nachricht gelöscht</p>
-                ) : editing === message.id ? (
+                ) : editingIt ? (
                   <Editor
                     message={message}
                     onCancel={() => onEditing(null)}
@@ -1025,7 +1030,7 @@ export function MessageList({
                 <ReactionChips
                   state={reaction}
                   // A call's entry says when it was itself.
-                  time={bare && !timeBelow && !message.call && editing !== message.id && time}
+                  time={bare && !timeBelow && !message.call && !editingIt && time}
                 />
               </div>
               {touchable && <Tools own={own} reaction={canReact} onReply={answers} more={more} />}
