@@ -6,7 +6,8 @@ import { MagnifyingGlassIcon } from '@phosphor-icons/react';
 
 /**
  * The search over a column's rows, a row itself: typed where it stands, no field around it. Escape
- * clears it, then leaves it (`onLeave`, else the focus goes).
+ * clears it, then leaves it (`onLeave`, else the focus goes). Its words 8px from the magnifier, as a
+ * place's in the side bar (the user, 2026-12-28): 4px of them are the mark's own room.
  */
 export function ColumnSearch({
   value,
@@ -26,7 +27,7 @@ export function ColumnSearch({
 }) {
   const ref = useRef<HTMLInputElement>(null);
   return (
-    <div className={cn('flex shrink-0 items-center gap-3', rowHeightClass, PAGE_ROW_INSET)}>
+    <div className={cn('flex shrink-0 items-center gap-1', rowHeightClass, PAGE_ROW_INSET)}>
       <span className={rowMarkClass}>
         <MagnifyingGlassIcon />
       </span>

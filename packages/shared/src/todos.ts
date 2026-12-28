@@ -261,6 +261,19 @@ export const waitsFor = (todo: Pick<Todo, 'triage' | 'assignees'>, userId: strin
 export const inInbox = (todo: Pick<Todo, 'triage' | 'assignees' | 'status'>, userId: string) =>
   waitsFor(todo, userId) || (todo.triage && isOpenTodo(todo.status));
 
+/**
+ * In the „Archiv“ (the user, 2026-12-28): done or dropped `days` ago or longer. Reckoned from
+ * `completedAt`, no status of its own – opened again it is out of it by itself.
+ */
+export const isArchivedTodo = (
+  todo: Pick<Todo, 'status' | 'completedAt'>,
+  days: number,
+  now = Date.now(),
+): boolean =>
+  !isOpenTodo(todo.status) &&
+  todo.completedAt !== null &&
+  Date.parse(todo.completedAt) <= now - days * 86_400_000;
+
 /** Declined by one of several, it stays the others': only that one no longer does it. */
 export const staysWithOthers = (todo: Pick<Todo, 'assignees'>, userId: string) =>
   todo.assignees.length > 1 && isAssigned(todo, userId);
