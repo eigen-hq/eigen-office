@@ -2,6 +2,7 @@ import type { ReactNode } from 'react';
 import { BarMake } from '@/components/bar-actions';
 import { SegmentedControl } from '@/components/segmented-control';
 import { ChoiceGroup } from '@/components/choice-group';
+import { FilterReset } from '@/components/filter-reset';
 import { PageAction } from '@/components/page-action';
 import { DropdownMenu, DropdownMenuTrigger } from '@/components/ui/dropdown-menu';
 import { Button } from '@/components/ui/button';
@@ -181,7 +182,7 @@ function ViewTurn({
 
 /**
  * „Filter“ as on „Aufgaben“ (`TodoFilter`) and in Post: its icon, a menu with its choices (`filters`) –
- * one picked, the icon stands on its ground, which one its tooltip says.
+ * one picked, the icon is filled, which one its tooltip says.
  */
 function FilterMenu<Filter extends string>({
   filter,
@@ -196,15 +197,14 @@ function FilterMenu<Filter extends string>({
 }) {
   const barMenu = useBarMenu();
   const picked = filters.find((each) => each.value === filter);
-  const named =
-    !picked || picked === filters[0] ? null : t('Filter: {{label}}', { label: picked.label });
+  const all = filters[0];
+  const named = !picked || picked === all ? null : t('Filter: {{label}}', { label: picked.label });
   return (
     <DropdownMenuTrigger>
       <PageAction
-        icon={<FunnelIcon />}
+        icon={<FunnelIcon weight={named ? 'fill' : 'regular'} />}
         label={named ?? t('Nach {{label}} filtern', { label })}
         word={t('Filter')}
-        on={named !== null}
         className="shrink-0"
       />
       <DropdownMenu placement="bottom end" className="w-auto" {...barMenu}>
@@ -224,6 +224,7 @@ function FilterMenu<Filter extends string>({
           }}
           leftwards
         />
+        {named && all && <FilterReset onReset={() => onFilterChange(all.value)} />}
       </DropdownMenu>
     </DropdownMenuTrigger>
   );

@@ -46,6 +46,7 @@ import { ConfirmDialog } from '@/components/confirm-dialog';
 import { ColumnLabel, ListHeader } from '@/components/list-header';
 import { SegmentedControl } from '@/components/segmented-control';
 import { TITLE_TRIGGER } from '@/components/title-choice';
+import { FilterReset } from '@/components/filter-reset';
 import { PageAction } from '@/components/page-action';
 import { MovingGridListItem, restingRowClass, useCameIn } from '@/components/motion';
 import { Button } from '@/components/ui/button';
@@ -485,9 +486,9 @@ export function TodoTitle({ area = null }: { area?: CloudArea | null }) {
 
 /**
  * „Filter“ as Post's (`MailLabelFilter`, the user, 2026-12-21): its icon, a menu with the „Eingang“
- * and the statuses shown (the view's usual ones unless picked otherwise) – set, the icon alone stands on
- * its ground as „Mir zugeteilt“ beside it; what differs is said by its tooltip and its menu (the
- * user, 2026-12-22).
+ * and the statuses shown (the view's usual ones unless picked otherwise) – set, the icon is filled, no
+ * ground (the user, 2026-12-28); what differs is said by its tooltip and its menu (the user,
+ * 2026-12-22).
  */
 function TodoFilter({ inbox }: { inbox: TodoInboxState }) {
   const barMenu = useBarMenu();
@@ -512,10 +513,9 @@ function TodoFilter({ inbox }: { inbox: TodoInboxState }) {
   return (
     <DropdownMenuTrigger>
       <PageAction
-        icon={<FunnelIcon />}
+        icon={<FunnelIcon weight={named ? 'fill' : 'regular'} />}
         label={named ?? t('Filtern')}
         word={t('Filter')}
-        on={named !== null}
         className="shrink-0"
       />
       <DropdownMenu placement="bottom end" className="w-auto" {...barMenu}>
@@ -550,6 +550,11 @@ function TodoFilter({ inbox }: { inbox: TodoInboxState }) {
             <span>{t('Archiv')}</span>
           </DropdownMenuItem>
         </DropdownMenuGroup>
+        {named && (
+          <FilterReset
+            onReset={() => inbox.setShown({ statuses: inbox.usual, triage: true, archive: false })}
+          />
+        )}
       </DropdownMenu>
     </DropdownMenuTrigger>
   );
