@@ -1100,24 +1100,63 @@ describe('accounts run by the OIDC provider (OIDC_MANAGED)', () => {
     });
     expect(((await replaced.json()) as { displayName: string }).displayName).toBe('Anna Schmidt');
 
-    // Removed there: retired here, the account and its work stay with the company; added again
-    // with the address, the same account comes back.
-    expect((await scim(`/Users/${anna.id}`, { method: 'DELETE' })).status).toBe(204);
+    // Removed there: retired here, the account and its work stay with the company, its address is
+    // free – no login gets in by it.
+    const remove = () => scim(`/Users/${anna.id}`, { method: 'DELETE' });
+    const add = async (externalId: string, email = 'anna@firma.de') => {
+      const res = await scim('/Users', {
+        method: 'POST',
+        json: { externalId, emails: [{ value: email }], displayName: 'Anna Schmidt' },
+      });
+      return { status: res.status, body: (await res.json()) as { id: string; active: boolean } };
+    };
+    const rowOf = async (id: string) =>
+      (await ctx.deps.db.select().from(users).where(eq(users.id, id)))[0];
+    expect((await remove()).status).toBe(204);
     expect((await scim(`/Users/${anna.id}`)).status).toBe(404);
-    const [kept] = await ctx.deps.db.select().from(users).where(eq(users.id, anna.id));
-    expect(kept?.blockedAt).not.toBeNull();
-    const back = await scim('/Users', {
-      method: 'POST',
-      json: {
-        externalId: 'kc-anna-2',
-        emails: [{ value: 'anna@firma.de' }],
-        displayName: 'Anna Schmidt',
-      },
+    expect((await rowOf(anna.id))?.blockedAt).not.toBeNull();
+    expect((await redirectLogin(idp)).headers.get('location')).toMatch(/error=account_blocked/);
+
+    // Another person with the same address: an account of their own, nothing of the old one's.
+    const other = await add('kc-other-anna');
+    expect(other).toMatchObject({ status: 201, body: { active: true } });
+    expect(other.body.id).not.toBe(anna.id);
+    expect((await rowOf(anna.id))?.blockedAt).not.toBeNull();
+    idp.claims = { ...idp.claims, sub: 'kc-other-anna' };
+    const theirs = sessionCookieFrom(await redirectLogin(idp)) ?? '';
+    expect((await me(theirs)).body.user?.id).toBe(other.body.id);
+    const members = (await (
+      await ctx.request(`/api/workspaces/${home!.workspaceId}/members`, { cookie: theirs })
+    ).json()) as { userId: string; email: string }[];
+    expect(members.find((one) => one.userId === anna.id)?.email).toBe('');
+    // Nor does a login the provider has not told of get into an account by its address alone.
+    idp.claims = { ...idp.claims, sub: 'kc-third-anna' };
+    expect((await redirectLogin(idp)).headers.get('location')).toMatch(/error=account_blocked/);
+
+    // The same subject again is the same person: their account comes back, the address given away
+    // meanwhile not.
+    expect((await add('kc-anna')).status).toBe(409);
+    expect(await add('kc-anna', 'anna.schmidt@firma.de')).toMatchObject({
+      status: 201,
+      body: { id: anna.id, active: true },
     });
-    expect((await back.json()) as { id: string; active: boolean }).toMatchObject({
-      id: anna.id,
-      active: true,
-    });
+
+    // Removed by an older release, the address still on the account and no subject kept: another
+    // person all the same.
+    await remove();
+    await ctx.deps.db.delete(userIdentities).where(eq(userIdentities.userId, anna.id));
+    await ctx.deps.db
+      .update(users)
+      .set({ email: 'anna.schmidt@firma.de' })
+      .where(eq(users.id, anna.id));
+    const later = await add('kc-later-anna', 'anna.schmidt@firma.de');
+    expect(later.status).toBe(201);
+    expect(later.body.id).not.toBe(anna.id);
+    // One from before the provider ran the accounts is still theirs.
+    await ctx.deps.db
+      .insert(users)
+      .values({ id: 'old-carl', name: 'Carl', email: 'carl@firma.de', color: 'red' });
+    expect((await add('kc-carl', 'carl@firma.de')).body.id).toBe('old-carl');
   });
 
   it("keeps the company workspace the company's: nobody deletes or leaves it, the provider names it and its admins", async () => {

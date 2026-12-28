@@ -302,8 +302,12 @@ export const userIdentities = pgTable(
   ],
 );
 
-/** Only `oidc` is written now. */
-export type IdentityProvider = 'microsoft' | 'google' | 'oidc' | 'nextcloud' | 'sso' | 'email';
+/**
+ * Only `oidc` is written now, and `oidc_gone`: the subject of someone the provider removed for good
+ * (SCIM `DELETE`) – signs in nowhere, and only that same subject gets the account back.
+ */
+export type IdentityProvider =
+  'microsoft' | 'google' | 'oidc' | 'oidc_gone' | 'nextcloud' | 'sso' | 'email';
 
 /**
  * WebAuthn passkeys (discoverable credentials). They sign into an existing account only; the

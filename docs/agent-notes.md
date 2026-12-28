@@ -96,7 +96,10 @@ Rules: [`CLAUDE.md`](../CLAUDE.md); invariants: [`do-not-break.md`](do-not-break
   session – never `offline_access` (an offline token outlives a logout there, so the 5-minute
   check would never hear `invalid_grant`). SCIM
   base `/api/scim/v2` (Users only, Bearer `SCIM_TOKEN`, `externalId` = the provider's `sub`, an
-  e-mail required; `active:false`/`DELETE` retire, data stays). SCIM carries no groups – admin
+  e-mail required; `active:false`/`DELETE` retire, data stays). The same `externalId` is the same
+  person, another one always another person, though the address is the same: `DELETE` keeps the
+  subject (`user_identities` `oidc_gone`) and frees the address (`…@removed.invalid`, shown as
+  none); only that subject gets the account back, by SCIM. SCIM carries no groups – admin
   comes from the token alone.
 - Refusals server-side: `instance-gate.ts` (above), `assertCompanyRoleChange` (nobody made or
   unmade admin by hand), `assertCompanyRename`, `assertOwnName` (`PATCH /me` name), code
@@ -122,7 +125,8 @@ Rules: [`CLAUDE.md`](../CLAUDE.md); invariants: [`do-not-break.md`](do-not-break
 - `groupsOf` returns `null` for a token without `groups` – never „in no group“: a client without
   the mapper would demote every admin. Roles change only on a token that has the claim.
 - Keycloak marks accounts it created `email_verified: false`; managed trusts the provider's address
-  anyway (`signInWithIdentity` `managed`) and attaches to an existing account of that address.
+  anyway (`signInWithIdentity`) and attaches to an existing account of that address – only one the
+  provider never knew: with another `sub` on it the login is refused (`account_blocked`).
 - Sessions: `sessions.oidc_sid/oidc_tokens/oidc_checked_at` (migration 0207). `managedSessionHolds`
   claims the check in the database (one request per session per 5 min), `invalid_grant` or a
   different `sub` ends the session, an unreachable provider keeps it. Desktop-app sessions carry no

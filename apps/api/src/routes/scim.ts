@@ -5,9 +5,10 @@ import { Hono } from 'hono';
 import { HTTPException } from 'hono/http-exception';
 import { z } from 'zod';
 import { userIdentities, users, type UserRow } from '../db/schema';
+import { releasedEmail } from '../authors';
 import type { AppDeps } from '../deps';
 import { isUniqueViolation } from '../http/errors';
-import { normalizeEmail, randomColor } from '../services/accounts';
+import { normalizeEmail, providerSubjects, randomColor } from '../services/accounts';
 import { joinCompany, setRetired } from '../services/managed-accounts';
 
 /**
@@ -20,9 +21,10 @@ import { joinCompany, setRetired } from '../services/managed-accounts';
  *   address, `displayName`/`name` the name, `active`.
  * - `active: false` retires them (`setRetired`): signs in nowhere, sessions, the desktop app,
  *   calendar links and AI apps end; their data stays. `true` lets them in again.
- * - `DELETE` retires them and lets go of the provider's subject: the account and what they made
- *   stay with the company (Eigen Office never deletes a person's work because a directory said
- *   so); a later `POST` with the same address takes the account back.
+ * - `DELETE` retires them for good: the account and what they made stay with the company (Eigen
+ *   Office never deletes a person's work because a directory said so), the address is free for
+ *   someone else. Only a `POST` with the same `externalId` takes the account back; another one is
+ *   another person, though the address is the same, and gets an account of their own.
  * - Groups are not kept here: who is admin comes with every login (`groups` claim).
  * Filters: `externalId eq "…"`, `userName eq "…"`, `emails.value eq "…"`. Bearer `SCIM_TOKEN`.
  */
@@ -171,18 +173,35 @@ export function scimRoutes(deps: AppDeps) {
     const name = nameOf(input, email);
     const now = deps.clock.now();
     const user = await deps.db.transaction(async (tx) => {
-      // An account with the address already (signed in before, or let go of with DELETE): it is
-      // theirs – unless the provider knows it by another subject.
-      const [existing] = await tx.select().from(users).where(eq(users.email, email));
-      if (existing) {
-        const [other] = await tx
-          .select({ subject: userIdentities.subject })
-          .from(userIdentities)
-          .where(and(eq(userIdentities.userId, existing.id), eq(userIdentities.provider, 'oidc')));
-        if (other) throw new ScimError(409, `${email} is taken`, 'uniqueness');
+      // Removed here before under this very subject: the same person, their account comes back.
+      const gone = and(
+        eq(userIdentities.provider, 'oidc_gone'),
+        eq(userIdentities.subject, input.externalId),
+      );
+      const [returning] = await tx
+        .select({ id: userIdentities.userId })
+        .from(userIdentities)
+        .where(gone);
+      // An account with the address already: theirs only if the provider never knew it (from before
+      // it ran the accounts). Another subject is another person, though the address is the same.
+      const [holder] = await tx.select().from(users).where(eq(users.email, email));
+      let adopted: string | undefined;
+      if (holder && holder.id !== returning?.id) {
+        const subjects = await providerSubjects(tx, holder.id);
+        if (subjects.some((one) => one.provider === 'oidc'))
+          throw new ScimError(409, `${email} is taken`, 'uniqueness');
+        // Removed before addresses were let go of (`DELETE`): now.
+        if (holder.blockedAt || subjects.length > 0)
+          await tx
+            .update(users)
+            .set({ email: releasedEmail(holder.id) })
+            .where(eq(users.id, holder.id));
+        else if (returning) throw new ScimError(409, `${email} is taken`, 'uniqueness');
+        else adopted = holder.id;
       }
-      const [row] = existing
-        ? await tx.update(users).set({ name }).where(eq(users.id, existing.id)).returning()
+      const known = returning?.id ?? adopted;
+      const [row] = known
+        ? await tx.update(users).set({ name, email }).where(eq(users.id, known)).returning()
         : await tx
             .insert(users)
             .values({
@@ -194,13 +213,15 @@ export function scimRoutes(deps: AppDeps) {
             })
             .returning();
       if (!row) throw new Error('User upsert returned no row');
-      await tx.insert(userIdentities).values({
-        provider: 'oidc',
-        subject: input.externalId,
-        userId: row.id,
-        email,
-        createdAt: now,
-      });
+      if (returning) await tx.update(userIdentities).set({ provider: 'oidc', email }).where(gone);
+      else
+        await tx.insert(userIdentities).values({
+          provider: 'oidc',
+          subject: input.externalId,
+          userId: row.id,
+          email,
+          createdAt: now,
+        });
       return row;
     });
     await joinCompany(deps, user);
@@ -360,9 +381,16 @@ export function scimRoutes(deps: AppDeps) {
     .delete('/scim/v2/Users/:id', async (c) => {
       const row = await find(c.req.param('id'));
       await setRetired(deps, row.user.id, true);
-      await deps.db
-        .delete(userIdentities)
-        .where(and(eq(userIdentities.provider, 'oidc'), eq(userIdentities.userId, row.user.id)));
+      await deps.db.transaction(async (tx) => {
+        await tx
+          .update(userIdentities)
+          .set({ provider: 'oidc_gone', email: row.user.email })
+          .where(and(eq(userIdentities.provider, 'oidc'), eq(userIdentities.userId, row.user.id)));
+        await tx
+          .update(users)
+          .set({ email: releasedEmail(row.user.id) })
+          .where(eq(users.id, row.user.id));
+      });
       deps.log.info(`SCIM: ${row.user.id} let go of (account and data kept, retired)`);
       return c.body(null, 204);
     });

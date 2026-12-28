@@ -28,7 +28,7 @@ import {
 import { badRequest, forbidden, notFound } from '../../http/errors';
 import { audienceShrank } from '../call-audience';
 import { keyOf } from '../mailbox-covers';
-import { maskEmail } from '../../authors';
+import { maskEmail, shownEmail } from '../../authors';
 import { cloudContext, placeAreas } from '../cloud/context';
 import { attachmentsOf, unsentPlanFiles } from '../purge-attachments';
 import { departDecks } from './departure';
@@ -40,7 +40,7 @@ const toMemberDto = (
 ): WorkspaceMember => ({
   userId: user.id,
   name: user.name,
-  email: user.email,
+  email: shownEmail(user.email),
   color: user.color,
   role: member.role,
   joinedAt: member.createdAt.toISOString(),
@@ -136,7 +136,7 @@ export async function workspacePeople(
       return {
         userId: user.id,
         name: user.name,
-        email: colleague ? user.email : maskEmail(user.email),
+        email: colleague ? shownEmail(user.email) : maskEmail(user.email),
         color: user.color,
         role: member.role,
         joinedAt: member.createdAt.toISOString(),

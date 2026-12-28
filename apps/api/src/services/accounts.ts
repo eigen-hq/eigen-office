@@ -1,4 +1,4 @@
-import { and, eq, sql } from 'drizzle-orm';
+import { and, eq, inArray, sql } from 'drizzle-orm';
 import { BRAND_COLORS, type LoginError } from '@slider/shared';
 import type { Executor } from '../db/client';
 import { userIdentities, users, type UserRow } from '../db/schema';
@@ -8,7 +8,8 @@ import { isUniqueViolation } from '../http/errors';
 /**
  * Accounts: who the platform's login provider (`OIDC_MANAGED`) says signed in. Its word is the
  * account – no sign-up rules: a known identity (`sub`) signs into its account, a new one into the
- * account of its address (one from before the provider ran the accounts) or a new account. Name,
+ * account of its address (one from before the provider ran the accounts – never one that had
+ * another `sub`: that is another person, whose address was given away) or a new account. Name,
  * address, admin and the company workspace follow (`services/managed-accounts`).
  */
 
@@ -32,6 +33,18 @@ export async function findUserByEmail(db: Executor, email: string): Promise<User
   return row ?? null;
 }
 
+/** The provider's subjects an account has or had (`oidc_gone`): none, it never was the provider's. */
+export const providerSubjects = (db: Executor, userId: string) =>
+  db
+    .select({ provider: userIdentities.provider, subject: userIdentities.subject })
+    .from(userIdentities)
+    .where(
+      and(
+        eq(userIdentities.userId, userId),
+        inArray(userIdentities.provider, ['oidc', 'oidc_gone']),
+      ),
+    );
+
 export const randomColor = () =>
   BRAND_COLORS[Math.floor(Math.random() * BRAND_COLORS.length)] ?? 'red';
 
@@ -45,7 +58,7 @@ export async function signInWithIdentity(
   const now = deps.clock.now();
   const email = normalizeEmail(input.email);
   const identity = and(
-    eq(userIdentities.provider, 'oidc'),
+    inArray(userIdentities.provider, ['oidc', 'oidc_gone']),
     eq(userIdentities.subject, input.subject),
   );
 
@@ -74,6 +87,13 @@ export async function signInWithIdentity(
   const existing = await findUserByEmail(db, email);
   if (existing) {
     if (existing.blockedAt) return { ok: false, error: 'account_blocked' };
+    const subjects = await providerSubjects(db, existing.id);
+    // The same first login twice at once: the other one was quicker.
+    if (subjects.some((one) => one.subject === input.subject)) return { ok: true, user: existing };
+    if (subjects.length > 0) {
+      deps.log.warn(`Managed accounts: a new login has the address of ${existing.id}, refused`);
+      return { ok: false, error: 'account_blocked' };
+    }
     return attach(existing);
   }
 
