@@ -39,6 +39,8 @@ import { emojiChanged } from './workspace-emoji';
 import { mailChanged, mailKeys, updateMailLists } from './mail';
 import { todosChanged } from './todos';
 import { calendarChanged } from './calendar';
+import { discardUnsent, unsentKind, useUnsent, waitingUnsent } from './unsent';
+import type { Unsent } from '../kept-unsent';
 
 /*
  * The workspace's conversations. The side bar (`useChatHome`) and an open
@@ -135,9 +137,19 @@ export function useChatMessages(workspaceId: string, channelId: string) {
         ...page.newThreads,
         ...before.filter((each) => !page.newThreads.some((now) => now.id === each.id)),
       ].filter((each) => each.id !== shown);
-      // One's own still on their way or refused („Erneut senden“) are not the server's yet.
-      const waiting = messagesOf(kept).filter(isPending);
-      return { ...page, messages: [...page.messages, ...waiting], newThreads };
+      return { ...page, messages: withUnsent(page.messages, channelId), newThreads };
+    },
+    meta: {
+      withWaiting: (data) => {
+        const { pages, ...kept } = data as Pages;
+        return {
+          ...kept,
+          pages: pages.map((page, index) => ({
+            ...page,
+            messages: withUnsent(page.messages, index === 0 ? channelId : null),
+          })),
+        };
+      },
     },
     initialPageParam: null as number | null,
     getNextPageParam: (last) => (last.more ? (last.messages[0]?.seq ?? null) : null),
@@ -176,21 +188,21 @@ function withPin(pins: ChatMessage[], message: ChatMessage): ChatMessage[] {
 
 /** A message's thread, beside its conversation. */
 export function useChatThread(workspaceId: string, rootId: string | null) {
-  const queryClient = useQueryClient();
-  const queryKey = chatKeys.thread(workspaceId, rootId ?? '');
-  return useQuery({
-    queryKey,
-    queryFn: async () => {
-      const thread = await api.get<ChatThread>(`/chat/messages/${rootId}/thread`);
-      const waiting = (queryClient.getQueryData<ChatThread>(queryKey)?.messages ?? []).filter(
-        isPending,
-      );
-      return { ...thread, messages: [...thread.messages, ...waiting] };
-    },
-    enabled: rootId !== null,
+  return useQuery({ ...threadQuery(workspaceId, rootId ?? ''), enabled: rootId !== null });
+}
+
+function threadQuery(workspaceId: string, rootId: string) {
+  const withWaiting = (thread: ChatThread): ChatThread => ({
+    ...thread,
+    messages: withUnsent(thread.messages, thread.channelId, rootId),
+  });
+  return {
+    queryKey: chatKeys.thread(workspaceId, rootId),
+    queryFn: async () => withWaiting(await api.get<ChatThread>(`/chat/messages/${rootId}/thread`)),
+    meta: { withWaiting: (data: unknown) => withWaiting(data as ChatThread) },
     // The stream keeps it current, as the conversation.
     staleTime: Infinity,
-  });
+  };
 }
 
 /** The thread is open: its answers are no news above the conversation any more. */
@@ -232,16 +244,10 @@ async function threadAnswered(
   if (!kept) return;
   const root =
     messagesOf(kept).find((each) => each.id === rootId) ??
-    (await queryClient
-      .fetchQuery({
-        queryKey: chatKeys.thread(workspaceId, rootId),
-        queryFn: () => api.get<ChatThread>(`/chat/messages/${rootId}/thread`),
-        staleTime: Infinity,
-      })
-      .then(
-        (thread) => thread.root,
-        () => null,
-      ));
+    (await queryClient.fetchQuery(threadQuery(workspaceId, rootId)).then(
+      (thread) => thread.root,
+      () => null,
+    ));
   if (root)
     patchNewThreads(queryClient, workspaceId, channelId, (list) => [
       root,
@@ -387,7 +393,8 @@ export const messageKey = (message: ChatMessage) => sentAs.get(message.id) ?? me
 
 /**
  * One's messages that could not be sent, by their `pending:` id: they stay in the list with why
- * („Nicht gesendet“) – „Erneut senden“ or „Löschen“ – instead of vanishing. This tab's alone.
+ * („Nicht gesendet“) – „Erneut senden“ or „Löschen“ – instead of vanishing. Kept with it
+ * (`lib/api/unsent.ts`), so they are still there after a reload.
  */
 interface FailedSend {
   reason: string;
@@ -425,63 +432,96 @@ export function useFailedSends(): (id: string) => FailedSend | undefined {
  */
 const inChannel = (channelId: string, what: string) => ['chat-channel', channelId, what];
 
-export function usePostChatMessage(workspaceId: string, channelId: string, me: AccountAuthor) {
-  const queryClient = useQueryClient();
-  return useMutation({
-    mutationKey: inChannel(channelId, 'post'),
-    mutationFn: ({
-      text,
-      attachments = [],
-      replyTo,
-      threadId,
-    }: {
-      text: string;
-      attachments?: Attachment[];
-      pendingId: string;
-      /** „Antworten“: the message answered, quoted above it at once. */
-      replyTo?: ChatReplyQuote;
-      /** „Im Thread antworten“: under this message. */
-      threadId?: string;
-    }) =>
-      api.post<ChatMessage>(`/chat/channels/${channelId}/messages`, {
-        text,
-        attachments: attachments.map((one) => one.id),
-        ...(replyTo ? { replyTo: replyTo.id } : {}),
-        ...(threadId ? { threadId } : {}),
-      }),
-    onMutate: ({ text, attachments, pendingId, replyTo, threadId }) => {
-      // Sent again: on its way once more.
-      setFailed(pendingId, null);
-      placeMessage(queryClient, workspaceId, channelId, {
-        id: pendingId,
-        seq: Number.MAX_SAFE_INTEGER,
-        author: me,
-        agent: null,
-        text,
-        attachments,
-        createdAt: new Date().toISOString(),
-        editedAt: null,
-        deleted: false,
-        replyTo: replyTo ?? null,
-        ...(threadId ? { threadId } : {}),
-      });
-    },
-    onSuccess: (message, { pendingId }) => {
-      // The stream may have brought it already: then the pending one simply goes.
-      dropMessage(queryClient, workspaceId, channelId, (each) => each.id === message.id);
-      placeMessage(queryClient, workspaceId, channelId, message, pendingId);
-      bumpChannel(queryClient, workspaceId, channelId, message);
-    },
-    onError: (error, { pendingId, text, attachments = [], replyTo, threadId }) =>
-      setFailed(pendingId, {
-        reason: error.message,
-        text,
-        attachments,
-        replyTo,
-        threadId,
-      }),
-  });
+interface PostArgs {
+  workspaceId: string;
+  channelId: string;
+  me: AccountAuthor;
 }
+interface PostInput {
+  text: string;
+  attachments?: Attachment[];
+  /** Its row's until it is sent; without `pending:` it is the message's own (`newPendingId`). */
+  pendingId: string;
+  /** „Antworten“: the message answered, quoted above it at once. */
+  replyTo?: ChatReplyQuote;
+  /** „Im Thread antworten“: under this message. */
+  threadId?: string;
+}
+
+/** A message on its way: out of reach, it goes once the server is back – after a reload too. */
+const chatPost = unsentKind<PostArgs, PostInput, ChatMessage>({
+  name: 'chat-post',
+  scope: ({ channelId }) => `chat ${channelId}`,
+  idOf: ({ pendingId }) => pendingId.slice(PENDING.length),
+  send: ({ id, args, input: { text, attachments = [], replyTo, threadId } }) =>
+    api.post<ChatMessage>(`/chat/channels/${args.channelId}/messages`, {
+      id,
+      text,
+      attachments: attachments.map((one) => one.id),
+      ...(replyTo ? { replyTo: replyTo.id } : {}),
+      ...(threadId ? { threadId } : {}),
+    }),
+  show: (queryClient, entry) => {
+    const { args, input, refused } = entry;
+    // Sent again: on its way once more.
+    setFailed(input.pendingId, refused === undefined ? null : failedSend(input, refused));
+    placeMessage(queryClient, args.workspaceId, args.channelId, pendingMessage(entry));
+  },
+  sent: (queryClient, { args: { workspaceId, channelId }, input }, message) => {
+    // The stream may have brought it already: then the pending one simply goes.
+    dropMessage(queryClient, workspaceId, channelId, (each) => each.id === message.id);
+    placeMessage(queryClient, workspaceId, channelId, message, input.pendingId);
+    bumpChannel(queryClient, workspaceId, channelId, message);
+  },
+  refused: (_queryClient, { input }, error) =>
+    setFailed(input.pendingId, failedSend(input, error.message)),
+  keepsRefused: true,
+});
+
+const failedSend = (
+  { text, attachments = [], replyTo, threadId }: PostInput,
+  reason: string,
+): FailedSend => ({ reason, text, attachments, replyTo, threadId });
+
+const pendingMessage = ({ args, input, at }: Unsent<PostArgs, PostInput>): ChatMessage => ({
+  id: input.pendingId,
+  seq: Number.MAX_SAFE_INTEGER,
+  author: args.me,
+  agent: null,
+  text: input.text,
+  attachments: input.attachments,
+  createdAt: new Date(at).toISOString(),
+  editedAt: null,
+  deleted: false,
+  replyTo: input.replyTo ?? null,
+  ...(input.threadId ? { threadId: input.threadId } : {}),
+});
+
+/**
+ * The server's messages with one's own still on their way or refused („Erneut senden“) under
+ * them – of the conversation, or of the thread under `rootId`; none for `null`. One the server
+ * has already, its answer lost, is not there twice.
+ */
+function withUnsent(
+  messages: ChatMessage[],
+  channelId: string | null,
+  rootId?: string,
+): ChatMessage[] {
+  const sent = messages.filter((each) => !isPending(each));
+  const waiting = waitingUnsent()
+    .filter((entry): entry is Unsent<PostArgs, PostInput> => entry.kind === chatPost.name)
+    .filter(
+      ({ id, args, input }) =>
+        args.channelId === channelId &&
+        input.threadId === rootId &&
+        !sent.some((each) => each.id === id),
+    )
+    .map(pendingMessage);
+  return [...sent, ...waiting];
+}
+
+export const usePostChatMessage = (workspaceId: string, channelId: string, me: AccountAuthor) =>
+  useUnsent(chatPost, { workspaceId, channelId, me });
 
 /*
  * „Später senden“: one's planned messages of a conversation, above its field – seen by oneself
@@ -594,10 +634,11 @@ export function useSendChatScheduledNow(workspaceId: string, channelId: string) 
   });
 }
 
-/** „Löschen“ on a message that was not sent: it goes, from this tab alone. */
+/** „Löschen“ on a message that was not sent: it goes, from this browser alone. */
 export function useDiscardFailedSend(workspaceId: string, channelId: string) {
   const queryClient = useQueryClient();
   return (pendingId: string) => {
+    discardUnsent(pendingId.slice(PENDING.length));
     setFailed(pendingId, null);
     dropMessage(queryClient, workspaceId, channelId, (each) => each.id === pendingId);
   };
@@ -1029,19 +1070,9 @@ export function useRemoveFromChatGroup(workspaceId: string, channelId: string) {
   });
 }
 
-/** One's own message still on its way that this is, by its words: its `pending:` id. */
-function onItsWay(
-  queryClient: QueryClient,
-  workspaceId: string,
-  channelId: string,
-  { threadId, text }: ChatMessage,
-): string | undefined {
-  const list = threadId
-    ? queryClient.getQueryData<ChatThread>(chatKeys.thread(workspaceId, threadId))?.messages
-    : messagesOf(queryClient.getQueryData<Pages>(chatKeys.messages(workspaceId, channelId)));
-  return list?.find((each) => isPending(each) && !failedSends.has(each.id) && each.text === text)
-    ?.id;
-}
+/** One's own message still on its way that this is: its `pending:` id. */
+const onItsWay = ({ id }: ChatMessage): string | undefined =>
+  waitingUnsent().some((entry) => entry.id === id) ? `${PENDING}${id}` : undefined;
 
 /**
  * The workspace's live stream while the app is open: new and changed messages go into the
@@ -1081,7 +1112,7 @@ export function useChatLive(
             workspaceId,
             event.channelId,
             event.message,
-            mine ? onItsWay(queryClient, workspaceId, event.channelId, event.message) : undefined,
+            mine ? onItsWay(event.message) : undefined,
           );
           // Who writes has read what stood there.
           if (event.message.author && !event.message.agent && !event.message.ai)

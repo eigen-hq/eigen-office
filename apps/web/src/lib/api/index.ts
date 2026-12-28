@@ -18,5 +18,6 @@ export * from './writer';
 export * from './chat';
 export * from './mail';
 export * from './todos';
+export { restoreUnsent } from './unsent';
 export * from './calendar';
 export * from './attachments';

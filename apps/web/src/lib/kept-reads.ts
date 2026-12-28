@@ -31,7 +31,7 @@ export async function keptRead(account: string, query: string): Promise<unknown>
 /** Best effort: no room, or something in it that cannot be kept – then it is not. */
 export async function keepRead(account: string, query: string, data: unknown): Promise<void> {
   const reads = store();
-  if (!reads) return;
+  if (!reads || leaving) return;
   await set(keyOf(account, query), { data, at: Date.now() } satisfies KeptRead, reads).catch(
     () => {},
   );
@@ -42,7 +42,12 @@ export async function dropRead(account: string, query: string): Promise<void> {
   if (reads) await del(keyOf(account, query), reads).catch(() => {});
 }
 
-export async function forgetReads(): Promise<void> {
+/** Signed out: the page still stands for a moment, and must not write anything down again. */
+let leaving = false;
+
+/** Drops everything kept. `stays`: the page goes on, for the account now signed in. */
+export async function forgetReads(stays = false): Promise<void> {
+  if (!stays) leaving = true;
   const reads = store();
   if (reads) await clear(reads).catch(() => {});
 }

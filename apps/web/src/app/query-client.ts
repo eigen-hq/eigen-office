@@ -117,7 +117,7 @@ function keptForOffline(client: () => QueryClient) {
       } else if (error instanceof ApiError && account) {
         // Signed out elsewhere: nothing of the account stays. Gone, or not one's to see any
         // more: not from this browser either.
-        if (error.status === 401) void forgetReads();
+        if (error.code === 'unauthorized') void forgetReads();
         else if (isGoneError(error)) void dropRead(account, query.queryHash);
       }
       throw error;

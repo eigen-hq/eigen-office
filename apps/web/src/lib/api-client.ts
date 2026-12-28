@@ -120,7 +120,7 @@ export function pageIsFor(userId: string | null): void {
     // ended and handed over): what it kept was the other one's, and its other tabs start over.
     const last = readString(LAST_ACCOUNT_KEY);
     if (last !== null && last !== userId) {
-      void forgetOffline();
+      void forgetOffline(null, true);
       accountChanged.forEach((tell) => tell());
     }
     writeString(LAST_ACCOUNT_KEY, userId);

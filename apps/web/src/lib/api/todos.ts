@@ -2,6 +2,7 @@ import { deleteEach } from './delete-each';
 import {
   declinedTo,
   followsParent,
+  isOpenTodo,
   saysSame,
   staysWithOthers,
   type Attachment,
@@ -9,6 +10,7 @@ import {
   type CloudNode,
   type CloudPerson,
   type MilestoneChange,
+  type MeResponse,
   type MilestoneInput,
   type ProjectChange,
   type ProjectInput,
@@ -21,9 +23,14 @@ import {
 } from '@slider/shared';
 import { useCallback } from 'react';
 import { useMutation, useQuery, useQueryClient, type QueryClient } from '@tanstack/react-query';
-import { api } from '../api-client';
+import { ApiError, api } from '../api-client';
 import { cloudKeys } from './cloud';
 import { cloudAgentKeys } from './cloud-agents';
+import { queryKeys } from './keys';
+import { unsentKind, useUnsent, waitingUnsent } from './unsent';
+import type { Unsent } from '../kept-unsent';
+import { sendOutcome } from '../outbox';
+import { showToast } from '../toast';
 
 /** To-dos (`services/todos.ts`): the overview (one's own and the areas' one sees), an area's. */
 const todoKeys = {
@@ -34,12 +41,17 @@ const todoKeys = {
 
 /** The overview (`areaId` null) or one area's list; kept fresh by the live stream (`todos`). */
 export function useTodos(workspaceId: string, areaId: string | null = null, enabled = true) {
+  const queryClient = useQueryClient();
+  const withWaiting = (list: Todo[]) => withUnsent(queryClient, workspaceId, areaId, list);
   return useQuery({
     queryKey: todoKeys.list(workspaceId, areaId),
-    queryFn: () =>
-      api.get<Todo[]>(
-        `/workspaces/${workspaceId}/todos${areaId ? `?area=${encodeURIComponent(areaId)}` : ''}`,
+    queryFn: async () =>
+      withWaiting(
+        await api.get<Todo[]>(
+          `/workspaces/${workspaceId}/todos${areaId ? `?area=${encodeURIComponent(areaId)}` : ''}`,
+        ),
       ),
+    meta: { withWaiting: (list) => withWaiting(list as Todo[]) },
     enabled,
     staleTime: 30_000,
   });
@@ -102,78 +114,245 @@ const settle = (queryClient: QueryClient, workspaceId: string) => () => {
   return queryClient.invalidateQueries({ queryKey: todoKeys.all(workspaceId) });
 };
 
-export function useCreateTodo(workspaceId: string) {
-  const queryClient = useQueryClient();
-  return useMutation({
-    mutationFn: (input: TodoInput) => api.post<Todo>(`/workspaces/${workspaceId}/todos`, input),
-    onSuccess: (todo) =>
-      updateLists(queryClient, workspaceId, (list) =>
-        list.some((each) => each.id === todo.id) ? list : [todo, ...list],
-      ),
-    onSettled: settle(queryClient, workspaceId),
-  });
+/** „#12“; nothing yet for one the server has not numbered. */
+export const todoNumber = ({ number }: Pick<Todo, 'number'>) => (number > 0 ? `#${number}` : '');
+
+/*
+ * Made, changed, deleted: shown at once and kept until the server has it, out of reach or after a
+ * reload too (`lib/api/unsent.ts`) – one after the other, so a change follows the to-do it is
+ * about.
+ */
+interface TodoArgs {
+  workspaceId: string;
+}
+interface TodoEdit {
+  id: string;
+  change: TodoChange;
+  /** With `change.attachments`: the files themselves, shown at once. */
+  files?: Attachment[];
 }
 
-/** A change shows at once – status, priority, who, due date, words. */
-export function useUpdateTodo(workspaceId: string) {
-  const queryClient = useQueryClient();
-  return useMutation({
-    mutationFn: ({
-      id,
-      change,
-    }: {
-      id: string;
-      change: TodoChange;
-      /** With `change.attachments`: the files themselves, shown at once. */
-      files?: Attachment[];
-    }) => api.patch<Todo>(`/todos/${id}`, change),
-    onMutate: ({ id, change, files }) =>
-      updateLists(queryClient, workspaceId, (list) => {
-        const each = list.find((one) => one.id === id);
-        if (!each) return list;
-        const { assigneeIds, assigneeAgentId, milestoneId, projectId, attachments, ...rest } =
-          change;
-        // Another area or project: its project and milestone as the server will set them.
-        const moved = rest.areaId !== undefined && rest.areaId !== each.areaId;
-        const project =
-          projectId === undefined
-            ? moved
-              ? null
-              : each.project
-            : projectId === null
-              ? null
-              : (projectOf(queryClient, workspaceId, projectId) ?? each.project);
-        const replaced = moved || (project?.id ?? null) !== (each.project?.id ?? null);
-        return withChanged(list, {
-          ...each,
-          ...rest,
-          project,
-          ...(replaced && milestoneId === undefined ? { milestone: null } : {}),
-          // A place's to-dos wait on each other alone: another place, its links go.
-          ...(replaced && rest.blockedBy === undefined ? { blockedBy: [] } : {}),
-          ...(attachments && files ? { attachments: files } : {}),
-          ...(assigneeIds
-            ? { assignees: peopleOf(queryClient, workspaceId, assigneeIds, each.assignees) }
-            : {}),
-          ...(assigneeAgentId === null ? { assigneeAgent: null } : {}),
-          // Into another milestone (or place) without a place among its lines: last there.
-          ...(rest.position === undefined &&
-          (replaced || (milestoneId !== undefined && milestoneId !== (each.milestone?.id ?? null)))
-            ? { position: Math.max(0, ...list.map((one) => one.position)) + 1 }
-            : {}),
-          ...(milestoneId === null
-            ? { milestone: null }
-            : milestoneId
-              ? {
-                  milestone: milestoneOf(queryClient, workspaceId, milestoneId) ?? each.milestone,
-                }
-              : {}),
-        });
-      }),
-    onSuccess: (todo) => updateLists(queryClient, workspaceId, (list) => withChanged(list, todo)),
-    onSettled: settle(queryClient, workspaceId),
+/** One list – the overview (`areaId` null) or an area's – with what waits laid over it. */
+type Lay<Input> = (
+  queryClient: QueryClient,
+  entry: Unsent<TodoArgs, Input>,
+  list: Todo[],
+  areaId: string | null,
+) => Todo[];
+
+const layCreated: Lay<TodoInput> = (queryClient, { id, at, args, input }, list, areaId) => {
+  if (list.some((each) => each.id === id)) return list;
+  const { workspaceId } = args;
+  if (areaId !== null && areaId !== (input.areaId ?? null)) return list;
+  const me = queryClient.getQueryData<MeResponse>(queryKeys.me)?.viewer.author;
+  // A sub-task has what its to-do has, unless said otherwise.
+  const parent = list.find((each) => each.id === input.parentId);
+  const project =
+    input.projectId === undefined
+      ? (parent?.project ?? null)
+      : (projectOf(queryClient, workspaceId, input.projectId) ?? null);
+  const milestone =
+    input.milestoneId === undefined
+      ? parent && parent.project?.id === project?.id
+        ? parent.milestone
+        : null
+      : (milestoneOf(queryClient, workspaceId, input.milestoneId) ?? null);
+  const status = input.status ?? 'todo';
+  const madeAt = new Date(at).toISOString();
+  const made: Todo = {
+    id,
+    workspaceId,
+    areaId: input.areaId ?? null,
+    project,
+    // Given by the server (`todoNumber`).
+    number: 0,
+    title: input.title,
+    description: input.description ?? '',
+    status,
+    priority: input.priority ?? parent?.priority ?? 0,
+    assignees: input.assigneeIds
+      ? peopleOf(queryClient, workspaceId, input.assigneeIds, me ? [me] : [])
+      : (parent?.assignees ?? []),
+    assigneeAgent: null,
+    startOn: input.startOn === undefined ? (parent?.startOn ?? null) : input.startOn,
+    dueOn: input.dueOn === undefined ? (parent?.dueOn ?? null) : input.dueOn,
+    milestone,
+    position: Math.max(0, ...list.map((one) => one.position)) + 1,
+    blockedBy: [],
+    source: input.source ?? null,
+    createdBy: me ?? null,
+    agent: null,
+    canEdit: true,
+    parentId: input.parentId ?? null,
+    triage: parent
+      ? parent.triage
+      : !!me && !!input.assigneeIds?.length && !input.assigneeIds.includes(me.id),
+    completedAt: isOpenTodo(status) ? null : madeAt,
+    createdAt: madeAt,
+    updatedAt: madeAt,
+  };
+  return [made, ...list];
+};
+
+const layChanged: Lay<TodoEdit> = (queryClient, { args: { workspaceId }, input }, list) => {
+  const { id, change, files } = input;
+  const each = list.find((one) => one.id === id);
+  if (!each) return list;
+  const { assigneeIds, assigneeAgentId, milestoneId, projectId, attachments, ...rest } = change;
+  // Another area or project: its project and milestone as the server will set them.
+  const moved = rest.areaId !== undefined && rest.areaId !== each.areaId;
+  const project =
+    projectId === undefined
+      ? moved
+        ? null
+        : each.project
+      : projectId === null
+        ? null
+        : (projectOf(queryClient, workspaceId, projectId) ?? each.project);
+  const replaced = moved || (project?.id ?? null) !== (each.project?.id ?? null);
+  return withChanged(list, {
+    ...each,
+    ...rest,
+    project,
+    ...(replaced && milestoneId === undefined ? { milestone: null } : {}),
+    // A place's to-dos wait on each other alone: another place, its links go.
+    ...(replaced && rest.blockedBy === undefined ? { blockedBy: [] } : {}),
+    ...(attachments && files ? { attachments: files } : {}),
+    ...(assigneeIds
+      ? { assignees: peopleOf(queryClient, workspaceId, assigneeIds, each.assignees) }
+      : {}),
+    ...(assigneeAgentId === null ? { assigneeAgent: null } : {}),
+    // Into another milestone (or place) without a place among its lines: last there.
+    ...(rest.position === undefined &&
+    (replaced || (milestoneId !== undefined && milestoneId !== (each.milestone?.id ?? null)))
+      ? { position: Math.max(0, ...list.map((one) => one.position)) + 1 }
+      : {}),
+    ...(milestoneId === null
+      ? { milestone: null }
+      : milestoneId
+        ? { milestone: milestoneOf(queryClient, workspaceId, milestoneId) ?? each.milestone }
+        : {}),
   });
+};
+
+const layDeleted: Lay<readonly string[]> = (_queryClient, { input }, list) =>
+  list.some((each) => input.includes(each.id))
+    ? list.filter((each) => !input.includes(each.id))
+    : list;
+
+const LAYS: Record<string, Lay<never>> = {
+  'todo-create': layCreated,
+  'todo-update': layChanged,
+  'todo-delete': layDeleted,
+};
+
+const unsentIn = (workspaceId: string) =>
+  waitingUnsent().filter(
+    (entry) => entry.kind in LAYS && (entry.args as TodoArgs).workspaceId === workspaceId,
+  );
+
+/** What waits laid over a list, in the order it was done. */
+const withUnsent = (
+  queryClient: QueryClient,
+  workspaceId: string,
+  areaId: string | null,
+  list: Todo[],
+) =>
+  unsentIn(workspaceId).reduce(
+    (now, entry) => LAYS[entry.kind]!(queryClient, entry as Unsent<TodoArgs, never>, now, areaId),
+    list,
+  );
+
+/** Changes every list kept, each told which it is. */
+function eachList(
+  queryClient: QueryClient,
+  workspaceId: string,
+  change: (list: Todo[], areaId: string | null) => Todo[],
+) {
+  for (const [key, list] of queryClient.getQueriesData<Todo[]>({
+    queryKey: todoKeys.all(workspaceId),
+  }))
+    if (list) queryClient.setQueryData(key, change(list, key[2] === 'all' ? null : String(key[2])));
 }
+
+/** A kind of change: `placed` puts the server's answer into a list. */
+const todoKind = <Input extends object, Answer>(
+  name: string,
+  lay: Lay<Input>,
+  send: (entry: Unsent<TodoArgs, Input>) => Promise<Answer>,
+  placed: (list: Todo[], answer: Answer, areaId: string | null) => Todo[],
+) =>
+  unsentKind<TodoArgs, Input, Answer>({
+    name,
+    scope: ({ workspaceId }) => `todos ${workspaceId}`,
+    send,
+    show: (queryClient, entry) =>
+      eachList(queryClient, entry.args.workspaceId, (list, areaId) =>
+        lay(queryClient, entry, list, areaId),
+      ),
+    sent: (queryClient, { args: { workspaceId } }, answer) => {
+      eachList(queryClient, workspaceId, (list, areaId) =>
+        withUnsent(queryClient, workspaceId, areaId, placed(list, answer, areaId)),
+      );
+      // Several at once: the lists are asked again once, when the last is through.
+      if (unsentIn(workspaceId).length === 0) void settle(queryClient, workspaceId)();
+    },
+    refused: (queryClient, { args: { workspaceId } }, error) => {
+      // Said here: after a reload nobody else is there to (a toast said twice is one).
+      showToast(error.message, 'danger');
+      void settle(queryClient, workspaceId)();
+    },
+  });
+
+const todoCreate = todoKind<TodoInput, Todo>(
+  'todo-create',
+  layCreated,
+  ({ id, args, input }) =>
+    api.post<Todo>(`/workspaces/${args.workspaceId}/todos`, { ...input, id }),
+  (list, todo, areaId) =>
+    list.some((each) => each.id === todo.id)
+      ? list.map((each) => (each.id === todo.id ? todo : each))
+      : areaId === null || areaId === todo.areaId
+        ? [todo, ...list]
+        : list,
+);
+
+const todoUpdate = todoKind<TodoEdit, Todo>(
+  'todo-update',
+  layChanged,
+  ({ input: { id, change } }) => api.patch<Todo>(`/todos/${id}`, change),
+  withChanged,
+);
+
+const todoDelete = todoKind<readonly string[], void>(
+  'todo-delete',
+  layDeleted,
+  async ({ input }) => {
+    let later: unknown;
+    try {
+      await deleteEach(input, (id) =>
+        api.delete(`/todos/${id}`).catch((error: unknown) => {
+          // Gone already: deleted the first time, the answer lost.
+          if (error instanceof ApiError && error.status === 404) return;
+          if (sendOutcome(error) !== 'refused') later = error;
+          throw error;
+        }),
+      );
+    } catch (error) {
+      // Some did not get through: all of them once more, those gone pass.
+      throw later ?? error;
+    }
+  },
+  (list) => list,
+);
+
+export const useCreateTodo = (workspaceId: string) => useUnsent(todoCreate, { workspaceId });
+
+/** A change shows at once – status, priority, who, due date, words. */
+export const useUpdateTodo = (workspaceId: string) => useUnsent(todoUpdate, { workspaceId });
+
+/** Several to-dos deleted at once (picked together): gone at once. */
+export const useDeleteTodos = (workspaceId: string) => useUnsent(todoDelete, { workspaceId });
 
 /** Who does it now, as the lists show it: those on it already, the others from the workspace's people. */
 function peopleOf(
@@ -224,19 +403,6 @@ export function useNewTodoAgent(workspaceId: string) {
       updateLists(queryClient, workspaceId, (list) => withChanged(list, todo));
       void queryClient.invalidateQueries({ queryKey: cloudAgentKeys.list(workspaceId) });
     },
-    onSettled: settle(queryClient, workspaceId),
-  });
-}
-
-/** Several to-dos deleted at once (picked together): gone at once, the lists asked again once. */
-export function useDeleteTodos(workspaceId: string) {
-  const queryClient = useQueryClient();
-  return useMutation({
-    mutationFn: (ids: readonly string[]) => deleteEach(ids, (id) => api.delete(`/todos/${id}`)),
-    onMutate: (ids) =>
-      updateLists(queryClient, workspaceId, (list) =>
-        list.filter((each) => !ids.includes(each.id)),
-      ),
     onSettled: settle(queryClient, workspaceId),
   });
 }
@@ -306,7 +472,7 @@ const milestoneKeys = {
 };
 
 /** A milestone already in a list – a to-do given it shows its name at once. */
-function milestoneOf(queryClient: QueryClient, workspaceId: string, id: string) {
+function milestoneOf(queryClient: QueryClient, workspaceId: string, id: string | null) {
   for (const [, list] of queryClient.getQueriesData<TodoMilestone[]>({
     queryKey: milestoneKeys.all(workspaceId),
   })) {
@@ -395,7 +561,7 @@ const projectKeys = {
 };
 
 /** A project already in a list – a to-do moved into it shows its name at once. */
-function projectOf(queryClient: QueryClient, workspaceId: string, id: string) {
+function projectOf(queryClient: QueryClient, workspaceId: string, id: string | null) {
   for (const [, list] of queryClient.getQueriesData<TodoProject[]>({
     queryKey: projectKeys.all(workspaceId),
   })) {

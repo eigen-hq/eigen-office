@@ -69,8 +69,9 @@ test. Made something new perfect the user cares about → add a line here.
   caret and name; the file is written from it (only the changed lines, byte for byte around
   them); the file changed elsewhere meanwhile (an app, a version brought back) is
   merged in and what is typed and not written yet stays; a restart goes on with the same
-  document. Where: `apps/api/src/services/page-live.ts`, `packages/shared/src/page/`,
-  `features/pages/lib/collab.ts`. Check: e2e `16-pages` (two browsers on one page: typing both
+  document. Without a connection an opened page opens from this browser, is typed on, and goes up
+  later. Where: `apps/api/src/services/page-live.ts`, `packages/shared/src/page/`,
+  `features/pages/lib/collab.ts`, `lib/kept-pages.ts`. Check: `bun run e2e:bundle` `08-bundle`, e2e `16-pages` (two browsers on one page: typing both
   ways, the caret shown at once and gone when the tab closes; someone's step while the pen is
   down), api `documents.test.ts` (`has a page open live`), shared `page.test.ts` (`mergeFile`).
 
@@ -81,11 +82,12 @@ test. Made something new perfect the user cares about → add a line here.
   but neither writes nor reacts. „Weiterleiten“ takes only a message one sees to where one may
   write, its files as copies. Where: `services/chat.ts`, `routes/chat.ts`. Check: api
   `chat.test.ts`.
-- **Nothing typed is lost** – sending is optimistic, a refused send stays in the list with „Erneut
+- **Nothing typed is lost** – sending is optimistic; out of reach it waits (pale), after a reload or
+  in another tab too, and goes once by itself; a refused send stays in the list with „Erneut
   senden“ (text, files and quote kept); unread and mentions count only others' messages
   (marked unread by hand, a chat of one's own words alone counts one). Where:
-  `lib/api/chat.ts`, `features/chat/components/MessageList.tsx`. Check: api `chat.test.ts`,
-  e2e `15-chat.spec.ts`; stop the API, send, start it, „Erneut senden“.
+  `lib/api/chat.ts`, `lib/api/unsent.ts`, `features/chat/components/MessageList.tsx`. Check: api
+  `chat.test.ts`, e2e `15-chat.spec.ts`, `bun run e2e:bundle` `08-bundle` (without a connection).
 - **A message shows as written** – formatting and links only rendered, never changed in the text;
   words with underscores and web addresses stay whole. Where: `MessageText.tsx`, `LinkedText.tsx`.
   Check: e2e `15-chat.spec.ts`.

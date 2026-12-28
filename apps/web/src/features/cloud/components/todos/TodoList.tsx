@@ -40,6 +40,7 @@ import {
   useProjects,
   useNewTodoAgent,
   useTodos,
+  todoNumber,
   useUpdateTodo,
 } from '@/lib/api';
 import { CLOUD_TODO_PARAM, SIDE_PANEL_PARAMS } from '@/lib/routes';
@@ -1049,7 +1050,7 @@ export function BlockedByPicker({
         (todo.blockedBy.includes(each.id) || isOpenTodo(each.status)),
     )
     .filter((each) => {
-      const hay = searchFold(`#${each.number} ${each.title}`);
+      const hay = searchFold(`${todoNumber(each)} ${each.title}`);
       return words.every((word) => hay.includes(word));
     })
     .sort(
@@ -1057,7 +1058,7 @@ export function BlockedByPicker({
         Number(todo.blockedBy.includes(b.id)) - Number(todo.blockedBy.includes(a.id)) ||
         a.number - b.number,
     );
-  const names = blockers.map((each) => `#${each.number}`).join(', ');
+  const names = blockers.map((each) => todoNumber(each) || `„${each.title}“`).join(', ');
   /** One more to wait on, or one less – the picker closes, as every picker. */
   const pick = (each: Todo, close: () => void) => {
     close();
@@ -1079,7 +1080,7 @@ export function BlockedByPicker({
       trigger={
         <span className="truncate">
           {blockers.length === 1
-            ? `#${blockers[0]!.number} ${blockers[0]!.title}`
+            ? `${todoNumber(blockers[0]!)} ${blockers[0]!.title}`.trim()
             : names || 'Nichts'}
         </span>
       }
@@ -1118,7 +1119,9 @@ export function BlockedByPicker({
               id={each.id}
               label={each.title}
               trailing={
-                <span className="text-xs text-muted-foreground tabular-nums">#{each.number}</span>
+                <span className="text-xs text-muted-foreground tabular-nums">
+                  {todoNumber(each)}
+                </span>
               }
             />
           ))}

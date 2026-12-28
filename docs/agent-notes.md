@@ -337,6 +337,33 @@ a scratch clone) plus Office's tests.
 - Measured at 9 Mbit/s, 60 ms, CPU ÷ 4, largest paint before → after: Aufgaben 2.74 → 2.11 s, Team 2.43 → 2.10 s, Post 2.74 → 2.5 s.
 - Left alone: Phosphor's weights we do not use (45 kB gzip) – cut out, one used later would be missing in the built app only.
 
+## Without a connection (2026-12-28)
+
+Four parts, all per account and gone with a sign-out (`forgetOffline`; a session that merely ended keeps
+what was not sent):
+
+- **The app itself**: the service worker (`public/sw.js`, not in dev) – shell, code, `/me`, members.
+  First visit after installing the worker: opens offline only from the second load on.
+- **Pages** (`lib/kept-pages.ts`, `features/pages/lib/{page-store,collab}.ts`): each opened page's Yjs
+  document in an IndexedDB of its own (`y-indexeddb`), the name carries the lineage, so two lineages never
+  mix. Read first, the server is asked for the rest; out of reach (stream error, failed sync, 3 s) the copy is
+  shown and typed on. Updates whose origin is an `IndexeddbPersistence` are no typing – counted as such,
+  every opened page would be sent back. `unsent` in `localStorage` says something waits; without the page
+  open `sendKeptPages` sends it. The browser writes a few ms late: a reload in the same moment loses the
+  last keys.
+- **What was seen** (`lib/kept-reads.ts`, `app/query-client.ts` `keptForOffline`): each answer of the queries in
+  `KEPT_READS`, a second after its last change (live events too, so not in the worker). Only shown when the
+  server is out of reach (0, 408, 502–504) and nothing is held; asked again at the first real answer. A new
+  query root is not kept until it is named there. 30 days.
+- **What was sent** (`lib/api/unsent.ts`, `lib/kept-unsent.ts`): messages, to-dos made/changed/deleted. TanStack
+  mutations in one `scope` per conversation / workspace, each beside it in `localStorage` until answered. A tab
+  sends its own, holding a Web Lock; whoever gets the lock takes over a closed tab's. Lists come from the
+  server with what waits laid over them (`withUnsent`). The app makes the ids (`chatSendSchema`,
+  `todoCreateSchema`), so one sent twice is there once. New kinds: `unsentKind`, and the server must take a repeat.
+
+Not kept: files, mails to send (drafts are), agents' chats, edits and reactions, new pages. Check: `bun run
+e2e:bundle` (`08-bundle`) – under Vite there is no worker.
+
 ## What made movements stutter (measured 2026-12-27, production build, 4× slowed CPU)
 
 - **A number that changes in every frame goes on the parts that read it**, never on `body` or `html`: a custom
@@ -2236,7 +2263,8 @@ list is asked anew each time „Zuletzt“ opens.
   (`mentionsHere`, also on edit; writers never mention themselves). „Als ungelesen markieren“
   (`PUT /chat/channels/:id/unread`) sets `readSeq` to just before the last message by someone
   else; an open conversation closes (it would be read at once). A failed send stays in the list
-  (`failedSends` in `lib/api/chat.ts`, per tab) with „Erneut senden | Löschen“. Online dot:
+  (`failedSends` in `lib/api/chat.ts`, kept with „Without a connection“) with „Erneut senden |
+  Löschen“. Online dot:
   `PersonFace` reads the header's `useOnlineMembers` (same query, no extra heartbeat). Topic:
   `channel.topic` under the name, „Thema festlegen/ändern“ for who manages it. Formatting is only
   rendered (`MessageText`: `**`, `_`/`*`, `~~`, `` ` ``, ``` fences, „- “/„1. “ lists) – the

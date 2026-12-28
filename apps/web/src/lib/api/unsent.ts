@@ -1,0 +1,207 @@
+import {
+  useMutation,
+  useQueryClient,
+  type QueryClient,
+  type UseMutationOptions,
+} from '@tanstack/react-query';
+import { ApiError, currentAccount } from '../api-client';
+import { dropUnsent, isKeptUnsent, keepUnsent, keptUnsent, type Unsent } from '../kept-unsent';
+import { retryDelay, sendOutcome } from '../outbox';
+
+/*
+ * What must not get lost on its way – messages, changes to to-dos. TanStack's mutations send it,
+ * one after the other per `scope`, again and again while the server is out of reach; beside them
+ * each one is kept in this browser until the server has it (`lib/kept-unsent.ts`) and goes on
+ * after a reload (`restoreUnsent`). What waits is laid over what the server's lists say
+ * (`waitingUnsent`), so an answer from before does not take it away.
+ */
+
+interface UnsentKind<Args, Input extends object, Answer> {
+  name: string;
+  /** Those of one scope go one after the other, in the order they were made. */
+  scope: (args: Args) => string;
+  /** Its own id, where it names one. */
+  idOf?: (input: Input) => string;
+  /** Sent more than once if an answer got lost: the server has to take it as one (`entry.id`). */
+  send: (entry: Unsent<Args, Input>) => Promise<Answer>;
+  /** Shows it at once – again after a reload. */
+  show: (queryClient: QueryClient, entry: Unsent<Args, Input>) => void;
+  sent: (queryClient: QueryClient, entry: Unsent<Args, Input>, answer: Answer) => void;
+  /** The server's answer for good. */
+  refused: (queryClient: QueryClient, entry: Unsent<Args, Input>, error: Error) => void;
+  /** Refused, it stays with why – until sent again or thrown away (`discardUnsent`). */
+  keepsRefused?: boolean;
+}
+
+/** Every kind by its name, for what is found after a reload. */
+const kinds = new Map<string, UnsentKind<unknown, object, unknown>>();
+
+export function unsentKind<Args, Input extends object, Answer>(
+  kind: UnsentKind<Args, Input, Answer>,
+): UnsentKind<Args, Input, Answer> {
+  kinds.set(kind.name, kind as unknown as UnsentKind<unknown, object, unknown>);
+  return kind;
+}
+
+/** This tab's: on their way or refused, in the order they were made. */
+const waiting = new Map<string, Unsent>();
+/** The entry a mutation's input belongs to. */
+const entries = new WeakMap<object, Unsent>();
+/** By entry: the server's failed answers so far (`sendOutcome`). */
+const failures = new Map<string, number>();
+/** What became of a try, by its error. */
+const outcomes = new WeakMap<object, ReturnType<typeof sendOutcome>>();
+
+export const waitingUnsent = (): readonly Unsent[] => [...waiting.values()];
+
+let last = 0;
+/** Now – later than the one before, made within the same millisecond. */
+const nextAt = () => (last = Math.max(last + 1, Date.now()));
+
+function keep(entry: Unsent) {
+  waiting.set(entry.id, entry);
+  const account = currentAccount();
+  if (account) keepUnsent(account, entry);
+}
+
+/** Sent, or thrown away: not kept any more. */
+export function discardUnsent(id: string): void {
+  waiting.delete(id);
+  failures.delete(id);
+  const account = currentAccount();
+  if (account) dropUnsent(account, id);
+}
+
+/** Out of reach this long at most between two tries: the server back, it goes soon. */
+const AGAIN_MS = 10_000;
+
+function sending<Args, Input extends object, Answer>(
+  queryClient: QueryClient,
+  kind: UnsentKind<Args, Input, Answer>,
+  args: Args,
+): UseMutationOptions<Answer, Error, Input> {
+  const entryOf = (input: Input) => entries.get(input) as Unsent<Args, Input>;
+  return {
+    // Its own key: TanStack hands one on its way the hook's new options otherwise.
+    mutationKey: ['unsent', kind.name, kind.scope(args)],
+    scope: { id: `unsent ${kind.scope(args)}` },
+    onMutate: (input) => {
+      const known = entries.get(input) as Unsent<Args, Input> | undefined;
+      const entry = known ?? {
+        id: kind.idOf?.(input) ?? crypto.randomUUID(),
+        kind: kind.name,
+        at: nextAt(),
+        tab: TAB,
+        args,
+        input,
+      };
+      entries.set(input, entry);
+      holdTab();
+      // Sent again, it is the latest.
+      waiting.delete(entry.id);
+      keep(entry);
+      kind.show(queryClient, entry);
+    },
+    mutationFn: async (input) => {
+      const entry = entryOf(input);
+      try {
+        return await kind.send(entry);
+      } catch (error) {
+        const tries = (failures.get(entry.id) ?? 0) + 1;
+        // Anything but an answer of the server's is a fault of ours: not tried forever.
+        const outcome = error instanceof ApiError ? sendOutcome(error, tries) : 'refused';
+        if (outcome === 'retry') failures.set(entry.id, tries);
+        const said = error instanceof Error ? error : new Error(String(error));
+        outcomes.set(said, outcome);
+        throw said;
+      }
+    },
+    retry: (_count, error) => {
+      const outcome = outcomes.get(error);
+      return outcome === 'unreachable' || outcome === 'retry';
+    },
+    retryDelay: (count) => Math.min(AGAIN_MS, retryDelay(count + 1)),
+    onSuccess: (answer, input) => {
+      const entry = entryOf(input);
+      discardUnsent(entry.id);
+      kind.sent(queryClient, entry, answer);
+    },
+    onError: (error, input) => {
+      // The session ended: kept until its account is signed in again.
+      if (outcomes.get(error) === 'signedOut') return;
+      const entry = entryOf(input);
+      const account = currentAccount();
+      const kept = !account || isKeptUnsent(account, entry.id);
+      discardUnsent(entry.id);
+      // Signed out meanwhile, nothing of it is written again.
+      if (kind.keepsRefused && kept) keep({ ...entry, refused: error.message });
+      kind.refused(queryClient, entry, error);
+    },
+  };
+}
+
+/** Sends one of its kind: shown at once, kept until the server has it. */
+export function useUnsent<Args, Input extends object, Answer>(
+  kind: UnsentKind<Args, Input, Answer>,
+  args: Args,
+) {
+  const queryClient = useQueryClient();
+  return useMutation(sending(queryClient, kind, args));
+}
+
+/** This page load. It sends its own; others take them once it is gone (`restoreUnsent`). */
+const TAB = `${Date.now().toString(36)}${Math.random().toString(36).slice(2)}`;
+const lockOf = (tab: string) => `slider-unsent:${tab}`;
+let held = false;
+/** Held while the page lives: whoever gets it knows it is gone. */
+function holdTab() {
+  if (held) return;
+  held = true;
+  if (typeof navigator !== 'undefined')
+    navigator.locks?.request(lockOf(TAB), () => new Promise(() => {})).catch(() => {});
+}
+
+const watched = new Set([TAB]);
+
+/**
+ * Goes on with what pages before this one left unsent, once it is known who is signed in: at once
+ * where the page is gone, else as it goes (another tab sends its own). Returns how to stop
+ * looking for more.
+ */
+export function restoreUnsent(queryClient: QueryClient, account: string): () => void {
+  holdTab();
+  const take = (tab: string) => {
+    for (const entry of keptUnsent(account)) {
+      if (entry.tab !== tab) continue;
+      const kind = kinds.get(entry.kind);
+      // Of a release long gone.
+      if (!kind) {
+        dropUnsent(account, entry.id);
+        continue;
+      }
+      const mine = { ...entry, tab: TAB };
+      last = Math.max(last, mine.at);
+      entries.set(mine.input as object, mine);
+      keep(mine);
+      if (mine.refused !== undefined) kind.show(queryClient, mine as Unsent<unknown, object>);
+      else
+        queryClient
+          .getMutationCache()
+          .build(queryClient, sending(queryClient, kind, mine.args))
+          .execute(mine.input as object)
+          .catch(() => {});
+    }
+  };
+  const look = () => {
+    for (const { tab } of keptUnsent(account)) {
+      if (watched.has(tab)) continue;
+      watched.add(tab);
+      // No locks (an insecure origin): taken at once – sent twice at worst, taken as one.
+      if (navigator.locks) navigator.locks.request(lockOf(tab), () => take(tab)).catch(() => {});
+      else take(tab);
+    }
+  };
+  look();
+  window.addEventListener('storage', look);
+  return () => window.removeEventListener('storage', look);
+}

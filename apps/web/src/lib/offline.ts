@@ -1,5 +1,6 @@
 import { forgetPages } from './kept-pages';
 import { forgetReads } from './kept-reads';
+import { forgetUnsent } from './kept-unsent';
 import { dropPush } from './push';
 
 /** Registers the service worker once the page is loaded (it is not needed for the first view). */
@@ -47,19 +48,21 @@ function forgetDrafts(signedOut: SignedOut): void {
 
 /**
  * Drops what the browser kept of the account (logout, a switch, account deleted): the service
- * worker's stored answers and files; the drafts of who {@link SignedOut} (`forgetDrafts`), their
- * pages (`forgetPages`).
+ * worker's stored answers and files, what was last seen (`forgetReads`); the drafts of who
+ * {@link SignedOut} (`forgetDrafts`), their pages (`forgetPages`) and what they had not sent yet
+ * (`forgetUnsent`). `stays`: the page is not loaded anew after it.
  */
-export async function forgetOffline(signedOut: SignedOut = null): Promise<void> {
+export async function forgetOffline(signedOut: SignedOut = null, stays = false): Promise<void> {
   forgetDrafts(signedOut);
   forgetPages(signedOut);
+  forgetUnsent(signedOut);
   // Where one last was in each place (`useLastPages`): the next account's are its own.
   try {
     localStorage.removeItem('slider.cloud.lastPages');
   } catch {
     // No storage: nothing was kept.
   }
-  await forgetReads();
+  await forgetReads(stays);
   // Pushes were the account's that left (Web Push, `push.ts`).
   await dropPush();
   try {

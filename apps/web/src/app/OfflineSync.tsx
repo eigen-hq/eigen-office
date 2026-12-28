@@ -1,5 +1,6 @@
+import { useQueryClient } from '@tanstack/react-query';
 import { useEffect } from 'react';
-import { useMe } from '@/lib/api';
+import { restoreUnsent, useMe } from '@/lib/api';
 import { unsentPages } from '@/lib/kept-pages';
 
 /** With something waiting and no word from the browser that the server is back: tried this often. */
@@ -7,10 +8,13 @@ const AGAIN_MS = 30_000;
 
 /**
  * What was made without a connection and is kept in this browser goes to the server once someone
- * is signed in and it is in reach: at the start, as the connection or the tab comes back.
+ * is signed in and it is in reach – messages and to-dos (`restoreUnsent`), pages: at the start, as
+ * the connection or the tab comes back.
  */
 export function OfflineSync() {
+  const queryClient = useQueryClient();
   const userId = useMe().data?.user?.id;
+  useEffect(() => (userId ? restoreUnsent(queryClient, userId) : undefined), [queryClient, userId]);
   useEffect(() => {
     if (!userId) return;
     const send = () => {

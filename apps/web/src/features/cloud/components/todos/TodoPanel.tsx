@@ -21,6 +21,7 @@ import {
 } from '@phosphor-icons/react';
 import {
   useCloudAgents,
+  todoNumber,
   useCreateTodo,
   useOpenChatDirect,
   useTodoActivity,
@@ -120,7 +121,10 @@ export function TodoPanel() {
     return <PanelPresence loading={!!shown.id && (todos.isPending || waits)} />;
   return (
     <PanelPresence>
-      <SidePanel aria-label={`Aufgabe #${todo.number}`} onClose={() => shown.close(null)}>
+      <SidePanel
+        aria-label={`Aufgabe ${todoNumber(todo) || todo.title}`}
+        onClose={() => shown.close(null)}
+      >
         <TodoDetail
           key={todo.id}
           todo={todo}
@@ -308,7 +312,7 @@ function Facts({ todo, onChange }: { todo: Todo; onChange: (change: TodoChange) 
   const open = (each: Todo, words: string) => (
     <PickerButton
       key={each.id}
-      label={`Aufgabe #${each.number} ${each.title} öffnen`}
+      label={`Aufgabe ${todoNumber(each)} ${each.title} öffnen`}
       onPress={() => shown.close(each.id, true)}
     >
       <span className="truncate">{words}</span>

@@ -66,6 +66,7 @@ import {
   useDeleteProject,
   useProjects,
   useTodos,
+  todoNumber,
   useUpdateTodo,
 } from '@/lib/api';
 import { askAt } from '@/lib/asked-at';
@@ -156,7 +157,7 @@ function todoColumnText(
   name: keyof typeof NO_TODO_COLUMNS,
   placeName: (todo: Todo) => string,
 ): string {
-  if (name === 'number') return `#${todo.number}`;
+  if (name === 'number') return todoNumber(todo);
   if (name === 'title') return todo.title;
   if (name === 'text') return todo.description;
   if (name === 'place') return placeName(todo);
@@ -1187,7 +1188,7 @@ function BoardCard({ todo }: { todo: Todo }) {
             <span {...itemControlProps} className="-ml-1.5 flex">
               <StatusPicker todo={todo} onChange={change} />
             </span>
-            <span className={cn('text-xs tabular-nums', quiet)}>#{todo.number}</span>
+            <span className={cn('text-xs tabular-nums', quiet)}>{todoNumber(todo)}</span>
             <SubtaskProgress todo={todo} lit={shownBeside} />
           </span>
           {todo.dueOn && (
@@ -1270,7 +1271,7 @@ function TodoInboxRow({
       <span {...itemControlProps} className={rowMarkClass}>
         <StatusPicker todo={todo} onChange={change} />
       </span>
-      <span className={cn('text-xs tabular-nums', quiet, COLUMNS.number)}>#{todo.number}</span>
+      <span className={cn('text-xs tabular-nums', quiet, COLUMNS.number)}>{todoNumber(todo)}</span>
       {/* A sub-task's title one mark's room in: whose it is stands over it. The whole row's height,
           its button's room for a finger with it. */}
       <span className={cn('flex items-center gap-2 self-stretch', COLUMNS.title, under && 'pl-6')}>
