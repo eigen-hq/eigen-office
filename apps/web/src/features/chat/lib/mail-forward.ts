@@ -14,7 +14,7 @@ export function replySubject(subject: string) {
  */
 export function forwardedText(message: MailMessage, from: string) {
   const head = [
-    '---------- Weitergeleitete Nachricht ----------',
+    t('---------- Weitergeleitete Nachricht ----------'),
     t('Von: {{from}}', { from }),
     t('Datum: {{datetime}}', { datetime: formatDateTime(message.sentAt) }),
     t('Betreff: {{subject}}', { subject: message.subject }),
