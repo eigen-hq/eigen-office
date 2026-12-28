@@ -1,5 +1,10 @@
 import { FIELD_BARE } from '@/lib/field-ground';
-import { ROW_MENU_TOUCH_CLASS, useRowMenus, type RowMenuOptions } from '@/hooks/use-row-menu';
+import {
+  markedWords,
+  ROW_MENU_TOUCH_CLASS,
+  useRowMenus,
+  type RowMenuOptions,
+} from '@/hooks/use-row-menu';
 import { Separator } from '@/components/ui/separator';
 import { useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { useLocation, useNavigate } from 'react-router';
@@ -365,7 +370,7 @@ function putWhileFolding(scroller: HTMLElement, mails: HTMLElement, put: () => v
 
 /** Words marked: the browser's own menu, to copy them. */
 const hasMarkedWords: RowMenuOptions['unless'] = (_target, _row, by) =>
-  by === 'click' && window.getSelection()?.isCollapsed === false;
+  by === 'click' && markedWords() !== null;
 
 function MailCards({
   thread,

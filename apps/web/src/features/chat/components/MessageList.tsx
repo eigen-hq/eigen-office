@@ -30,6 +30,7 @@ import { useCopyToClipboard } from '@/hooks/use-copy-to-clipboard';
 import { useMediaQuery } from '@/hooks/use-media-query';
 import {
   edgeOf,
+  markedWords,
   placeNow,
   useRowMenu,
   type MenuPlace,
@@ -269,9 +270,8 @@ function Tools({
 /** What keeps the browser's own menu on a right click: marked words, a link, a picture, a field. */
 const keepsOwnMenu: RowMenuOptions['unless'] = (target, row, by) => {
   if (by === 'hold') return false;
-  const marked = window.getSelection();
   return (
-    (marked && !marked.isCollapsed && marked.containsNode(row, true)) ||
+    markedWords()?.containsNode(row, true) ||
     !!target.closest('a, img, video, audio, input, [contenteditable="true"]')
   );
 };

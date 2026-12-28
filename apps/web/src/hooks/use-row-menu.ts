@@ -184,6 +184,31 @@ export function useHeldMenu(at: MenuPlace, onClose: () => void) {
   return held ? place : at;
 }
 
+/** Where the marking began and ended as the pointer last went down. */
+let markedAtPress: readonly unknown[] = [];
+const markingNow = () => {
+  const marked = window.getSelection();
+  return [marked?.anchorNode, marked?.anchorOffset, marked?.focusNode, marked?.focusOffset];
+};
+window.addEventListener('pointerdown', () => (markedAtPress = markingNow()), {
+  capture: true,
+  passive: true,
+});
+
+/**
+ * Something is marked since this press began: by the browser itself. Safari marks the word under a
+ * right click, and that before `contextmenu` (Chrome after it, only if nobody prevents it).
+ */
+const markedByBrowser = () =>
+  window.getSelection()?.isCollapsed === false &&
+  markingNow().some((part, index) => part !== markedAtPress[index]);
+
+/** For `unless`: the words a person marked – never the one Safari marks by the right click itself. */
+export function markedWords() {
+  const marked = window.getSelection();
+  return marked && !marked.isCollapsed && !markedByBrowser() ? marked : null;
+}
+
 /** Held this long (ms), React Aria's own long press picks the row (`useLongPress`'s default). */
 const THEIR_LONG_PRESS_MS = 500;
 
@@ -371,6 +396,7 @@ export function useRowMenu({ lift = true, instead, unless }: RowMenuOptions = {}
       if (isTextTarget(event.target)) return;
       if (unless?.(event.target as Element, event.currentTarget, 'click')) return;
       event.preventDefault();
+      if (markedByBrowser()) window.getSelection()?.removeAllRanges();
       // Android's own long press, at a time of its own: the menu comes at ours, and only once.
       if (press.current?.touch) return;
       if (press.current) return press.current.open();

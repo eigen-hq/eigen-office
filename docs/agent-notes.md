@@ -2282,7 +2282,8 @@ list is asked anew each time „Zuletzt“ opens.
   are chips in the field. `leading` (whom it goes to) stays in the field.
   `MessageList foot` has no ground of its own: what stands in it brings one (`bg-background`); a message's menu (`MessageBox` in `MessageList.tsx`:
   right click, long press, „Mehr“) – the browser's own menu stays on marked words, links and
-  pictures; any emoji as a reaction (`chat_reactions.kind` is the emoji itself since 0222,
+  pictures (Safari marks the word under a right click before `contextmenu`, Chrome after it: ask `markedWords()`,
+  never `getSelection()`); any emoji as a reaction (`chat_reactions.kind` is the emoji itself since 0222,
   `isEmoji`). The picker's names and search words are ours, not a CDN's:
   `apps/web/public/emoji/18/{de,en}` (emojibase-data, trimmed) – new data goes into a new folder number
   (`emojibaseUrl` in `components/ui/emoji-picker.tsx`), frimousse keeps it in localStorage.

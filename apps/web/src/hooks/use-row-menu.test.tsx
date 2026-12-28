@@ -1,7 +1,7 @@
 import { act, cleanup, fireEvent, render } from '@testing-library/react';
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
 import { storeMotionMs } from '@/lib/preferences/motion-ms';
-import { useHeldMenu, useRowMenu, type MenuPlace } from './use-row-menu';
+import { markedWords, useHeldMenu, useRowMenu, type MenuPlace } from './use-row-menu';
 
 function Row() {
   const menu = useRowMenu();
@@ -10,6 +10,12 @@ function Row() {
       <button {...menu.captureProps}>{menu.at ? 'Menü' : 'Zeile'}</button>
     </div>
   );
+}
+
+/** Words one can mark: marked, the browser's own menu stays. */
+function Words() {
+  const menu = useRowMenu({ unless: () => markedWords() !== null });
+  return <p {...menu.props}>{menu.at ? 'Menü' : 'Ein paar Wörter'}</p>;
 }
 
 /** A page's ground, on it a row, a field and one of several picked. */
@@ -133,6 +139,20 @@ it('opens the menu of a row held still, never while or as a finger scrolls the l
     shared.mockClear();
     unmount();
   }
+
+  // Marked words keep the browser's own menu; the word Safari marks by the right click itself does not.
+  const words = render(<Words />).getByText('Ein paar Wörter');
+  const mark = () => window.getSelection()!.selectAllChildren(words);
+  mark();
+  fireEvent.pointerDown(words, { button: 2 });
+  expect(fireEvent.contextMenu(words)).toBe(true);
+  expect(words.textContent).toBe('Ein paar Wörter');
+  window.getSelection()!.removeAllRanges();
+  fireEvent.pointerDown(words, { button: 2 });
+  mark();
+  expect(fireEvent.contextMenu(words)).toBe(false);
+  expect(words.textContent).toBe('Menü');
+  expect(window.getSelection()!.isCollapsed).toBe(true);
 });
 
 it('holds one choice longer than the movements set, whatever long press comes before', () => {
