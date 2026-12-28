@@ -8,6 +8,7 @@ import { FileTrigger } from '@/components/ui/file-trigger';
 import { onSidePanelMoved } from '@/lib/page-give';
 import { useBarActions } from '@/lib/path-end';
 import { CameraTray } from './CameraTray';
+import { canShareScreen } from './media/lib/recording';
 import type { Attachments } from './useAttachments';
 
 /**
@@ -20,6 +21,8 @@ export function CameraAction({ files }: { files: Attachments }) {
   const inBar = useBarActions() !== null;
   const [open, setOpen] = useState(false);
   const close = () => setOpen(false);
+  // The recorder stands at the field: opened once the camera is down and the field back in its place.
+  const screenNext = useRef(false);
   // A thread or a profile comes up as a sheet where it stands.
   useEffect(() => (open ? onSidePanelMoved(() => setOpen(false)) : undefined), [open]);
   if (!files.enabled) return null;
@@ -43,12 +46,25 @@ export function CameraAction({ files }: { files: Attachments }) {
       )}
       {/* Out of the page: what glides with the keyboard would take it along. */}
       {createPortal(
-        <PanelPresence>
+        <PanelPresence
+          onGone={() => {
+            if (screenNext.current) files.setFilming('screen');
+            screenNext.current = false;
+          }}
+        >
           {open && (
             <CameraTray
               onFiles={files.add}
               onClose={close}
               onSystem={() => system.current?.click()}
+              onScreen={
+                canShareScreen()
+                  ? () => {
+                      screenNext.current = true;
+                      close();
+                    }
+                  : undefined
+              }
             />
           )}
         </PanelPresence>,

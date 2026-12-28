@@ -16,6 +16,7 @@ import {
 } from '@slider/shared';
 import { dropAttachment, uploadAttachment } from '@/lib/api';
 import { isQuickTime, mp4Name, quickTimeToMp4 } from './lib/quicktime';
+import type { VideoSource } from './media/lib/recording';
 
 /** A file put on what is being written: up already (`id`), or on its way (`progress`). */
 export interface FieldAttachment {
@@ -86,6 +87,7 @@ export function useAttachments({
 }) {
   const [items, setItems] = useState<FieldAttachment[]>(() => (keep && kept.get(keep)) || []);
   const [error, setError] = useState<string | null>(null);
+  const [filming, setFilming] = useState<VideoSource | null>(null);
   const current = useRef(items);
   const flying = useRef(new Map<string, AbortController>());
   const keepRef = useRef(keep);
@@ -101,6 +103,7 @@ export function useAttachments({
   const [field, setField] = useState(keep);
   if (field !== keep) {
     setField(keep);
+    setFilming(null);
     setItems((keep && kept.get(keep)) || []);
   }
   useLayoutEffect(() => {
@@ -298,6 +301,9 @@ export function useAttachments({
     enabled: !!workspaceId,
     workspaceId: workspaceId ?? null,
     error,
+    /** The recorder is open over the field, for this picture first – by „+“ or the camera's screen button. */
+    filming,
+    setFilming,
     add,
     point,
     remove,
