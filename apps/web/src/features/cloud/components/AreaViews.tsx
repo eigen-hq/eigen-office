@@ -14,15 +14,16 @@ import {
   FoldersIcon,
   HouseIcon,
   ListChecksIcon,
+  NotepadIcon,
   PersonSimpleTaiChiIcon,
 } from '@phosphor-icons/react';
 
 /** As its tabs stand (`AreaTabs`): which way one goes from one to the next. */
-const VIEW_ORDER: readonly AreaView[] = ['home', 'chat', 'files', 'todos', 'agents'];
+const VIEW_ORDER: readonly AreaView[] = ['home', 'chat', 'files', 'notes', 'todos', 'agents'];
 
 /**
  * An area's views as Post's folders (the user, 2026-12-21): its „Seite“, chat („Team“),
- * files, to-dos and agents – shadcn's tabs under its name.
+ * files, notes, to-dos and agents – shadcn's tabs under its name.
  */
 function AreaTabs({ area, current }: { area: CloudArea; current: AreaView }) {
   const navigate = useNavigate();
@@ -40,6 +41,7 @@ function AreaTabs({ area, current }: { area: CloudArea; current: AreaView }) {
         // One's own: its chat is the one with oneself (the user, 2026-12-21); no agents of its own.
         { value: 'chat', label: AREA_VIEWS.chat.label, icon: ChatsCircleIcon },
         { value: 'files', label: AREA_VIEWS.files.label, icon: FoldersIcon },
+        { value: 'notes', label: AREA_VIEWS.notes.label, icon: NotepadIcon },
         { value: 'todos', label: AREA_VIEWS.todos.label, icon: ListChecksIcon },
         ...(area.personal
           ? []

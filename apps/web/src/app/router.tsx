@@ -29,6 +29,10 @@ const cloudPages: RouteObject[] = [
     }),
   },
   {
+    path: 'bereich/:areaId/notizen/:pageId?',
+    lazy: () => import('@/features/cloud/AreaNotesPage'),
+  },
+  {
     path: 'bereich/:areaId/agenten',
     lazy: () => import('@/features/cloud/AreaAgentsPage'),
   },

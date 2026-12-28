@@ -1,6 +1,7 @@
 import {
   API_PREFIX,
   CLOUD_NOTES_FOLDER,
+  inCloudNotes,
   isWriterMarkdown,
   type CloudNode,
   type CloudUploadResult,
@@ -14,8 +15,9 @@ import { accountHeader, apiErrorFromText, unreachableError } from '@/lib/api-cli
  * Pages: Markdown files read as Notion pages (`features/pages`). They lie in folders and areas and
  * are shared and deleted as files are, but belong to the pages (`app: 'pages'`): no list of the
  * files shows them, nor the diagrams drawn on them – a page's menu downloads it. An area has its
- * Startseite, the page „Startseite“ at its top where its pages lie; one's own pages are notes, in
- * „Mein Bereich“'s folder „Notizen“ (`NotesPage`). Pages made from a page lie beside it.
+ * Startseite, the page „Startseite“ at its top where its pages lie. Notes are apart from them (the
+ * user, 2026-12-28): pages in the folder „Notizen“ at the top of an area or of one's own files
+ * (`NotesPage`). Pages made from a page lie beside it.
  */
 
 export const isPageName = isWriterMarkdown;
@@ -27,8 +29,18 @@ export const pageTitle = (name: string) => name.replace(/\.(md|markdown)$/i, '')
 const HOME_PAGE_NAME = 'Startseite.md';
 /** A place's Startseite: it belongs to the place – emptied, never deleted. */
 export const isHomePage = (name: string) => name.toLowerCase() === HOME_PAGE_NAME.toLowerCase();
-/** The folder in „Mein Bereich“ one's own pages – the notes – lie in. */
+/** The folder at a place's top its notes lie in – one's own, or an area's. */
 export const NOTES_FOLDER = CLOUD_NOTES_FOLDER;
+/** Whether a node is a note, by the folders it lies in from the top (itself not one of them). */
+export const isNoteIn = (
+  node: Pick<CloudNode, 'app' | 'kind' | 'name'>,
+  folders: readonly { name: string }[],
+) =>
+  node.app === 'pages' &&
+  node.kind === 'file' &&
+  isPageName(node.name) &&
+  folders.length === 1 &&
+  inCloudNotes(folders);
 /** `?neu` on a page's address: just made, it opens to be written in. */
 export const NEW_PAGE_PARAM = 'neu';
 

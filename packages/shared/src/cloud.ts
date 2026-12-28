@@ -432,14 +432,18 @@ export const CLOUD_SCOPES = [
   /** „Bibliothek“: every font, every slide template the caller reaches, whatever folder it is in. */
   'fonts',
   'slideTemplates',
+  /** „Notizen“: the notes the caller reaches, their own and every area's, with the start of their words. */
+  'notes',
+  /** Every page to link: the notes and the areas' own pages, with where each lies. */
+  'pages',
 ] as const;
 export const cloudScopeSchema = z.enum(CLOUD_SCOPES);
 export type CloudScope = z.infer<typeof cloudScopeSchema>;
 
 /**
  * `GET /workspaces/:id/cloud/nodes`: `scope=folder` with `folder=<id>`, `area=<id>` (its top) or
- * neither (one's own files' top); `scope=recent` with `area=<id>` or `area=own` only what lies
- * there; the other scopes take nothing more.
+ * neither (one's own files' top); `scope=recent` and `scope=notes` with `area=<id>` or `area=own`
+ * only what lies there; the other scopes take nothing more.
  */
 export const cloudListQuerySchema = z.object({
   scope: cloudScopeSchema.default('folder'),
@@ -517,8 +521,14 @@ export type CloudPin = z.infer<typeof cloudPinSchema>;
 /** A folder's colour; `null` takes it off again. */
 export const cloudColorInputSchema = z.object({ color: cloudAreaColorSchema.nullable() });
 
-/** The folder in one's own files the notes lie in, as pages. */
+/**
+ * The folder the notes lie in, as pages: at the top of one's own files and of every area. What lies
+ * at an area's top itself are its pages, its Startseite and those under it – no notes.
+ */
 export const CLOUD_NOTES_FOLDER = 'Notizen';
+/** Whether a page is a note, by the folders it lies in from the top (`cloudLocationSchema`). */
+export const inCloudNotes = (folders: readonly { name: string }[]) =>
+  folders[0]?.name === CLOUD_NOTES_FOLDER;
 
 /**
  * A file sent whole (`POST /workspaces/:id/cloud/files?…`, the bytes as the body) or the finish

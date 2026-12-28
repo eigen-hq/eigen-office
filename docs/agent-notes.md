@@ -1847,8 +1847,15 @@ list is asked anew each time „Zuletzt“ opens.
   files (`/bereich/:id`, `routes.cloudArea`, the third tab – also what lights its row). Its Startseite is the first tab, „Seite“ (`/bereich/:id/seite`); the name
   stays in code, notes and the file. No DB pointer: it is the file `Startseite.md` at the area's top where its
   pages lie (`PlaceHome.tsx`, `AreaHome`),
-  the workspace's in its own area. One's own pages are notes (the user, 2026-12-15: an area's page
-  is a homepage that gives it structure, one's own is quickly written down): „Notizen“ in the side
+  the workspace's in its own area. Notes are apart from these pages (the user, 2026-12-28): a note is a
+  page in the folder „Notizen“ at the top of an area or of one's own files (`inCloudNotes`, no column of
+  its own), an area's page one at its top. „Notizen“ (`scope=notes`) lists every note one reaches, never
+  an area's page; an area's tab „Notizen“ (`/bereich/:id/notizen/:pageId?`, `AreaNotesPage` – the same
+  `NotesView`, the place fixed; `scope=notes&area=`) its own. The notes move and go by one's rights in the areas; put at an
+  area's top one lands in its „Notizen“ (`targetOf`), `DestinationDialog` offers notes no folders.
+  In an area the note stands beside the list from 1360px on (a third column: the sheet would shrink).
+  What was at an area's top before: `area-notes-backfill.ts`, once – a page no page links became a
+  note, a linked one (or any where a page lists `{{unterseiten}}`) stayed a page. „Notizen“ in the side
   bar (`/dateien/notizen/:pageId?`, `NotesPage`, one route; the row's id still `pages`). Laid out as
   „Bereiche“ (the user, 2026-12-25): the list a column over the page's whole height (`CloudPage`'s
   `column`, `ColumnFrame inPage`) – the tabs „Notizen“ and „Papierkorb“ (`?liste=papierkorb`: the pages in
@@ -1903,6 +1910,11 @@ list is asked anew each time „Zuletzt“ opens.
   Subpages are flat: „/Seite“ makes a page beside the one
   being written and links it – the tree is links, not folders. The `{{unterseiten}}` block never
   lists a `Startseite`. The folder kept its name – renaming people's folders would be a migration.
+- „[[“ in a page's text (or „/Seite verlinken“) lists what is there to link: notes, pages and the areas' own
+  pages (`SlashMenu`, `PageHost.targets`, filled by `useTargets` in `PageLive` from `scope=pages`; the user,
+  2026-12-28). An area's Startseite is linked by the area (`[[area:id|Name]]`): it reads as the area's name
+  and works before the page is written; from a page it opens „Seite“, elsewhere (chat) an area's link its „Team“.
+  Names shown are today's (`nameOf`); a linked note opens only for who may see it.
 - The slash menu puts the block named exactly as typed first, then those whose name begins so –
   „/Seite“ + Enter took the live list „Seiten“ before.
 - Pages belong to the pages, not to the files (the user, 2026-11-29): `cloud_nodes.app = 'pages'`

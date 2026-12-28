@@ -49,6 +49,7 @@ import {
   workspaces,
 } from '../src/db/schema';
 import { keepAgentMessage, openAgentChat } from '../src/services/agent-chats';
+import { backfillAreaNotes } from '../src/services/cloud/area-notes-backfill';
 import { backfillNoteNames } from '../src/services/cloud/note-names-backfill';
 import { sweepCloud } from '../src/services/cloud';
 import { summaryOf } from '../src/services/cloud-agents';
@@ -441,7 +442,8 @@ describe('Cloud – the workspace’s files', () => {
       lager.id,
       null,
     ]);
-    // Moved or copied to one's own by no folder, a page goes into „Notizen“, where notes are listed.
+    // Moved or copied to one's own by no folder, a page goes into „Notizen“, where notes are listed –
+    // and a note into an area's own „Notizen“, not among the area's pages.
     for (const [way, target] of [
       ['move', {}],
       ['copy', {}],
@@ -451,10 +453,20 @@ describe('Cloud – the workspace’s files', () => {
       const { nodes } = (await went.json()) as { nodes: CloudNode[] };
       expect(nodes[0]).toMatchObject(
         'areaId' in target
-          ? { areaId: lager.id, parentId: null }
+          ? { areaId: lager.id, parentId: expect.any(String) }
           : { areaId: null, parentId: notes },
       );
     }
+    const notesOf = async (place: Record<string, string>) =>
+      (await list({ scope: 'notes', ...place })).nodes.map((n) => n.name).sort();
+    expect(await notesOf({ area: lager.id })).toEqual(['Inventur.md']);
+    expect(await notesOf({ area: 'own' })).toEqual([
+      'Einkauf.md',
+      'Inventur 2.md',
+      'Startseite.md',
+    ]);
+    expect((await list({ scope: 'notes' })).nodes.map((n) => n.id)).toContain(areaNote.id);
+    expect(names(await list({ area: lager.id, app: 'pages' }))).toEqual(['Notizen']);
     // Called by its first line it follows it – until someone renames it, then it keeps that name.
     const { node: fresh } = await uploaded('Neue Notiz.md', 'Regale', {
       areaId: lager.id,
@@ -497,6 +509,58 @@ describe('Cloud – the workspace’s files', () => {
     expect(Object.fromEntries(settled.map((row) => [row.id, row.namedByHand]))).toEqual(
       Object.fromEntries(older.map((each) => [each.id, each.byHand])),
     );
+    // From before an area's notes lay apart: what no page links is one, once; the Startseite and the
+    // pages under it stay the area's – and all of them where its page lists them.
+    const depot = await area('Depot');
+    const listed = await area('Depotliste');
+    const under = (await uploaded('Regal.md', '', { areaId: depot.id, app: 'pages' })).node;
+    await uploaded('Startseite.md', `[[file:${under.id}|Regal.md]]`, {
+      areaId: depot.id,
+      app: 'pages',
+    });
+    await uploaded('Zettel.md', 'Schrauben', { areaId: depot.id, app: 'pages' });
+    await uploaded('Startseite.md', '{{unterseiten}}', { areaId: listed.id, app: 'pages' });
+    await uploaded('Kiste.md', '', { areaId: listed.id, app: 'pages' });
+    // One's file is gone: what it linked is not known, its area keeps its pages.
+    const torn = await area('Depotrest');
+    const lost = (await uploaded('Verloren.md', 'x', { areaId: torn.id, app: 'pages' })).node;
+    await uploaded('Rest.md', '', { areaId: torn.id, app: 'pages' });
+    const [gone] = await ctx.deps.db
+      .select()
+      .from(cloudVersions)
+      .where(eq(cloudVersions.nodeId, lost.id));
+    await ctx.deps.storage.delete(gone!.storageKey);
+    const apart = { db: ctx.deps.db, storage: ctx.deps.storage, log: ctx.deps.log };
+    await backfillAreaNotes(apart);
+    await uploaded('Später.md', '', { areaId: depot.id, app: 'pages' });
+    await backfillAreaNotes(apart);
+    expect(await notesOf({ area: depot.id })).toEqual(['Zettel.md']);
+    expect(await notesOf({ area: listed.id })).toEqual([]);
+    expect(await notesOf({ area: torn.id })).toEqual([]);
+    const linkable = (await list({ scope: 'pages' })).nodes.map((n) => [
+      n.name,
+      n.location?.areaName,
+      n.location?.folders.map((each) => each.name),
+    ]);
+    expect(linkable).toEqual(
+      expect.arrayContaining([
+        ['Regal.md', 'Depot', []],
+        ['Später.md', 'Depot', []],
+        ['Zettel.md', 'Depot', ['Notizen']],
+      ]),
+    );
+    // Deleted, a note is in no list and nothing to link; the trash says it lay among the notes.
+    const [slip] = (await list({ scope: 'notes', area: depot.id })).nodes;
+    await post('/cloud/nodes/trash', { ids: [slip!.id] });
+    expect(await notesOf({ area: depot.id })).toEqual([]);
+    expect((await list({ scope: 'pages' })).nodes.map((n) => n.id)).not.toContain(slip!.id);
+    const thrown = (await list({ scope: 'trash' })).nodes.find((n) => n.id === slip!.id);
+    expect([thrown?.areaId, thrown?.location?.folders.map((each) => each.name)]).toEqual([
+      depot.id,
+      ['Notizen'],
+    ]);
+    await post('/cloud/nodes/restore', { ids: [slip!.id] });
+    expect(await notesOf({ area: depot.id })).toEqual(['Zettel.md']);
     // A page's front matter (a `cover:` from its old „Hintergrundbild“ too) is no word of it.
     await uploaded('Baum.md', '---\ncover: {"fileId":"f1"}\n---\n\n# Baum\n\nAst', {
       parentId: notes,

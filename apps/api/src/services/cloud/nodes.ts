@@ -38,6 +38,7 @@ import {
   cloudStars,
   cloudVersions,
   decks,
+  todoProjects,
   type CloudNodeRow,
 } from '../../db/schema';
 import { blobKeys } from '../../storage/blob-storage';
@@ -361,6 +362,8 @@ export async function listNodes(
           (!!node.template && canBeSlideTemplate(node.name)),
       ),
     };
+  if (query.scope === 'notes') return { ...across, nodes: await listNotes(deps, ctx, query.area) };
+  if (query.scope === 'pages') return { ...across, nodes: await listPages(deps, ctx) };
   if (query.scope === 'shared') return { ...across, nodes: await listSharedWithMe(deps, ctx) };
   return { ...across, nodes: await listSharedByMe(deps, ctx) };
 }
@@ -510,18 +513,75 @@ function reachable(ctx: CloudCtx, { pages = false }: { pages?: boolean } = {}) {
   );
 }
 
+/** What lies there alone: an area's id, or `own`. */
+const lyingIn = (ctx: CloudCtx, area: string | undefined) =>
+  area === undefined
+    ? undefined
+    : area === 'own'
+      ? and(isNull(cloudNodes.areaId), eq(cloudNodes.ownerId, ctx.userId))
+      : eq(cloudNodes.areaId, area);
+
+/** The folders notes lie in: „Notizen“ at the top of one's own files and of each area. */
+async function notesFolders(db: Executor, where: SQL | undefined): Promise<Set<string>> {
+  const tops = await db
+    .select()
+    .from(cloudNodes)
+    .where(and(where, eq(cloudNodes.kind, 'folder'), isNull(cloudNodes.parentId)));
+  // Names are sealed: compared here, not by SQL.
+  const key = cloudNameKey(CLOUD_NOTES_FOLDER);
+  return new Set(tops.filter((row) => cloudNameKey(row.name) === key).map((row) => row.id));
+}
+
+/** The pages the caller reaches – a project's „Übersicht“ stands with its to-dos, not among them. */
+async function pagesReached(deps: CloudDeps, ctx: CloudCtx, where?: SQL) {
+  const rows = await deps.db
+    .select()
+    .from(cloudNodes)
+    .where(
+      and(
+        reachable(ctx, { pages: true }),
+        eq(cloudNodes.app, 'pages'),
+        eq(cloudNodes.kind, 'file'),
+        where,
+        sql`not exists (select 1 from ${todoProjects} where ${todoProjects.pageId} = ${cloudNodes.id})`,
+      ),
+    )
+    .orderBy(desc(cloudNodes.updatedAt));
+  return withAccess(
+    deps,
+    ctx,
+    rows.filter((row) => isWriterMarkdown(row.name)),
+  );
+}
+
+/** „Notizen“: one's own and those of the areas (or of one place), the last changed first. */
+async function listNotes(deps: CloudDeps, ctx: CloudCtx, area?: string): Promise<CloudNode[]> {
+  const inPlace = lyingIn(ctx, area);
+  const folders = await notesFolders(deps.db, and(reachable(ctx, { pages: true }), inPlace));
+  if (folders.size === 0) return [];
+  const seen = await pagesReached(deps, ctx, inArray(cloudNodes.parentId, [...folders]));
+  const nodes = await toNodeDtos(deps, ctx, seen.rows, {
+    access: (row) => seen.access.get(row.id) ?? 'view',
+  });
+  return withExcerpts(deps, seen.rows, nodes);
+}
+
+/** What a page may link: every note and every page of an area, the last changed first. */
+async function listPages(deps: CloudDeps, ctx: CloudCtx): Promise<CloudNode[]> {
+  const seen = await pagesReached(deps, ctx);
+  return toNodeDtos(deps, ctx, seen.rows, {
+    access: (row) => seen.access.get(row.id) ?? 'view',
+    location: true,
+  });
+}
+
 /**
  * „Zuletzt“: what the caller opened, and what changed where they work – the newest of both
  * first. Files only; folders are places, not work. With `area` (an area's id, or `own`) only what
  * lies there: the newest of that place, not what is left of the newest of all.
  */
 async function listRecent(deps: CloudDeps, ctx: CloudCtx, area?: string): Promise<CloudNode[]> {
-  const inPlace =
-    area === undefined
-      ? undefined
-      : area === 'own'
-        ? and(isNull(cloudNodes.areaId), eq(cloudNodes.ownerId, ctx.userId))
-        : eq(cloudNodes.areaId, area);
+  const inPlace = lyingIn(ctx, area);
   const [opened, changed] = await Promise.all([
     deps.db
       .select({ node: cloudNodes, at: cloudRecents.at })
@@ -815,7 +875,8 @@ export async function insertFolder(
   db: Executor,
   place: Place,
   name: string,
-  userId: string,
+  /** Who makes it; `null`: the server, for someone whose account is gone. */
+  userId: string | null,
   now: Date,
   app: CloudApp | null = null,
 ): Promise<CloudNodeRow> {
@@ -1015,21 +1076,28 @@ async function assertDecksOwn(
 }
 
 /**
- * Where a node moved or copied goes. One's own pages are the notes in „Notizen“ (made if missing):
- * at the top of one's files no list would show them.
+ * Where a node moved or copied goes. A note put into an area goes into that area's „Notizen“ (made
+ * if missing), among its notes, not among its pages. One's own pages are all notes: at the top of
+ * one's files no list would show them.
  */
 export async function targetOf(
   deps: CloudDeps,
   ctx: CloudCtx,
   input: { parentId?: string | null; areaId?: string | null },
-  node: Pick<CloudNodeRow, 'app' | 'kind'>,
+  node: Pick<CloudNodeRow, 'app' | 'kind' | 'parentId'>,
   userId: string,
 ): Promise<Target> {
   const target = await resolveTarget(deps, ctx, input, 'edit');
-  return node.app === 'pages' && node.kind === 'file' && !target.folder && !target.place.areaId
+  if (node.app !== 'pages' || node.kind !== 'file' || target.folder) return target;
+  return !target.place.areaId || (await isNote(deps.db, node))
     ? ensurePath(deps, ctx, target, CLOUD_NOTES_FOLDER, userId, 'pages')
     : target;
 }
+
+/** Whether a page is a note: it lies in a place's „Notizen“. */
+const isNote = async (db: Executor, node: Pick<CloudNodeRow, 'parentId'>) =>
+  node.parentId !== null &&
+  (await notesFolders(db, eq(cloudNodes.id, node.parentId))).has(node.parentId);
 
 export async function moveNodes(
   deps: CloudDeps,

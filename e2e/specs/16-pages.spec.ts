@@ -1060,4 +1060,24 @@ test('a page opens in Ansehen, Schreiben writes back only what changed; areas op
   await phone.getByRole('link', { name: 'Zurück' }).tap();
   await expect(listed.first()).toBeVisible();
   await pocket.close();
+  // An area's tab „Notizen“ (the user, 2026-12-28): its notes alone, apart from its pages; „[[“ links
+  // what is there – here the area's own page from a note, which the link then opens.
+  await page.unroute(/\/api\/documents\/[^/?]+$/);
+  const { areas } = (await (
+    await page.request.get(`/api/workspaces/${workspace!.id}/cloud`)
+  ).json()) as { areas: { id: string; root: boolean }[] };
+  const areaAt = `/w/${workspace!.id}/dateien/bereich/${areas.find((each) => each.root)!.id}`;
+  await page.goto(`${areaAt}/notizen`);
+  await expect(page.getByRole('tab', { name: 'Notizen', exact: true }).first()).toBeVisible();
+  await page.getByRole('row', { name: 'Neue Notiz' }).click();
+  await expect(body).toBeFocused();
+  await page.keyboard.type('Messe [[mein work');
+  await page
+    .getByRole('listbox', { name: 'Seiten und Notizen' })
+    .getByRole('option', { name: 'Mein Workspace', exact: true })
+    .click();
+  // Called by its line, the link's words with it.
+  await expect(page.locator('.page-head h1')).toHaveText('Messe Mein Workspace');
+  await body.locator('.page-link-chip').click();
+  await expect(page).toHaveURL(new RegExp(`${areaAt}/seite$`));
 });
