@@ -41,10 +41,11 @@ test.describe('without a connection', () => {
   // The browser says itself what it could not reach.
   test.use({
     actionTimeout: 15_000,
-    // 404: the page deleted at the end. One pattern: Playwright takes a list of two for a value
+    // 404: the page deleted at the end. 409: a page left while it was brought, sent once more
+    // (`bringPage` expects it). One pattern: Playwright takes a list of two for a value
     // and its options.
     allowConsoleErrors: [
-      /ERR_INTERNET_DISCONNECTED|ERR_FAILED|status of 50[234]|status of 404 .*\/api\/(documents|cloud\/nodes)\//,
+      /ERR_INTERNET_DISCONNECTED|ERR_FAILED|status of 50[234]|status of 404 .*\/api\/(documents|cloud\/nodes)\/|status of 409 .*\/page\/adopt/,
     ],
   });
 
