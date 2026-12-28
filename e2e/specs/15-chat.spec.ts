@@ -352,6 +352,7 @@ test('Messages: a message is formatted, answered with its quote, found from the 
     'Seite',
     'Team',
     'Dateien',
+    'Notizen',
     'Aufgaben',
     'Agenten',
   ]);
