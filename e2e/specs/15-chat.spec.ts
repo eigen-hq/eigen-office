@@ -213,6 +213,12 @@ test('Messages: a message is formatted, answered with its quote, found from the 
       for (const name of names) data.items.add(new File(['Hallo'], name, { type: 'text/plain' }));
       return data;
     }, names);
+  let uploaded = () => {};
+  const upload = new Promise<void>((done) => (uploaded = done));
+  await page.route(/\/api\/workspaces\/[^/]+\/attachments/, async (route) => {
+    await upload;
+    await route.continue();
+  });
   const list = page.locator('[data-message]').first();
   const plan = await filesOf('Aufbauplan.txt');
   await list.dispatchEvent('dragover', { dataTransfer: plan });
@@ -223,10 +229,11 @@ test('Messages: a message is formatted, answered with its quote, found from the 
   const form = page.getByRole('form', { name: 'Nachricht schreiben' });
   await expect(form.getByText('Aufbauplan.txt')).toHaveCount(1);
   await expect(form.getByText('Notizen.txt')).toHaveCount(1);
-  // Up on the server: „Senden“ does nothing before.
-  await expect(form.locator('[aria-busy=true]')).toHaveCount(0);
-  await expect(page.getByRole('button', { name: 'Senden', exact: true })).toBeEnabled();
+  // Sent while they still go up: the message goes by itself once they are there.
+  await expect(form.getByText('0 %')).toHaveCount(2);
   await field.press('Enter');
+  await expect(form.getByRole('button', { name: 'Geht los, sobald' })).toBeVisible();
+  uploaded();
   await expect(page.locator('[data-message]').last()).toContainText('Aufbauplan.txt');
   await expect(page.locator('[data-message]').last()).toContainText('Notizen.txt');
 
@@ -326,14 +333,9 @@ test('Messages: a message is formatted, answered with its quote, found from the 
   await expect(quick.getByRole('menuitem', { name: 'Neues Profil' })).toHaveCount(0);
   // Deleted (it asks), the first is on again; the others stay after a reload.
   await quick.getByRole('menuitem', { name: 'Löschen' }).click();
-  // Kept by the server before the reload: else it is there again.
-  const deleted = page.waitForResponse(
-    (response) =>
-      response.url().includes('side-bar-profiles') && response.request().method() === 'PUT',
-  );
   await page.getByRole('alertdialog').getByRole('button', { name: 'Löschen' }).click();
   await expect(appName).toHaveAccessibleName('Schnellwechsel | Standard');
-  await deleted;
+  // Reloaded at once, before the server answered: gone all the same.
   await page.reload();
   await appName.click();
   await expect(appName).toHaveAccessibleName('Schnellwechsel | Fokus');

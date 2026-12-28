@@ -235,7 +235,9 @@ export const api = {
   post: <T>(path: string, body?: JsonBody | FormData) =>
     apiRequest<T>(path, { method: 'POST', body }),
   patch: <T>(path: string, body: JsonBody) => apiRequest<T>(path, { method: 'PATCH', body }),
-  put: <T>(path: string, body: JsonBody) => apiRequest<T>(path, { method: 'PUT', body }),
+  /** `keepalive`: outlives the page (up to 64 KB) – said as it is left. */
+  put: <T>(path: string, body: JsonBody, options?: { keepalive: boolean }) =>
+    apiRequest<T>(path, { method: 'PUT', body, ...options }),
   delete: <T = void>(path: string) => apiRequest<T>(path, { method: 'DELETE' }),
 };
 

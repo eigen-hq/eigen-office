@@ -7,6 +7,15 @@ import { useMe } from './me';
 
 const keptKeys = { one: (userId: string, key: string) => ['kept', userId, key] as const };
 
+/** What the server was asked for on this page: until then only this browser's older copy is known. */
+const heard = new Set<string>();
+
+/** A change on its way to the server; `left`: the page went meanwhile and has sent the outcome. */
+interface Write<T> {
+  change: (current: T) => T;
+  left: boolean;
+}
+
 const keptPath = (key: string) => `/me/kept/${encodeURIComponent(key)}`;
 
 /**
@@ -14,7 +23,8 @@ const keptPath = (key: string) => `/me/kept/${encodeURIComponent(key)}`;
  * devices, the phone beside the computer among them. `local`: the name of this browser's copy
  * (per account), shown at once while the server is asked and kept in step with it. A change shows
  * at once and is sent behind it – applied to what the server keeps right then, so a change made on
- * the other device meanwhile (the phone beside the computer) is not overwritten.
+ * the other device meanwhile (the phone beside the computer) is not overwritten. The page left
+ * (reloaded, closed) before that is through: what shows here goes at once, as it is.
  */
 export function useKept<T>(
   key: string,
@@ -26,9 +36,14 @@ export function useKept<T>(
   const userId = useMe().data?.user?.id ?? null;
   const own = userId ? `${local}:${userId}` : null;
   const queryKey = keptKeys.one(userId ?? '', key);
+  const ask = async () => {
+    const { value } = await api.get<KeptResponse>(keptPath(key));
+    heard.add(queryKey.join());
+    return value;
+  };
   const query = useQuery({
     queryKey,
-    queryFn: async () => (await api.get<KeptResponse>(keptPath(key))).value,
+    queryFn: () => ask(),
     enabled: userId !== null,
     initialData: () =>
       own && readString(own) !== null ? readJson<unknown>(own, (value) => value, null) : undefined,
@@ -48,9 +63,11 @@ export function useKept<T>(
     mutationKey,
     scope: { id: `kept:${key}` },
     // One after the other (`scope`), each on what the server keeps by then.
-    mutationFn: async (change: (current: T) => T) => {
-      const now = read((await api.get<KeptResponse>(keptPath(key))).value);
-      return (await api.put<KeptResponse>(keptPath(key), { value: change(now) })).value;
+    mutationFn: async (write: Write<T>) => {
+      const now = await ask();
+      // Back from the browser's cache: the page has sent it as it left, not once more.
+      if (write.left) return now;
+      return (await api.put<KeptResponse>(keptPath(key), { value: write.change(read(now)) })).value;
     },
     onSuccess: (value) => {
       // Another change still on its way shows its own value till it is through.
@@ -75,10 +92,21 @@ export function useKept<T>(
     queryClient.setQueryData(queryKey, next);
     if (own) writeJson(own, next);
     // Settled once the server has it (or refused it): a page about to leave waits for it.
-    return send.mutateAsync(change).then(
-      () => undefined,
-      () => undefined,
-    );
+    const write: Write<T> = { change, left: false };
+    const leave = () => {
+      if (!heard.has(queryKey.join())) return;
+      write.left = true;
+      const value = read(queryClient.getQueryData(queryKey));
+      void api.put(keptPath(key), { value }, { keepalive: true }).catch(() => {});
+    };
+    window.addEventListener('pagehide', leave);
+    return send
+      .mutateAsync(write)
+      .then(
+        () => undefined,
+        () => undefined,
+      )
+      .finally(() => window.removeEventListener('pagehide', leave));
   };
   return [value, set];
 }
