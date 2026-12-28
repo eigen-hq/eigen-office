@@ -178,6 +178,7 @@ test.describe('without a connection', () => {
     await page.goto(at.notes);
     await expect(note).toBeVisible();
     await expect(body).toContainText('Zahnbürste');
+    await page.getByRole('tab', { name: 'Schreiben', exact: true }).click();
     await body.getByText('Zahnbürste').click();
     await page.keyboard.press('End');
     await page.keyboard.type(' und Buch');
@@ -235,8 +236,9 @@ test.describe('without a connection', () => {
         ]),
       );
     };
-    await expect.poll(notes, { timeout: 60_000 }).toEqual([['Packliste.md', true]]);
-    expect(made).toBeGreaterThan(1);
+    // Its answer lost, it is sent again.
+    await expect.poll(() => made, { timeout: 45_000 }).toBeGreaterThan(1);
+    await expect.poll(notes).toEqual([['Packliste.md', true]]);
     await page.goto(at.notes);
     await expect(note).toHaveCount(1);
     await expect(body).toContainText('Zahnbürste und Buch');
