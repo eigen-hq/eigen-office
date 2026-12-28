@@ -130,18 +130,24 @@ const barLinkClass = 'flex min-w-0 flex-1 items-center gap-2 self-stretch';
 function BarLink({
   name,
   tip = true,
+  counted = false,
   className,
   ...props
 }: ComponentProps<typeof TreeLink> & {
   name: string;
   /** None where something else opens beside the row under the pointer. */
   tip?: boolean;
+  /** A number stands on the icon's corner (`IconDot`): the name beside that, not over it. */
+  counted?: boolean;
 }) {
   const folded = use(Folded);
   return (
     <TooltipTrigger isDisabled={!folded || !tip}>
       <TreeLink {...props} className={cn(barLinkClass, folded && '-m-2 p-2', className)} />
-      <Tooltip placement="right">{name}</Tooltip>
+      {/* The number reaches 10px out of the row: as far from it as else from the row. */}
+      <Tooltip placement="right" offset={counted ? 14 : 4}>
+        {name}
+      </Tooltip>
     </TooltipTrigger>
   );
 }
@@ -257,6 +263,7 @@ function NavRowBody({
     <BarLink
       name={label}
       tip={!floating}
+      counted={(count ?? 0) > 0}
       // „Bereiche“'s fills its row, padding and all: the pointer anywhere on it brings the column.
       className={cn(areas && '-m-2 p-2')}
       aria-label={folded ? placeName(label, count, unread) : undefined}
