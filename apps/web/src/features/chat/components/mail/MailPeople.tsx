@@ -146,7 +146,7 @@ function usePersonActions(person: Person): MenuAction[] {
             label: t('Nachricht schreiben'),
             icon: <ChatCircleIcon />,
             divider: true,
-            onSelect: () => openPerson(colleague.id, false),
+            onSelect: () => openPerson(colleague.id),
           },
           // One wording for both: a colleague's profile, one's own contact.
           {

@@ -800,7 +800,8 @@ the messages part of Workspace.
   their row are an avatar group of the marks, up to four, each naming itself on hover. Tabs Alle | Neu (≤ 90
   days) | Geburtstag bald (≤ 30 days) | Intern (the workspace's people, guests too) | Extern (one's own mail contacts, the same rows and tiles); Alle is both, contacts without area, birthday and since when. The page's search is client-side over name,
   mail, role, areas and titles, birthday and joined date as written, and a phone's digits (≥ 3
-  typed digits). A click opens the chat with them with its column open; oneself: Konto.
+  typed digits). A click opens their profile beside the page, oneself too – never the chat, which is
+  a button there (the user, 2026-12-28).
 - The places at the top of the bar are `SideBarPlaces` (`shell/`): right click
   anywhere on the bar (pins and chats keep their own menu; folded, the bar opens for it) or long
   press on a place › „Anpassen“ switches each on or off and reorders them: the rows stay as they are

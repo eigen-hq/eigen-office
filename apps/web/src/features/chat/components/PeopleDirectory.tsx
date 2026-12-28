@@ -1,9 +1,6 @@
 import { useState, type ReactNode } from 'react';
-import { useNavigate } from 'react-router';
 import { searchFold, type MailContact, type WorkspacePerson } from '@slider/shared';
-import { useMailContacts, useOpenChatDirect, useWorkspacePeople } from '@/lib/api';
-import { CLOUD_PROFILE_PARAM } from '@/lib/routes';
-import { openSettings } from '@/lib/settings-panel';
+import { useMailContacts, useWorkspacePeople } from '@/lib/api';
 import { useViewChoice } from '@/lib/view-choice';
 import {
   Empty,
@@ -20,7 +17,6 @@ import { useColumnSearch } from '@/hooks/use-column-search';
 import { DAY } from '@/lib/format';
 import { SegmentedControl, type Segment } from '@/components/segmented-control';
 import { GridList } from '@/components/ui/grid-list';
-import { useChatOrNull } from '../hooks/useChat';
 import {
   BIRTHDAY_DAYS,
   entryId,
@@ -105,13 +101,10 @@ const cellOf = (entry: Entry, column: PeopleColumn) =>
  * phone (its digits), area, title, role or birthday; narrowed to newcomers, coming
  * birthdays or one area; by name, by who came last or by the next birthday. Laid out as „Dateien“
  * (`ListToolbar`, rows under heads that sort and search, tiles). What one sees of each is the server's (`workspacePeople`: guests no phone, birthday, whole address). A click
- * opens the chat with them, their profile beside it (`ProfilePanel`) – oneself: the account.
+ * opens their profile beside the page (`ProfilePanel`), oneself too.
  * Returns the toolbar and the people, for the page to place.
  */
 export function usePeopleDirectory(workspaceId: string, myId: string) {
-  const chatUi = useChatOrNull();
-  const navigate = useNavigate();
-  const openDirect = useOpenChatDirect(workspaceId);
   const query = useWorkspacePeople(workspaceId);
   const everyone = query.data ?? [];
   // One's own contacts – people outside, kept from a mail („Als Kontakt speichern“).
@@ -215,21 +208,9 @@ export function usePeopleDirectory(workspaceId: string, myId: string) {
     search: columnSearch,
   };
 
-  const open = (person: Entry) => {
-    if (!isPerson(person)) return openProfile('contact', person.id);
-    if (person.userId === myId) return openSettings('profil');
-    if (!chatUi) return;
-    // Their chat, their profile beside it (`ProfilePanel`).
-    const go = (path: string) =>
-      void navigate(`${path}?${CLOUD_PROFILE_PARAM}=person:${person.userId}`);
-    const known = chatUi.home?.direct.find((each) => each.person?.id === person.userId);
-    if (known) return go(chatUi.pathOf(known));
-    if (openDirect.isPending) return;
-    openDirect.mutate(person.userId, {
-      onSuccess: (channel) => go(chatUi.pathOf(channel)),
-      onError: (error) => chatUi.notify(error.message, 'danger'),
-    });
-  };
+  // Their chat is a button in the profile, never the click itself (the user, 2026-12-28).
+  const open = (entry: Entry) =>
+    isPerson(entry) ? openProfile('person', entry.userId) : openProfile('contact', entry.id);
 
   const toolbar = (
     <ListToolbar
