@@ -753,6 +753,10 @@ the messages part of Workspace.
   (`lib/people-pictures.ts`, by `PeoplePicturesSync` at the router root, hourly – links run out
   after 6–12 h); `Avatar` and `LiveCursor` look the author's id up there (type `owner` only). No
   router hook or query in `Avatar`: it stands inside `CallProvider`.
+- The picture over the chat with someone is theirs (`head_covers` „person“, one per workspace): shown and set
+  at the top of „Profil“ (`ProfileCover`) and in the chat with oneself, both through `useOwnCover`.
+- Pictures in the settings are changed on the picture itself (`PictureChange`: „Ändern“ on hover or focus,
+  always there on touch), no buttons beside them (the user, 2026-12-28).
 - An agent's own picture (its owner's to set: „Bild“ in its ⋯ menu, or in its profile;
   `services/agent-pictures.ts`): a `head_covers` row `agent:<id>` without `userId`, the file under
   `workspaces/<id>/agents/` – gone with the agent (an area's next one may get the same id) or the

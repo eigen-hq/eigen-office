@@ -11,8 +11,6 @@ import { useRenameWorkspace, useWorkspaceLogo } from '@/lib/api';
 import { CropPanel } from '@/components/crop-panel';
 import { canRenameWorkspace, roleHint, ROLE_LABELS } from '../lib/roles';
 import { WorkspaceMark } from './WorkspaceMark';
-import { Button } from '@/components/ui/button';
-import { Spinner } from '@/components/ui/spinner';
 import { FileTrigger } from '@/components/ui/file-trigger';
 import { type ShowToast } from '@/lib/toast';
 import { ConfirmDialog } from '@/components/confirm-dialog';
@@ -39,7 +37,7 @@ export function WorkspaceHero({
 }) {
   const { mutateAsync: rename } = useRenameWorkspace(workspace.id);
   const editable = canRenameWorkspace(workspace.role);
-  const uploadRef = useRef<HTMLButtonElement>(null);
+  const input = useRef<HTMLInputElement>(null);
   const logo = useWorkspaceLogo(workspace.id);
   const [cutting, setCutting] = useState<HTMLImageElement | null>(null);
   const [deleting, setDeleting] = useState(false);
@@ -79,8 +77,17 @@ export function WorkspaceHero({
     }
   };
 
-  const uploading = logo.isPending && logo.variables !== null;
-  const removing = logo.isPending && logo.variables === null;
+  /** „Zuschneiden“: the logo there is, cut anew. */
+  const cutAgain = () => {
+    if (!workspace.logoUrl) return;
+    fetch(workspace.logoUrl)
+      .then((response) => {
+        if (!response.ok) throw new Error('Das Logo ließ sich nicht laden.');
+        return response.blob();
+      })
+      .then(cut, fail);
+  };
+
   // As `WorkspaceMark`: the logo, else the picture that goes with the name.
   const src = workspace.logoUrl || generatedLandscape(workspace.name);
   const hero = {
@@ -91,24 +98,48 @@ export function WorkspaceHero({
   if (!editable)
     return <SettingHero {...hero} name={<span className="truncate">{workspace.name}</span>} />;
   return (
-    <SettingHero
-      {...hero}
-      onPicture={logo.isPending || cutting ? undefined : () => uploadRef.current?.click()}
-      name={
-        <SettingTextField
-          key={workspace.id}
-          title
-          label="Name des Workspace"
-          saved={workspace.name}
-          maxLength={80}
-          check={(name) =>
-            workspaceNameSchema.safeParse(name).success ? null : 'Der Name darf nicht leer sein.'
-          }
-          onSave={rename}
-        />
-      }
-    >
+    <>
+      <SettingHero
+        {...hero}
+        change={{
+          label: 'Logo ändern',
+          // While cutting a press beside the panel takes the crop: not both at once.
+          busy: logo.isPending || cutting !== null,
+          actions: [
+            {
+              label: 'Aus Dateien …',
+              icon: <UploadSimpleIcon />,
+              onSelect: () => input.current?.click(),
+            },
+            ...(workspace.logoUrl
+              ? [
+                  { label: 'Logo zuschneiden', icon: <CropIcon />, onSelect: cutAgain },
+                  {
+                    label: 'Logo löschen',
+                    icon: <TrashIcon />,
+                    tone: 'danger' as const,
+                    onSelect: () => setDeleting(true),
+                  },
+                ]
+              : []),
+          ],
+        }}
+        name={
+          <SettingTextField
+            key={workspace.id}
+            title
+            label="Name des Workspace"
+            saved={workspace.name}
+            maxLength={80}
+            check={(name) =>
+              workspaceNameSchema.safeParse(name).success ? null : 'Der Name darf nicht leer sein.'
+            }
+            onSave={rename}
+          />
+        }
+      />
       <FileTrigger
+        ref={input}
         accept={WORKSPACE_LOGO_TYPES}
         onFiles={([file]) => {
           if (!file) return;
@@ -116,57 +147,10 @@ export function WorkspaceHero({
             return onNotify('Das Bild ist zu groß (maximal 20 MB).', 'danger');
           void cut(file);
         }}
-      >
-        <Button
-          ref={uploadRef}
-          variant="ghost"
-          size="icon"
-          aria-label={workspace.logoUrl ? 'Logo ersetzen' : 'Logo hochladen'}
-          title={workspace.logoUrl ? 'Logo ersetzen' : 'Logo hochladen'}
-          isPending={uploading}
-        >
-          {uploading ? <Spinner /> : <UploadSimpleIcon />}
-        </Button>
-      </FileTrigger>
-      {workspace.logoUrl && (
-        <Button
-          variant="ghost"
-          size="icon"
-          aria-label="Logo zuschneiden"
-          title="Logo zuschneiden"
-          isDisabled={logo.isPending || cutting !== null}
-          onPress={() => {
-            const url = workspace.logoUrl;
-            if (!url) return;
-            fetch(url)
-              .then((response) => {
-                if (!response.ok) throw new Error('Das Logo ließ sich nicht laden.');
-                return response.blob();
-              })
-              .then(cut, fail);
-          }}
-        >
-          <CropIcon />
-        </Button>
-      )}
-      {workspace.logoUrl && (
-        <Button
-          variant="ghost"
-          size="icon"
-          aria-label="Logo löschen"
-          title="Logo löschen"
-          isPending={removing}
-          // While cutting a press beside the panel takes the crop: not both at once.
-          isDisabled={cutting !== null}
-          onPress={() => setDeleting(true)}
-        >
-          {removing ? <Spinner /> : <TrashIcon />}
-        </Button>
-      )}
+      />
       <CropPanel
         title="Logo zuschneiden"
         image={cutting}
-        returnFocusTo={uploadRef}
         preview={(picture) => (
           <>
             <WorkspaceMark name={workspace.name} size="lg">
@@ -197,6 +181,6 @@ export function WorkspaceHero({
           }}
         />
       )}
-    </SettingHero>
+    </>
   );
 }

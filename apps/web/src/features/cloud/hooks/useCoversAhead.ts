@@ -3,7 +3,7 @@ import type { MailboxCover } from '@slider/shared';
 import { DEFAULT_COVER } from '@/features/chat';
 import { useDayPart } from '@/hooks/use-day-part';
 import { useMediaQuery } from '@/hooks/use-media-query';
-import { useMailboxCovers } from '@/lib/api';
+import { useMailboxCovers, usePeopleCovers } from '@/lib/api';
 import { bannerUrl } from '@/lib/cover-banner';
 import { NARROW_QUERY } from '@/lib/narrow-query';
 import { PAGE_COVERS } from '@/lib/page-covers';
@@ -38,14 +38,15 @@ function hold(urls: readonly string[]) {
 }
 
 /**
- * The heads' pictures ahead, once the first page stands: each page's own, the areas' and the
- * mailboxes' – a page opened stands with its picture instead of it coming after (the user,
+ * The heads' pictures ahead, once the first page stands: each page's own, the areas', the
+ * mailboxes' and the people's – a page opened stands with its picture instead of it coming after (the user,
  * 2026-12-26). In the light of the hour, those of the theme shown first; the other theme's too,
  * as the head waits for both (`FadeSwitch`) – not on a phone, where it does not.
  */
 export function useCoversAhead() {
   const { home, workspace } = useCloud();
   const mailboxes = useMailboxCovers(workspace.id).data;
+  const people = usePeopleCovers(workspace.id).data;
   const [calendar] = useCalendarBanner();
   const part = useDayPart();
   const phone = useMediaQuery(NARROW_QUERY);
@@ -57,6 +58,7 @@ export function useCoversAhead() {
       DEFAULT_COVER,
       ...areas.flatMap((area) => areaCover(area, areas) ?? []),
       ...Object.values(mailboxes ?? {}),
+      ...Object.values(people ?? {}),
     ];
     const other = mode === 'hell' ? 'dunkel' : 'hell';
     const of = (shown: 'hell' | 'dunkel') =>
@@ -66,7 +68,7 @@ export function useCoversAhead() {
         ),
       ].slice(0, AT_MOST);
     return [...of(mode), ...(phone ? [] : of(other))];
-  }, [home, mailboxes, calendar, part, phone, mode]);
+  }, [home, mailboxes, people, calendar, part, phone, mode]);
   useEffect(() => {
     let over = false;
     whenIdle(() => {

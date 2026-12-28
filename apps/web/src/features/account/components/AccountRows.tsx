@@ -1,5 +1,6 @@
 import type { ReactNode } from 'react';
 import { useAccount } from '@/features/auth';
+import { useActiveWorkspace } from '@/features/workspaces';
 import { useAuthProviders } from '@/lib/api';
 import { pageRowsClass } from '@/lib/page-row';
 import { cn } from '@/lib/utils';
@@ -8,6 +9,7 @@ import { CloudLoginRows } from './AccountSections';
 import { ContactFields } from './ContactFields';
 import { ExportDataRow } from './DataSections';
 import { LinkedAccountsSection } from './LinkedAccountsSection';
+import { ProfileCover } from './ProfileCover';
 import { ProfilePicture } from './ProfilePicture';
 
 /**
@@ -25,11 +27,13 @@ export function AccountRows({
   children?: ReactNode;
 }) {
   const { user, viewer } = useAccount();
+  const workspace = useActiveWorkspace();
   // The desktop app signs in to its Slider server, not to this local one (BER-201).
   const desktop = useAuthProviders().data?.desktop ?? false;
   return (
     <>
       <SettingGroup id="profil" title="Profil" named={false}>
+        {workspace && <ProfileCover workspaceId={workspace.id} userId={viewer.author.id} />}
         <ProfilePicture author={viewer.author} name={name} detail={detail} />
       </SettingGroup>
       <ContactFields phone={user.phone} birthday={user.birthday} />
