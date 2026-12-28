@@ -365,6 +365,8 @@ export class PageCollab {
     this.coming = true;
     const account = currentAccount();
     if (!account || !isToBring(keptPage(account, documentId))) {
+      // In what goes now; typed while it is on its way, it goes after it.
+      this.pending = [];
       try {
         await api.post<void>(`${pagePath(documentId)}/adopt`, {
           lineage: this.lineage,
@@ -376,9 +378,13 @@ export class PageCollab {
         if (sendOutcome(error) === 'refused') this.coming = false;
       }
     }
-    if (this.coming) await this.keep();
-    this.pending = [];
+    if (this.coming) {
+      await this.keep();
+      this.pending = [];
+    }
     this.start();
+    // At once, not only once the server was asked what it lacks: the page may be left before.
+    void this.pump();
   }
 
   /** What is typed goes now – and one's caret goes away – as the page closes. */
@@ -427,6 +433,13 @@ export class PageCollab {
 
   /** The tab goes (closed, reloaded, put away): what is typed and one's caret go now. */
   leave() {
+    // While the server is asked what it lacks nothing goes by itself (`pump`), and there is no after:
+    // sent beside it – the same twice changes nothing.
+    if (this.syncing && this.pending.length > 0 && this.documentId && this.canSend && this.lineage)
+      void send(
+        `${pagePath(this.documentId)}/update`,
+        this.updateBody(Y.mergeUpdates(this.pending)),
+      ).catch(() => {});
     this.flush();
     this.hideCaret();
   }
