@@ -35,7 +35,7 @@ export function PictureChange({
       triggerChip={
         <span
           className={cn(
-            'flex size-full items-center justify-center bg-background/50 opacity-0 transition-opacity',
+            'flex size-full items-center justify-center bg-background/50 opacity-0',
             'group-hover/picture:opacity-100 group-focus-visible/picture:opacity-100',
             'pointer-coarse:items-end pointer-coarse:bg-transparent pointer-coarse:pb-2 pointer-coarse:opacity-100',
             busy && 'opacity-100',
