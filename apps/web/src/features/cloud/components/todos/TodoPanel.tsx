@@ -1,6 +1,7 @@
 import { useEffect, useState, type ReactNode } from 'react';
 import { useLocation, useNavigate } from 'react-router';
 import {
+  inInbox,
   isOpenTodo,
   markdownToRich,
   waitsFor,
@@ -410,7 +411,7 @@ function TriageQuestion({ todo }: { todo: Todo }) {
   const ui = useCloud();
   const triage = useTodoTriage();
   const returned = useReturned(todo);
-  if (!todo.triage) return triage.dialog;
+  if (!inInbox(todo, ui.userId)) return triage.dialog;
   const waiting = waitsFor(todo, ui.userId);
   const maker = todo.agent?.title ?? todo.createdBy?.name;
   return (

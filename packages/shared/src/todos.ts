@@ -253,6 +253,14 @@ const isAssigned = (todo: Pick<Todo, 'assignees'>, userId: string) =>
 export const waitsFor = (todo: Pick<Todo, 'triage' | 'assignees'>, userId: string) =>
   todo.triage && (todo.assignees.length === 0 || isAssigned(todo, userId));
 
+/**
+ * Whether it stands in the „Eingang“ one sees, its mark violet: one's own (`waitsFor`) and what
+ * waits for another (the user, 2026-12-28) – that one only while open: done or dropped before it
+ * was taken in, it waits no more.
+ */
+export const inInbox = (todo: Pick<Todo, 'triage' | 'assignees' | 'status'>, userId: string) =>
+  waitsFor(todo, userId) || (todo.triage && isOpenTodo(todo.status));
+
 /** Declined by one of several, it stays the others': only that one no longer does it. */
 export const staysWithOthers = (todo: Pick<Todo, 'assignees'>, userId: string) =>
   todo.assignees.length > 1 && isAssigned(todo, userId);

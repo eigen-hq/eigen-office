@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import { useSearchParams } from 'react-router';
 import {
   cloudAccessAtLeast,
+  inInbox,
   isOpenTodo,
   TODO_STATUS_LABELS,
   TODO_STATUSES,
@@ -700,7 +701,7 @@ export function TodoInbox({
   const panel = useShownTodo();
   // The „Eingang“ shown by its own choice in the filter, the others by their status.
   const shown = (todos ?? []).filter((todo) =>
-    waitsFor(todo, ui.userId) ? inbox.triage : inbox.statuses.includes(todo.status),
+    inInbox(todo, ui.userId) ? inbox.triage : inbox.statuses.includes(todo.status),
   );
   // Its columns' heads searched in, as Post's (the user, 2026-12-21): what each holds narrows it.
   const {
@@ -720,9 +721,9 @@ export function TodoInbox({
   // Picked as files are – a box, ⌘/⇧-click, ⌘A –, then changed or deleted together, in the list's
   // order (by status, as its groups). Not on the board (its cards are dragged) nor the timeline.
   // New from outside (an agent made it, someone made it for another) waits in the „Eingang“ on
-  // top until taken in or declined – Linear's triage. Only one's own: what waits for another stands
-  // by its status, its mark violet (the user, 2026-12-24).
-  const waits = (todo: Todo) => waitsFor(todo, ui.userId);
+  // top until taken in or declined – Linear's triage. One's own first, then what waits for another
+  // (the user, 2026-12-28): every violet mark stands there.
+  const waits = (todo: Todo) => inInbox(todo, ui.userId);
   // Sub-tasks stand under their to-do, folded until opened (the user, 2026-12-26), whatever their
   // own status – on their own where that one is not shown, where they alone wait in the
   // „Eingang“, and while searched: every hit a row.
@@ -738,7 +739,7 @@ export function TodoInbox({
   const top = list.filter((todo) => !isUnder(todo));
   const withOpen = (here: readonly Todo[]) =>
     here.flatMap((todo) => [todo, ...(subtasks.shown(todo.id) ? under(todo) : [])]);
-  const waiting = top.filter(waits);
+  const waiting = ownFirst(top.filter(waits), ui.userId);
   const byStatus = (status: TodoStatus) =>
     top.filter((todo) => !waits(todo) && todo.status === status);
   const ordered =
@@ -999,6 +1000,12 @@ export function TodoInbox({
   );
 }
 
+/** The „Eingang“ as list and board show it: one's own on top, below it what waits for others. */
+const ownFirst = (todos: readonly Todo[], userId: string) => [
+  ...todos.filter((todo) => waitsFor(todo, userId)),
+  ...todos.filter((todo) => !waitsFor(todo, userId)),
+];
+
 /** What a dragged card carries: its id (dropped into another column, its status changes). */
 const TODO_DRAG = 'application/x-eigen-todo';
 
@@ -1031,7 +1038,10 @@ function TodoBoard({
       { onError: (error) => ui.notify(error.message, 'danger') },
     );
   };
-  const waiting = todos.filter((todo) => waitsFor(todo, ui.userId));
+  const waiting = ownFirst(
+    todos.filter((todo) => inInbox(todo, ui.userId)),
+    ui.userId,
+  );
   return (
     <div className="flex min-h-0 flex-1 gap-4 overflow-x-auto overscroll-x-contain pb-4">
       {/* New from outside first, as the list's group – taken in by a drag, or in its panel. */}
@@ -1072,6 +1082,7 @@ function BoardColumn({
   onOpen: (id: string) => void;
   add: ((title: string) => void) | undefined;
 }) {
+  const ui = useCloud();
   const [typing, setTyping] = useState(false);
   const name = column === 'triage' ? 'Eingang' : TODO_STATUS_LABELS[column];
   const dropped = async (items: readonly DropItem[]) => {
@@ -1086,7 +1097,13 @@ function BoardColumn({
     isDisabled: phone,
     getItems: (keys) =>
       todos
-        .filter((todo) => keys.has(todo.id) && todo.canEdit)
+        .filter(
+          (todo) =>
+            keys.has(todo.id) &&
+            todo.canEdit &&
+            // Out of the „Eingang“ only one's own: another's is theirs to take in.
+            (column !== 'triage' || waitsFor(todo, ui.userId)),
+        )
         .map((todo) => ({ [TODO_DRAG]: todo.id, 'text/plain': todo.title })),
     acceptedDragTypes: column === 'triage' ? [] : [TODO_DRAG],
     getDropOperation: () => 'move',

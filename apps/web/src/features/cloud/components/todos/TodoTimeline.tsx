@@ -1,4 +1,5 @@
 import {
+  inInbox,
   isOpenTodo,
   MAX_MILESTONE_NAME,
   type Todo,
@@ -675,7 +676,7 @@ export function TodoTimeline({
           }}
         >
           <span className={rowMarkClass}>
-            <StatusMark status={lifting.status} triage={lifting.triage} />
+            <StatusMark status={lifting.status} triage={inInbox(lifting, ui.userId)} />
           </span>
           <span className="w-10 shrink-0 text-xs text-muted-foreground tabular-nums">
             #{lifting.number}
@@ -1128,7 +1129,7 @@ export function TodoTimeline({
                                             'color-mix(in oklab, var(--tone) var(--mix), var(--background))',
                                           '--tone': tooEarly
                                             ? 'var(--destructive)'
-                                            : todo.triage
+                                            : inInbox(todo, ui.userId)
                                               ? 'var(--color-accent-violet)'
                                               : BAR_TONES[todo.status],
                                         } as CSSProperties
@@ -1285,6 +1286,7 @@ function NameLine({
   className: string;
   children: ReactNode;
 } & Pick<ComponentProps<'div'>, 'onPointerEnter' | 'onPointerLeave' | 'onContextMenu'>) {
+  const ui = useCloud();
   const change = useChange(todo);
   const early = tooEarly?.map((number) => `#${number}`).join(', ');
   return (
@@ -1341,7 +1343,7 @@ function NameLine({
           <SubtaskProgress todo={todo} lit={open} />
         </span>
         {/* In the „Eingang“: not taken in yet (a plan's line stays put). */}
-        {todo.triage && (
+        {inInbox(todo, ui.userId) && (
           <TicketIcon
             className="size-3.5 text-accent-violet"
             aria-label="Im Eingang, noch nicht angenommen"
