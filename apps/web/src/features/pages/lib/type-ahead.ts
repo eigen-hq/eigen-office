@@ -7,43 +7,51 @@ import type { EditorView } from '@tiptap/pm/view';
  * that opens, or on the old one again if there is none.
  */
 
-let field: HTMLTextAreaElement | null = null;
-/** The page it is typed for, once it is made. */
-let page: string | null = null;
+/** One „/Seite“'s: another may be picked before its page is there. */
+interface Held {
+  field: HTMLTextAreaElement;
+  /** The page it is typed for, once it is made. */
+  page: string | null;
+}
 
-export function holdTyping(): void {
-  field?.remove();
-  page = null;
-  const held = document.createElement('textarea');
-  held.setAttribute('aria-label', 'Neue Seite');
+const holds = new Set<Held>();
+
+export function holdTyping(): Held {
+  const field = document.createElement('textarea');
+  field.setAttribute('aria-label', 'Neue Seite');
   // 16px: an iPhone zooms in on a field with smaller words.
-  held.style.cssText =
+  field.style.cssText =
     'position:fixed;inset:0 auto auto 0;width:1px;height:1px;opacity:0;font-size:16px;pointer-events:none';
-  document.body.append(held);
-  field = held;
-  const take = () => held.focus({ preventScroll: true });
+  document.body.append(field);
+  const held: Held = { field, page: null };
+  holds.add(held);
+  const take = () => field.focus({ preventScroll: true });
   take();
   // Picked by a click: React Aria gives the focus back at once while the press lasts.
-  if (document.activeElement !== held)
+  if (document.activeElement !== field)
     requestAnimationFrame(() => {
-      if (field === held) take();
+      if (holds.has(held)) take();
     });
+  return held;
 }
 
-export function holdTypingFor(id: string): void {
-  page = id;
-}
+/** What is held for the page `id`, if anything. */
+export const heldFor = (id: string) => [...holds].find((held) => held.page === id);
 
-/** Types what was held into `view`, the caret there: the page `id`, or without one the page left. */
-export function typeHeld(view: EditorView, id: string | null = null): void {
-  if (!field || page !== id) return;
+/** One types for a page still to come, not for `held`'s. */
+export const typesForAnother = (held: Held | null | undefined) =>
+  [...holds].some((each) => each !== held && each.field === document.activeElement);
+
+/** Types what was held into `view`, the caret there: the new page, or without one the page left. */
+export function typeHeld(view: EditorView, held: Held): void {
+  const { field } = held;
   const { value } = field;
   // Went on to something else meanwhile: that keeps the focus.
   const waiting = document.activeElement === field;
   // First the focus, then the field goes: nothing typed falls between.
   if (waiting) view.focus();
   field.remove();
-  field = null;
+  holds.delete(held);
   for (const typed of value) type(view, typed);
 }
 
