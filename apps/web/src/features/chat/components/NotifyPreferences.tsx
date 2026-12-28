@@ -87,12 +87,7 @@ export function NotifyPreferences() {
           </SettingRow>
         )}
       </SettingGroup>
-      <SettingGroup
-        id="benachrichtigen-bei"
-        title="Benachrichtigen bei"
-        note="Gilt auf allen deinen Geräten."
-        spaced
-      >
+      <SettingGroup id="benachrichtigen-bei" title="Benachrichtigen bei" spaced>
         {KINDS.map(({ id: kind, label, words, hint }) => {
           // Newsletters are mails: none told, none of them either.
           const off = kind === 'newsletters' && !about.mails;

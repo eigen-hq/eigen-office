@@ -12,7 +12,13 @@ import {
 } from '@/components/ui/select';
 import { cn } from '@/lib/utils';
 import { PanelNote, PanelSectionLine } from '@/components/panel';
-import { PAGE_ROW_INSET, pageRowsClass, rowHeightClass, rowMinHeightClass } from '@/lib/page-row';
+import {
+  PAGE_ROW_INSET,
+  pageRowsClass,
+  rowHeightClass,
+  rowMinHeightClass,
+  twoRowsMinHeightClass,
+} from '@/lib/page-row';
 
 /*
  * What the settings' side panels are made of, on the rows of every side panel (`components/panel`,
@@ -84,8 +90,8 @@ export function SettingView({
 }
 
 /**
- * Every setting two rows of the grid: its own, and one left free under it – where its hint stands,
- * if it has one. So all are the same step apart, each level with every other row of the side bar.
+ * Every setting two rows of the grid, with a hint or without: so all are the same step apart, their
+ * names each level with every other row of the side bar.
  */
 const SPACED = cn(pageRowsClass, '*:not-data-hint:mb-9 pointer-coarse:*:not-data-hint:mb-10');
 
@@ -138,7 +144,8 @@ export function SettingGroup({
 
 /**
  * One setting: its name, at the right what one sets. One row; with a `hint` – only what the name
- * does not say – two, the hint in the second. The control keeps its place at the end, a long name is cut.
+ * does not say – two, the hint close under the name as a chat's last message (`ChatLines`; the user,
+ * 2026-12-28). The control keeps its place at the end, a long name is cut.
  */
 export function SettingRow({
   label,
@@ -171,8 +178,15 @@ export function SettingRow({
       orientation="horizontal"
       className={cn('items-start gap-x-4 gap-y-1', PAGE_ROW_INSET, wrap && 'max-sm:flex-wrap')}
     >
-      <div className={cn('flex min-w-0 flex-1 flex-col gap-1', wrap && 'max-sm:basis-full')}>
-        <div className={cn('flex items-center', rowMinHeightClass)}>
+      <div
+        className={cn(
+          'flex min-w-0 flex-1 flex-col',
+          // The name in the middle of the grid's first row, as without a hint; both lines as one.
+          hint && cn('gap-1 pt-1.5 pointer-coarse:pt-2', twoRowsMinHeightClass),
+          wrap && 'max-sm:basis-full',
+        )}
+      >
+        <div className={cn('flex items-center', hint ? 'min-h-5' : rowMinHeightClass)}>
           {controlId ? (
             <FieldLabel htmlFor={controlId} className="font-normal">
               {label}
@@ -184,10 +198,7 @@ export function SettingRow({
           )}
         </div>
         {hint && (
-          <p
-            id={hintId}
-            className={cn('flex items-center text-sm text-muted-foreground', rowMinHeightClass)}
-          >
+          <p id={hintId} className="text-xs text-muted-foreground">
             {hint}
           </p>
         )}

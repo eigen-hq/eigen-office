@@ -191,8 +191,8 @@ shadcn has none), two rows high, each one's name under it. An area's or folder's
 (`AreaColorPicker`), not a circle. What shows only as it happens has a sample beside its choice (`MotionSample`, „Anhören“, „Ausprobieren“).
 
 **A setting takes two rows of the grid** (the user, 2026-12-28), in every tab with things to set (`SettingGroup spaced`):
-its name and control in the first, its hint in the second, else that stays free – every line level with a row of the side
-bar, never a name and hint centred over two rows. Facts and lists (Profil, Workspace) stay row by row.
+its name and control in the first, level with a row of the side bar; its hint small and close under the name, as a chat's
+last message in „Team“, without one that room stays free. So the names are all one step apart. Facts and lists (Profil, Workspace) stay row by row.
 
 **Counts are Geist Mono** (the user, 2026-12-19): a badge's number, an avatar group's „+2“, a
 tab's count – `shadcn.css` sets shadcn's count parts (`sidebar-menu-badge`, `avatar-group-count`) in
