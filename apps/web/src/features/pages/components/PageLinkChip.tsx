@@ -38,7 +38,7 @@ export function PageLinkChip({
 }) {
   const { linkTo, nameOf } = usePageHost();
   const page = kind === 'file' && PAGE.test(name);
-  const shown = (kind === 'file' && nameOf(target)) || name;
+  const shown = nameOf(target) || name;
   const Glyph = page ? FileTextIcon : ICONS[kind];
   const href = linkTo(kind, target, name);
   const link = (menu?: ReturnType<typeof useRowMenu>['props']) => (

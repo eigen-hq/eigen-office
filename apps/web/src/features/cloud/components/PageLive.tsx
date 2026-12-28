@@ -4,14 +4,23 @@ import { Link } from 'react-router';
 import { useCalendarEvents, useCloudList, useProjects, useTodos, type CloudPlace } from '@/lib/api';
 import { DAY, formatDay, formatTime } from '@/lib/format';
 import { routes } from '@/lib/routes';
-import type { LiveKind, PageHost, PageLinkKind } from '@/features/pages';
+import type { LiveKind, PageHost, PageLinkKind, PageTarget } from '@/features/pages';
 import { useCloud } from '../hooks/useCloud';
 import { namedHref } from '../lib/named';
-import { isHomePage, isPageName, NEW_PAGE_PARAM, pageTitle, useCreatePage } from '../lib/pages';
+import { listedAreas, ownAreaName, withOwnArea } from '../lib/areas';
+import {
+  isHomePage,
+  isNoteIn,
+  isPageName,
+  NEW_PAGE_PARAM,
+  pageTitle,
+  useCreatePage,
+} from '../lib/pages';
+import { AreaMark } from './AreaMark';
 import { FileIcon } from './FileIcon';
 import { LinkedPage } from './LinkedPage';
 import { UserAvatar } from '@/components/user-avatar';
-import { CalendarBlankIcon, CircleIcon, FileTextIcon } from '@phosphor-icons/react';
+import { CalendarBlankIcon, CircleIcon, FileTextIcon, NotepadIcon } from '@phosphor-icons/react';
 
 /*
  * What a page shows of the place it lies in, as it is now (`{{dateien}}`, …): its pages under it,
@@ -215,18 +224,62 @@ const LIVE: Record<LiveKind, (place: PagePlace) => ReactNode> = {
   termine: (place) => <Events place={place} />,
 };
 
+/**
+ * What a page may link (the user, 2026-12-28): the notes and the areas' pages, and each area's own
+ * page by the area – it is called as the area, and there also before anyone wrote on it.
+ */
+function useTargets(pages: readonly CloudNode[] | undefined, selfId: string | null) {
+  const { home } = useCloud();
+  return useMemo<PageTarget[]>(() => {
+    const areas = listedAreas(withOwnArea(home) ?? []);
+    const fromPages = (pages ?? [])
+      .filter((node) => node.id !== selfId && !(isHomePage(node.name) && !node.parentId))
+      .map((node): PageTarget => {
+        const note = isNoteIn(node, node.location?.folders ?? []);
+        const Mark = note ? NotepadIcon : FileTextIcon;
+        return {
+          kind: 'file',
+          id: node.id,
+          name: node.name,
+          title: pageTitle(node.name),
+          place: node.location?.areaName ?? ownAreaName(home),
+          mark: <Mark />,
+          group: note ? 'Notizen' : 'Seiten',
+        };
+      });
+    return [
+      ...fromPages.filter((each) => each.group === 'Notizen'),
+      ...fromPages.filter((each) => each.group === 'Seiten'),
+      ...areas
+        .filter((area) => !area.archived)
+        .map((area): PageTarget => ({
+          kind: 'area',
+          id: area.id,
+          name: area.name,
+          title: area.name,
+          mark: <AreaMark area={area} />,
+          group: 'Startseiten der Bereiche',
+        })),
+    ];
+  }, [home, pages, selfId]);
+}
+
 /** The page's host in Cloud: its links lead where Cloud opens them, its live blocks show the place. */
 export function useCloudPageHost(place: PagePlace): PageHost {
   const ui = useCloud();
   const { notify } = ui;
   const { workspaceId, areaId, parentId, selfId } = place;
   const createPage = useCreatePage(workspaceId);
-  // The pages beside it (the list its „Seiten“ block reads): a linked page's name as it is now.
-  const beside = useCloudList(workspaceId, { ...listPlace(place), app: 'pages' }).data?.nodes;
+  // Every page one reaches: what may be linked, and a linked one's name as it is now.
+  const pages = useCloudList(workspaceId, { scope: 'pages' }).data?.nodes;
+  const targets = useTargets(pages, selfId);
   return useMemo<PageHost>(
     () => ({
+      // An area named on a page is its own page, not its chat.
       linkTo: (kind: PageLinkKind, id: string, name: string) =>
-        namedHref(workspaceId, { kind, id, name }),
+        kind === 'area'
+          ? routes.cloudAreaPage(workspaceId, id)
+          : namedHref(workspaceId, { kind, id, name }),
       live: (kind) => LIVE[kind]({ workspaceId, areaId, parentId, selfId }),
       notify,
       createPage: async (title) => {
@@ -245,8 +298,12 @@ export function useCloudPageHost(place: PagePlace): PageHost {
         }
       },
       LinkedPage,
-      nameOf: (id) => beside?.find((node) => node.id === id)?.name ?? null,
+      targets,
+      nameOf: (id) =>
+        pages?.find((node) => node.id === id)?.name ??
+        targets.find((each) => each.id === id)?.name ??
+        null,
     }),
-    [workspaceId, areaId, parentId, selfId, notify, createPage, beside],
+    [workspaceId, areaId, parentId, selfId, notify, createPage, pages, targets],
   );
 }

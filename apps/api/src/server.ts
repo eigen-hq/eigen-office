@@ -22,6 +22,7 @@ import { upsertUser } from './services/users';
 import { devOwnerCompany } from './services/managed-accounts';
 import { findUserByEmail } from './services/accounts';
 import { retireFileConnections } from './services/retired-connections';
+import { backfillAreaNotes } from './services/cloud/area-notes-backfill';
 import { backfillNoteNames } from './services/cloud/note-names-backfill';
 import { placeOlderDecks } from './services/deck-places';
 import { backfillDeckFilesBytes } from './services/workspace-storage';
@@ -109,6 +110,10 @@ async function main(): Promise<void> {
   // Notes from before it was kept whether someone named them: asked once.
   backfillNoteNames({ db, storage, log }).catch((error: unknown) =>
     log.error('Settling how older notes got their names failed', error),
+  );
+  // The areas' notes from before they lay apart from the areas' pages: moved once.
+  backfillAreaNotes({ db, storage, log }).catch((error: unknown) =>
+    log.error("Moving the areas' notes apart from their pages failed", error),
   );
   // Files kept in the data folder before the bucket are copied into it, in the background.
   blobStores

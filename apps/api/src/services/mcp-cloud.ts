@@ -192,6 +192,12 @@ const placeProperties = {
   area: { type: 'string', description: 'An area id: its top level.' },
   own: { type: 'boolean', description: 'true: the top of the person’s own files.' },
 } as const;
+const notesProperty = {
+  notes: {
+    type: 'boolean',
+    description: 'With area: the area’s notes (its tab „Notizen“) instead of its pages.',
+  },
+} as const;
 const writeInput = z.object({
   name: cloudNameSchema,
   content: z.string().min(1).max(MAX_FILE_CHARS),
@@ -309,11 +315,12 @@ const INPUTS = {
     members: people.optional(),
     parent: id.optional(),
   }),
-  list_pages: z.object(placeInput),
+  list_pages: z.object({ ...placeInput, notes: z.boolean().optional() }),
   create_page: z.object({
     title: z.string().trim().min(1).max(PAGE_TITLE_CHARS),
     content: z.string().max(MAX_FILE_CHARS).optional(),
     under: id.optional(),
+    notes: z.boolean().optional(),
     ...placeInput,
   }),
   write_page: z.object({ page: id, content: z.string().max(MAX_FILE_CHARS) }),
@@ -449,20 +456,21 @@ const MORE_TOOLS: McpTool[] = [
   tool(
     'list_pages',
     'List the pages of an area',
-    'Pages („Seiten“, as Notion’s): the pages of an area (area), of a folder (folder) or the person’s own (own: true, the default) – each with its id, its title and its link, the place’s Startseite first. Pages are Markdown files no list of the files shows; read one with read_document, change a few paragraphs with edit_document, all of it with write_page.',
-    placeProperties,
+    'Pages („Seiten“, as Notion’s): the pages of an area (area), of a folder (folder) or the person’s own (own: true, the default) – each with its id, its title and its link, the place’s Startseite first. An area’s notes are apart from its pages: area with notes: true. The person’s own pages are their notes. Pages are Markdown files no list of the files shows; read one with read_document, change a few paragraphs with edit_document, all of it with write_page.',
+    { ...placeProperties, ...notesProperty },
     [],
     read,
   ),
   tool(
     'create_page',
     'Create a page or sub-page',
-    `Pages („Seiten“): makes a page with \`content\` as its text – ${PAGE_MARKDOWN}. \`under\`: a page's id – the new one is its sub-page („Unterseite“): it lies beside it and its link is added at the end of that page. Without \`under\` it goes in a place – an area (area), a folder (folder) or the person's own pages (own: true, the default) – linked from that place's Startseite, which is made if there is none. Titled „Startseite“, it is the place's Startseite itself (an area's own page, its tab „Seite“) – one each. Returns its id and link.`,
+    `Pages („Seiten“): makes a page with \`content\` as its text – ${PAGE_MARKDOWN}. \`under\`: a page's id – the new one is its sub-page („Unterseite“): it lies beside it and its link is added at the end of that page. Without \`under\` it goes in a place – an area (area), a folder (folder) or the person's own pages (own: true, the default) – linked from that place's Startseite, which is made if there is none. With \`notes: true\` and an area it is a note among that area's notes, linked nowhere. Titled „Startseite“, it is the place's Startseite itself (an area's own page, its tab „Seite“) – one each. Returns its id and link.`,
     {
       title: { type: 'string', maxLength: PAGE_TITLE_CHARS },
       content: { type: 'string', maxLength: MAX_FILE_CHARS },
       under: { type: 'string', description: 'A page id: the new page is its sub-page.' },
       ...placeProperties,
+      ...notesProperty,
     },
     ['title'],
   ),
@@ -1071,18 +1079,22 @@ interface PagePlace {
   parentId?: string;
   /** One's own: the folder „Notizen“, made with the first page. */
   own: boolean;
+  /** An area's notes: its folder „Notizen“, made with the first. */
+  notes?: boolean;
 }
 
 async function pagePlace(
   call: Call,
-  input: { folder?: string; area?: string; own?: boolean },
+  input: { folder?: string; area?: string; own?: boolean; notes?: boolean },
 ): Promise<PagePlace> {
+  if (input.notes && (input.folder || input.own === false))
+    throw new ToolChatError('notes goes with an area – or with the person’s own.');
   if ([input.folder, input.area, input.own].filter((each) => each !== undefined).length > 1)
     throw new ToolChatError('Say one place: folder, area or own.');
   const workspaceId = await call.workspaceId();
   if (input.area) {
     const area = await areaOf(call, input.area);
-    return { workspaceId: area.workspaceId, areaId: area.id, own: false };
+    return { workspaceId: area.workspaceId, areaId: area.id, own: false, notes: input.notes };
   }
   if (input.folder) {
     const { node } = await nodeOf(call, input.folder);
@@ -1100,6 +1112,13 @@ async function pagesIn(call: Call, place: PagePlace) {
       ...query,
       app: 'pages',
     });
+  if (place.notes) {
+    const { nodes } = await listNodes(call.deps, call.userId, place.workspaceId, {
+      scope: 'notes',
+      area: place.areaId,
+    });
+    return { nodes, parentId: undefined };
+  }
   if (!place.own) {
     const { nodes } = await list(
       place.areaId ? { area: place.areaId } : { folder: place.parentId! },
@@ -1175,7 +1194,7 @@ async function runPageTool(
   }
   const input = INPUTS.create_page.parse(raw);
   const home = input.title.toLowerCase() === pageTitle(HOME_PAGE).toLowerCase();
-  if (input.under && (input.folder || input.area || input.own !== undefined))
+  if (input.under && (input.folder || input.area || input.own !== undefined || input.notes))
     throw new ToolChatError('A sub-page lies beside its page: say under or a place, not both.');
   if (input.under && home)
     throw new ToolChatError('„Startseite“ is a place’s own page, not a sub-page.');
@@ -1188,6 +1207,22 @@ async function runPageTool(
     at = node.parentId
       ? { workspaceId: node.workspaceId, parentId: node.parentId }
       : { workspaceId: node.workspaceId, areaId: node.areaId ?? undefined };
+  } else if (input.area && input.notes) {
+    const place = await pagePlace(call, input);
+    const { node } = await storeUpload(
+      deps,
+      call.userId,
+      place.workspaceId,
+      {
+        name: pageFileName(input.title),
+        app: 'pages',
+        namedByHand: true,
+        keepBoth: true,
+        ...placeOf({ areaId: place.areaId, path: CLOUD_NOTES_FOLDER }),
+      },
+      pageBytes(textWithPlainLinks(input.content ?? '')),
+    );
+    return `Created the note „${pageTitle(node.name)}“ (page id ${node.id}): ${pageLink(deps, place.workspaceId, node.id)}`;
   } else {
     const place = await pagePlace(call, input);
     const { nodes, parentId } = await pagesIn(call, place);

@@ -69,6 +69,7 @@ export const AREA_VIEWS = {
   home: { label: 'Seite', to: routes.cloudAreaPage },
   chat: { label: 'Team', to: routes.cloudAreaChat },
   files: { label: 'Dateien', to: routes.cloudArea },
+  notes: { label: 'Notizen', to: routes.cloudAreaNotes },
   todos: { label: 'Aufgaben', to: routes.cloudAreaTodos },
   agents: { label: 'Agenten', to: routes.cloudAreaAgents },
 } as const;

@@ -23,11 +23,27 @@ export interface PageHost {
    * null when it could not be made.
    */
   createPage: (title: string) => Promise<{ id: string; name: string; href: string } | null>;
-  /** A file's name as it is now, when it lies beside the page – a page renamed since it was linked. */
+  /** What may be linked („[[“ in the text): notes, pages and the areas' own pages, by their groups. */
+  targets: readonly PageTarget[];
+  /** The name of what is linked as it is now – a page or an area renamed since. */
   nameOf: (id: string) => string | null;
   /** Another page named on this one: its widget (`size`; none for a link) and the menu of both. */
   LinkedPage: ComponentType<LinkedPageProps>;
   notify: ShowToast;
+}
+
+/** A page to link to, as the list under „[[“ shows it. */
+export interface PageTarget {
+  kind: PageLinkKind;
+  id: string;
+  /** As the link keeps it: a file's whole name. */
+  name: string;
+  title: string;
+  /** Where it lies, beside its title. */
+  place?: string;
+  mark: ReactNode;
+  /** The heading it stands under. */
+  group: string;
 }
 
 export interface LinkedPageProps {
@@ -47,6 +63,7 @@ const PageHostContext = createContext<PageHost>({
   linkTo: () => '#',
   live: () => null,
   createPage: () => Promise.resolve(null),
+  targets: [],
   nameOf: () => null,
   LinkedPage: () => null,
   notify: () => undefined,

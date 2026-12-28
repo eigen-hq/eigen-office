@@ -288,7 +288,13 @@ export function leavingLists(
     queryClient
       .getQueryCache()
       .findAll({ queryKey: cloudKeys.lists(workspaceId), type: 'active' })
-      .filter(({ queryKey }) => queryKey[3] !== 'folder')
+      // A folder's, an area's notes: left. What a page may link (`pages`) is no list one sees.
+      .filter(
+        ({ queryKey }) =>
+          queryKey[3] !== 'folder' &&
+          queryKey[3] !== 'pages' &&
+          !(queryKey[3] === 'notes' && queryKey[4] !== ''),
+      )
       .flatMap((query) => (query.state.data as CloudListing | undefined)?.nodes ?? [])
       .map((node) => node.id),
   );
@@ -310,8 +316,10 @@ export function useMoveCloudNodes(workspaceId: string) {
             queryKey[0] === 'cloud' &&
             queryKey[1] === workspaceId &&
             queryKey[2] === 'nodes' &&
-            queryKey[3] === 'folder' &&
-            queryKey[4] !== to,
+            (queryKey[3] === 'folder'
+              ? queryKey[4] !== to
+              : // One place's notes – „Alle“ (`''`) keeps them.
+                queryKey[3] === 'notes' && queryKey[4] !== '' && queryKey[4] !== (areaId ?? 'own')),
         },
         (list) =>
           list ? { ...list, nodes: list.nodes.filter((node) => !ids.includes(node.id)) } : list,

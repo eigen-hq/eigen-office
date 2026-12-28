@@ -5,12 +5,12 @@ import type { Crumb } from './components/CloudPage';
 import { PageScreen } from './components/PageScreen';
 import { useCloud } from './hooks/useCloud';
 import { areaTrail, filesTrail } from './lib/areas';
-import { NEW_PAGE_PARAM, NOTES_FOLDER } from './lib/pages';
+import { isNoteIn, NEW_PAGE_PARAM } from './lib/pages';
 
 /**
  * `/dateien/seite/:pageId` – a page (a Markdown file) wherever it lies: its path from the area or
- * „Mein Bereich“ through its folders, the side bar's row of where it lies lit. One's own notes
- * open among the notes instead (`NotesPage`).
+ * „Mein Bereich“ through its folders, the side bar's row of where it lies lit. A note opens among
+ * the notes instead: an area's in its tab „Notizen“, one's own in „Notizen“ (`NotesPage`).
  */
 export function Component() {
   const { pageId = '' } = useParams();
@@ -23,13 +23,13 @@ export function Component() {
   const area = detail.data?.area ?? null;
   // The folders it lies in, from the top; the page itself is not one of them.
   const folders = (detail.data?.path ?? []).filter((each) => each.id !== pageId);
-  // One's own pages: in „Notizen“ (or a folder in it) – they open among the notes.
-  const inNotes = !area && folders[0]?.name === NOTES_FOLDER;
-
   const { search } = useLocation();
-  // A note opens among the notes, beside them (`NotesPage`).
-  if (inNotes && node) {
-    return <Navigate to={`${routes.cloudNote(workspace.id, node.id)}${search}`} replace />;
+  if (node && isNoteIn(node, folders)) {
+    const to =
+      area && !area.top
+        ? routes.cloudAreaNotes(workspace.id, area.id, node.id)
+        : routes.cloudNote(workspace.id, node.id);
+    return <Navigate to={`${to}${search}`} replace />;
   }
 
   const crumbs = (title: string): Crumb[] => {

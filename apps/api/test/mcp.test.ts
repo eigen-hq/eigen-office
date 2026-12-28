@@ -296,6 +296,14 @@ describe('MCP behind the platform', () => {
     expect((await call(token, 'list_pages', {})).text).toMatch(
       /^page \S+ „Startseite“ \(Startseite\): \S+\npage \S+ „Notiz“: /,
     );
+    // An area's notes lie apart from its pages, linked nowhere.
+    expect(
+      (await call(token, 'create_page', { title: 'Merkzettel', area: teamId, notes: true })).text,
+    ).toMatch(/^Created the note „Merkzettel“ \(page id \S+\): http\S+$/);
+    expect((await call(token, 'list_pages', { area: teamId, notes: true })).text).toMatch(
+      /^page \S+ „Merkzettel“: http\S+$/,
+    );
+    expect((await call(token, 'list_pages', { area: teamId })).text).not.toContain('Merkzettel');
     // A page changed by paragraph: read with its ids, one replaced and one put after it.
     const docId = officePage;
     const docText = (await call(token, 'read_document', { document: docId })).text;

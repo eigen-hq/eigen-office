@@ -29,12 +29,15 @@ export const routes = {
     `${place(workspaceId)}/bereich/${areaId}/seite`,
   /** A page (a Markdown file), read and written in Cloud. */
   cloudPage: (workspaceId: string, pageId: string) => `${place(workspaceId)}/seite/${pageId}`,
-  /** „Notizen“: one's own pages, in „Mein Bereich“'s folder „Notizen“. */
+  /** „Notizen“: every note one reaches, one's own and the areas'. */
   cloudNotes: (workspaceId: string) => `${place(workspaceId)}/notizen`,
   /** A note open, the notes beside it to go from one to the next. */
   cloudNote: (workspaceId: string, pageId: string) => `${place(workspaceId)}/notizen/${pageId}`,
   /** „Bibliothek“: fonts, presentations, colours, symbols, emoji (its tab: `?liste=`). */
   cloudLibrary: (workspaceId: string) => `${place(workspaceId)}/bibliothek`,
+  /** An area's notes, or one of them open beside them: the view beside its files. */
+  cloudAreaNotes: (workspaceId: string, areaId: string, pageId?: string) =>
+    `${place(workspaceId)}/bereich/${areaId}/notizen${pageId ? `/${pageId}` : ''}`,
   /** An area's agents: the view beside its files. */
   cloudAreaAgents: (workspaceId: string, areaId: string) =>
     `${place(workspaceId)}/bereich/${areaId}/agenten`,

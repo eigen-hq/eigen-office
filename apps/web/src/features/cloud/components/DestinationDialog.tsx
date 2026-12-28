@@ -112,12 +112,15 @@ export function DestinationDialog({
     })),
   });
   const moving = new Set(nodes.map((node) => node.id));
+  // Notes go into a place, not a folder of its files: no list would show them there.
+  const notes = nodes.length > 0 && nodes.every((node) => node.app === 'pages');
 
   /** What one can go into there, as „Dateien“ shows it: the areas that lie there, then the folders. */
   const choicesAt = (depth: number): Place[] => {
     const at = trail[depth - 1];
     const { data } = listings[depth] ?? {};
-    const folders = cloudAccessAtLeast(data?.access ?? null, 'edit') ? (data?.nodes ?? []) : [];
+    const folders =
+      !notes && cloudAccessAtLeast(data?.access ?? null, 'edit') ? (data?.nodes ?? []) : [];
     return [
       ...(at?.folder
         ? []
@@ -148,7 +151,7 @@ export function DestinationDialog({
     nodes.length > 0 &&
     nodes.every(
       (node) =>
-        node.parentId === (here.parentId ?? null) &&
+        (notes || node.parentId === (here.parentId ?? null)) &&
         (here.parentId || node.areaId === (here.areaId ?? null)),
     );
   const mayPut = cloudAccessAtLeast(listings[trail.length]?.data?.access ?? null, 'edit');
@@ -173,7 +176,7 @@ export function DestinationDialog({
     if (places.length === 0) {
       return (
         <p className={cn('flex items-center px-1 text-sm text-muted-foreground', rowHeightClass)}>
-          Keine weiteren Ordner
+          {notes ? 'Keine weiteren Bereiche' : 'Keine weiteren Ordner'}
         </p>
       );
     }

@@ -48,7 +48,7 @@ function addressOf(location: Pick<Location, 'pathname' | 'search'>): string {
 
 function pageOf(location: Pick<Location, 'pathname' | 'search'>): Page {
   const { pathname } = location;
-  const [kind = '', id, more] = pathname.split('/dateien')[1]?.split('/').slice(1) ?? [];
+  const [kind = '', id, more, inside] = pathname.split('/dateien')[1]?.split('/').slice(1) ?? [];
   const asks = kind === 'mail' && id === 'neu';
   const makes = kind === 'team' && id === 'neu';
   const page = (place: string | null, level: number, unit = pathname): Page => ({
@@ -60,6 +60,9 @@ function pageOf(location: Pick<Location, 'pathname' | 'search'>): Page {
   });
   if (areaIn(location)) return page(kind, 1, addressOf(location));
   if (!id) return page(kind, 0);
+  // A note open in an area's „Notizen“: deeper than its tabs.
+  if (kind === 'bereich' && more === 'notizen' && inside)
+    return page('bereiche', 2, `seite/${inside}`);
   if (kind === 'bereich') return page('bereiche', 1, `bereich/${id}`);
   if (kind === 'chat') return page('team', 1);
   // One's own page is passed on to „Notizen“ (`PagePage`): the same one.
