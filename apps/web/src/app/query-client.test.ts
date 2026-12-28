@@ -52,5 +52,23 @@ describe('stored answers in queries', () => {
     // The server's own answer is taken as always.
     answering({ seq: 6 }, false);
     expect(await fetchEdit(client)).toEqual({ seq: 6 });
+
+    // No answer at all: what is held stays, without an error, and is asked for again after the
+    // next real answer; with nothing held (and nothing kept) it says so.
+    vi.stubGlobal('fetch', vi.fn().mockRejectedValue(new TypeError('Failed to fetch')));
+    expect(await fetchEdit(client)).toEqual({ seq: 6 });
+    expect(client.getQueryState(key)).toMatchObject({ status: 'success', isInvalidated: false });
+    await expect(fetchEdit(createQueryClient())).rejects.toMatchObject({ status: 0 });
+    answering({ ok: true }, false);
+    await client.fetchQuery({ queryKey: ['other'], queryFn: () => api.get('/other') });
+    expect(client.getQueryState(key)?.isInvalidated).toBe(true);
+    // An answer of the server's is no outage: refused is refused.
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(
+        async () => new Response('{"error":{"code":"not_found","message":"Weg"}}', { status: 404 }),
+      ),
+    );
+    await expect(fetchEdit(client)).rejects.toMatchObject({ status: 404 });
   });
 });

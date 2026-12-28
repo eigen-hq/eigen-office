@@ -1,4 +1,5 @@
 import { forgetPages } from './kept-pages';
+import { forgetReads } from './kept-reads';
 import { dropPush } from './push';
 
 /** Registers the service worker once the page is loaded (it is not needed for the first view). */
@@ -58,6 +59,7 @@ export async function forgetOffline(signedOut: SignedOut = null): Promise<void> 
   } catch {
     // No storage: nothing was kept.
   }
+  await forgetReads();
   // Pushes were the account's that left (Web Push, `push.ts`).
   await dropPush();
   try {
