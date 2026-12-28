@@ -46,58 +46,55 @@ export function useCoverActions(
   only?: { banners: readonly { preset: string; label: string }[]; worn: string },
 ): {
   actions: MenuAction[];
+  /** What „Bild“ holds, for a menu on the picture itself (`PictureChange`). */
+  choices: MenuAction[];
   picker: ReactNode;
   /** The banner the menu's focus is on, shown over the head in its place till it moves on. */
   preview: MailboxCover | null;
 } {
   const input = useRef<HTMLInputElement>(null);
   const [preview, setPreview] = useState<string | null>(null);
+  const choices: MenuAction[] = [
+    ...(only?.banners ?? COVER_BANNERS).map((banner) => ({
+      label: banner.label,
+      key: banner.preset,
+      icon: (
+        <BannerPreview
+          preset={banner.preset}
+          onGone={() => setPreview((now) => (now === banner.preset ? null : now))}
+        />
+      ),
+      ...(only && { checked: banner.preset === only.worn }),
+      // Going through them by keys or pointer shows each over the head at once (the user,
+      // 2026-12-20); leaving them, the picture one has.
+      onFocusChange: (focused: boolean) =>
+        setPreview((now) => (focused ? banner.preset : now === banner.preset ? null : now)),
+      onSelect: () => pick({ preset: banner.preset }),
+    })),
+    ...(only
+      ? []
+      : [
+          {
+            label: 'Aus Dateien …',
+            icon: <UploadSimpleIcon />,
+            divider: true,
+            onSelect: () => input.current?.click(),
+          },
+        ]),
+    ...(shown
+      ? [
+          {
+            label: 'Bild löschen',
+            icon: <TrashIcon />,
+            tone: 'danger' as const,
+            onSelect: () => pick(null),
+          },
+        ]
+      : []),
+  ];
   return {
-    actions: [
-      {
-        label: 'Bild',
-        icon: <ImageIcon />,
-        onSelect: () => undefined,
-        submenu: [
-          ...(only?.banners ?? COVER_BANNERS).map((banner) => ({
-            label: banner.label,
-            key: banner.preset,
-            icon: (
-              <BannerPreview
-                preset={banner.preset}
-                onGone={() => setPreview((now) => (now === banner.preset ? null : now))}
-              />
-            ),
-            ...(only && { checked: banner.preset === only.worn }),
-            // Going through them by keys or pointer shows each over the head at once (the user,
-            // 2026-12-20); leaving them, the picture one has.
-            onFocusChange: (focused: boolean) =>
-              setPreview((now) => (focused ? banner.preset : now === banner.preset ? null : now)),
-            onSelect: () => pick({ preset: banner.preset }),
-          })),
-          ...(only
-            ? []
-            : [
-                {
-                  label: 'Aus Dateien …',
-                  icon: <UploadSimpleIcon />,
-                  divider: true,
-                  onSelect: () => input.current?.click(),
-                },
-              ]),
-          ...(shown
-            ? [
-                {
-                  label: 'Bild löschen',
-                  icon: <TrashIcon />,
-                  tone: 'danger' as const,
-                  onSelect: () => pick(null),
-                },
-              ]
-            : []),
-        ],
-      },
-    ],
+    actions: [{ label: 'Bild', icon: <ImageIcon />, onSelect: () => undefined, submenu: choices }],
+    choices,
     picker: (
       <FileTrigger ref={input} accept={['image/*']} onFiles={([file]) => file && pick({ file })} />
     ),

@@ -4,8 +4,6 @@ import { useDeletePicture, useMePicture, useSetPicture } from '@/lib/api';
 import { authorPicture } from '@/lib/author-picture';
 import { drawCrop, loadPicture } from '@/lib/image-crop';
 import { CropPanel } from '@/components/crop-panel';
-import { Button } from '@/components/ui/button';
-import { Spinner } from '@/components/ui/spinner';
 import { FileTrigger } from '@/components/ui/file-trigger';
 import { showToast } from '@/lib/toast';
 import { ConfirmDialog } from '@/components/confirm-dialog';
@@ -20,7 +18,7 @@ const message = (error: unknown) =>
 
 /**
  * Who one is, at the top of „Profil“, with one's own picture – shown wherever one's avatar is:
- * „Hochladen“, its square chosen in the side panel first (`CropPanel`).
+ * changed on it, its square chosen in the side panel first (`CropPanel`).
  */
 export function ProfilePicture({
   author,
@@ -36,7 +34,7 @@ export function ProfilePicture({
   const setPicture = useSetPicture();
   const deletePicture = useDeletePicture();
   const [deleting, setDeleting] = useState(false);
-  const uploadButton = useRef<HTMLButtonElement>(null);
+  const input = useRef<HTMLInputElement>(null);
 
   // `mutateAsync`: cut and left for another page at once, a refusal is still said.
   const keep = (picture: Blob) =>
@@ -60,50 +58,43 @@ export function ProfilePicture({
   };
 
   const url = own.data?.url ?? undefined;
-  const busy = setPicture.isPending || deletePicture.isPending;
 
   return (
     <>
       <SettingHero
         words={`Profil Bild Avatar Foto Name E-Mail ${name} ${detail}`}
         src={url ?? authorPicture(author)}
-        onPicture={busy ? undefined : () => uploadButton.current?.click()}
+        change={{
+          label: 'Profilbild ändern',
+          busy: setPicture.isPending || deletePicture.isPending,
+          actions: [
+            {
+              label: 'Aus Dateien …',
+              icon: <UploadSimpleIcon />,
+              onSelect: () => input.current?.click(),
+            },
+            ...(url
+              ? [
+                  {
+                    label: 'Bild löschen',
+                    icon: <TrashIcon />,
+                    tone: 'danger' as const,
+                    onSelect: () => setDeleting(true),
+                  },
+                ]
+              : []),
+          ],
+        }}
         name={<span className="truncate">{name}</span>}
         line={detail}
-      >
-        <FileTrigger accept={['image/*']} onFiles={([file]) => void picked(file)}>
-          <Button
-            ref={uploadButton}
-            variant="ghost"
-            size="icon"
-            aria-label={url ? 'Bild ersetzen' : 'Bild hochladen'}
-            title={url ? 'Bild ersetzen' : 'Bild hochladen'}
-            isPending={setPicture.isPending}
-            isDisabled={busy}
-          >
-            {setPicture.isPending ? <Spinner /> : <UploadSimpleIcon />}
-          </Button>
-        </FileTrigger>
-        {url && (
-          <Button
-            variant="ghost"
-            size="icon"
-            aria-label="Bild löschen"
-            title="Bild löschen"
-            isDisabled={busy}
-            onPress={() => setDeleting(true)}
-          >
-            <TrashIcon />
-          </Button>
-        )}
-      </SettingHero>
+      />
+      <FileTrigger ref={input} accept={['image/*']} onFiles={([file]) => void picked(file)} />
 
       <CropPanel
         title="Bild zuschneiden"
         image={cutting}
         round
         cover
-        returnFocusTo={uploadButton}
         preview={(picture) =>
           ([64, 32, 24] as const).map((size) => (
             <span

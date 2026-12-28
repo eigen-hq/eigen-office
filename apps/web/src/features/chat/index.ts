@@ -8,6 +8,7 @@ export { PinnedLines } from './components/PinnedLines';
 export { ReplyBar } from './components/ReplyQuote';
 export { agentFiles, ChatFiles } from './components/ChatFiles';
 export { useChatView } from './hooks/useChatView';
+export { useOwnCover } from './hooks/useOwnCover';
 export { ChatViewTabs } from './components/ChatViewTabs';
 export { DraftList } from './components/DraftList';
 export { DRAFT_KINDS, draftsOf, type DraftKind } from './lib/draft-kinds';

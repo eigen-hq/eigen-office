@@ -12,6 +12,7 @@ import {
 } from '@/components/ui/select';
 import { cn } from '@/lib/utils';
 import { PanelNote, PanelSectionLine } from '@/components/panel';
+import { PictureChange } from '@/components/picture-change';
 import { PAGE_ROW_INSET, pageRowsClass, rowHeightClass, rowMinHeightClass } from '@/lib/page-row';
 
 /*
@@ -258,24 +259,22 @@ export const SETTING_ACTION = cn(
 );
 
 /**
- * Whose settings these are, at the panel's top: the picture three rows high – a press on it changes
- * it –, beside it the name, a line about it, and what is done with the picture.
+ * Whose settings these are, at the panel's top: the picture three rows high, changed on it
+ * (`PictureChange`), beside it the name and a line about it.
  */
 export function SettingHero({
   words,
   src,
-  onPicture,
+  change,
   name,
   line,
-  children,
 }: {
   words: string;
   src: string;
-  /** A press on the picture; its button says the same to the keyboard. */
-  onPicture?: (() => void) | undefined;
+  /** What changes the picture; none: it is not one's to change. */
+  change?: Omit<ComponentProps<typeof PictureChange>, 'className'>;
   name: ReactNode;
   line: ReactNode;
-  children?: ReactNode;
 }) {
   const hit = useSettingHit(words);
   return (
@@ -283,26 +282,17 @@ export function SettingHero({
       data-setting-row={hit ? '' : undefined}
       className={cn('flex gap-4', PAGE_ROW_INSET, !hit && 'hidden')}
     >
-      <img
-        src={src}
-        alt=""
-        draggable={false}
-        onClick={onPicture}
-        className={cn(
-          'size-26 shrink-0 rounded-[25%] object-cover',
-          onPicture && 'cursor-pointer hover:opacity-80',
-        )}
-      />
-      <div className="flex min-w-0 flex-1 flex-col gap-1">
+      <div className="relative size-26 shrink-0">
+        <img src={src} alt="" draggable={false} className="size-full rounded-[25%] object-cover" />
+        {change && <PictureChange {...change} className="rounded-[25%]" />}
+      </div>
+      <div className="flex min-w-0 flex-1 flex-col justify-center gap-1">
         <div className="flex h-8 pointer-coarse:h-9 min-w-0 items-center text-xl font-semibold">
           {name}
         </div>
         <p className="flex h-8 pointer-coarse:h-9 min-w-0 items-center text-sm text-muted-foreground">
           <span className="truncate">{line}</span>
         </p>
-        <div className="flex min-h-8 pointer-coarse:min-h-9 flex-wrap items-center gap-1">
-          {children}
-        </div>
       </div>
     </div>
   );

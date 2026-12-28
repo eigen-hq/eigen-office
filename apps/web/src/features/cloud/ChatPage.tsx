@@ -6,10 +6,10 @@ import {
   DEFAULT_COVER,
   useChatView,
   useChatOrNull,
+  useOwnCover,
 } from '@/features/chat';
 import { ActionMenu } from '@/components/action-menu';
-import { useCoverActions } from '@/components/cover-actions';
-import { useChatFiles, usePeopleCovers, useSetOwnCover } from '@/lib/api';
+import { useChatFiles, usePeopleCovers } from '@/lib/api';
 import { cn } from '@/lib/utils';
 import { GearSixIcon } from '@phosphor-icons/react';
 import { useShownCall } from './components/CallPanel';
@@ -19,8 +19,9 @@ import { useCloud } from './hooks/useCloud';
 /**
  * A group or direct conversation – from „Team“'s column. Its head as an area's (the
  * user, 2026-12-21): a picture over it, its name as the title, „Chat“ and „Dateien“ as tabs under
- * it, its messages filling the rest. The picture is the person's own – each sets theirs in the
- * chat with themselves (the menu at the head's end); a group's, the default (`DEFAULT_COVER`).
+ * it, its messages filling the rest. The picture is the person's own – each sets theirs in
+ * „Einstellungen › Profil“ or in the chat with themselves (the menu at the head's end); a group's,
+ * the default (`DEFAULT_COVER`).
  */
 export function Component() {
   const { channelId = '' } = useParams();
@@ -32,18 +33,11 @@ export function Component() {
   const name = channel?.name || 'Chat';
   const person = channel?.kind === 'direct' ? channel.person : null;
   const own = person?.id === ui.userId;
-  const covers = usePeopleCovers(ui.workspace.id).data;
-  const setCover = useSetOwnCover(ui.workspace.id, ui.userId);
-  const coverActions = useCoverActions(Boolean(covers?.[ui.userId]), (choice) =>
-    setCover.mutate(
-      {
-        file: choice && 'file' in choice ? choice.file : null,
-        ...(choice && 'preset' in choice && { preset: choice.preset }),
-      },
-      { onError: (error) => ui.notify(error.message, 'danger') },
-    ),
-  );
-  const cover = (own && coverActions.preview) || (person && covers?.[person.id]) || DEFAULT_COVER;
+  const covers = usePeopleCovers(ui.workspace.id);
+  const ownCover = useOwnCover(ui.workspace.id, ui.userId, ui.notify);
+  // None while it is not known whose: no default flashing before the person's own.
+  const theirs = covers.isPending ? null : ((person && covers.data?.[person.id]) ?? DEFAULT_COVER);
+  const cover = !channel ? null : own ? ownCover.cover : person ? theirs : DEFAULT_COVER;
   return (
     <CloudPage
       docTitle={view === 'files' ? `${name} | Dateien` : name}
@@ -58,9 +52,9 @@ export function Component() {
             <ActionMenu
               label="Einstellungen"
               triggerIcon={GearSixIcon}
-              actions={coverActions.actions}
+              actions={ownCover.actions}
             />
-            {coverActions.picker}
+            {ownCover.picker}
           </>
         ) : undefined
       }
