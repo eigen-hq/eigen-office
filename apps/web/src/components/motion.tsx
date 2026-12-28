@@ -2023,13 +2023,16 @@ const addComing = (by: 1 | -1) => {
 
 /**
  * Around a `SidePanel` shown or not: gone, it stays as it was until it has slid out. `loading`:
- * asked for, not there yet – another panel open waits for it instead of leaving.
+ * asked for, not there yet – another panel open waits for it instead of leaving. `onGone`: it has
+ * slid out, the page stands.
  */
 export function PanelPresence({
   loading = false,
+  onGone,
   children,
 }: {
   loading?: boolean;
+  onGone?: () => void;
   children?: ReactNode;
 }) {
   useLayoutEffect(() => {
@@ -2037,7 +2040,7 @@ export function PanelPresence({
     addComing(1);
     return () => addComing(-1);
   }, [loading]);
-  return <AnimatePresence>{children}</AnimatePresence>;
+  return <AnimatePresence onExitComplete={onGone}>{children}</AnimatePresence>;
 }
 
 /** The other panels at its edge. */

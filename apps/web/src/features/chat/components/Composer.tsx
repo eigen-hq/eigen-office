@@ -278,7 +278,11 @@ export function Composer({
   // A video message (the camera, the screen or both): the recorder floats over the field on its
   // own – the field stays as it was. Only its discard or the camera button close it (a press
   // beside it would lose a take). Out of the page's boxes: a widget or side panel doesn't cut it.
-  const [filming, setFilming] = useState(false);
+  // Opened by „+“, on a phone from the camera in the bar (`CameraAction`): the files' own.
+  const filming = !!attach?.filming;
+  const endFilming = attach?.setFilming;
+  // The field gone (another tab of the page): the recorder went with it.
+  useEffect(() => () => endFilming?.(null), [endFilming]);
   // A take runs or stands there: closing the recorder deletes it.
   const [filmed, setFilmed] = useState(false);
   const closeVoice = () => {
@@ -297,7 +301,6 @@ export function Composer({
     setSaved(draftIn(conversationId));
     setMention(null);
     closeVoice();
-    setFilming(false);
   }
   // Written on another device or tab, or by an agent (the list came down): in the field – unless
   // one typed on and that is not on the server yet (it would be gone).
@@ -465,7 +468,7 @@ export function Composer({
     const file = recordingFile(blob, 'video');
     if (videoAlone) memoGoing.current = { name: file.name, conversationId };
     attach.add([file]);
-    setFilming(false);
+    attach.setFilming(null);
     focusField();
   };
   const closeFilm = filmed ? 'Videonachricht löschen' : 'Videoaufnahme schließen';
@@ -573,7 +576,7 @@ export function Composer({
     const form = formRef.current;
     if (!form) return;
     // 36px a button (shadcn's 28 and the group's gap): the format bar's twelve and three lines, the
-    // emoji (on a phone the camera) beside it.
+    // emoji beside it.
     const both = 14 * 36;
     const measure = () => setRoomy((boxRef.current?.offsetWidth ?? 0) >= both);
     measure();
@@ -606,7 +609,7 @@ export function Composer({
           {
             label: filming ? closeFilm : 'Videonachricht aufnehmen',
             icon: <VideoCameraIcon />,
-            onSelect: () => setFilming(!filming),
+            onSelect: () => attach.setFilming(filming ? null : 'camera'),
           },
         ]
       : []),
@@ -714,24 +717,6 @@ export function Composer({
   );
   const besideFormat = (
     <>
-      {/* Without „+“ (a phone) here, else in it. */}
-      {phone && canMemo && !voice && (
-        <Button
-          aria-label={filming ? closeFilm : 'Videonachricht aufnehmen'}
-          size="icon-sm"
-          onPointerDown={(event) => event.preventDefault()}
-          onPress={() => {
-            setFilming(!filming);
-            if (filming) focusField();
-          }}
-          variant="ghost"
-          title={filming ? closeFilm : 'Videonachricht aufnehmen: Kamera, Bildschirm oder beides'}
-          aria-pressed={filming}
-          className="aria-pressed:bg-muted aria-pressed:text-foreground"
-        >
-          <VideoCameraIcon />
-        </Button>
-      )}
       {/* A phone's keyboard has its own. */}
       {!voice && !filming && (
         <PopoverTrigger>
@@ -791,15 +776,12 @@ export function Composer({
         )}
       >
         {/* No bar around them: plain ghost buttons on the page's ground (the user, 2026-12-24). The
-            emoji at the row's start, before the format bar (the user, 2026-12-28); a phone's camera at its end. */}
+            emoji at the row's start, before the format bar (the user, 2026-12-28). */}
         <Toolbar
           bare
           aria-label="Werkzeuge"
           // Too narrow for both: they make way for the format bar while words are picked.
-          className={cn(
-            phone && 'order-last',
-            !roomy && 'group-has-data-[slot=format-bar]/tools:hidden',
-          )}
+          className={cn(!roomy && 'group-has-data-[slot=format-bar]/tools:hidden')}
           // A press between the tools leaves the caret in the words.
           onMouseDown={(event) => event.preventDefault()}
         >
@@ -943,6 +925,7 @@ export function Composer({
                 >
                   <div ref={filmRef}>
                     <RecorderPanel
+                      initialSource={attach.filming ?? undefined}
                       onChange={(take) => {
                         setFilmed(!!take);
                         if (take && sendWhenFilmed.current) putVideo(take.blob);
@@ -954,7 +937,7 @@ export function Composer({
                         sendWhenFilmed.current = false;
                       }}
                       onDiscard={() => {
-                        setFilming(false);
+                        attach.setFilming(null);
                         focusField();
                       }}
                       onSend={

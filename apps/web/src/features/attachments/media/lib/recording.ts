@@ -95,14 +95,23 @@ export const SCREEN_BITRATES: MediaRecorderOptions = {
   audioBitsPerSecond: 64_000,
 };
 
-export const SCREEN_CONSTRAINTS: DisplayMediaStreamOptions = {
-  video: {
-    width: { ideal: SCREEN_MAX_SIZE.width },
-    height: { ideal: SCREEN_MAX_SIZE.height },
-    frameRate: { ideal: SCREEN_FRAME_RATE, max: 30 },
-  },
-  // The voice comes from the microphone; tab audio would only double it.
-  audio: false,
+/** The box a screen is recorded in: upright for an upright one (a phone's). */
+export const screenBox = (screen: { width: number; height: number }) =>
+  screen.height > screen.width
+    ? { width: SCREEN_MAX_SIZE.height, height: SCREEN_MAX_SIZE.width }
+    : SCREEN_MAX_SIZE;
+
+export const screenConstraints = (): DisplayMediaStreamOptions => {
+  const box = screenBox(window.screen);
+  return {
+    video: {
+      width: { ideal: box.width },
+      height: { ideal: box.height },
+      frameRate: { ideal: SCREEN_FRAME_RATE, max: 30 },
+    },
+    // The voice comes from the microphone; tab audio would only double it.
+    audio: false,
+  };
 };
 
 /** The first format this browser can record, or `null` (then the browser picks). */
@@ -134,6 +143,14 @@ export const canRecord = () =>
   typeof MediaRecorder !== 'undefined' &&
   !!navigator.mediaDevices?.getUserMedia;
 
-/** Whether this browser can share a screen (not on phones and tablets). */
+/** Whether this browser can share a screen: computers, iPhone and iPad from iOS 27, no Android. */
 export const canShareScreen = () =>
   typeof navigator !== 'undefined' && !!navigator.mediaDevices?.getDisplayMedia;
+
+/**
+ * An iPhone or iPad holds camera and canvas still as soon as another app is in front, the screen goes on
+ * (WebKit, `updateCaptureSourceToPageMutedState`): there the screen is recorded as it is, never drawn
+ * together with the camera – whose picture is in it by standing on the screen.
+ */
+export const recordsBareScreen = () =>
+  /iPhone|iPad|Macintosh/.test(navigator.userAgent) && navigator.maxTouchPoints > 1;

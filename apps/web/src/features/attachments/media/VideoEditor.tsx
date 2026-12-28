@@ -58,6 +58,7 @@ export function VideoEditor({
   durationMs,
   peaks,
   doneLabel,
+  whole = false,
   onDone,
   actions,
 }: {
@@ -67,6 +68,8 @@ export function VideoEditor({
   peaks: readonly number[];
   /** The main button's words („Anhängen“). */
   doneLabel: string;
+  /** All of the picture on a phone too, nothing cut off its edges: a screen. */
+  whole?: boolean;
   onDone: (file: Blob) => void;
   /** Buttons beside the main one (again, the bin). */
   actions?: ReactNode;
@@ -271,7 +274,8 @@ export function VideoEditor({
           playsInline
           preload="metadata"
           className={cn(
-            'block bg-background object-contain pointer-coarse:max-sm:object-cover',
+            'block bg-background object-contain',
+            !whole && 'pointer-coarse:max-sm:object-cover',
             PICTURE_BOX,
           )}
         />
