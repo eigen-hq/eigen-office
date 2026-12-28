@@ -395,6 +395,8 @@ test('Messages: a message is formatted, answered with its quote, found from the 
     .click();
   await expect(page).toHaveURL(/\/dateien\/chat\/[^/]+$/);
   await expect(bar.getByRole('link', { name: 'Team' })).toHaveAttribute('aria-current', 'page');
+  // Where one was last is kept once the chat stands there.
+  await expect(field).toBeVisible();
   await bar.getByRole('link', { name: 'Bereiche', exact: true }).click();
   await expect(page).toHaveURL(/\/dateien\/bereich\/[^/]+\/seite$/);
   await expect(team).toHaveCount(0);
