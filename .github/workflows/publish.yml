@@ -1,9 +1,11 @@
 name: Publish
 
-# A release published here (eigen-hq/eigen-office) is checked first: the full CI (ci.yml) on its
-# tag. Only when every check passes does anything go out – release.yml, waiting for this workflow,
-# builds the container image and the desktop apps.
-# Runs only in eigen-hq/eigen-office, never in a fork.
+# A release published here (eigen-hq/eigen-office) is checked first: `cell.yaml` names its version,
+# and the full CI (ci.yml) has passed on its very commit – a green run from before the release counts
+# (`bun run release` waits for one), else it runs now. Only then does anything go out – release.yml,
+# waiting for this workflow, builds the container image and the desktop apps.
+# Started by hand it always runs the full CI again. Runs only in eigen-hq/eigen-office, never in a
+# fork.
 #
 # The name „Publish“ is what release.yml waits for: renaming it stops releases.
 
@@ -24,9 +26,51 @@ concurrency:
   cancel-in-progress: false
 
 jobs:
+  before:
+    name: Version, earlier CI
+    if: github.repository == 'eigen-hq/eigen-office'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      actions: read
+    outputs:
+      green: ${{ steps.earlier.outputs.green }}
+    env:
+      TAG: ${{ github.event.release.tag_name || inputs.tag }}
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          ref: ${{ env.TAG }}
+          persist-credentials: false
+      # Said here, before the checks run for nothing (v0.1.25 has no image for it).
+      - name: cell.yaml names this version
+        run: |
+          named=$(sed -n "s/^  version: *['\"]\{0,1\}\([^'\"]*\)['\"]\{0,1\} *$/\1/p" cell.yaml)
+          if [ "$named" != "${TAG#v}" ]; then
+            echo "::error file=cell.yaml::cell.yaml names version '$named', the tag is $TAG: set spec.version to '${TAG#v}' and tag again."
+            exit 1
+          fi
+      # A green run of ci.yml on this very commit. Not found, or the question failed: it runs below.
+      - name: Green CI on this commit
+        id: earlier
+        if: github.event_name == 'release'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          sha=$(git rev-parse HEAD)
+          run=$(gh api "repos/$GITHUB_REPOSITORY/actions/workflows/ci.yml/runs?head_sha=$sha&status=success" \
+            --jq '.workflow_runs[0].html_url // ""') || run=''
+          if [ -n "$run" ]; then
+            echo "green=true" >> "$GITHUB_OUTPUT"
+            echo "CI passed on $sha before: $run" | tee -a "$GITHUB_STEP_SUMMARY"
+          else
+            echo "No green CI on $sha yet: it runs now." | tee -a "$GITHUB_STEP_SUMMARY"
+          fi
+
   ci:
     name: CI
-    if: github.repository == 'eigen-hq/eigen-office'
+    needs: before
+    if: needs.before.outputs.green != 'true'
     uses: ./.github/workflows/ci.yml
     with:
       ref: ${{ github.event.release.tag_name || inputs.tag }}
