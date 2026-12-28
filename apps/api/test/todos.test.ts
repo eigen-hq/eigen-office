@@ -100,6 +100,19 @@ describe('To-dos', () => {
         })
       ).status,
     ).toBe(400);
+    // Sent twice under the app's id (the first answer lost on the way): there once, the second
+    // answered with it; another's id says nothing of theirs.
+    const onceId = crypto.randomUUID();
+    const once = { title: 'Einmal', id: onceId };
+    const twice = [await make(once), await make(once)];
+    expect(twice.map((each) => [each.id, each.number])).toEqual([
+      [onceId, 2],
+      [onceId, 2],
+    ]);
+    expect(
+      (await send('POST', `/workspaces/${ctx.workspaceId}/todos`, once, anna.cookie)).status,
+    ).toBe(404);
+    await ok(send('DELETE', `/todos/${onceId}`), 204);
     // A source is one's own mail, its link https only.
     for (const source of [
       { kind: 'mail', threadId: 'x', url: 'javascript:alert(1)' },

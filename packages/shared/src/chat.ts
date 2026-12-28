@@ -395,6 +395,12 @@ export const chatPostSchema = chatEditSchema.extend({
 });
 
 /**
+ * Sent from the app: under an id of the sender's making, so one sent again – the answer to the
+ * first try never came – stands there once.
+ */
+export const chatSendSchema = chatPostSchema.extend({ id: z.uuid().optional() });
+
+/**
  * „Weiterleiten“ a message one sees into another conversation: its words as they read (an
  * agent's without its marks), its files go along by themselves.
  */

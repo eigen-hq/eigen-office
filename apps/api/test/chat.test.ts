@@ -359,6 +359,20 @@ describe('Chat – the workspace’s messages', () => {
     expect(heard.get(anna.user.id)?.filter((e) => e.type === 'message')).toHaveLength(2);
     expect(heard.get(ctx.ownerId)?.filter((e) => e.type === 'message')).toHaveLength(3);
 
+    // Sent again under the app's id (the first answer lost on the way): the one there is
+    // answered, nothing posted or told twice; under another's id nothing is said of theirs.
+    const again = { id: crypto.randomUUID(), text: 'Nur einmal' };
+    const secretMessages = `/chat/channels/${secretChannel.id}/messages`;
+    for (let time = 0; time < 2; time++)
+      expect(await ok(send('POST', secretMessages, again), 201)).toMatchObject({
+        id: again.id,
+        seq: 2,
+      });
+    expect(heard.get(ctx.ownerId)?.filter((e) => e.type === 'message')).toHaveLength(4);
+    expect(
+      (await send('POST', `/chat/channels/${salesChannel.id}/messages`, again, anna.cookie)).status,
+    ).toBe(404);
+
     // Reading: the page says where the „Neu“ line stands; read, the count goes.
     const read = await page(salesChannel.id, anna.cookie);
     expect(read.messages.map((each) => each.text)).toEqual([

@@ -12,7 +12,7 @@ import {
   chatPinMessageSchema,
   chatReactSchema,
   chatPinSchema,
-  chatPostSchema,
+  chatSendSchema,
   chatReadSchema,
   chatScheduleSchema,
   chatUpdateChannelSchema,
@@ -37,7 +37,7 @@ import {
   listMessages,
   openDirect,
   pinMessage,
-  postMessage,
+  sendMessage,
   removeChannelAgent,
   muteChannel,
   reactToMessage,
@@ -181,19 +181,16 @@ export function chatRoutes(deps: AppDeps) {
         return c.json(await listMessages(deps, me(c).id, c.req.param('channelId'), before));
       })
       .post('/chat/channels/:channelId/messages', viewer, async (c) => {
-        const { text, attachments, replyTo, threadId } = await readJson(c, chatPostSchema);
+        const { id, text, attachments, replyTo, threadId } = await readJson(c, chatSendSchema);
         limitWrites(c, me(c).id);
         const channelId = c.req.param('channelId');
-        const message = await postMessage(
-          deps,
-          me(c).id,
-          channelId,
+        const message = await sendMessage(deps, me(c).id, channelId, {
+          id,
           text,
           attachments,
           replyTo,
-          undefined,
           threadId,
-        );
+        });
         return c.json(message, 201);
       })
       /** „Später senden“: the caller's planned messages here, and planning one. */

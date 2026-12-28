@@ -9,7 +9,7 @@ import {
   todoChangeSchema,
   todoCommentInputSchema,
   todoDeclineSchema,
-  todoInputSchema,
+  todoCreateSchema,
 } from '@slider/shared';
 import { viewerMiddleware, type ViewerEnv } from '../auth/viewer';
 import type { AppDeps } from '../deps';
@@ -58,7 +58,7 @@ export function todoRoutes(deps: AppDeps) {
       ),
     )
     .post('/workspaces/:workspaceId/todos', viewer, async (c) => {
-      const input = await readJson(c, todoInputSchema);
+      const input = await readJson(c, todoCreateSchema);
       return c.json(
         await createTodo(deps, me(c), c.req.param('workspaceId'), input, { viewer: c.var.viewer }),
         201,

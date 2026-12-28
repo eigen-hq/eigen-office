@@ -67,7 +67,7 @@ import {
   type ChatMessageRow,
 } from '../db/schema';
 import type { AppDeps } from '../deps';
-import { ApiError, badRequest, forbidden, notFound } from '../http/errors';
+import { ApiError, badRequest, forbidden, isUniqueViolation, notFound } from '../http/errors';
 import { plainLinksAfter } from './plain-links';
 import { claimAttachments, copyAttachments, deleteAttachments } from './attachments';
 import { attachmentsOf } from './purge-attachments';
@@ -1581,6 +1581,45 @@ export async function postMessage(
   // Its files in the conversation's „Dateien“ – in an area's chat in Cloud too.
   await keepSentFiles(deps, row, message, userId, message.attachments);
   return dto;
+}
+
+/**
+ * `postMessage` under the id the app gave it: sent twice – the answer to the first was lost on
+ * the way –, the one there is answered, nothing posted or told again.
+ */
+export async function sendMessage(
+  deps: AppDeps,
+  userId: string,
+  channelId: string,
+  input: {
+    id?: string | undefined;
+    text: string;
+    attachments?: readonly string[] | undefined;
+    replyTo?: string | undefined;
+    threadId?: string | undefined;
+  },
+): Promise<ChatMessage> {
+  const { id, text, attachments, replyTo, threadId } = input;
+  const there = async () => {
+    if (!id) return null;
+    const [row] = await deps.db.select().from(chatMessages).where(eq(chatMessages.id, id));
+    if (!row) return null;
+    if (row.userId !== userId || row.channelId !== channelId) throw messageNotFound();
+    const { row: channel } = await seen(deps, userId, channelId, true);
+    const [dto] = await agentChatDtos(deps, channel.workspaceId, [row]);
+    if (!dto) throw messageNotFound();
+    return dto;
+  };
+  const known = await there();
+  if (known) return known;
+  try {
+    return await postMessage(deps, userId, channelId, text, attachments, replyTo, id, threadId);
+  } catch (error) {
+    // Both at once: the other one was first.
+    const meanwhile = isUniqueViolation(error) ? await there() : null;
+    if (meanwhile) return meanwhile;
+    throw error;
+  }
 }
 
 /**

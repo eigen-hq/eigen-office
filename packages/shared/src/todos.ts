@@ -215,6 +215,8 @@ export const todoInputSchema = z.object({
     .optional(),
 });
 export type TodoInput = z.infer<typeof todoInputSchema>;
+/** Made in the app: under an id of its making – sent again, it is there once (`chatSendSchema`). */
+export const todoCreateSchema = todoInputSchema.extend({ id: z.uuid().optional() });
 
 /**
  * A change: any of the fields; `areaId` moves it (to one's own: `null`) – and drops what it waits

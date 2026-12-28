@@ -400,11 +400,21 @@ export async function createTodo(
   deps: AppDeps,
   userId: string,
   workspaceId: string,
-  input: TodoInput,
+  /** `id`: the app's own – sent again, the answer to the first lost, the one there is answered. */
+  { id, ...input }: TodoInput & { id?: string | undefined },
   by: By = {},
 ): Promise<Todo> {
   if (input.assigneeAgentId && !by.viewer) throw badRequest(NO_SENDING);
   const ctx = await cloudContext(deps.db, workspaceId, userId);
+  const there = async () => {
+    if (!id) return null;
+    const [row] = await deps.db.select().from(todos).where(eq(todos.id, id));
+    if (!row) return null;
+    if (row.createdBy !== userId || row.workspaceId !== workspaceId) throw todoNotFound();
+    return getTodo(deps, userId, id);
+  };
+  const known = await there();
+  if (known) return known;
   const parent = input.parentId
     ? await checkParent(deps.db, null, placeOf(ctx, input.areaId), input.parentId)
     : undefined;
@@ -446,7 +456,7 @@ export async function createTodo(
         const [made] = await tx
           .insert(todos)
           .values({
-            id: crypto.randomUUID(),
+            id: id ?? crypto.randomUUID(),
             workspaceId,
             ...place,
             number: sql`(select coalesce(max(${todos.number}), 0) + 1 from ${todos} where ${todos.workspaceId} = ${workspaceId})`,
@@ -480,7 +490,9 @@ export async function createTodo(
       const [todo] = await toTodos(deps, ctx, [row]);
       return todo!;
     } catch (error) {
-      // Two at once took the same number: the next one.
+      // Two at once took the same number: the next one – or it is this one, sent twice at once.
+      const meanwhile = isUniqueViolation(error) ? await there() : null;
+      if (meanwhile) return meanwhile;
       if (!isUniqueViolation(error) || attempt >= 4) throw error;
     }
   }
