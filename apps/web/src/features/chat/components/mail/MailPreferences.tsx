@@ -35,10 +35,10 @@ export function MailPreferences() {
   return (
     <SettingGroup id="mail" title="Post" named={false} spaced>
       <SettingRow
-        label="Bilder gleich laden"
-        words="Bilder von außen laden nachfragen"
+        label="Externe Bilder automatisch laden"
+        words="Externe Bilder automatisch gleich von außen laden nachfragen"
         controlId={picturesId}
-        hint="Verrät dem Absender, dass du die Mail geöffnet hast."
+        hint="Der Absender kann dadurch sehen, dass du die Mail geöffnet hast."
         hintId={`${picturesId}-hint`}
       >
         <Switch
