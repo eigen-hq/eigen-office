@@ -117,7 +117,10 @@ export function withWaitingPages(
   const account = currentAccount();
   if (!account || (scope !== 'notes' && scope !== 'pages' && !(scope === 'folder' && app)))
     return list;
-  const sent = list.nodes.filter(({ versionId, app: of }) => versionId !== null || of !== 'pages');
+  // A folder of pages („Notizen“) has no version either: files only.
+  const sent = list.nodes.filter(
+    ({ kind, versionId, app: of }) => kind !== 'file' || versionId !== null || of !== 'pages',
+  );
   const known = new Set(sent.map(({ id }) => id));
   const lies = (make: PageToMake) => {
     if (scope === 'pages') return true;
