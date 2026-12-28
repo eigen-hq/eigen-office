@@ -558,6 +558,12 @@ function patchScheduled(
 
 const byTime = (a: ChatScheduled, b: ChatScheduled) => a.sendAt.localeCompare(b.sendAt);
 
+/** What is on its way to the server to be planned, by its row's `pending:` id. */
+const planning = new Map<string, Promise<ChatScheduled>>();
+/** The server's id of a planned message – one just planned is waited for, the server knows no other. */
+const plannedId = async (planned: ChatScheduled) =>
+  (await (planning.get(planned.id) ?? planned)).id;
+
 export function useScheduleChatMessage(workspaceId: string, channelId: string) {
   const queryClient = useQueryClient();
   return useMutation({
@@ -567,19 +573,23 @@ export function useScheduleChatMessage(workspaceId: string, channelId: string) {
       attachments,
       replyTo,
       sendAt,
+      pendingId,
     }: {
       text: string;
       attachments: Attachment[];
       replyTo?: string;
       sendAt: Date;
       pendingId: string;
-    }) =>
-      api.post<ChatScheduled>(`/chat/channels/${channelId}/scheduled`, {
+    }) => {
+      const made = api.post<ChatScheduled>(`/chat/channels/${channelId}/scheduled`, {
         text,
         attachments: attachments.map((one) => one.id),
         ...(replyTo ? { replyTo } : {}),
         sendAt: sendAt.toISOString(),
-      }),
+      });
+      planning.set(pendingId, made);
+      return made;
+    },
     onMutate: ({ text, attachments, replyTo, sendAt, pendingId }) =>
       patchScheduled(queryClient, workspaceId, channelId, (list) =>
         [
@@ -599,9 +609,12 @@ export function useScheduleChatMessage(workspaceId: string, channelId: string) {
       ),
     onSuccess: (planned, { pendingId }) =>
       patchScheduled(queryClient, workspaceId, channelId, (list) =>
-        [...list.filter((one) => one.id !== pendingId && one.id !== planned.id), planned].sort(
-          byTime,
-        ),
+        // Its row gone by now: taken back or sent meanwhile, or the list read anew from the server.
+        list.some((one) => one.id === pendingId)
+          ? [...list.filter((one) => one.id !== pendingId && one.id !== planned.id), planned].sort(
+              byTime,
+            )
+          : list,
       ),
     onError: (_error, { pendingId }) =>
       patchScheduled(queryClient, workspaceId, channelId, (list) =>
@@ -615,16 +628,18 @@ export function useDeleteChatScheduled(workspaceId: string, channelId: string) {
   const queryClient = useQueryClient();
   return useMutation({
     mutationKey: inChannel(channelId, 'unplan'),
-    mutationFn: (planned: ChatScheduled) =>
-      api.delete<ChatScheduled>(`/chat/scheduled/${planned.id}`),
+    mutationFn: async (planned: ChatScheduled) =>
+      api.delete<ChatScheduled>(`/chat/scheduled/${await plannedId(planned)}`),
     onMutate: (planned) =>
       patchScheduled(queryClient, workspaceId, channelId, (list) =>
         list.filter((one) => one.id !== planned.id),
       ),
     onError: (_error, planned) =>
-      patchScheduled(queryClient, workspaceId, channelId, (list) =>
-        [...list.filter((one) => one.id !== planned.id), planned].sort(byTime),
-      ),
+      planning.has(planned.id)
+        ? queryClient.invalidateQueries({ queryKey: chatKeys.scheduled(workspaceId, channelId) })
+        : patchScheduled(queryClient, workspaceId, channelId, (list) =>
+            [...list.filter((one) => one.id !== planned.id), planned].sort(byTime),
+          ),
   });
 }
 
@@ -633,8 +648,8 @@ export function useSendChatScheduledNow(workspaceId: string, channelId: string) 
   const queryClient = useQueryClient();
   return useMutation({
     mutationKey: inChannel(channelId, 'send-planned'),
-    mutationFn: (planned: ChatScheduled) =>
-      api.post<void>(`/chat/scheduled/${planned.id}/send`, {}),
+    mutationFn: async (planned: ChatScheduled) =>
+      api.post<void>(`/chat/scheduled/${await plannedId(planned)}/send`, {}),
     onMutate: (planned) =>
       patchScheduled(queryClient, workspaceId, channelId, (list) =>
         list.filter((one) => one.id !== planned.id),
