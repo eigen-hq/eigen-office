@@ -155,6 +155,8 @@ function todoColumnText(
 }
 /** Shown until the filter says otherwise: the open ones. */
 const OPEN: readonly TodoStatus[] = TODO_STATUSES.filter((status) => isOpenTodo(status));
+/** On the board: what is at hand and what came of it, no backlog (the user, 2026-12-28). */
+const ON_BOARD: readonly TodoStatus[] = ['todo', 'in_progress', 'done'];
 /** Where „Neue Aufgabe“ puts one. */
 const FIRST: TodoStatus = 'todo';
 const STATUS_PARAM = 'status';
@@ -175,9 +177,14 @@ const COLUMNS = {
   due: 'w-16 shrink-0 @max-lg:hidden',
 };
 
-/** The filter in the address: the open ones say nothing. */
-function sayStatuses(after: URLSearchParams, next: readonly TodoStatus[], triage: boolean) {
-  const same = next.length === OPEN.length && OPEN.every((status) => next.includes(status));
+/** The filter in the address: what the view shows anyway (`usual`) says nothing. */
+function sayStatuses(
+  after: URLSearchParams,
+  next: readonly TodoStatus[],
+  triage: boolean,
+  usual: readonly TodoStatus[],
+) {
+  const same = next.length === usual.length && usual.every((status) => next.includes(status));
   if (same) after.delete(STATUS_PARAM);
   else after.set(STATUS_PARAM, TODO_STATUSES.filter((status) => next.includes(status)).join(','));
   if (triage) after.delete(TRIAGE_PARAM);
@@ -219,15 +226,17 @@ export function useTodoInbox(area: CloudArea | null = null) {
   }, [view]);
   const [params, setParams] = useSearchParams();
   const said = params.get(STATUS_PARAM);
+  /** What the view shows until the filter says otherwise. */
+  const usual = view === 'board' ? ON_BOARD : OPEN;
   const statuses: readonly TodoStatus[] =
-    said === null ? OPEN : TODO_STATUSES.filter((status) => said.split(',').includes(status));
+    said === null ? usual : TODO_STATUSES.filter((status) => said.split(',').includes(status));
   // The „Eingang“ in the filter beside the statuses (the user, 2026-12-21): its column shown or not.
   const triage = params.get(TRIAGE_PARAM) === null;
   const setStatuses = (next: readonly TodoStatus[], nextTriage = triage) =>
     setParams(
       (current) => {
         const after = new URLSearchParams(current);
-        sayStatuses(after, next, nextTriage);
+        sayStatuses(after, next, nextTriage, usual);
         return after;
       },
       { replace: true },
@@ -241,6 +250,7 @@ export function useTodoInbox(area: CloudArea | null = null) {
     viewsRef,
     project,
     statuses,
+    usual,
     triage,
     setStatuses,
     query,
@@ -458,19 +468,19 @@ export function TodoTitle({ area = null }: { area?: CloudArea | null }) {
 
 /**
  * „Filter“ as Post's (`MailLabelFilter`, the user, 2026-12-21): its icon, a menu with the „Eingang“
- * and the statuses shown (all open ones unless picked otherwise) – set, the icon alone stands on
+ * and the statuses shown (the view's usual ones unless picked otherwise) – set, the icon alone stands on
  * its ground as „Mir zugeteilt“ beside it; what differs is said by its tooltip and its menu (the
  * user, 2026-12-22).
  */
 function TodoFilter({ inbox }: { inbox: TodoInboxState }) {
   const barMenu = useBarMenu();
-  // Only what differs from the open ones (the user, 2026-12-21): „+ Erledigt“, „ohne Backlog“.
-  const added = inbox.statuses.filter((status) => !OPEN.includes(status));
+  // Only what differs from the view's usual ones (the user, 2026-12-21): „+ Erledigt“, „ohne Backlog“.
+  const added = inbox.statuses.filter((status) => !inbox.usual.includes(status));
   const dropped = [
     ...(inbox.triage ? [] : [t('Eingang')]),
-    ...OPEN.filter((status) => !inbox.statuses.includes(status)).map(
-      (status) => TODO_STATUS_LABELS[status],
-    ),
+    ...inbox.usual
+      .filter((status) => !inbox.statuses.includes(status))
+      .map((status) => TODO_STATUS_LABELS[status]),
   ];
   const picked = [
     ...(added.length > 0
@@ -620,7 +630,7 @@ function useAddTodo(inbox: TodoInboxState, area: CloudArea | null) {
     // Filtered away, its status is shown again: its row would be nowhere.
     panel.close(id, !!panel.id, (after) => {
       if (!inbox.statuses.includes(status))
-        sayStatuses(after, [...inbox.statuses, status], inbox.triage);
+        sayStatuses(after, [...inbox.statuses, status], inbox.triage, inbox.usual);
     });
   };
 }
