@@ -951,6 +951,11 @@ export async function renameNode(
   fromText = false,
 ): Promise<CloudNode> {
   const { node, ctx, access } = await loadNode(deps, userId, nodeId, 'edit');
+  // Called by hand as it is called already: from now on it keeps that name.
+  if (name === node.name && !fromText && node.namedByHand === false) {
+    await deps.db.update(cloudNodes).set({ namedByHand: true }).where(eq(cloudNodes.id, node.id));
+    return nodeDto(deps, ctx, { ...node, namedByHand: true }, access);
+  }
   if (name === node.name || (fromText && node.namedByHand !== false))
     return nodeDto(deps, ctx, node, access);
   const siblings = await siblingsIn(deps.db, placeOf(node));

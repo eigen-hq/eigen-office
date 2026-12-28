@@ -1,5 +1,6 @@
 import {
   API_PREFIX,
+  cloudNameSchema,
   type CloudArea,
   type CloudAreaColor,
   type CloudAreaCreate,
@@ -340,6 +341,9 @@ export function useRenameCloudNode(workspaceId: string) {
     rename,
     oneWaits,
     ({ id, name, fromText }) => {
+      // Refused here as the server would: later nobody is there to say it to.
+      const { error } = cloudNameSchema.safeParse(name);
+      if (error) throw new Error(error.issues[0]?.message ?? 'Dieser Name geht nicht.');
       const node = changeWaitingPage(id, {
         title: name.replace(/\.md$/i, ''),
         namedByHand: !fromText,

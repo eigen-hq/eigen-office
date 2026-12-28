@@ -66,21 +66,33 @@ function elsewhere(make: PageToMake, error: unknown): PageToMake | null {
 /** Makes its file; what was typed is never dropped: refused where it was to go, it is a note. */
 async function makeFile(account: string, id: string, make: PageToMake, markdown: string) {
   try {
-    await postPage(make.workspaceId, id, make, markdown);
-    return make;
+    return await postPage(make.workspaceId, id, make, markdown);
   } catch (error) {
     const next = elsewhere(make, error);
     if (!next) throw error;
     const kept = keptPage(account, id);
     if (kept) setKeptPage(account, id, { ...kept, make: next });
-    await postPage(next.workspaceId, id, next, markdown);
+    const node = await postPage(next.workspaceId, id, next, markdown);
     showToast(
       make.onlyNew
         ? `Eine „${make.title}“ gibt es inzwischen – deine liegt in „Notizen“.`
         : `„${make.title}“ liegt jetzt in deinen „Notizen“: Den Ort gibt es nicht mehr.`,
       'danger',
     );
-    return next;
+    return node;
+  }
+}
+
+/** Called so on the server, or with the number that kept it apart from another („… 2.md“). */
+const isCalled = (name: string, title: string) =>
+  name.startsWith(title) && /^( \d+)?\.md$/i.test(name.slice(title.length));
+
+/** Refused (one is called so there), it keeps the name it has. */
+async function rename(id: string, name: string, fromText: boolean) {
+  try {
+    await api.patch(`/cloud/nodes/${id}`, { name, fromText });
+  } catch (error) {
+    if (sendOutcome(error) !== 'refused') throw error;
   }
 }
 
@@ -99,14 +111,15 @@ export async function bringPage(
     const markdown = fileOfY(doc, [])
       .map((line) => line.text)
       .join('\n');
-    const made = await makeFile(account, id, make, markdown);
-    const { make: now, ...kept } = keptPage(account, id) ?? { lineage, at: Date.now() };
+    const { name } = await makeFile(account, id, make, markdown);
+    // Named by hand, or anew since it was first sent (that answer may have got lost).
+    const now = keptPage(account, id)?.make ?? make;
+    const called = isCalled(name, now.title);
+    if (!called) await rename(id, `${now.title}.md`, !now.namedByHand);
+    // As it is called there now, it stays: the number a taken name got too.
+    if (now.namedByHand && called) await rename(id, name, false);
+    const { make: _, ...kept } = keptPage(account, id) ?? { lineage, at: Date.now() };
     setKeptPage(account, id, { ...kept, unsent: true, adopt: true });
-    // Named by hand, or anew while it was made.
-    if (now && (now.namedByHand || now.title !== made.title))
-      await api
-        .patch(`/cloud/nodes/${id}`, { name: `${now.title}.md`, fromText: !now.namedByHand })
-        .catch(() => {});
   }
   if (keptPage(account, id)?.adopt || !make) {
     try {

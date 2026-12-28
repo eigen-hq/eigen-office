@@ -206,6 +206,22 @@ describe('Cloud – the workspace’s files', () => {
       json: { name: 'Zug.md' },
     });
     expect((await uploaded('Notiz.md', 'unterwegs', named)).node.name).toBe('Zug.md');
+    // Named by hand as its first line called it already: it keeps that name from then on.
+    const calledBy = async (name: string, fromText: boolean) =>
+      (await (
+        await ctx.request(`/api/cloud/nodes/${line.node.id}`, {
+          method: 'PATCH',
+          json: { name, fromText },
+        })
+      ).json()) as { name: string; namedByHand: boolean };
+    const line = await uploaded('Zeile.md', 'Zeile');
+    expect(await calledBy('Zeile.md', false)).toMatchObject({ namedByHand: true });
+    expect(await calledBy('Anders.md', true)).toMatchObject({
+      name: 'Zeile.md',
+      namedByHand: true,
+    });
+    await ctx.request('/api/cloud/nodes/trash', { method: 'POST', json: { ids: [line.node.id] } });
+    await ctx.request('/api/cloud/nodes/purge', { method: 'POST', json: { ids: [line.node.id] } });
     expect((await upload('Zug.md', 'unterwegs', { id: crypto.randomUUID() })).status).toBe(409);
     await ctx.request('/api/cloud/nodes/trash', { method: 'POST', json: { ids: [named.id] } });
     await ctx.request('/api/cloud/nodes/purge', { method: 'POST', json: { ids: [named.id] } });
