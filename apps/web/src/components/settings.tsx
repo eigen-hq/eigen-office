@@ -74,7 +74,8 @@ export function SettingView({
     <div
       className={cn(
         SETTING_GROUPS,
-        search === '' ? shown !== id && 'hidden' : 'not-has-data-setting-row:hidden',
+        // As high as the panel: a group may reach down to its last row (`fill`).
+        search === '' ? cn('grow', shown !== id && 'hidden') : 'not-has-data-setting-row:hidden',
       )}
     >
       <SettingGroupContext value={title}>{children}</SettingGroupContext>
@@ -95,6 +96,7 @@ export function SettingGroup({
   note,
   named = true,
   spaced = false,
+  fill = false,
   children,
 }: {
   id: string;
@@ -105,6 +107,8 @@ export function SettingGroup({
   named?: boolean;
   /** Things one sets (switches, choices): two rows each (`SPACED`). Facts and lists stay close. */
   spaced?: boolean;
+  /** Down to the panel's last row: what stands there is pushed to it (`mt-auto`). */
+  fill?: boolean;
   children: ReactNode;
 }) {
   const search = use(SettingSearchContext);
@@ -113,7 +117,11 @@ export function SettingGroup({
     <section
       id={id}
       aria-label={title}
-      className={cn(pageRowsClass, search && 'not-has-data-setting-row:hidden')}
+      className={cn(
+        pageRowsClass,
+        fill && search === '' && 'grow',
+        search && 'not-has-data-setting-row:hidden',
+      )}
     >
       {(named || search !== '') && <PanelSectionLine title={title} />}
       {note && search === '' && <PanelNote>{note}</PanelNote>}

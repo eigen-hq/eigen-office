@@ -36,12 +36,7 @@ export function PreferenceRows({
   const { user } = useAccount();
   const [tab, setTab] = usePreferenceTab();
   const shown: Record<PreferenceTab, ReactNode> = {
-    profil: (
-      <>
-        <AccountRows {...account}>{signOut}</AccountRows>
-        <VersionRow />
-      </>
-    ),
+    profil: <AccountRows {...account}>{signOut}</AccountRows>,
     workspace,
     darstellung: (
       <SettingGroup id="darstellung" title="Darstellung" named={false} spaced>
@@ -56,6 +51,7 @@ export function PreferenceRows({
     mitteilungen: <NotifyPreferences />,
     post: <MailPreferences />,
     dateien: <FilesPreferences />,
+    info: <VersionRow />,
   };
   const tabs = PREFERENCE_TABS.filter(({ id }) => id !== 'workspace' || !!workspace);
   return (
@@ -75,7 +71,7 @@ function VersionRow() {
   const running = loadedVersion() ?? version;
   const newer = useNewerVersion();
   return (
-    <SettingGroup id="app" title="App">
+    <SettingGroup id="info" title="Info" named={false}>
       <SettingRow label="Version">
         <SettingValue>
           {running ?? 'Entwicklung'}
