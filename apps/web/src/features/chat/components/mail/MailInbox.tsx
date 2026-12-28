@@ -272,6 +272,7 @@ import {
   useOlderMail,
   useReadMailThread,
   useUnreadMailThread,
+  isPendingMail,
 } from '@/lib/api';
 import { Empty, usePagePicks } from '@/features/cloud';
 import { GridList, GridListItem, itemControlProps, SELECT_ID } from '@/components/ui/grid-list';
@@ -1401,54 +1402,58 @@ export function MailInbox({
                 tone: 'danger',
                 onSelect: () => setDeleting({ rows: [thread], whole: false }),
               };
-              const actions: MenuAction[] = [
-                // That mail alone (a row per mail); the whole conversation by its own entry.
-                thread.messageId
-                  ? pinAction('mail-message', thread.messageId, thread.pinnedAt)
-                  : pinAction('mail', thread.id, thread.pinnedAt),
-                ...(thread.messageId
-                  ? [
-                      {
-                        ...pinAction('mail', thread.id, thread.threadPinnedAt),
-                        label: thread.threadPinnedAt ? 'Verlauf lösen' : 'Verlauf anpinnen',
-                      },
-                    ]
-                  : []),
-                // As a mail program: read or new again, its row bold at once.
-                unreadAction(unread, (again) =>
-                  (again ? unreadAgain : read).mutate(target, { onError: fail }),
-                ),
-                // „Erledigt“ has its tick in the row, so not again here (the user, 2026-12-20).
-                ...moves.filter((action) => folder !== INBOX || action.label !== 'Erledigt'),
-                ...later,
-                ...spamOrNot,
-                ...(thread.messageId && !thread.spam
-                  ? [
-                      {
-                        label: 'Verlauf als Spam markieren',
-                        icon: <WarningOctagonIcon />,
-                        onSelect: () =>
-                          spam.mutate({ threadId: thread.id, spam: true }, { onError: fail }),
-                      },
-                    ]
-                  : []),
-                // Its sender's label, for all its mails (the user, 2026-12-20).
-                ...(group ? [] : labelAction(rowLabelTarget(thread))),
-                // A rule for its sender – a group's only from the open mail, where its sender shows.
-                ...(group ? [] : ruleActions(thread.id, thread.ruleSender, thread.spam)),
-                removal,
-                // The whole conversation it is of, every mail in it (the user, 2026-12-20).
-                ...(thread.messageId
-                  ? [
-                      {
-                        label: 'Verlauf löschen',
-                        icon: <TrashIcon />,
-                        tone: 'danger' as const,
-                        onSelect: () => setDeleting({ rows: [thread], whole: true }),
-                      },
-                    ]
-                  : []),
-              ];
+              // Not at the server yet: all there is to do to it from here.
+              const pending = !!thread.messageId && isPendingMail({ id: thread.messageId });
+              const actions: MenuAction[] = pending
+                ? [removal]
+                : [
+                    // That mail alone (a row per mail); the whole conversation by its own entry.
+                    thread.messageId
+                      ? pinAction('mail-message', thread.messageId, thread.pinnedAt)
+                      : pinAction('mail', thread.id, thread.pinnedAt),
+                    ...(thread.messageId
+                      ? [
+                          {
+                            ...pinAction('mail', thread.id, thread.threadPinnedAt),
+                            label: thread.threadPinnedAt ? 'Verlauf lösen' : 'Verlauf anpinnen',
+                          },
+                        ]
+                      : []),
+                    // As a mail program: read or new again, its row bold at once.
+                    unreadAction(unread, (again) =>
+                      (again ? unreadAgain : read).mutate(target, { onError: fail }),
+                    ),
+                    // „Erledigt“ has its tick in the row, so not again here (the user, 2026-12-20).
+                    ...moves.filter((action) => folder !== INBOX || action.label !== 'Erledigt'),
+                    ...later,
+                    ...spamOrNot,
+                    ...(thread.messageId && !thread.spam
+                      ? [
+                          {
+                            label: 'Verlauf als Spam markieren',
+                            icon: <WarningOctagonIcon />,
+                            onSelect: () =>
+                              spam.mutate({ threadId: thread.id, spam: true }, { onError: fail }),
+                          },
+                        ]
+                      : []),
+                    // Its sender's label, for all its mails (the user, 2026-12-20).
+                    ...(group ? [] : labelAction(rowLabelTarget(thread))),
+                    // A rule for its sender – a group's only from the open mail, where its sender shows.
+                    ...(group ? [] : ruleActions(thread.id, thread.ruleSender, thread.spam)),
+                    removal,
+                    // The whole conversation it is of, every mail in it (the user, 2026-12-20).
+                    ...(thread.messageId
+                      ? [
+                          {
+                            label: 'Verlauf löschen',
+                            icon: <TrashIcon />,
+                            tone: 'danger' as const,
+                            onSelect: () => setDeleting({ rows: [thread], whole: true }),
+                          },
+                        ]
+                      : []),
+                  ];
               // Its mark as every row's (`rowMarkClass`); a group's sign in the same place. Read:
               // the picture faded – only the unread ones stand out, with a dot on the picture's corner
               // as the folded side bar's icons (the user, 2026-12-26).

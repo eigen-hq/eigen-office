@@ -29,6 +29,7 @@ import {
   useIsMailUnread,
   useUnreadMailThread,
   useMailSignatures,
+  useGiveBackMail,
   useReplyMail,
   useSendMailAgain,
   useTakeBackMail,
@@ -666,9 +667,7 @@ function MailCards({
                       title={formatDateTime(message.sentAt)}
                       className="flex h-8 pointer-coarse:h-9 shrink-0 items-center gap-2 text-xs whitespace-nowrap text-muted-foreground tabular-nums"
                     >
-                      {isPendingMail(message) ? (
-                        'Wird gesendet …'
-                      ) : message.outbox ? null : (
+                      {isPendingMail(message) || message.outbox ? null : (
                         <>
                           <span>{dateAndTimeOf(message.sentAt).time}</span>
                           <span>{dateAndTimeOf(message.sentAt).day}</span>
@@ -714,12 +713,12 @@ function MailCards({
                       <span className="min-w-0 truncate text-sm font-medium">{subject}</span>
                     </div>
                   )}
-                  {message.outbox && (
+                  {(message.outbox || isPendingMail(message)) && (
                     <div className="flex items-center gap-3">
                       <span className={rowMarkClass} />
                       <div className="min-w-0 flex-1">
                         <MailOutboxLine
-                          outbox={message.outbox}
+                          message={message}
                           onTakeBack={() => onTakeBack(message)}
                           onSendAgain={() => onSendAgain(message)}
                         />
@@ -991,9 +990,9 @@ function MailChat({
         const mail = byId.get(message.id);
         return (
           <>
-            {asMail && mail?.outbox && onTakeBack && onSendAgain && (
+            {mail && (asMail || isPendingMail(mail)) && onTakeBack && onSendAgain && (
               <MailOutboxLine
-                outbox={mail.outbox}
+                message={mail}
                 onTakeBack={() => onTakeBack(mail)}
                 onSendAgain={() => onSendAgain(mail)}
               />
@@ -1161,7 +1160,14 @@ export function MailThreadView({ threadId }: { threadId: string }) {
     signatureId,
     mailbox?.signature ?? null,
   );
-  const reply = useReplyMail(workspaceId, threadId, own, signature);
+  const reply = useReplyMail({
+    workspaceId,
+    threadId,
+    account: thread?.account ?? { id: '', address: '' },
+    me: own,
+    signature,
+  });
+  const giveBack = useGiveBackMail(workspaceId);
   const keepReply = (patch: {
     subject?: string;
     signatureId?: string | null | undefined;
@@ -1317,7 +1323,7 @@ export function MailThreadView({ threadId }: { threadId: string }) {
               cc: taken.cc.join(', '),
               bcc: taken.bcc.join(', '),
               subject: taken.subject,
-              forward: null,
+              forward: taken.forward ?? null,
               uploads: taken.uploads,
               signatureId,
             },
@@ -1481,9 +1487,11 @@ export function MailThreadView({ threadId }: { threadId: string }) {
         subject: undefined,
         recipients: undefined,
       });
+    const id = crypto.randomUUID();
     const input = group
-      ? { text, all: true, delay, uploads: sentFiles }
+      ? { id, text, all: true, delay, uploads: sentFiles }
       : {
+          id,
           text,
           all: toAll,
           ...chosen,
@@ -1496,28 +1504,20 @@ export function MailThreadView({ threadId }: { threadId: string }) {
           ...(answered && { answers: answered.id }),
           ...(signatureId !== undefined && { signatureId }),
         };
-    void reply.mutateAsync(input).then(
-      () => {
-        if (here.current) {
-          pick();
-          setAnswering(null);
-          setRecipientsOpen(false);
-          setReplying(false);
-        }
-      },
-      (error: Error) => {
-        // Before what was begun meanwhile (left, opened again).
-        const there = draftFor(conversationId)?.text.trim();
-        setDraft(
-          conversationId,
-          there ? `${text}\n\n${there}` : text,
-          draftTarget,
-          there ? null : html,
-        );
-        if (here.current) setRound((now) => now + 1);
-        ui.notify(`Nicht gesendet: ${error.message}`, 'danger');
-      },
-    );
+    // It stands in the conversation, waiting where the server is out of reach: the field closes.
+    reply.mutateAsync(input).catch((error: Error) => {
+      if (!giveBack(id, error, hasWords(draftFor(conversationId)))) return;
+      setDraft(conversationId, text, draftTarget, html);
+      if (!here.current) return;
+      setCustom(custom);
+      setAnswering(answered?.id ?? null);
+      setRound((now) => now + 1);
+      setReplying(true);
+    });
+    pick();
+    setAnswering(null);
+    setRecipientsOpen(false);
+    setReplying(false);
   };
   const title = mailThreadTitle(thread);
   // In „Entwürfe“ by the conversation's name, as its title here.
@@ -1586,7 +1586,9 @@ export function MailThreadView({ threadId }: { threadId: string }) {
         },
         r: () => replyTo(latestMail, false),
         a: () => replyTo(latestMail, othersOn(latestMail).length > 0),
-        f: () => forwardMail(latestMail),
+        f: () => {
+          if (!isPendingMail(latestMail)) forwardMail(latestMail);
+        },
       }
     : {};
   const sendMailAgain = (message: MailMessage) =>

@@ -20,18 +20,30 @@ import type {
   MailThreadSummary,
   MailUpload,
 } from '@slider/shared';
-import { ALL_MAILBOXES, withSignature } from '@slider/shared';
+import { ALL_MAILBOXES, MAIL_OUTBOX, markupMailText, withSignature } from '@slider/shared';
 import { useCallback, useSyncExternalStore } from 'react';
 import {
   keepPreviousData,
   notifyManager,
   useMutation,
+  useMutationState,
   useQuery,
   useQueryClient,
   type QueryClient,
 } from '@tanstack/react-query';
 import { api, apiRequest, uploadWithProgress } from '../api-client';
 import { sendCover } from './cloud';
+import { showToast } from '../toast';
+import type { Unsent } from '../kept-unsent';
+import {
+  discardUnsent,
+  isWithdrawn,
+  sendUnsentAgain,
+  unsentKind,
+  useUnsent,
+  waitingUnsent,
+  withdrawUnsent,
+} from './unsent';
 
 /*
  * Mail: one's mailboxes in a workspace and their conversations. Kept under the chats'
@@ -256,11 +268,20 @@ const folderQuery = (
       ? ['columns', columns.person, columns.subject, columns.text, columns.file]
       : []),
   ],
-  queryFn: () =>
-    api.get<MailThreadSummary[]>(
-      // A row per mail (the user, 2026-12-20): each its own, opened at that mail.
-      `/workspaces/${workspaceId}/mail/threads?rows=mail&folder=${encodeURIComponent(folder)}${accountParam(accountId)}${limit > MAIL_LISTED ? `&limit=${limit}` : ''}${oldestFirst ? '&turn=reversed' : ''}${columnParams(columns)}`,
+  queryFn: async () =>
+    withWaitingRows(
+      await api.get<MailThreadSummary[]>(
+        // A row per mail (the user, 2026-12-20): each its own, opened at that mail.
+        `/workspaces/${workspaceId}/mail/threads?rows=mail&folder=${encodeURIComponent(folder)}${accountParam(accountId)}${limit > MAIL_LISTED ? `&limit=${limit}` : ''}${oldestFirst ? '&turn=reversed' : ''}${columnParams(columns)}`,
+      ),
+      workspaceId,
+      accountId,
+      folder,
     ),
+  meta: {
+    withWaiting: (list: unknown) =>
+      withWaitingRows(list as MailThreadSummary[], workspaceId, accountId, folder),
+  },
 });
 
 export const useMailFolder = (
@@ -339,7 +360,11 @@ export function prefetchMailFolders(
 
 const threadQuery = (workspaceId: string, threadId: string) => ({
   queryKey: mailKeys.thread(workspaceId, threadId),
-  queryFn: () => api.get<MailThread>(`/mail/threads/${threadId}`),
+  queryFn: async () =>
+    // Begun by a mail still waiting here: the server knows none.
+    begunThread(threadId) ??
+    withWaitingMails(await api.get<MailThread>(`/mail/threads/${threadId}`)),
+  meta: { withWaiting: (thread: unknown) => withWaitingMails(thread as MailThread) },
 });
 
 /** One conversation – none asked for while `threadId` is empty. */
@@ -793,22 +818,46 @@ export function useDeleteMailThreads(workspaceId: string) {
     mutationFn: (targets: readonly MailTarget[]) =>
       deleteEach(targets, (target) => {
         const { threadId, messageId } = targetOf(target);
+        if (thrownAway.has(messageId ?? threadId)) return Promise.resolve();
+        if (waitingIn(threadId, messageId)) {
+          mailsWait(queryClient, workspaceId);
+          return Promise.reject(new Error(UNDER_WAY));
+        }
         return api.delete(
           messageId
             ? `/mail/threads/${threadId}/messages/${encodeURIComponent(messageId)}`
             : `/mail/threads/${threadId}`,
         );
       }),
-    onMutate: (targets) =>
+    onMutate: (targets) => {
+      // One still waiting here never goes: now, not once there is a connection again.
+      for (const { threadId, messageId } of targets.map(targetOf)) {
+        const waits = waitingIn(threadId, messageId);
+        if (waits && withdrawUnsent(waits.id)) thrownAway.add(messageId ?? threadId);
+      }
+      mailsWait(queryClient, workspaceId);
       updateMailLists(queryClient, workspaceId, (list) =>
         list.filter((each) => !targets.some((target) => isTarget(each, target))),
-      ),
+      );
+    },
     onSettled: () => queryClient.invalidateQueries({ queryKey: mailKeys.threads(workspaceId) }),
   });
 }
 
 const PENDING = 'pending:';
-export const isPendingMail = (message: MailMessage) => message.id.startsWith(PENDING);
+/** Still on its way from this browser: the server has it not yet. */
+export const isPendingMail = (message: Pick<MailMessage, 'id'>) => message.id.startsWith(PENDING);
+/** The server did not take it at the first try, or is not there: it waits for the connection. */
+export const useMailWaits = (message: Pick<MailMessage, 'id'>): boolean =>
+  useMutationState({
+    filters: {
+      mutationKey: ['unsent'],
+      status: 'pending',
+      predicate: ({ state }) =>
+        `${PENDING}${(state.variables as { id?: string } | undefined)?.id}` === message.id,
+    },
+    select: ({ state }) => state.isPaused || state.failureCount > 0,
+  }).some(Boolean);
 
 /** Whom a written mail goes to, as set in its fields. */
 // Types, not interfaces: a request's body takes them as they are (`JsonBody`).
@@ -818,18 +867,34 @@ export type MailRecipients = {
   bcc: string[];
 };
 
-/** A reply as written: to whom (`all`, or the addresses as set) and how long it waits. */
-type MailReplyInput = Partial<MailRecipients> & {
+/** What every mail written here says. */
+type MailWords = {
   text: string;
   /** Its words with fonts, colours and places – its HTML part (`text` its plain one). */
   html?: string;
-  all: boolean;
+  /** How long it waits in the outbox, once the server has it. */
   delay: number;
+  rich?: boolean;
   /** Files put on it – sent as their ids, shown on it at once. */
   uploads?: MailUpload[];
-  /** The mail it answers (its id) – none, the latest that came in. */
-  answers?: string;
+  subject?: string;
+  signatureId?: string | null;
 };
+
+/** A reply as written: to whom (`all`, or the addresses as set). */
+type MailReplyInput = Partial<MailRecipients> &
+  MailWords & {
+    all: boolean;
+    /** The mail it answers (its id) – none, the latest that came in. */
+    answers?: string;
+  };
+
+type MailSendInput = MailRecipients &
+  MailWords & {
+    accountId: string;
+    subject: string;
+    forward?: { threadId: string; messageId: string };
+  };
 
 /** Only the ids of files put on a mail go to the server. */
 const withUploadIds = <T extends { uploads?: MailUpload[] }>({ uploads, ...rest }: T) => ({
@@ -840,88 +905,229 @@ const withUploadIds = <T extends { uploads?: MailUpload[] }>({ uploads, ...rest 
 const peopleOf = (addresses: string[] | undefined) =>
   (addresses ?? []).map((address) => ({ address: address.toLowerCase(), name: '' }));
 
-/**
- * An answer stands in the conversation at once (faint until the mail server took it); refused, it
- * goes again and the caller says why.
+/*
+ * A mail written here stands in its conversation and in „Postausgang“ at once, faint until the
+ * server has it, and is kept in this browser until then (`lib/api/unsent.ts`): out of reach or
+ * after a reload it goes once the server is back – once, by its id. Until then it can be taken
+ * back; refused, it stays with why.
  */
-export function useReplyMail(
-  workspaceId: string,
-  threadId: string,
-  me: MailMessage['from'],
-  /** The mailbox's, under the words as the server puts it (`withSignature`). */
-  signature?: string | null,
-) {
-  const queryClient = useQueryClient();
-  const key = mailKeys.thread(workspaceId, threadId);
-  return useMutation({
-    mutationFn: (input: MailReplyInput) =>
-      api.post<MailMessage>(`/mail/threads/${threadId}/reply`, withUploadIds(input)),
-    onMutate: ({ text, to, cc, bcc, uploads }) => {
-      const id = `${PENDING}${crypto.randomUUID()}`;
-      queryClient.setQueryData<MailThread>(key, (thread) =>
-        thread
-          ? {
-              ...thread,
-              messages: [
-                ...thread.messages,
-                {
-                  id,
-                  from: me,
-                  to: peopleOf(to),
-                  cc: peopleOf(cc),
-                  ...(bcc?.length ? { bcc: peopleOf(bcc) } : {}),
-                  subject: '',
-                  text: withSignature(text, signature),
-                  sentAt: new Date().toISOString(),
-                  outgoing: true,
-                  auth: 'pass',
-                  attachments: uploads ?? [],
-                },
-              ],
-            }
-          : thread,
-      );
-      return { id };
-    },
-    onSuccess: (message, _input, context) =>
-      queryClient.setQueryData<MailThread>(key, (thread) =>
-        thread
-          ? {
-              ...thread,
-              messages: thread.messages.map((each) => (each.id === context.id ? message : each)),
-            }
-          : thread,
-      ),
-    onError: (_error, _input, context) =>
-      queryClient.setQueryData<MailThread>(key, (thread) =>
-        thread && context
-          ? { ...thread, messages: thread.messages.filter((each) => each.id !== context.id) }
-          : thread,
-      ),
-    onSettled: () => queryClient.invalidateQueries({ queryKey: mailKeys.threads(workspaceId) }),
-  });
+interface MailArgs {
+  workspaceId: string;
+  account: MailThread['account'];
+  me: MailMessage['from'];
+  /** The mailbox's, or the one picked: under the words as the server puts it (`withSignature`). */
+  signature: string | null;
+}
+interface ReplyArgs extends MailArgs {
+  threadId: string;
+}
+type WaitingMail = Unsent<MailArgs & { threadId?: string }, MailReplyInput | MailSendInput>;
+
+const MAIL_KINDS = new Set(['mail-reply', 'mail-new']);
+const waitingMails = () =>
+  waitingUnsent().filter((entry) => MAIL_KINDS.has(entry.kind)) as WaitingMail[];
+/** A new mail begins a conversation of its own id. */
+const threadOf = ({ id, args }: WaitingMail) => args.threadId ?? id;
+/** The mail waiting that is meant: named itself, or its conversation begun by it. */
+const waitingIn = (threadId: string, messageId: string | undefined) =>
+  waitingMails().find(
+    (entry) => messageId === `${PENDING}${entry.id}` || (!messageId && entry.id === threadId),
+  );
+
+const waitingMessage = ({ id, args, input, at, refused }: WaitingMail): MailMessage => ({
+  id: `${PENDING}${id}`,
+  from: args.me,
+  to: peopleOf(input.to),
+  cc: peopleOf(input.cc),
+  ...(input.bcc?.length ? { bcc: peopleOf(input.bcc) } : {}),
+  subject: input.subject ?? '',
+  text: withSignature(input.rich ? markupMailText(input.text) : input.text, args.signature),
+  sentAt: new Date(at).toISOString(),
+  outgoing: true,
+  auth: 'pass',
+  attachments: input.uploads ?? [],
+  ...(refused !== undefined && {
+    outbox: { state: 'failed', at: new Date(at).toISOString(), error: refused },
+  }),
+});
+
+/** The conversation with one's own mails on their way under it; one the server has is not twice. */
+function withWaitingMails(thread: MailThread): MailThread {
+  const sent = thread.messages.filter((each) => !isPendingMail(each));
+  const waits = waitingMails()
+    .filter((entry) => threadOf(entry) === thread.id && !sent.some(({ id }) => id === entry.id))
+    .map(waitingMessage);
+  return waits.length === 0 && sent.length === thread.messages.length
+    ? thread
+    : { ...thread, messages: [...sent, ...waits] };
 }
 
-export const useSendMail = (workspaceId: string) =>
-  useMailChange(
-    workspaceId,
-    (
-      input: MailRecipients & {
-        accountId: string;
-        subject: string;
-        text: string;
-        /** Its words with fonts, colours and places – its HTML part (`text` its plain one). */
-        html?: string;
-        delay: number;
-        forward?: { threadId: string; messageId: string };
-        uploads?: MailUpload[];
-      },
-    ) =>
-      api.post<{ threadId: string; message: MailMessage }>(
-        `/workspaces/${workspaceId}/mail/send`,
-        withUploadIds(input),
-      ),
+/** The conversation a waiting new mail begins. */
+function begunThread(threadId: string): MailThread | null {
+  const entry = waitingMails().find((each) => each.id === threadId);
+  if (!entry) return null;
+  const message = waitingMessage(entry);
+  return {
+    id: threadId,
+    account: entry.args.account,
+    subject: message.subject || '(ohne Betreff)',
+    people: [...message.to, ...message.cc],
+    spam: false,
+    spamBy: null,
+    messages: [message],
+  };
+}
+
+/** „Postausgang“ with what waits here on top; any other list as it is. */
+function withWaitingRows(
+  list: MailThreadSummary[],
+  workspaceId: string,
+  accountId: string,
+  folder: string,
+): MailThreadSummary[] {
+  if (folder !== MAIL_OUTBOX) return list;
+  const sent = list.filter(({ messageId }) => !messageId?.startsWith(PENDING));
+  const rows = waitingMails()
+    .filter(
+      ({ id, args }) =>
+        args.workspaceId === workspaceId &&
+        (accountId === ALL_MAILBOXES || accountId === args.account.id) &&
+        !sent.some(({ messageId }) => messageId === id),
+    )
+    .map((entry): MailThreadSummary => {
+      const message = waitingMessage(entry);
+      return {
+        id: threadOf(entry),
+        messageId: message.id,
+        accountId: entry.args.account.id,
+        subject: message.subject || '(ohne Betreff)',
+        person: message.to[0] ?? entry.args.me,
+        people: [...message.to, ...message.cc],
+        snippet: message.text.replace(/\s+/g, ' ').trim().slice(0, 200),
+        unread: 0,
+        spam: false,
+        spamBy: null,
+        outgoing: true,
+        moreTo: Math.max(0, message.to.length - 1),
+        attachments: message.attachments.length,
+        updatedAt: message.sentAt,
+      };
+    })
+    .reverse();
+  return rows.length === 0 && sent.length === list.length ? list : [...rows, ...sent];
+}
+
+/** What waits, laid anew over the kept „Postausgang“ and conversations. */
+function mailsWait(queryClient: QueryClient, workspaceId: string) {
+  // Never asked for yet, and the server may be out of reach: begun with what waits.
+  for (const { args } of waitingMails())
+    if (args.workspaceId === workspaceId)
+      for (const accountId of [args.account.id, ALL_MAILBOXES])
+        queryClient.setQueryData<MailThreadSummary[]>(
+          folderQuery(workspaceId, accountId, MAIL_OUTBOX).queryKey,
+          (list) => list ?? [],
+        );
+  for (const [key, list] of queryClient.getQueriesData<MailThreadSummary[]>({
+    queryKey: mailKeys.threads(workspaceId),
+    predicate: ({ queryKey }) => queryKey[5] === MAIL_OUTBOX,
+  }))
+    if (list)
+      queryClient.setQueryData(
+        key,
+        withWaitingRows(list, workspaceId, String(key[4]), MAIL_OUTBOX),
+      );
+  queryClient.setQueriesData<MailThread>(
+    { queryKey: ['chat', workspaceId, 'mail', 'thread'] },
+    (thread) => thread && (begunThread(thread.id) ?? withWaitingMails(thread)),
   );
+}
+
+const mailKind = <Args extends MailArgs, Input extends MailWords, Answer>(
+  name: string,
+  send: (entry: Unsent<Args, Input & { id: string }>) => Promise<Answer>,
+  messageOf: (answer: Answer) => MailMessage,
+) =>
+  unsentKind<Args, Input & { id: string }, Answer>({
+    name,
+    scope: ({ workspaceId }) => `mail ${workspaceId}`,
+    idOf: ({ id }) => id,
+    send,
+    show: (queryClient, entry) => {
+      const { workspaceId } = entry.args;
+      const begun = begunThread(entry.id);
+      if (begun) queryClient.setQueryData(mailKeys.thread(workspaceId, entry.id), begun);
+      mailsWait(queryClient, workspaceId);
+    },
+    sent: (queryClient, entry, answer) => {
+      const { workspaceId } = entry.args;
+      const message = messageOf(answer);
+      const threadId = (entry.args as { threadId?: string }).threadId ?? entry.id;
+      queryClient.setQueryData<MailThread>(
+        mailKeys.thread(workspaceId, threadId),
+        (thread) =>
+          thread && {
+            ...thread,
+            messages: thread.messages.some((each) => each.id === message.id)
+              ? thread.messages.filter((each) => each.id !== `${PENDING}${entry.id}`)
+              : thread.messages.map((each) =>
+                  each.id === `${PENDING}${entry.id}` ? message : each,
+                ),
+          },
+      );
+      mailsWait(queryClient, workspaceId);
+      void queryClient.invalidateQueries({ queryKey: mailKeys.all(workspaceId) });
+    },
+    refused: (queryClient, { args: { workspaceId } }, error) => {
+      // Said here: after a reload nobody else is there to.
+      showToast(`Nicht gesendet: ${error.message}`, 'danger');
+      mailsWait(queryClient, workspaceId);
+    },
+    keepsRefused: true,
+  });
+
+const mailReply = mailKind<ReplyArgs, MailReplyInput, MailMessage>(
+  'mail-reply',
+  ({ args, input }) =>
+    api.post<MailMessage>(`/mail/threads/${args.threadId}/reply`, withUploadIds(input)),
+  (message) => message,
+);
+
+const mailNew = mailKind<MailArgs, MailSendInput, { threadId: string; message: MailMessage }>(
+  'mail-new',
+  ({ args, input }) =>
+    api.post<{ threadId: string; message: MailMessage }>(
+      `/workspaces/${args.workspaceId}/mail/send`,
+      withUploadIds(input),
+    ),
+  ({ message }) => message,
+);
+
+/** Answers a conversation. */
+export const useReplyMail = (args: ReplyArgs) => useUnsent(mailReply, args);
+/** A new mail. */
+export const useSendMail = (args: MailArgs) => useUnsent(mailNew, args);
+
+/**
+ * A mail that did not go while its writer is still here: whether its words go back where they
+ * were written – then it leaves the outbox. Not where it was taken back, waits for its account to
+ * be signed in again, or something else is being written there (`taken`): then it stays in the
+ * outbox with why.
+ */
+export function useGiveBackMail(workspaceId: string) {
+  const queryClient = useQueryClient();
+  return (id: string, error: Error, taken: boolean): boolean => {
+    if (isWithdrawn(error)) return false;
+    const entry = waitingMails().find((each) => each.id === id);
+    if (entry && (entry.refused === undefined || taken)) return false;
+    discardUnsent(id);
+    mailsWait(queryClient, workspaceId);
+    return true;
+  };
+}
+
+const UNDER_WAY = 'Diese Mail ist schon unterwegs.';
+/** Mails (or the conversations they began) deleted before they left this browser. */
+const thrownAway = new Set<string>();
 
 /** What a mail taken back out of the outbox said – for its field again. */
 interface MailTakenBack extends MailRecipients {
@@ -932,18 +1138,47 @@ interface MailTakenBack extends MailRecipients {
   uploads: MailUpload[];
   subject: string;
   threadGone: boolean;
-  /** The signature that went under it (`null`: none, or one no longer kept). */
-  signatureId: string | null;
+  /**
+   * The signature that went under it (`null`: none, or one no longer kept); not given, the
+   * mailbox's.
+   */
+  signatureId?: string | null;
+  /** Of one that had not left this browser: the mail it passes on, its files not copied yet. */
+  forward?: { threadId: string; messageId: string };
+}
+
+/** Taken back before it left this browser. */
+function takeBackWaiting(queryClient: QueryClient, workspaceId: string, waits: WaitingMail) {
+  const gone = withdrawUnsent(waits.id);
+  mailsWait(queryClient, workspaceId);
+  if (!gone) throw new Error(UNDER_WAY);
+  const { input } = waits;
+  return {
+    text: input.text,
+    html: input.html ?? null,
+    uploads: input.uploads ?? [],
+    subject: input.subject ?? '',
+    to: input.to ?? [],
+    cc: input.cc ?? [],
+    bcc: input.bcc ?? [],
+    threadGone: waits.args.threadId === undefined,
+    signatureId: input.signatureId,
+    ...('forward' in input && input.forward && { forward: input.forward }),
+  } satisfies MailTakenBack;
 }
 
 /** Takes a mail back out of the outbox before it goes: gone from the conversation at once. */
 export function useTakeBackMail(workspaceId: string) {
   const queryClient = useQueryClient();
   return useMutation({
-    mutationFn: ({ threadId, messageId }: { threadId: string; messageId: string }) =>
-      apiRequest<MailTakenBack>(`/mail/threads/${threadId}/messages/${messageId}/outbox`, {
+    mutationFn: async ({ threadId, messageId }: { threadId: string; messageId: string }) => {
+      const waits = waitingIn(threadId, messageId);
+      if (waits) return takeBackWaiting(queryClient, workspaceId, waits);
+      return apiRequest<MailTakenBack>(`/mail/threads/${threadId}/messages/${messageId}/outbox`, {
         method: 'DELETE',
-      }),
+      });
+    },
+    networkMode: 'always',
     onMutate: ({ threadId, messageId }) =>
       queryClient.setQueryData<MailThread>(mailKeys.thread(workspaceId, threadId), (thread) =>
         thread
@@ -958,8 +1193,12 @@ export function useTakeBackMail(workspaceId: string) {
 export function useSendMailAgain(workspaceId: string) {
   const queryClient = useQueryClient();
   return useMutation({
-    mutationFn: ({ threadId, messageId }: { threadId: string; messageId: string }) =>
-      api.post<void>(`/mail/threads/${threadId}/messages/${messageId}/outbox/retry`),
+    mutationFn: async ({ threadId, messageId }: { threadId: string; messageId: string }) => {
+      const waits = waitingIn(threadId, messageId);
+      if (waits) return sendUnsentAgain(queryClient, waits.id);
+      return api.post<void>(`/mail/threads/${threadId}/messages/${messageId}/outbox/retry`);
+    },
+    networkMode: 'always',
     onMutate: ({ threadId, messageId }) =>
       queryClient.setQueryData<MailThread>(mailKeys.thread(workspaceId, threadId), (thread) =>
         thread

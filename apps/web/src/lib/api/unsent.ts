@@ -9,8 +9,8 @@ import { dropUnsent, isKeptUnsent, keepUnsent, keptUnsent, type Unsent } from '.
 import { retryDelay, sendOutcome } from '../outbox';
 
 /*
- * What must not get lost on its way – messages, mails, changes to to-dos. TanStack's mutations send it,
- * one after the other per `scope`, again and again while the server is out of reach; beside them
+ * What must not get lost on its way – messages, mails, changes to to-dos. TanStack's mutations
+ * send it, one after the other per `scope`, again and again while the server is out of reach; beside them
  * each one is kept in this browser until the server has it (`lib/kept-unsent.ts`) and goes on
  * after a reload (`restoreUnsent`). What waits is laid over what the server's lists say
  * (`waitingUnsent`), so an answer from before does not take it away.
@@ -194,6 +194,26 @@ function holdTab() {
     navigator.locks?.request(lockOf(TAB), () => new Promise(() => {})).catch(() => {});
 }
 
+/** Sends an entry kept from before – shown anew, in the line of its scope. */
+function go(queryClient: QueryClient, entry: Unsent): void {
+  const kind = kinds.get(entry.kind);
+  if (!kind) return;
+  entries.set(entry.input as object, entry);
+  queryClient
+    .getMutationCache()
+    .build(queryClient, sending(queryClient, kind, entry.args))
+    .execute(entry.input as object)
+    .catch(() => {});
+}
+
+/** „Erneut senden“: one refused goes once more. */
+export function sendUnsentAgain(queryClient: QueryClient, id: string): void {
+  const entry = waiting.get(id);
+  if (entry?.refused === undefined) return;
+  const { refused: _, ...again } = entry;
+  go(queryClient, again);
+}
+
 const watched = new Set([TAB]);
 
 /**
@@ -214,15 +234,9 @@ export function restoreUnsent(queryClient: QueryClient, account: string): () => 
       }
       const mine = { ...entry, tab: TAB };
       last = Math.max(last, mine.at);
-      entries.set(mine.input as object, mine);
       keep(mine);
       if (mine.refused !== undefined) kind.show(queryClient, mine as Unsent<unknown, object>);
-      else
-        queryClient
-          .getMutationCache()
-          .build(queryClient, sending(queryClient, kind, mine.args))
-          .execute(mine.input as object)
-          .catch(() => {});
+      else go(queryClient, mine);
     }
   };
   const look = () => {

@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
-import type { MailOutbox } from '@slider/shared';
+import type { MailMessage } from '@slider/shared';
+import { isPendingMail, useMailWaits } from '@/lib/api';
 import { whenItGoes } from '../../lib/mail-address';
 import { InlineButton } from '@/components/ui/link';
 import { ClockIcon, WarningCircleIcon } from '@phosphor-icons/react';
@@ -17,20 +18,23 @@ function useNow(on: boolean) {
 
 /**
  * A mail written here that is not out yet, under its sender: waiting („Im Postausgang, geht in
- * 8 Sek. raus“, „Rückgängig“), on its way, or refused („Nicht gesendet: …“, „Erneut senden“,
+ * 8 Sek. raus“, „Rückgängig“; still in this browser: „Wartet auf Verbindung“), on its way, or refused („Nicht gesendet: …“, „Erneut senden“,
  * „Bearbeiten“). Taken back, its words come back into the field.
  */
 export function MailOutboxLine({
-  outbox,
+  message,
   onTakeBack,
   onSendAgain,
 }: {
-  outbox: MailOutbox;
+  message: MailMessage;
   onTakeBack: () => void;
   onSendAgain: () => void;
 }) {
-  const now = useNow(outbox.state === 'queued');
-  if (outbox.state === 'failed') {
+  const { outbox } = message;
+  const now = useNow(outbox?.state === 'queued');
+  const waits = useMailWaits(message);
+  if (!outbox && !isPendingMail(message)) return null;
+  if (outbox?.state === 'failed') {
     return (
       <p
         role="alert"
@@ -46,7 +50,12 @@ export function MailOutboxLine({
   return (
     <p className="flex min-w-0 flex-wrap items-center gap-x-2 gap-y-0.5 text-xs text-muted-foreground">
       <ClockIcon className="size-4 shrink-0" />
-      {outbox.state === 'sending' ? (
+      {!outbox && waits ? (
+        <>
+          <span>Wartet auf Verbindung</span>
+          <InlineButton onPress={onTakeBack}>Rückgängig</InlineButton>
+        </>
+      ) : !outbox || outbox.state === 'sending' ? (
         <span>Wird gesendet …</span>
       ) : (
         <>

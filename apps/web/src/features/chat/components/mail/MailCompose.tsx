@@ -7,6 +7,7 @@ import {
   useMailAddressBook,
   useMailThread,
   useMailSignatures,
+  useGiveBackMail,
   useSendMail,
 } from '@/lib/api';
 import { isTextTarget } from '@/lib/dom';
@@ -142,7 +143,7 @@ export function MailCompose() {
   const workspaceId = ui.workspace.id;
   const accounts = useMailAccounts(workspaceId).data;
   const book = useMailAddressBook(workspaceId).data;
-  const send = useSendMail(workspaceId);
+  const giveBack = useGiveBackMail(workspaceId);
   const [deleting, setDeleting] = useState(false);
   const [look] = useMailListLook();
   const key = draftKeys.newMail(workspaceId);
@@ -178,6 +179,12 @@ export function MailCompose() {
   // The mailbox: the one picked for this mail, else the list's tab.
   const from =
     accounts?.find((each) => each.id === picked) ?? view.account ?? accounts?.[0] ?? null;
+  const send = useSendMail({
+    workspaceId,
+    account: { id: from?.id ?? '', address: from?.address ?? '' },
+    me: { address: from?.address ?? '', name: ui.me.name },
+    signature: signatureText(signatures, signatureId, from?.signature ?? null),
+  });
   const ids = {
     to: useId(),
     cc: useId(),
@@ -329,6 +336,7 @@ export function MailCompose() {
     }
     const delay = look.delay;
     const mail = {
+      id: crypto.randomUUID(),
       accountId: from.id,
       ...addresses,
       subject: subject.trim(),
@@ -360,8 +368,8 @@ export function MailCompose() {
     send.mutateAsync(mail).catch(
       // Refused by the server or the mailbox's: back as it was.
       (error: Error) => {
+        if (!giveBack(mail.id, error, hasWords(draftFor(key)))) return;
         setDraft(key, text, targetOf(fields, forward, uploads), html);
-        ui.notify(`Nicht gesendet: ${error.message}`, 'danger');
         reopen();
       },
     );
