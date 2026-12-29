@@ -277,6 +277,8 @@ export function VideoEditor({
           className={cn(
             'block bg-background object-contain',
             !whole && 'pointer-coarse:max-sm:object-cover',
+            // Its track and buttons under it: all of it no higher than the picture was before.
+            'max-h-[calc(60dvh-9rem)]',
             PICTURE_BOX,
           )}
         />

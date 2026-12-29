@@ -30,6 +30,7 @@ import {
   VoiceMemoBar,
   type Attachments,
   type Recording,
+  type VideoSource,
 } from '@/features/attachments';
 import { AgentAvatar } from '@/features/cloud';
 import { isModEnter, isModKey } from '@/lib/keyboard';
@@ -37,7 +38,6 @@ import { useTypeInto } from '@/lib/useTypeInto';
 import { isApplePlatform } from '@/lib/platform';
 import { createPortal } from 'react-dom';
 import { cn } from '@/lib/utils';
-import { useFocusLoop } from '@/hooks/use-focus-loop';
 import { useBarActions } from '@/lib/path-end';
 import { useMediaQuery } from '@/hooks/use-media-query';
 import { useToolsOnFocus } from '@/hooks/use-tools-on-focus';
@@ -64,7 +64,7 @@ import type { RichFieldHandle } from './RichField';
 import { Button } from '@/components/ui/button';
 import { Toolbar } from '@/components/ui/toolbar';
 import { groundClass } from '@/components/ui/bottom-nav';
-import { IconSwitch, useFade } from '@/components/motion';
+import { Fold, IconSwitch, useFade } from '@/components/motion';
 import { tapOverKeyboard } from '@/hooks/use-screen-keyboard';
 import { FOUR_ROWS, ONE_ROW } from '../lib/field';
 import { FileTrigger } from '@/components/ui/file-trigger';
@@ -283,11 +283,22 @@ export function Composer({
   const [voice, setVoice] = useState(false);
   const [memo, setMemo] = useState<Recording | null>(null);
   const [memoRunning, setMemoRunning] = useState(false);
-  // A video message (the camera, the screen or both): the recorder floats over the field on its
-  // own – the field stays as it was. Only its discard or the camera button close it (a press
-  // beside it would lose a take). Out of the page's boxes: a widget or side panel doesn't cut it.
+  // A photo or a video message (the camera, the screen or both): the recorder stands under the field,
+  // which stays as it was. Only its discard or the menu's entry close it.
   // Opened by „+“, on a phone from the camera in the bar (`BarFiles`): the files' own.
   const filming = !!attach?.filming;
+  // What it was opened for, kept while it goes down again; opened anew, it is another one.
+  const [film, setFilm] = useState<{ source: VideoSource; open: boolean; round: number }>({
+    source: 'camera',
+    open: false,
+    round: 0,
+  });
+  if (film.open !== filming)
+    setFilm({
+      source: attach?.filming ?? film.source,
+      open: filming,
+      round: film.round + (filming ? 1 : 0),
+    });
   const endFilming = attach?.setFilming;
   // The field gone (another tab of the page): the recorder went with it.
   useEffect(() => () => endFilming?.(null), [endFilming]);
@@ -345,7 +356,6 @@ export function Composer({
   // Not while a voice memo stands in the field's place: a key would type into the hidden words.
   useTypeInto(elementRef, typeInto && !voice);
   const [canFilm] = useState(canRecord);
-  const filmRef = useRef<HTMLDivElement>(null);
   const formRef = useRef<HTMLFormElement>(null);
   const atField = useToolsOnFocus(formRef);
   const toolsFade = useFade();
@@ -395,7 +405,6 @@ export function Composer({
     }
     fitRows();
   });
-  useFocusLoop(filmRef, filming);
   // Files dropped on the field: from the computer up and on it, from Cloud pointed to.
   const drop = useFileDrop(attach, focusField);
   // Where the caret goes once a change of the text is on screen – before the next key.
@@ -967,60 +976,6 @@ export function Composer({
                 drop.over && 'border-ring ring-3 ring-ring/50',
               )}
             >
-              {filming && attach && (
-                // shadcn's popover at the field, open until its own ✕: nothing beside it
-                // closes it (a press there would lose a take), the camera button stays usable.
-                <Popover
-                  triggerRef={formRef}
-                  isOpen
-                  isNonModal
-                  shouldCloseOnInteractOutside={() => false}
-                  aria-label={t('Foto oder Video aufnehmen')}
-                  // Over the field – under it where the field stands at a page's top; turned where the
-                  // other side has the room.
-                  placement={variant === 'top' ? 'bottom end' : 'top end'}
-                  // As wide as a video in a message: the camera's picture does not fill the page. Less
-                  // room than that (a phone): all of the field's row, edge on edge with it.
-                  containerPadding={0}
-                  className="w-xl max-w-(--trigger-width)"
-                >
-                  <div ref={filmRef}>
-                    <RecorderPanel
-                      initialSource={attach.filming ?? undefined}
-                      onChange={(take) => {
-                        setFilmed(!!take);
-                        if (take && sendWhenFilmed.current) putVideo(take.blob);
-                      }}
-                      // A new take begins: only its own „Senden“ sends it.
-                      onRecordingChange={(running) => {
-                        if (!running) return;
-                        setFilmed(true);
-                        sendWhenFilmed.current = false;
-                      }}
-                      onDiscard={() => {
-                        attach.setFilming(null);
-                        focusField();
-                      }}
-                      onSend={
-                        videoAlone
-                          ? () => {
-                              sendWhenFilmed.current = true;
-                            }
-                          : undefined
-                      }
-                      editor={{
-                        doneLabel: videoAlone ? t('Senden') : t('Anhängen'),
-                        onDone: putVideo,
-                      }}
-                      onPhoto={(file) => {
-                        attach.add([file]);
-                        attach.setFilming(null);
-                        focusField();
-                      }}
-                    />
-                  </div>
-                </Popover>
-              )}
               <div className="flex w-full min-w-0 flex-1">
                 <div className="flex min-w-0 flex-1 flex-col">
                   {voice && (
@@ -1240,6 +1195,50 @@ export function Composer({
         </div>
         {toolbar}
       </form>
+      {attach && (
+        // Under the field, up from the window's foot, the field and the conversation going up with it –
+        // as a phone's camera (the user, 2026-12-29). Open until its own ✕ or the menu's: nothing
+        // beside it closes it (a press there would lose a take).
+        <Fold rises open={filming}>
+          {/* Its own ground: no message rolling on under it shows beside the picture. */}
+          <div inert={!filming} className="bg-background">
+            <RecorderPanel
+              key={film.round}
+              initialSource={film.source}
+              onChange={(take) => {
+                setFilmed(!!take);
+                if (take && sendWhenFilmed.current) putVideo(take.blob);
+              }}
+              // A new take begins: only its own „Senden“ sends it.
+              onRecordingChange={(running) => {
+                if (!running) return;
+                setFilmed(true);
+                sendWhenFilmed.current = false;
+              }}
+              onDiscard={() => {
+                attach.setFilming(null);
+                focusField();
+              }}
+              onSend={
+                videoAlone
+                  ? () => {
+                      sendWhenFilmed.current = true;
+                    }
+                  : undefined
+              }
+              editor={{
+                doneLabel: videoAlone ? t('Senden') : t('Anhängen'),
+                onDone: putVideo,
+              }}
+              onPhoto={(file) => {
+                attach.add([file]);
+                attach.setFilming(null);
+                focusField();
+              }}
+            />
+          </div>
+        </Fold>
+      )}
     </>
   );
 }

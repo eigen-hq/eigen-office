@@ -178,7 +178,11 @@ function setOpen(part: HTMLElement) {
 function useFold(
   partOf: () => HTMLElement | null,
   open: boolean,
-  { appear = false, onClosed }: { appear?: boolean; onClosed?: () => void } = {},
+  {
+    appear = false,
+    rises = false,
+    onClosed,
+  }: { appear?: boolean; rises?: boolean; onClosed?: () => void } = {},
 ) {
   const { still, transition } = useMotionTiming();
   const tab = use(InTab);
@@ -236,14 +240,17 @@ function useFold(
       onUpdate: (done) => {
         // Opening: as far as the window shows it – a long list (Post) unfolds at the pace of a
         // short one, the rest below the window comes with the end.
-        const height = open
-          ? Math.min(
-              part.scrollHeight,
-              Math.max(0, window.innerHeight - part.getBoundingClientRect().top),
-            )
-          : to.height;
+        // One that rises is always at the window's foot: what is under its top is only as high as it is.
+        const height = !open
+          ? to.height
+          : rises
+            ? part.scrollHeight
+            : Math.min(
+                part.scrollHeight,
+                Math.max(0, window.innerHeight - part.getBoundingClientRect().top),
+              );
         part.style.height = `${from.height + (height - from.height) * done}px`;
-        part.style.opacity = String(from.opacity + (to.opacity - from.opacity) * done);
+        part.style.opacity = rises ? '' : String(from.opacity + (to.opacity - from.opacity) * done);
         part.style.marginTop = `${from.marginTop + (to.marginTop - from.marginTop) * done}px`;
       },
     });
@@ -267,17 +274,20 @@ function useFold(
  * children; closed, no height and no gap. Its children stay while it closes, then go. `appear`:
  * open at its first show, it unfolds from the top – for what one just asked for, never a page's list
  * as the page opens: that stands at once (the user, 2026-12-26). `onClosed`: once it has gone to no
- * height.
+ * height. `rises`: it stands at the page's foot and comes up from the window's edge, what is over it
+ * going up with it – as a phone's camera does, so without a fade.
  */
 export function Fold({
   open,
   appear = false,
+  rises = false,
   onClosed,
   className,
   children,
 }: {
   open: boolean;
   appear?: boolean;
+  rises?: boolean;
   onClosed?: () => void;
   className?: string;
   children: ReactNode;
@@ -287,6 +297,7 @@ export function Fold({
   if (open && !shown) setShown(true);
   useFold(() => box.current, open, {
     appear,
+    rises,
     onClosed: () => {
       setShown(false);
       onClosed?.();

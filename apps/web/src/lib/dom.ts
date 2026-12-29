@@ -113,7 +113,7 @@ export function watchEscapeFocus(): void {
  * Tab / ⇧Tab stepping round through a row of choices – the drawing tools, the editing tools, a
  * panel's parts: 1 or -1, else `null`. Only while nothing has the focus and once the pointer was
  * used – a focused control moves the focus on as usual, keyboard-only visitors start on the skip
- * link. Panels that hold the focus go round with `useFocusLoop` instead.
+ * link.
  */
 export function tabStep(event: KeyboardEvent): 1 | -1 | null {
   if (event.key !== 'Tab' || event.defaultPrevented) return null;

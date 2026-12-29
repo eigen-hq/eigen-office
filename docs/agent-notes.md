@@ -2779,7 +2779,7 @@ allow-popups-to-escape-sandbox">`: no scripts ever run; same origin only so the 
   they were a second movement beside or after it. The live picture is put in only once the tray stands (`arrived`).
 - Refused, the tray offers the system's camera (`<input capture>`), which needs no leave. The simulator has no camera: look at it in
   Chromium with `--use-fake-device-for-media-stream --use-fake-ui-for-media-stream`.
-- The tray's screen button (the user, 2026-12-28) opens the `RecorderPanel` over the field once the tray is out (`PanelPresence`
+- The tray's screen button (the user, 2026-12-28) opens the `RecorderPanel` under the field once the tray is out (`PanelPresence`
   `onGone`; earlier it stands where the field was): „Bildschirm“ or „Mit Kamera“. Only where the browser has `getDisplayMedia`
   (`canShareScreen`): iPhone and iPad from iOS 27 (the whole screen, in other apps too), no Android browser. The simulator
   has the function but shows no picker: the promise stays open. iOS mutes camera **and canvas** tracks as soon as the page
@@ -2820,7 +2820,9 @@ allow-popups-to-escape-sandbox">`: no scripts ever run; same origin only so the 
 - Recorded video (Sender's composer: „Foto oder Video aufnehmen“ in „+“ – „Foto aufnehmen“ beside the start puts a photo
   on the message (the user, 2026-12-29: a laptop has a camera too) –, on a phone the screen button in the bar's camera; `RecorderPanel` with
   `editor`, open while `Attachments.filming`; alone in the field it goes at once as a voice memo does, beside words or files it is
-  put on them) is
+  put on them) stands in the page under the field, all of it one 16:9 picture with its buttons on it, at most 60dvh
+  high, and comes up from below with the field and the conversation (`Fold rises`; the user, 2026-12-29). It is outside the
+  form: Enter on the cutter's sliders would send the message. A video is
   cut in the browser (`attachments/media/lib/cut-video.ts`, Mediabunny over WebCodecs: decode the
   kept parts, encode one MP4 again – no ffmpeg on the server, cut parts never leave the device).
   Needs `VideoEncoder`/`AudioEncoder` (`canCutVideo`; Safari 16.4+, Firefox 130+).

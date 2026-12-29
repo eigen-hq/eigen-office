@@ -15,3 +15,4 @@ export { VoiceMemoBar } from './media/VoiceMemoBar';
 export { canRecord } from './media/lib/recording';
 export { recordingFile } from './media/lib/recording-file';
 export type { Recording } from './media/useRecorder';
+export type { VideoSource } from './media/lib/recording';

@@ -108,7 +108,7 @@ function ThreadBody({ thread, onClose }: { thread: ChatThread; onClose: () => vo
         todo={todo}
         foot={
           canWrite && (
-            <div ref={composerRef} className="shrink-0">
+            <div ref={composerRef} className="flex shrink-0 flex-col gap-1.5">
               <Composer
                 // Kept in this browser: „Entwürfe“ lists conversations.
                 conversationId={`thread:${root.id}`}
