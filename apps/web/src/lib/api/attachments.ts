@@ -32,10 +32,11 @@ export const attachmentUrl = (id: string, download = false) =>
   `${API_PREFIX}${attachmentPath(id, download)}`;
 
 /** A sent sound's whole file, held by the browser: it plays from there, never from the server. */
-export const useSoundFile = ({ id, name }: Attachment, enabled: boolean) =>
+export const useSoundFile = ({ id, name, type }: Attachment, enabled: boolean) =>
   useQuery({
     queryKey: ['sound-file', id],
-    queryFn: () => apiFile(attachmentPath(id), name),
+    // Typed as the sound it is – `apiFile` says no type.
+    queryFn: async () => new File([await apiFile(attachmentPath(id), name)], name, { type }),
     staleTime: Infinity,
     enabled,
   });
