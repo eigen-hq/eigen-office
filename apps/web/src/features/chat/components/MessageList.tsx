@@ -841,21 +841,6 @@ export function MessageList({
                   {time}
                 </div>
               ))}
-            {message.replyTo && !message.deleted && !editingIt && (
-              <ReplyQuote
-                quote={message.replyTo}
-                // Over the bubble, on no ground (the user, 2026-12-29), its words over the bubble's.
-                className={cn('max-w-full', (own || bubbles) && 'px-3')}
-                onShow={
-                  loaded.has(message.replyTo.id)
-                    ? () =>
-                        listRef.current
-                          ?.querySelector(`[data-message="${CSS.escape(message.replyTo!.id)}"]`)
-                          ?.scrollIntoView({ block: 'center' })
-                    : undefined
-                }
-              />
-            )}
             <div
               title={(bare ? !timeBelow : head) ? undefined : stampOf(message.createdAt)}
               // Held (`holdDown`): the bubble is lit, not the box with name and time around it.
@@ -899,6 +884,25 @@ export function MessageList({
                     ? t('Angepinnt von {{by}}', { by: message.pinned.by })
                     : t('Angepinnt')}
                 </p>
+              )}
+              {message.replyTo && !message.deleted && !editingIt && (
+                <ReplyQuote
+                  quote={message.replyTo}
+                  // A box of its own in the bubble, on another ground, no line beside it (the user,
+                  // 2026-12-29): 4px in from the bubble's edge, its words over the answer's.
+                  className={cn(
+                    'mb-1 rounded-lg px-2 py-1.5',
+                    own || bubbles ? '-mx-2 bg-background first:-mt-1' : 'bg-muted',
+                  )}
+                  onShow={
+                    loaded.has(message.replyTo.id)
+                      ? () =>
+                          listRef.current
+                            ?.querySelector(`[data-message="${CSS.escape(message.replyTo!.id)}"]`)
+                            ?.scrollIntoView({ block: 'center' })
+                      : undefined
+                  }
+                />
               )}
               {message.deleted ? (
                 <p className="text-sm text-muted-foreground italic">{t('Nachricht gelöscht')}</p>
