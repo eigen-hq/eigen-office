@@ -31,10 +31,7 @@ export function ReplyQuote({
       </span>
     </>
   );
-  const look = cn(
-    'block min-w-0 border-l-2 border-border pl-2 text-left text-xs text-muted-foreground',
-    className,
-  );
+  const look = cn('block min-w-0 text-left text-xs text-muted-foreground', className);
   return onShow ? (
     <InlineButton
       title={t('Nachricht zeigen')}
