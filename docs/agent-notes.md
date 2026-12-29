@@ -2814,6 +2814,9 @@ allow-popups-to-escape-sandbox">`: no scripts ever run; same origin only so the 
 - Videos (`isVideoAttachment`: mp4/webm) go up to 200 MB (`attachmentLimit`), the rest 25 MB;
   the route serves them inline with byte ranges (206/416), `?download=1` still downloads.
   `SentAttachments` plays them in the message (own `<video>`). Mail skips attachments over 25 MB anyway.
+- A voice message plays only once its whole file is in the browser (the user, 2026-12-29): `useSoundFile` →
+  `blob:` address, a spinner in the play button meanwhile. Up to 4 MB it loads as it shows, a longer sound at the
+  first press. Streamed (until then) it stood silent at 0:00 over a slow line, the button already on „Pause“.
 - Recorded video (Sender's composer: „Videonachricht aufnehmen“ in „+“, on a phone the screen button in the bar's camera; `RecorderPanel` with
   `editor`, open while `Attachments.filming`; alone in the field it goes at once as a voice memo does, beside words or files it is
   put on them) is

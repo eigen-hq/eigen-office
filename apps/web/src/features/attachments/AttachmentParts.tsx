@@ -12,7 +12,7 @@ import {
   isVideoAttachment,
   type Attachment,
 } from '@slider/shared';
-import { attachmentUrl } from '@/lib/api';
+import { attachmentUrl, useSoundFile } from '@/lib/api';
 import { api } from '@/lib/api-client';
 import { AudioPlayer } from './media/MediaPlayer';
 import { useActiveWorkspace } from '@/features/workspaces';
@@ -31,6 +31,7 @@ import { Empty, EmptyHeader, EmptyMedia, EmptyTitle } from '@/components/ui/empt
 import { Tag, TagGroup, TagList } from '@/components/ui/tag-group';
 import { FilesIcon, FolderIcon, ImageIcon, PaperclipIcon, XIcon } from '@phosphor-icons/react';
 import { t } from '@/lib/i18n';
+import { showToast } from '@/lib/toast';
 
 /** A file's chip symbol: a Cloud folder or file pointed to, else the clip. */
 const chipIcon = (one: Pick<Attachment, 'type' | 'nodeId'>) =>
@@ -431,8 +432,11 @@ function hasPages(one: Attachment): boolean {
 const PAGES_HEIGHT = 400;
 const PAGES_WIDTH = 512;
 
-/** Bars only for a recording's size (5 minutes of voice are ~2 MB): a long song stays flat. */
-const VOICE_BARS_UP_TO_BYTES = 4 * 1024 * 1024;
+/**
+ * A recording's size (5 minutes of voice are ~3.6 MB): loaded as it shows, with its bars. A long
+ * song stays flat and loads once it is pressed.
+ */
+const VOICE_UP_TO_BYTES = 4 * 1024 * 1024;
 const VOICE_BARS = 64;
 
 /** Its length as the browser reads it from the file's head – a recorded WebM may not say. */
@@ -449,15 +453,15 @@ function lengthOf(url: string): Promise<number> {
 
 /**
  * How long a voice message is and how loud along the way – an attachment keeps neither. Decoded
- * where it is small enough; else (or where this browser cannot decode it) the length alone.
+ * from its file where that is held; else (or where this browser cannot decode it) the length alone.
  */
 async function voiceShape(
   url: string,
-  size: number,
+  file: File | undefined,
 ): Promise<{ durationMs: number; peaks: number[] }> {
-  if (size > VOICE_BARS_UP_TO_BYTES) return { durationMs: await lengthOf(url), peaks: [] };
+  if (!file) return { durationMs: await lengthOf(url), peaks: [] };
   try {
-    const bytes = await (await fetch(url, { credentials: 'include' })).arrayBuffer();
+    const bytes = await file.arrayBuffer();
     const sound = await new OfflineAudioContext(1, 1, 44_100).decodeAudioData(bytes);
     const samples = sound.getChannelData(0);
     const bars = Math.min(VOICE_BARS, samples.length);
@@ -479,22 +483,31 @@ async function voiceShape(
 }
 
 /**
- * A voice message, played in the message (`AudioPlayer`). Its length and bars are read from the
- * sound once it is there; till then the bars are even.
+ * A voice message, played in the message (`AudioPlayer`) once its whole file is here – streamed over
+ * a slow line, it stood silent at 0:00 while the button said it played. Its length and bars are read
+ * from the file too; till then the bars are even.
  */
 function VoiceMessage({ one }: { one: Attachment }) {
-  const src = attachmentUrl(one.id);
+  const loadsItself = one.size <= VOICE_UP_TO_BYTES;
+  const file = useSoundFile(one, loadsItself);
   const shape = useQuery({
     queryKey: ['voice-shape', one.id],
-    queryFn: () => voiceShape(src, one.size),
+    queryFn: () => voiceShape(attachmentUrl(one.id), loadsItself ? file.data : undefined),
+    enabled: !loadsItself || !!file.data,
     staleTime: Infinity,
     retry: false,
   });
+  const load = async () => {
+    const { isError } = await file.refetch();
+    if (isError) showToast(t('Die Sprachnachricht ließ sich nicht laden.'), 'danger');
+  };
   return (
     <AudioPlayer
-      src={src}
+      src={file.data ?? null}
       durationMs={shape.data?.durationMs ?? 0}
       peaks={shape.data?.peaks ?? []}
+      loading={file.isFetching}
+      onLoad={() => void load()}
       className="w-full"
     />
   );

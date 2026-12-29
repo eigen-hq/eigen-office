@@ -242,7 +242,7 @@ export const api = {
 };
 
 /** A file from the API, named as its answer says (`Content-Disposition`), else `fallbackName`. */
-async function apiFile(path: string, fallbackName: string): Promise<File> {
+export async function apiFile(path: string, fallbackName: string): Promise<File> {
   checkPath(path);
   let response: Response;
   try {
@@ -254,7 +254,9 @@ async function apiFile(path: string, fallbackName: string): Promise<File> {
   const disposition = response.headers.get('Content-Disposition') ?? '';
   const encoded = /filename\*=UTF-8''([^;]+)/i.exec(disposition)?.[1];
   const blob = await response.blob();
-  return new File([blob], encoded ? decodeURIComponent(encoded) : fallbackName);
+  return new File([blob], encoded ? decodeURIComponent(encoded) : fallbackName, {
+    type: blob.type,
+  });
 }
 
 /** Saves a file through the browser's own download – it streams, shows progress and can resume. */

@@ -6,7 +6,7 @@ import {
   type SentFile,
   type SentFilePlace,
 } from '@slider/shared';
-import { api, apiRequest, uploadWithProgress } from '../api-client';
+import { api, apiFile, apiRequest, uploadWithProgress } from '../api-client';
 import { cloudKeys } from './cloud';
 
 /** Puts a file up for something being written in the workspace – `onProgress` from 0 to 1. */
@@ -30,6 +30,15 @@ export const dropAttachment = (id: string) =>
 /** Where a file put on something is shown (`download`: saved instead). */
 export const attachmentUrl = (id: string, download = false) =>
   `${API_PREFIX}${attachmentPath(id, download)}`;
+
+/** A sent sound's whole file, held by the browser: it plays from there, never from the server. */
+export const useSoundFile = ({ id, name }: Attachment, enabled: boolean) =>
+  useQuery({
+    queryKey: ['sound-file', id],
+    queryFn: () => apiFile(attachmentPath(id), name),
+    staleTime: Infinity,
+    enabled,
+  });
 
 const chatFileKeys = {
   all: ['chat-files'] as const,
