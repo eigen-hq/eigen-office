@@ -82,6 +82,7 @@ import {
   PaperPlaneTiltIcon,
   AtIcon,
   CalendarBlankIcon,
+  CameraIcon,
   ClockIcon,
   HourglassMediumIcon,
   MicrophoneIcon,
@@ -90,7 +91,6 @@ import {
   SmileyIcon,
   TextTIcon,
   UsersIcon,
-  VideoCameraIcon,
 } from '@phosphor-icons/react';
 import { SQUARE_AVATAR } from '@/lib/avatar-shape';
 import { t } from '@/lib/i18n';
@@ -656,8 +656,8 @@ export function Composer({
     ...(canMemo
       ? [
           {
-            label: filming ? closeFilm : t('Videonachricht aufnehmen'),
-            icon: <VideoCameraIcon />,
+            label: filming ? closeFilm : t('Foto oder Video aufnehmen'),
+            icon: <CameraIcon />,
             onSelect: () => attach.setFilming(filming ? null : 'camera'),
           },
         ]
@@ -975,7 +975,7 @@ export function Composer({
                   isOpen
                   isNonModal
                   shouldCloseOnInteractOutside={() => false}
-                  aria-label={t('Videonachricht aufnehmen')}
+                  aria-label={t('Foto oder Video aufnehmen')}
                   // Over the field – under it where the field stands at a page's top; turned where the
                   // other side has the room.
                   placement={variant === 'top' ? 'bottom end' : 'top end'}
@@ -1011,6 +1011,11 @@ export function Composer({
                       editor={{
                         doneLabel: videoAlone ? t('Senden') : t('Anhängen'),
                         onDone: putVideo,
+                      }}
+                      onPhoto={(file) => {
+                        attach.add([file]);
+                        attach.setFilming(null);
+                        focusField();
                       }}
                     />
                   </div>

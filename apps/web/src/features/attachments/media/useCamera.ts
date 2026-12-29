@@ -3,7 +3,7 @@ import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from '
 import { holdReload } from '@/lib/app-version';
 import { cameraRefusal } from '@/lib/camera-refusal';
 import { AUDIO_CONSTRAINTS } from './lib/recording';
-import { recordingFile } from './lib/recording-file';
+import { photoOf, recordingFile } from './lib/recording-file';
 import { collect, recorderFor, withDuration } from './useRecorder';
 import { t } from '@/lib/i18n';
 
@@ -86,17 +86,8 @@ export function useCamera(
   const photo = useCallback(() => {
     const view = video.current;
     if (!view?.videoWidth) return;
-    const canvas = document.createElement('canvas');
-    canvas.width = view.videoWidth;
-    canvas.height = view.videoHeight;
-    canvas.getContext('2d')?.drawImage(view, 0, 0);
-    canvas.toBlob(
-      (blob) => {
-        if (blob) onFile(recordingFile(blob, 'photo'));
-        else onFail(t('Das Foto ließ sich nicht aufnehmen.'));
-      },
-      'image/jpeg',
-      0.9,
+    void photoOf(view).then((file) =>
+      file ? onFile(file) : onFail(t('Das Foto ließ sich nicht aufnehmen.')),
     );
   }, [onFile, onFail]);
 

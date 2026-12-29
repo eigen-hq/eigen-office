@@ -2817,7 +2817,8 @@ allow-popups-to-escape-sandbox">`: no scripts ever run; same origin only so the 
 - A voice message plays only once its whole file is in the browser (the user, 2026-12-29): `useSoundFile` →
   `blob:` address, a spinner in the play button meanwhile. Up to 4 MB it loads as it shows, a longer sound at the
   first press. Streamed (until then) it stood silent at 0:00 over a slow line, the button already on „Pause“.
-- Recorded video (Sender's composer: „Videonachricht aufnehmen“ in „+“, on a phone the screen button in the bar's camera; `RecorderPanel` with
+- Recorded video (Sender's composer: „Foto oder Video aufnehmen“ in „+“ – „Foto aufnehmen“ beside the start puts a photo
+  on the message (the user, 2026-12-29: a laptop has a camera too) –, on a phone the screen button in the bar's camera; `RecorderPanel` with
   `editor`, open while `Attachments.filming`; alone in the field it goes at once as a voice memo does, beside words or files it is
   put on them) is
   cut in the browser (`attachments/media/lib/cut-video.ts`, Mediabunny over WebCodecs: decode the

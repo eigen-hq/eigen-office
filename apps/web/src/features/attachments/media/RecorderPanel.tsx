@@ -14,13 +14,16 @@ import { formatDuration } from '@/lib/format';
 import { canShareScreen, PICTURE_BOX, recordsBareScreen, type VideoSource } from './lib/recording';
 import { useRecorder, type Recording } from './useRecorder';
 import { VideoEditor } from './VideoEditor';
+import { photoOf } from './lib/recording-file';
 import { isModKey } from '@/lib/keyboard';
+import { showToast } from '@/lib/toast';
 import { Button } from '@/components/ui/button';
 import { FieldError } from '@/components/ui/field';
 import { PopoverTitle } from '@/components/ui/popover';
 import { Spinner } from '@/components/ui/spinner';
 import {
   ArrowCounterClockwiseIcon,
+  CameraIcon,
   PaperPlaneTiltIcon,
   PauseIcon,
   PictureInPictureIcon,
@@ -55,6 +58,8 @@ interface RecorderPanelProps {
    * the file over as kept (`onDone`).
    */
   editor: { doneLabel: string; onDone: (file: Blob) => void };
+  /** A photo by the camera instead of a video. */
+  onPhoto: (file: File) => void;
 }
 
 /** The camera first, as the button that opens it shows one; then the screen, then both. */
@@ -110,6 +115,7 @@ function RecorderBody({
   onDiscard,
   onSend,
   editor,
+  onPhoto,
   sources,
   source,
   onSourceChange,
@@ -194,6 +200,13 @@ function RecorderBody({
     </Button>
   );
 
+  const takePhoto = async () => {
+    const picture = rootRef.current?.querySelector('video');
+    const file = picture?.videoWidth ? await photoOf(picture) : null;
+    if (file) onPhoto(file);
+    else showToast(t('Das Foto ließ sich nicht aufnehmen.'), 'danger');
+  };
+
   // A bar of its own, as wide as the panel – under the preview, as the panels' buttons.
   const IdleIcon = IDLE_ICONS[source];
   const startButton = (
@@ -202,7 +215,7 @@ function RecorderBody({
       onPress={() => void start()}
       isDisabled={state.status === 'requesting'}
       title={t('Aufnahme starten (Leertaste), höchstens 5 Minuten')}
-      className="w-full"
+      className="min-w-0 flex-1"
     >
       {state.status === 'requesting' ? <Spinner /> : <IdleIcon />}
       {state.status === 'requesting' ? requestingLabel(source) : t('Aufnahme starten')}
@@ -256,7 +269,23 @@ function RecorderBody({
       {!recording && state.status !== 'error' && (
         <CameraPreview stream={stream} source={source} recording={recordingNow} />
       )}
-      {!recording && !recordingNow && state.status !== 'error' && startButton}
+      {!recording && !recordingNow && state.status !== 'error' && (
+        <div className="flex items-center gap-2">
+          {/* On a laptop the camera's only photo (the user, 2026-12-29): a phone has `CameraTray`. */}
+          {source === 'camera' && (
+            <Button
+              variant="secondary"
+              className="min-w-0 flex-1"
+              isDisabled={!stream}
+              onPress={() => void takePhoto()}
+            >
+              <CameraIcon />
+              {t('Foto aufnehmen')}
+            </Button>
+          )}
+          {startButton}
+        </div>
+      )}
 
       {state.status === 'error' ? (
         <div className="flex items-start gap-2">

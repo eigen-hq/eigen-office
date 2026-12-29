@@ -26,3 +26,14 @@ export function recordingFile(blob: Blob, kind: keyof typeof NOUNS): File {
   const stamp = `${now.getFullYear()}-${pad(now.getMonth() + 1)}-${pad(now.getDate())} ${pad(now.getHours())}.${pad(now.getMinutes())}`;
   return new File([blob], `${NOUNS[kind]} ${stamp}.${RECORDING_ENDS[type] ?? 'webm'}`, { type });
 }
+
+/** What a playing picture shows just now, as the photo put on the message; `null` where that fails. */
+export function photoOf(video: HTMLVideoElement): Promise<File | null> {
+  const canvas = document.createElement('canvas');
+  canvas.width = video.videoWidth;
+  canvas.height = video.videoHeight;
+  canvas.getContext('2d')?.drawImage(video, 0, 0);
+  return new Promise((resolve) =>
+    canvas.toBlob((blob) => resolve(blob && recordingFile(blob, 'photo')), 'image/jpeg', 0.9),
+  );
+}
