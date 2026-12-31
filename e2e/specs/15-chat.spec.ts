@@ -221,7 +221,7 @@ test('Messages: a message is formatted, answered with its quote, found from the 
   await answer.getByText('Ich bringe die').click({ button: 'right' });
   await page.getByRole('menuitem', { name: 'Aufgabe öffnen' }).click();
   await expect(page).toHaveURL(/[?&]aufgabe=/);
-  const task = page.getByRole('complementary').filter({ hasText: 'Quelle' });
+  const task = page.getByRole('complementary', { name: /^Aufgabe / });
   await expect(task.getByRole('textbox').first()).toHaveValue('Ich bringe die Kabel mit');
   await expect(task.getByRole('button', { name: 'Annehmen' })).toBeVisible();
   await task.getByRole('link', { name: 'Nachricht' }).click();
