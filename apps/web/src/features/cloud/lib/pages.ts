@@ -66,6 +66,8 @@ export function useCreatePage(workspaceId: string) {
         const { keepNewPage } = await import('@/features/pages');
         const make = {
           ...input,
+          // Called as its project, whatever is written on it.
+          ...(input.projectId && { namedByHand: true }),
           title: input.title.trim() || t('Neue Seite'),
           workspaceId,
           by,

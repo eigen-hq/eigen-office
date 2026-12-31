@@ -13,16 +13,12 @@ export function useOwnCover(workspaceId: string, userId: string, notify: ShowToa
   const { data: covers, isPending } = usePeopleCovers(workspaceId);
   const set = useSetOwnCover(workspaceId, userId);
   const { preview, ...menu } = useCoverActions(!!covers?.[userId], (choice) =>
-    set.mutate(
-      {
-        file: choice && 'file' in choice ? choice.file : null,
-        ...(choice && 'preset' in choice && { preset: choice.preset }),
-      },
-      { onError: (error) => notify(error.message, 'danger') },
-    ),
+    set({
+      file: choice && 'file' in choice ? choice.file : null,
+      ...(choice && 'preset' in choice && { preset: choice.preset }),
+    }).catch((error: Error) => notify(error.message, 'danger')),
   );
   const cover: MailboxCover | null =
     preview ?? (isPending ? null : (covers?.[userId] ?? DEFAULT_COVER));
-  // A banner shows at once, an upload once the server has drawn it.
-  return { ...menu, cover, uploading: set.isPending && !!set.variables.file };
+  return { ...menu, cover };
 }

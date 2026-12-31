@@ -11,6 +11,8 @@ export interface PagePlaceAndName {
    * of a „… 2.md“ beside it – an area's Startseite is one file.
    */
   onlyNew?: boolean;
+  /** A project's „Übersicht“: made as that, where the project's pages lie. */
+  projectId?: string;
 }
 
 /** A page made here that the server has no file of yet: what the file is made with. */

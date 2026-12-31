@@ -922,7 +922,7 @@ export function MailInbox({
   const read = useReadMailThread(ui.workspace.id);
   const unreadAgain = useUnreadMailThread(ui.workspace.id);
   const remove = useDeleteMailThreads(ui.workspace.id);
-  const pinAction = usePinAction(ui.workspace.id, ui.notify);
+  const pinAction = usePinAction(ui.workspace.id);
   const archiving = useMailArchiveActions(ui.workspace.id, ui.notify);
   const snoozing = useMailSnoozeActions(ui.workspace.id, ui.notify);
   const ruleActions = useMailRuleActions(ui.workspace.id, ui.notify);

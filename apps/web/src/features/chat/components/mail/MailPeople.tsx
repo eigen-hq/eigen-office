@@ -123,14 +123,7 @@ function usePersonActions(person: Person): MenuAction[] {
     : {
         label: t('Als Kontakt speichern'),
         icon: <UserPlusIcon />,
-        onSelect: () =>
-          addContact.mutate(
-            { name: person.name ?? '', address },
-            {
-              onSuccess: (made) => openProfile('contact', made.id),
-              onError: (error) => ui.notify(error.message, 'danger'),
-            },
-          ),
+        onSelect: () => openProfile('contact', addContact({ name: person.name ?? '', address })),
       };
   const actions: MenuAction[] = [
     {

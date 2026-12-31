@@ -207,7 +207,6 @@ function Versions({ detail }: { detail: CloudNodeDetail }) {
     <VersionList
       node={node}
       versions={versions}
-      notify={ui.notify}
       onDownload={(version) => ui.download([{ ...node, versionId: version.id }])}
     />
   );

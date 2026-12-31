@@ -66,7 +66,7 @@ export function DestinationDialog({
   heading,
   verb,
   open = true,
-  pending,
+  pending = false,
   error,
   onPick,
   onClose,
@@ -79,7 +79,7 @@ export function DestinationDialog({
   verb: keyof typeof VERBS;
   /** No longer: it goes as shadcn's dialog does, still here until it is gone. */
   open?: boolean;
-  pending: boolean;
+  pending?: boolean;
   error?: string | null;
   onPick: (destination: Destination) => void;
   onClose: () => void;
@@ -101,9 +101,8 @@ export function DestinationDialog({
   const placeOf = (at: Place | undefined): CloudPlace =>
     at?.folder
       ? { scope: 'folder', folder: at.folder.id }
-      : at?.area.personal
-        ? { scope: 'folder' }
-        : { scope: 'folder', area: at ? at.area.id : top?.id };
+      : // One's own by its id too, as „Dateien“ asks: known there, it is here.
+        { scope: 'folder', area: at ? at.area.id : top?.id };
   // The top and every place gone into: as columns they stand side by side.
   const listings = useQueries({
     queries: [undefined, ...trail].map((at) => ({

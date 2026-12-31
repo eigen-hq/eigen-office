@@ -19,7 +19,6 @@ import {
 } from '@/lib/preferences/motion-ms';
 import { TILE_SIZE_DEFAULT, useTileSize, type TileSize } from '@/lib/preferences/tile-size';
 import { THEME_DEFAULT, useThemePreference, type ThemePreference } from '@/lib/theme';
-import { showToast } from '@/lib/toast';
 import {
   VIEW_DEFAULT_KEY,
   VIEW_DEFAULT_UNSET,
@@ -102,13 +101,8 @@ export function ColorChoice({ color }: { color: AccentColor }) {
       label={t('Deine Farbe')}
       words=""
       options={COLORS}
-      value={updateMe.isPending ? (updateMe.variables.color ?? color) : color}
-      onChange={(next) =>
-        updateMe.mutate(
-          { color: next },
-          { onError: () => showToast(t('Farbe konnte nicht gespeichert werden.'), 'danger') },
-        )
-      }
+      value={color}
+      onChange={(next) => updateMe.mutate({ color: next })}
     />
   );
 }

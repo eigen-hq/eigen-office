@@ -1,6 +1,7 @@
 import type { WorkspaceColor } from '@slider/shared';
-import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { apiRequest } from '../api-client';
+import { useQuery, type QueryClient } from '@tanstack/react-query';
+import { api } from '../api-client';
+import { goneIsDone, heldList, unsentChange, useUnsent } from './unsent';
 
 const listKey = (workspaceId: string) => ['workspaces', workspaceId, 'colors'] as const;
 const pathOf = (workspaceId: string, color: string) =>
@@ -10,45 +11,51 @@ const pathOf = (workspaceId: string, color: string) =>
 export const useWorkspaceColors = (workspaceId: string) =>
   useQuery({
     queryKey: listKey(workspaceId),
-    queryFn: () => apiRequest<WorkspaceColor[]>(`/workspaces/${workspaceId}/colors`),
+    queryFn: () => api.get<WorkspaceColor[]>(`/workspaces/${workspaceId}/colors`),
   });
 
-/** The list changed at once by `change`, back as the server has it on a refusal. */
-function useColorChange<T>(
-  workspaceId: string,
-  send: (input: T) => Promise<void>,
-  change: (colors: WorkspaceColor[], input: T) => WorkspaceColor[],
-) {
-  const queryClient = useQueryClient();
-  const queryKey = listKey(workspaceId);
-  return useMutation({
-    mutationFn: send,
-    onMutate: async (input: T) => {
-      await queryClient.cancelQueries({ queryKey });
-      queryClient.setQueryData<WorkspaceColor[]>(
-        queryKey,
-        (before) => before && change(before, input),
-      );
-    },
-    onSettled: () => queryClient.invalidateQueries({ queryKey }),
-  });
+interface InWorkspace {
+  workspaceId: string;
 }
+const colorLine = ({ workspaceId }: InWorkspace) => `workspace-colors ${workspaceId}`;
+const settleColors = (queryClient: QueryClient, { workspaceId }: InWorkspace) =>
+  void queryClient.invalidateQueries({ queryKey: listKey(workspaceId) });
+const patchColors = (
+  queryClient: QueryClient,
+  { workspaceId }: InWorkspace,
+  change: (colors: WorkspaceColor[]) => WorkspaceColor[],
+) => {
+  const colors = heldList<WorkspaceColor>(queryClient, listKey(workspaceId));
+  if (colors) queryClient.setQueryData(listKey(workspaceId), change(colors));
+};
 
-/** Adds a colour – or names one there already anew. */
-export const usePutWorkspaceColor = (workspaceId: string) =>
-  useColorChange(
-    workspaceId,
-    ({ color, name }: { color: string; name: string }) =>
-      apiRequest<void>(pathOf(workspaceId, color), { method: 'PUT', body: { name } }),
-    (colors, { color, name }) =>
+const colorPut = unsentChange<InWorkspace, { color: string; name: string }>({
+  name: 'workspace-color',
+  over: ['workspaces'],
+  scope: colorLine,
+  send: ({ args, input: { color, name } }) =>
+    api.put<void>(pathOf(args.workspaceId, color), { name }),
+  show: (queryClient, { args, input: { color, name } }) =>
+    patchColors(queryClient, args, (colors) =>
       colors.some((each) => each.color === color)
         ? colors.map((each) => (each.color === color ? { ...each, name } : each))
         : [...colors, { color, name, canEdit: true }],
-  );
+    ),
+  settle: settleColors,
+});
+
+/** Adds a colour – or names one there already anew. */
+export const usePutWorkspaceColor = (workspaceId: string) => useUnsent(colorPut, { workspaceId });
+
+const colorDelete = unsentChange<InWorkspace, { color: string }>({
+  name: 'workspace-color-delete',
+  over: ['workspaces'],
+  scope: colorLine,
+  send: ({ args, input }) => goneIsDone(api.delete(pathOf(args.workspaceId, input.color))),
+  show: (queryClient, { args, input }) =>
+    patchColors(queryClient, args, (colors) => colors.filter((each) => each.color !== input.color)),
+  settle: settleColors,
+});
 
 export const useDeleteWorkspaceColor = (workspaceId: string) =>
-  useColorChange(
-    workspaceId,
-    (color: string) => apiRequest<void>(pathOf(workspaceId, color), { method: 'DELETE' }),
-    (colors, color) => colors.filter((each) => each.color !== color),
-  );
+  useUnsent(colorDelete, { workspaceId });

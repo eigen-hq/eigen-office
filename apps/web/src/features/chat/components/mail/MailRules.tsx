@@ -33,9 +33,12 @@ export function MailRules() {
       label: rule.kind === 'block' ? t('Nicht mehr blockieren') : t('Nicht mehr vertrauen'),
       icon: <ArrowUUpLeftIcon />,
       onSelect: () =>
-        remove.mutate(rule.id, {
-          onError: (error) => ui.notify(error.message, 'danger'),
-        }),
+        remove.mutate(
+          { id: rule.id },
+          {
+            onError: (error) => ui.notify(error.message, 'danger'),
+          },
+        ),
     },
   ];
   return (

@@ -26,7 +26,8 @@ export function SettingTextField({
   saved: string;
   /** Why the text cannot be kept, `null` if it can. */
   check: (value: string) => string | null;
-  onSave: (value: string) => Promise<unknown>;
+  /** Nothing to wait for: it is `saved` at once, a refusal said there. */
+  onSave: (value: string) => Promise<unknown> | void;
   /** The name at the panel's top (`SettingHero`), as large as it reads there. */
   title?: boolean;
   type?: 'text' | 'tel';
@@ -44,7 +45,7 @@ export function SettingTextField({
     if (next === saved) return setDraft(null);
     if (sending.current === next) return;
     sending.current = next;
-    onSave(next)
+    Promise.resolve(onSave(next))
       // Typed on meanwhile, that stays.
       .then(() => setDraft((now) => (now?.trim() === next ? null : now)))
       .catch((error: unknown) =>

@@ -108,9 +108,8 @@ export function useAgentPicture(
               if (!cutting) return;
               const { agentId, image } = cutting;
               setCutting(null);
-              // `mutateAsync`: cut and left for another page at once, a refusal is still said.
               drawCrop(image, crop, PICTURE_SIDE, 'image/jpeg')
-                .then((picture) => change.mutateAsync({ agentId, picture }))
+                .then((picture) => change(agentId, picture))
                 .catch(refused)
                 .finally(() => URL.revokeObjectURL(image.src));
             }}
@@ -128,7 +127,7 @@ export function useAgentPicture(
             confirmLabel={t('Löschen')}
             confirmIcon={TrashIcon}
             onConfirm={() => {
-              change.mutateAsync({ agentId: deleting, picture: null }).catch(refused);
+              void change(deleting, null);
               setDeleting(null);
             }}
           />

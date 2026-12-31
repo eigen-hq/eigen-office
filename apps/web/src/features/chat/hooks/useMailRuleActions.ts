@@ -23,7 +23,7 @@ export function useMailRuleActions(workspaceId: string, notify: ShowToast) {
       sender,
       spam,
       rules,
-      (kind, match) => add.mutate({ threadId, kind, match }, { onError: fail }),
-      (rule) => remove.mutate(rule.id, { onError: fail }),
+      (kind, match, value) => add.mutate({ threadId, kind, match, value }, { onError: fail }),
+      (rule) => remove.mutate({ id: rule.id }, { onError: fail }),
     );
 }

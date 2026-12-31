@@ -37,14 +37,11 @@ export function useAreaSettings(area: CloudArea | null): {
   const setCover = useSetCloudAreaCover(ui.workspace.id);
   const cover = useCoverActions(!!area?.cover, (choice) => {
     if (!area) return;
-    setCover.mutate(
-      {
-        id: area.id,
-        file: choice && 'file' in choice ? choice.file : null,
-        ...(choice && 'preset' in choice && { preset: choice.preset }),
-      },
-      { onError: (error) => ui.notify(error.message, 'danger') },
-    );
+    setCover({
+      id: area.id,
+      file: choice && 'file' in choice ? choice.file : null,
+      ...(choice && 'preset' in choice && { preset: choice.preset }),
+    }).catch((error: Error) => ui.notify(error.message, 'danger'));
   });
   if (!area || (area.access !== 'manage' && !area.closed))
     return { menu: null, preview: null, actions: [], picker: null };

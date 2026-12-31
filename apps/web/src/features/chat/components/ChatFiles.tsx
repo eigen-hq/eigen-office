@@ -15,7 +15,6 @@ import { routes } from '@/lib/routes';
 import { referenceRoute } from '@/features/attachments';
 import { DestinationDialog, type Destination } from '@/features/cloud';
 import { Item, ItemContent, ItemDescription, ItemMedia, ItemTitle } from '@/components/ui/item';
-import { type ShowToast } from '@/lib/toast';
 import { ActionMenu, type MenuAction } from '@/components/action-menu';
 import { Empty, EmptyHeader, EmptyTitle, EmptyDescription } from '@/components/ui/empty';
 import {
@@ -61,14 +60,12 @@ export function ChatFiles({
   files: given,
   workspaceId,
   search,
-  notify,
 }: {
   channelId?: string;
   files?: ChatFile[];
   workspaceId: string;
   /** The page's search: the files by their names. */
   search: string;
-  notify: ShowToast;
 }) {
   const query = useChatFiles(channelId ?? '', !!channelId);
   const place = usePlaceChatFile(workspaceId);
@@ -78,17 +75,12 @@ export function ChatFiles({
   const files = all.filter((one) => !wanted || searchFold(one.attachment.name).includes(wanted));
 
   const put = (one: ChatFile, to: Destination) => {
-    place.mutate(
-      {
-        attachmentId: one.attachment.id,
-        place: { areaId: to.areaId ?? null, parentId: to.parentId ?? null },
-      },
-      {
-        // Filed or moved, the row shows its new place.
-        onSuccess: () => setPicking(null),
-        onError: (error) => notify(error.message, 'danger'),
-      },
-    );
+    setPicking(null);
+    place.mutate({
+      attachmentId: one.attachment.id,
+      place: { areaId: to.areaId ?? null, parentId: to.parentId ?? null },
+      placeName: to.name,
+    });
   };
 
   // Read in a moment: nothing turns meanwhile.
@@ -256,8 +248,6 @@ export function ChatFiles({
           nodes={[]}
           heading={picking.attachment.name}
           verb={picking.node ? 'verschieben' : 'ablegen'}
-          pending={place.isPending}
-          error={place.error?.message ?? null}
           onPick={(to) => put(picking, to)}
           onClose={() => setPicking(null)}
         />

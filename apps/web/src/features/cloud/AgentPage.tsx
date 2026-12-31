@@ -149,12 +149,7 @@ function useAgentView() {
         onRetry={() => void found.refetch()}
       />
     ) : view === 'files' ? (
-      <ChatFiles
-        files={agentFiles(agent)}
-        workspaceId={ui.workspace.id}
-        search={query}
-        notify={ui.notify}
-      />
+      <ChatFiles files={agentFiles(agent)} workspaceId={ui.workspace.id} search={query} />
     ) : (
       <AgentChat
         key={order?.id ?? agent.id}

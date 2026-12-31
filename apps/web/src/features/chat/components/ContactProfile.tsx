@@ -165,9 +165,7 @@ export function ContactProfile({
         onConfirm={() => {
           setAsking(false);
           onClose();
-          remove
-            .mutateAsync(contact.id)
-            .catch((error: Error) => ui.notify(error.message, 'danger'));
+          remove.mutate({ id: contact.id });
         }}
       />
     </section>

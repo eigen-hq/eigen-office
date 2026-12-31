@@ -6,7 +6,7 @@ import {
   type CloudAgentDetail,
   type CloudAgentMemory,
 } from '@slider/shared';
-import { useInstructCloudAgent, useRememberCloudAgent } from '@/lib/api';
+import { useChangeCloudAgent } from '@/lib/api';
 import { formatDateTime, formatRelativeTime } from '@/lib/format';
 import { PAGE_ROW_INSET, pageRowClass, pageRowsClass, rowMarkClass } from '@/lib/page-row';
 import { cn } from '@/lib/utils';
@@ -73,7 +73,7 @@ export function AgentWays({ agent, children }: { agent: CloudAgentDetail; childr
 /** „Anweisungen“: typed where they stand, kept on leaving them. Others read them, no empty ones. */
 function AgentInstructions({ agent }: { agent: CloudAgentDetail }) {
   const ui = useCloud();
-  const instruct = useInstructCloudAgent(ui.workspace.id, agent.id);
+  const instruct = useChangeCloudAgent(ui.workspace.id);
   const [text, setText] = useState(agent.instructions);
   // Changed elsewhere (another tab): shown here as well.
   const [shown, setShown] = useState(agent.instructions);
@@ -84,11 +84,7 @@ function AgentInstructions({ agent }: { agent: CloudAgentDetail }) {
   if (!agent.mine && !agent.instructions) return null;
   const keep = () => {
     if (text.trim() === agent.instructions.trim()) return;
-    // `mutateAsync`: left with the panel or for the other tab, a refusal is still said.
-    instruct.mutateAsync(text.trim()).catch((error: Error) => {
-      setText(agent.instructions);
-      ui.notify(error.message, 'danger');
-    });
+    instruct.mutate({ id: agent.id, instructions: text.trim() });
   };
   return (
     <PanelSection title={t('Anweisungen')}>
@@ -118,13 +114,11 @@ const fileName = (path: string) => path.replace(/^\/memories\//, '');
  */
 function AgentMemory({ agent }: { agent: CloudAgentDetail }) {
   const ui = useCloud();
-  const remember = useRememberCloudAgent(ui.workspace.id, agent.id);
+  const remember = useChangeCloudAgent(ui.workspace.id);
   const [open, setOpen] = useState<string | null>(null);
   const [deleting, setDeleting] = useState<CloudAgentMemory | null>(null);
   const keep = (path: string, content: string) =>
-    void remember
-      .mutateAsync({ path, content })
-      .catch((error: Error) => ui.notify(error.message, 'danger'));
+    remember.mutate({ id: agent.id, memory: { path, content } });
   if (agent.memories.length === 0 && !agent.canWrite) return null;
   return (
     <PanelSection title={t('Gedächtnis')} count={agent.memories.length || undefined}>

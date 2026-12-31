@@ -1131,7 +1131,7 @@ export function MailThreadView({ threadId }: { threadId: string }) {
   // Whom one wrote with: loaded once a field to add people opens.
   const [bookWanted, setBookWanted] = useState(false);
   const book = useMailAddressBook(workspaceId, recipientsOpen || bookWanted);
-  const pinAction = usePinAction(workspaceId, ui.notify);
+  const pinAction = usePinAction(workspaceId);
   const ruleActions = useMailRuleActions(workspaceId, ui.notify);
   const labelAction = useMailLabelAction(workspaceId, ui.notify);
   // Also asks before a mail taken back replaces a new one begun (`restore`).

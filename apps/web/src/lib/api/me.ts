@@ -1,8 +1,9 @@
 import type { MeResponse, UpdateMeInput } from '@slider/shared';
-import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { useQuery } from '@tanstack/react-query';
 import { api, isStoredAnswer, pageIsFor } from '../api-client';
 import { sawVersion } from '../app-version';
 import { queryKeys } from './keys';
+import { unsentChange, useUnsent } from './unsent';
 
 export const useMe = () =>
   useQuery({
@@ -32,47 +33,43 @@ export const useOwnColor = () =>
     select: (me) => me.viewer.author.color,
   }).data;
 
-/** Saves the viewer's own (name, colour …): what shows them reloads (calendar, „Profil“). */
-export function useUpdateMe() {
-  const queryClient = useQueryClient();
-  return useMutation({
-    // One after another: a name saved as you type must not be overtaken by an older save.
-    scope: { id: 'me' },
-    mutationFn: (input: UpdateMeInput) => api.patch<MeResponse>('/me', input),
-    onSuccess: (me, input) => {
-      queryClient.setQueryData(queryKeys.me, me);
-      // One's private calendar is in one's colour (`calendarKeys`, every workspace's).
-      if (input.color !== undefined) void queryClient.invalidateQueries({ queryKey: ['calendar'] });
-      // One's own „Profil“ in a chat shows the new name, phone, birthday.
-      if (input.name !== undefined || input.phone !== undefined || input.birthday !== undefined)
-        void queryClient.invalidateQueries({
-          predicate: (query) =>
-            query.queryKey[0] === 'workspaces' && query.queryKey[2] === 'people',
-        });
-    },
-  });
-}
-
-/**
- * Einstellungen › Dateien › „Dateiendungen zeigen“, kept with the account: every list shows the
- * change at once (the account's answer changed in place), a refusal puts it back.
- */
-export function useSetShowExtensions() {
-  const queryClient = useQueryClient();
-  const put = (shown: boolean) =>
-    queryClient.setQueryData<MeResponse>(queryKeys.me, (me) =>
-      me?.user ? { ...me, user: { ...me.user, showExtensions: shown } } : me,
+const meChange = unsentChange<null, UpdateMeInput, MeResponse>({
+  name: 'me',
+  over: ['me'],
+  scope: () => 'me',
+  send: ({ input }) => api.patch<MeResponse>('/me', input),
+  show: (queryClient, { input }) => {
+    const { name, color } = input;
+    queryClient.setQueryData<MeResponse>(
+      queryKeys.me,
+      (me) =>
+        me && {
+          ...me,
+          user: me.user && { ...me.user, ...input },
+          viewer: {
+            ...me.viewer,
+            author: {
+              ...me.viewer.author,
+              ...(name !== undefined && { name }),
+              ...(color !== undefined && { color }),
+            },
+          },
+        },
     );
-  return useMutation({
-    scope: { id: 'me' },
-    mutationFn: (shown: boolean) => api.patch<MeResponse>('/me', { showExtensions: shown }),
-    onMutate: (shown) => {
-      const before = queryClient.getQueryData<MeResponse>(queryKeys.me)?.user?.showExtensions;
-      put(shown);
-      return { before };
-    },
-    onError: (_error, _shown, context) => {
-      if (context?.before !== undefined) put(context.before);
-    },
-  });
-}
+  },
+  placed: (queryClient, { input }, me) => {
+    queryClient.setQueryData(queryKeys.me, me);
+    // One's private calendar is in one's colour (`calendarKeys`, every workspace's).
+    if (input.color !== undefined) void queryClient.invalidateQueries({ queryKey: ['calendar'] });
+    // One's own „Profil“ in a chat shows the new name, phone, birthday.
+    if (input.name !== undefined || input.phone !== undefined || input.birthday !== undefined)
+      void queryClient.invalidateQueries({
+        predicate: (query) => query.queryKey[0] === 'workspaces' && query.queryKey[2] === 'people',
+      });
+  },
+  // The answer kept for offline (`public/sw.js`) is the one to this question.
+  settle: (queryClient) => void queryClient.invalidateQueries({ queryKey: queryKeys.me }),
+});
+
+/** Changes the viewer's own (name, colour, „Dateiendungen zeigen“ …): shown everywhere at once. */
+export const useUpdateMe = () => useUnsent(meChange, null);

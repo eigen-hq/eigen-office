@@ -17,12 +17,10 @@ export function DeleteEmoji({
   workspaceId,
   emojis,
   onClose,
-  onNotify,
 }: {
   workspaceId: string;
   emojis: readonly WorkspaceEmoji[];
   onClose: () => void;
-  onNotify: ShowToast;
 }) {
   const remove = useDeleteWorkspaceEmoji(workspaceId);
   return (
@@ -40,9 +38,7 @@ export function DeleteEmoji({
       confirmIcon={TrashIcon}
       onClose={onClose}
       onConfirm={() => {
-        // Each one refused says so (`mutate`'s own callbacks come for the last alone).
-        for (const { name } of emojis)
-          void remove.mutateAsync(name).catch((error: Error) => onNotify(error.message, 'danger'));
+        for (const { name } of emojis) remove.mutate({ name });
         onClose();
       }}
     />
@@ -69,11 +65,8 @@ export function NewEmoji({
   const name = emojiNameOf(typed);
 
   const submit = () => {
-    if (!isEmojiName(name) || add.isPending) return;
-    add.mutate(
-      { name, picture },
-      { onSuccess: onClose, onError: (error) => onNotify(error.message, 'danger') },
-    );
+    if (!isEmojiName(name)) return;
+    add(name, picture).then(onClose, (error: Error) => onNotify(error.message, 'danger'));
   };
 
   return (
@@ -91,7 +84,7 @@ export function NewEmoji({
           }}
         />
       </TextField>
-      <Button onPress={submit} isDisabled={!isEmojiName(name) || add.isPending}>
+      <Button onPress={submit} isDisabled={!isEmojiName(name)}>
         {t('Hinzufügen')}
       </Button>
       <Button variant="ghost" onPress={onClose}>

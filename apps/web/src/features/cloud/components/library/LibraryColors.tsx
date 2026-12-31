@@ -112,11 +112,7 @@ export function LibraryColors({ query }: { query: string }) {
               maxLength: MAX_COLOR_NAME,
               onDone: (name: string | null) => {
                 setRenaming(null);
-                if (name)
-                  put.mutate(
-                    { color: each.color, name },
-                    { onError: (error) => ui.notify(error.message, 'danger') },
-                  );
+                if (name) put.mutate({ color: each.color, name });
               },
             },
           }),
@@ -159,11 +155,7 @@ export function LibraryColors({ query }: { query: string }) {
           confirmIcon={TrashIcon}
           onClose={() => setDeleting(null)}
           onConfirm={() => {
-            // Each one refused says so (`mutate`'s own callbacks come for the last alone).
-            for (const { color } of deleting)
-              void remove
-                .mutateAsync(color)
-                .catch((error: Error) => ui.notify(error.message, 'danger'));
+            for (const { color } of deleting) remove.mutate({ color });
             setDeleting(null);
           }}
         />
@@ -196,10 +188,7 @@ export function ColorForm({ onClose }: { onClose: () => void }) {
           ui.notify(t('Diese Farbe gibt es schon: „{{name}}“.', { name: same.name }), 'danger');
           return;
         }
-        put.mutate(
-          { color: value, name },
-          { onError: (error) => ui.notify(error.message, 'danger') },
-        );
+        put.mutate({ color: value, name });
         onClose();
       }}
     >

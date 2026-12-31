@@ -259,9 +259,13 @@ export async function apiFile(path: string, fallbackName: string): Promise<File>
 
 /** Saves a file through the browser's own download – it streams, shows progress and can resume. */
 export function saveFrom(path: string): void {
+  saveUrl(`${API_PREFIX}${path}`, '');
+}
+/** `name`: for what does not say it itself (a file kept in this browser). */
+export function saveUrl(url: string, name: string): void {
   const link = document.createElement('a');
-  link.href = `${API_PREFIX}${path}`;
-  link.download = '';
+  link.href = url;
+  link.download = name;
   link.rel = 'noopener';
   document.body.append(link);
   link.click();

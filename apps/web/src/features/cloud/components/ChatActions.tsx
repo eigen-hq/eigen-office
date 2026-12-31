@@ -125,9 +125,9 @@ export function ChatSign({ chat, className }: { chat: Chat; className?: string }
  */
 export function useChatActions(chat: Chat): MenuAction[] {
   const ui = useCloud();
-  const pinAction = usePinAction(ui.workspace.id, ui.notify);
+  const pinAction = usePinAction(ui.workspace.id);
   const muteAction = useMuteAction(ui.workspace.id, ui.notify);
-  const unreadAction = useUnreadAction(ui.workspace.id, ui.notify);
+  const unreadAction = useUnreadAction(ui.workspace.id);
   const conversation = conversationOf(chat);
   return [
     pinAction(pinKindOf(chat), chat.id, chat.pinnedAt),

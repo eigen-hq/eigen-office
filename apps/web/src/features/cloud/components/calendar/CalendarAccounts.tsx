@@ -4,7 +4,7 @@ import {
   useCalendarConnections,
   useMailAccounts,
   useRemoveAccountCalendars,
-  useRenameCalendarConnection,
+  useChangeMailAccount,
 } from '@/lib/api';
 import { useRenameField } from '@/hooks/use-rename-field';
 import { ConfirmDialog } from '@/components/confirm-dialog';
@@ -71,7 +71,7 @@ export function ConnectionNameInput({
   onDone: () => void;
 }) {
   const ui = useCloud();
-  const rename = useRenameCalendarConnection(ui.workspace.id);
+  const rename = useChangeMailAccount(ui.workspace.id);
   const [name, setName] = useState(account.label || account.address);
   const field = useRenameField(() => {
     const trimmed = name.trim();

@@ -1,6 +1,6 @@
 import type { Author } from '@slider/shared';
 import { useRef, useState } from 'react';
-import { useDeletePicture, useMePicture, useSetPicture } from '@/lib/api';
+import { useMePicture, useSetPicture } from '@/lib/api';
 import { authorPicture } from '@/lib/author-picture';
 import { drawCrop, loadPicture } from '@/lib/image-crop';
 import { CropPanel } from '@/components/crop-panel';
@@ -32,16 +32,12 @@ export function ProfilePicture({
   detail: string;
 }) {
   const own = useMePicture();
-  const setPicture = useSetPicture();
-  const deletePicture = useDeletePicture();
+  const setPicture = useSetPicture(author.id);
   const [deleting, setDeleting] = useState(false);
   const input = useRef<HTMLInputElement>(null);
 
-  // `mutateAsync`: cut and left for another page at once, a refusal is still said.
-  const keep = (picture: Blob) =>
-    void setPicture
-      .mutateAsync(picture)
-      .catch((error: unknown) => showToast(message(error), 'danger'));
+  const keep = (picture: Blob | null) =>
+    void setPicture(picture).catch((error: unknown) => showToast(message(error), 'danger'));
 
   // A picked file is cut to its square in the side panel first (`CropPanel`), then goes up.
   const [cutting, setCutting] = useState<HTMLImageElement | null>(null);
@@ -67,7 +63,6 @@ export function ProfilePicture({
         src={url ?? authorPicture(author)}
         change={{
           label: t('Profilbild ändern'),
-          busy: setPicture.isPending || deletePicture.isPending,
           actions: [
             {
               label: t('Aus Dateien …'),
@@ -124,9 +119,10 @@ export function ProfilePicture({
           description={t('Dein Avatar zeigt dann wieder das Bild, das zu deinem Namen gehört.')}
           confirmLabel={t('Löschen')}
           confirmIcon={TrashIcon}
-          pending={deletePicture.isPending}
-          error={deletePicture.error?.message}
-          onConfirm={() => deletePicture.mutate(undefined, { onSuccess: () => setDeleting(false) })}
+          onConfirm={() => {
+            setDeleting(false);
+            keep(null);
+          }}
         />
       )}
     </>

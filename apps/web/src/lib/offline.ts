@@ -1,3 +1,4 @@
+import { forgetFiles } from './kept-files';
 import { forgetPages } from './kept-pages';
 import { forgetReads } from './kept-reads';
 import { forgetUnsent } from './kept-unsent';
@@ -50,7 +51,7 @@ function forgetDrafts(signedOut: SignedOut): void {
  * Drops what the browser kept of the account (logout, a switch, account deleted): the service
  * worker's stored answers and files, what was last seen (`forgetReads`); the drafts of who
  * {@link SignedOut} (`forgetDrafts`), their pages (`forgetPages`) and what they had not sent yet
- * (`forgetUnsent`). `stays`: the page is not loaded anew after it.
+ * (`forgetUnsent`, `forgetFiles`). `stays`: the page is not loaded anew after it.
  */
 export async function forgetOffline(signedOut: SignedOut = null, stays = false): Promise<void> {
   forgetDrafts(signedOut);
@@ -62,6 +63,7 @@ export async function forgetOffline(signedOut: SignedOut = null, stays = false):
   } catch {
     // No storage: nothing was kept.
   }
+  await forgetFiles(signedOut);
   await forgetReads(stays);
   // Pushes were the account's that left (Web Push, `push.ts`).
   await dropPush();

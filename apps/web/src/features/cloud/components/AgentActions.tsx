@@ -5,7 +5,7 @@ import {
   cloudAgentTitleSchema,
   type CloudAgentSummary,
 } from '@slider/shared';
-import { useDeleteCloudAgents, useRenameCloudAgent } from '@/lib/api';
+import { useChangeCloudAgent, useDeleteCloudAgent } from '@/lib/api';
 import { withCount } from '@/lib/format';
 import { useRenameField } from '@/hooks/use-rename-field';
 import { useAgentPicture } from '../hooks/useAgentPicture';
@@ -33,7 +33,7 @@ function DeleteAgentsDialog({
   onDeleted?: (() => void) | undefined;
 }) {
   const ui = useCloud();
-  const remove = useDeleteCloudAgents(ui.workspace.id);
+  const remove = useDeleteCloudAgent(ui.workspace.id);
   const single = agents.length === 1;
   return (
     <ConfirmDialog
@@ -67,11 +67,7 @@ function DeleteAgentsDialog({
       confirmIcon={TrashIcon}
       onConfirm={() => {
         onClose();
-        // Their tiles are gone at once, and this dialog with them: the promise still says a refusal
-        // (`mutate`'s own callbacks are dropped once their component is gone).
-        remove
-          .mutateAsync(agents.map((agent) => agent.id))
-          .catch((error: Error) => ui.notify(error.message, 'danger'));
+        for (const { id } of agents) remove.mutate({ id });
         onDeleted?.();
       }}
     />
@@ -134,15 +130,12 @@ export function AgentTitleInput({
   className?: string;
 }) {
   const ui = useCloud();
-  const rename = useRenameCloudAgent(ui.workspace.id);
+  const rename = useChangeCloudAgent(ui.workspace.id);
   const [title, setTitle] = useState(agent.title);
   const field = useRenameField(() => {
     const parsed = cloudAgentTitleSchema.safeParse({ title });
     if (!parsed.success || parsed.data.title === agent.title) return;
-    rename.mutate(
-      { agentId: agent.id, title: parsed.data.title },
-      { onError: (error) => ui.notify(error.message, 'danger') },
-    );
+    rename.mutate({ id: agent.id, title: parsed.data.title });
   }, onDone);
   return (
     <TitleInput

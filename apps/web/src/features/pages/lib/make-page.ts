@@ -1,7 +1,7 @@
 import { CLOUD_NOTES_FOLDER } from '@slider/shared';
 import { fileOfY, newLineId, seedFileY, toBase64 } from '@slider/shared/page';
 import * as Y from 'yjs';
-import { postPage } from '@/lib/api';
+import { postPage, untilSent } from '@/lib/api';
 import { api, ApiError, currentAccount } from '@/lib/api-client';
 import {
   dropKeptPage,
@@ -110,8 +110,9 @@ function elsewhere(make: PageToMake, error: unknown): PageToMake | null {
   if (!(error instanceof ApiError)) return null;
   const taken = error.status === 409 && error.code === 'cloud_conflict';
   if (!taken && error.status !== 403 && error.status !== 404) return null;
+  const { projectId: _, ...page } = make;
   const next: PageToMake = {
-    ...make,
+    ...page,
     areaId: taken ? make.areaId : null,
     parentId: null,
     path: CLOUD_NOTES_FOLDER,
@@ -185,6 +186,8 @@ async function bring(account: string, id: string, lineage: string, doc: Y.Doc): 
     const markdown = fileOfY(doc, [])
       .map((line) => line.text)
       .join('\n');
+    // The folder, area or project it goes into may have been made here as well: that one first.
+    await untilSent([make.parentId, make.areaId, make.projectId]);
     const { name } = await makeFile(account, id, make, markdown);
     // Named by hand, or anew since it was first sent (that answer may have got lost).
     const now = keptPage(account, id)?.make ?? make;

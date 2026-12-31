@@ -12,14 +12,11 @@ export function usePageCover(
   const setCover = useSetPageCover(ui.workspace.id);
   const cover = useCoverActions(!!card?.cover, (choice) => {
     if (!pageId) return;
-    setCover.mutate(
-      {
-        id: pageId,
-        file: choice && 'file' in choice ? choice.file : null,
-        ...(choice && 'preset' in choice && { preset: choice.preset }),
-      },
-      { onError: (error) => ui.notify(error.message, 'danger') },
-    );
+    setCover({
+      id: pageId,
+      file: choice && 'file' in choice ? choice.file : null,
+      ...(choice && 'preset' in choice && { preset: choice.preset }),
+    }).catch((error: Error) => ui.notify(error.message, 'danger'));
   });
   return { ...cover, actions: card?.canEdit ? cover.actions : [] };
 }

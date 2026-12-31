@@ -67,16 +67,7 @@ export function useMessageTodo(channelId: string, threadId?: string): MessageTod
           ...(threadId && threadId !== message.id && { threadId }),
         },
       };
-      mutate(
-        { todo, messageId: message.id },
-        {
-          onError: (error) =>
-            ui.notify(
-              t('Nicht als Aufgabe festgelegt: {{message}}', { message: error.message }),
-              'danger',
-            ),
-        },
-      );
+      mutate({ todo, messageId: message.id });
     },
     open,
   };

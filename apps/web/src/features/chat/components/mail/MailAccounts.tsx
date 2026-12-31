@@ -36,6 +36,7 @@ import {
   useMailboxCovers,
   useMailSignatures,
   useSyncMailAccount,
+  useChangeMailAccount,
   useUpdateMailAccount,
 } from '@/lib/api';
 import { ApiError } from '@/lib/api-client';
@@ -750,6 +751,7 @@ function MailboxBody({
   onDone: () => void;
 }) {
   const ui = useChat();
+  const change = useChangeMailAccount(ui.workspace.id);
   const signatures = useMailSignatures(ui.workspace.id).data ?? [];
   const rules = (useMailAutoRules(ui.workspace.id).data ?? []).filter(
     (rule) => rule.accountId === account.id,
@@ -790,23 +792,38 @@ function MailboxBody({
   const submit = (event: FormEvent) => {
     event.preventDefault();
     setError(null);
+    const called = {
+      id: account.id,
+      name: draft.name.trim(),
+      label: draft.label.trim(),
+      ...(draft.signatureId !== account.signatureId ? { signatureId: draft.signatureId } : {}),
+    };
+    const connection = {
+      address: draft.address.trim(),
+      username: draft.username.trim() || draft.address.trim(),
+      imapHost: draft.imapHost.trim(),
+      imapPort: Number(draft.imapPort) || 993,
+      imapSecure: draft.imapSecure,
+      smtpHost: draft.smtpHost.trim(),
+      smtpPort: Number(draft.smtpPort) || 465,
+      smtpSecure: draft.smtpSecure,
+    };
+    const connects =
+      byPassword &&
+      (!!draft.password ||
+        (Object.keys(connection) as (keyof typeof connection)[]).some(
+          (key) => connection[key] !== account[key],
+        ));
+    // Only what it is called: nothing to try with its servers.
+    if (!connects) {
+      change.mutate(called);
+      return onDone();
+    }
     update.mutate(
       {
-        id: account.id,
-        name: draft.name.trim(),
-        label: draft.label.trim(),
-        ...(draft.signatureId !== account.signatureId ? { signatureId: draft.signatureId } : {}),
-        ...(byPassword && {
-          address: draft.address.trim(),
-          username: draft.username.trim() || draft.address.trim(),
-          imapHost: draft.imapHost.trim(),
-          imapPort: Number(draft.imapPort) || 993,
-          imapSecure: draft.imapSecure,
-          smtpHost: draft.smtpHost.trim(),
-          smtpPort: Number(draft.smtpPort) || 465,
-          smtpSecure: draft.smtpSecure,
-          ...(draft.password ? { password: draft.password } : {}),
-        }),
+        ...called,
+        ...connection,
+        ...(draft.password ? { password: draft.password } : {}),
       },
       {
         // Saved: the details show it – no toast.
@@ -937,7 +954,7 @@ function MailboxBody({
             onChange={(id) =>
               editing
                 ? set('signatureId', id)
-                : update.mutate({ id: account.id, signatureId: id }, { onError: fail })
+                : change.mutate({ id: account.id, signatureId: id }, { onError: fail })
             }
           />
         </DetailRow>

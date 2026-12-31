@@ -28,7 +28,7 @@ export function ContactFields({
   phone: string | null;
   birthday: string | null;
 }) {
-  const { mutateAsync: update } = useUpdateMe();
+  const update = useUpdateMe();
   return (
     <SettingGroup
       id="kontakt"
@@ -44,7 +44,7 @@ export function ContactFields({
           placeholder={t('Nummer hinzufügen')}
           maxLength={USER_PHONE_MAX}
           check={(value) => problemOf(userPhoneSchema.safeParse(value))}
-          onSave={(value) => update({ phone: value || null })}
+          onSave={(value) => update.mutate({ phone: value || null })}
         />
       </SettingRow>
       <Birthday saved={birthday ?? ''} />
@@ -55,15 +55,14 @@ export function ContactFields({
 /** A day typed in its parts (`DateField`), kept as `2026-11-25`. */
 function Birthday({ saved }: { saved: string }) {
   const [draft, setDraft] = useState<string | null>(null);
-  const { mutate, error } = useUpdateMe();
+  const { mutate } = useUpdateMe();
   const value = draft ?? saved;
   const problem = problemOf(userBirthdaySchema.safeParse(value));
   const save = () => {
     if (draft === null || problem) return;
-    if (draft === saved) return setDraft(null);
-    mutate({ birthday: draft || null }, { onSuccess: () => setDraft(null) });
+    setDraft(null);
+    if (draft !== saved) mutate({ birthday: draft || null });
   };
-  const message = problem ?? error?.message ?? null;
   return (
     <SettingRow label={t('Geburtstag')}>
       <div className="flex min-w-0 items-center gap-2">
@@ -78,7 +77,7 @@ function Birthday({ saved }: { saved: string }) {
           aria-label={t('Geburtstag')}
           value={dayValue(value)}
           onChange={(day) => setDraft(day ? day.toString() : '')}
-          isInvalid={!!message}
+          isInvalid={!!problem}
           onBlur={save}
           onKeyDown={(event) => {
             if (event.key === 'Enter') save();
@@ -89,7 +88,7 @@ function Birthday({ saved }: { saved: string }) {
             <DateInput />
             <PencilSimpleIcon className="pointer-events-none size-4 text-muted-foreground" />
           </DateFieldGroup>
-          <FieldError>{message}</FieldError>
+          <FieldError>{problem}</FieldError>
         </DateField>
       </div>
     </SettingRow>

@@ -52,3 +52,14 @@ export function sendOutcome(error: unknown, tries = 1): SendOutcome {
 /** How long to wait before sending again after `attempts` failed tries: 1 s, 2 s, 4 s … 30 s. */
 export const retryDelay = (attempts: number) =>
   Math.min(30_000, 1000 * 2 ** Math.max(0, attempts - 1));
+
+/** Sends it now, or – the server out of reach – `wait`s with it. */
+export async function orWait<T>(send: () => Promise<T>, wait: () => Promise<T>): Promise<T> {
+  if (!navigator.onLine) return wait();
+  try {
+    return await send();
+  } catch (error) {
+    if (sendOutcome(error) !== 'unreachable') throw error;
+    return wait();
+  }
+}

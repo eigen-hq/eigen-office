@@ -102,23 +102,17 @@ export function useTodoTriage(): {
   const update = useUpdateTodo(ui.workspace.id);
   const refuse = useDeclineTodo(ui.workspace.id);
   const [asking, setAsking] = useState<readonly Todo[] | null>(null);
-  const fail = (error: Error) => ui.notify(error.message, 'danger');
   const asks = (todo: Todo) => declinedTo(todo, ui.userId) !== null;
-  const send = (todos: readonly Todo[], reason?: string) =>
-    Promise.all(
-      todos.map((todo) =>
-        refuse
-          .mutateAsync({ id: todo.id, userId: ui.userId, ...(asks(todo) && { reason }) })
-          .catch(fail),
-      ),
-    );
+  const send = (todos: readonly Todo[], reason?: string) => {
+    for (const todo of todos) refuse(todo, ui.userId, asks(todo) ? reason : undefined);
+  };
   return {
     accept: (todos) => {
-      for (const todo of todos) update.mutateAsync({ id: todo.id, change: TAKEN_IN }).catch(fail);
+      for (const todo of todos) update.mutate({ id: todo.id, change: TAKEN_IN });
     },
     decline: (todos) => {
       if (todos.some(asks)) setAsking(todos);
-      else void send(todos);
+      else send(todos);
     },
     asks,
     dialog: asking && (
@@ -127,7 +121,7 @@ export function useTodoTriage(): {
         onClose={() => setAsking(null)}
         onDecline={(reason) => {
           setAsking(null);
-          void send(asking, reason);
+          send(asking, reason);
         }}
       />
     ),

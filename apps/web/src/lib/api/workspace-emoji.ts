@@ -1,8 +1,18 @@
-import type { WorkspaceEmoji } from '@slider/shared';
-import { useMutation, useQuery, useQueryClient, type QueryClient } from '@tanstack/react-query';
-import { apiRequest } from '../api-client';
+import type { MeResponse, WorkspaceEmoji } from '@slider/shared';
+import { useQuery, useQueryClient, type QueryClient } from '@tanstack/react-query';
+import { api, apiRequest } from '../api-client';
+import { heldFileUrl } from '../kept-files';
 import { changeReactions, dropReactions } from './chat';
+import { queryKeys } from './keys';
 import { PICTURES_REFRESH_MS } from './pictures';
+import {
+  goneIsDone,
+  heldList,
+  keepUnsentFile,
+  unsentChange,
+  unsentFile,
+  useUnsent,
+} from './unsent';
 
 const workspaceEmojiKeys = {
   list: (workspaceId: string) => ['workspaces', workspaceId, 'emoji'] as const,
@@ -24,56 +34,93 @@ export const useWorkspaceEmoji = (workspaceId: string) =>
 const pathOf = (workspaceId: string, name: string) =>
   `/workspaces/${workspaceId}/emoji/${encodeURIComponent(name)}`;
 
+interface InWorkspace {
+  workspaceId: string;
+}
+const emojiLine = ({ workspaceId }: InWorkspace) => `workspace-emoji ${workspaceId}`;
+const settleEmoji = (queryClient: QueryClient, { workspaceId }: InWorkspace) =>
+  void emojiChanged(queryClient, workspaceId);
+const patchEmoji = (
+  queryClient: QueryClient,
+  { workspaceId }: InWorkspace,
+  change: (emojis: WorkspaceEmoji[]) => WorkspaceEmoji[],
+) => {
+  const emojis = heldList<WorkspaceEmoji>(queryClient, workspaceEmojiKeys.list(workspaceId));
+  if (emojis) queryClient.setQueryData(workspaceEmojiKeys.list(workspaceId), change(emojis));
+};
+
+const emojiAdd = unsentChange<InWorkspace, { name: string; fileId: string; by: string | null }>({
+  name: 'workspace-emoji-add',
+  over: ['workspaces'],
+  scope: emojiLine,
+  fileOf: ({ fileId }) => fileId,
+  send: async ({ id, args, input: { name, fileId } }) => {
+    const body = new FormData();
+    body.append('file', await unsentFile(fileId));
+    return apiRequest<void>(`${pathOf(args.workspaceId, name)}?id=${id}`, { method: 'PUT', body });
+  },
+  show: (queryClient, { args, input: { name, fileId, by } }) => {
+    const url = heldFileUrl(fileId);
+    if (!url) return;
+    patchEmoji(queryClient, args, (emojis) =>
+      emojis.some((each) => each.name === name || each.former?.includes(name))
+        ? emojis
+        : [...emojis, { name, url, by, canDelete: true }],
+    );
+  },
+  settle: settleEmoji,
+});
+
+/** A new one, there at once. Throws, in words, where its picture cannot wait to be sent. */
 export function useAddWorkspaceEmoji(workspaceId: string) {
   const queryClient = useQueryClient();
-  return useMutation({
-    mutationFn: ({ name, picture }: { name: string; picture: File }) => {
-      const body = new FormData();
-      body.append('file', picture);
-      return apiRequest<void>(pathOf(workspaceId, name), { method: 'PUT', body });
-    },
-    onSuccess: () => emojiChanged(queryClient, workspaceId),
-  });
+  const { mutate } = useUnsent(emojiAdd, { workspaceId });
+  return async (name: string, picture: File) => {
+    const fileId = crypto.randomUUID();
+    await keepUnsentFile(fileId, picture);
+    const by = queryClient.getQueryData<MeResponse>(queryKeys.me)?.user?.id ?? null;
+    mutate({ name, fileId, by });
+  };
 }
 
-/** Another name in the list at once, back on a refusal; its reactions go along. */
-export function useRenameWorkspaceEmoji(workspaceId: string) {
-  const queryClient = useQueryClient();
-  const queryKey = workspaceEmojiKeys.list(workspaceId);
-  return useMutation({
-    mutationFn: ({ name, next }: { name: string; next: string }) =>
-      apiRequest<void>(pathOf(workspaceId, name), { method: 'PATCH', body: { name: next } }),
-    onMutate: async ({ name, next }) => {
-      await queryClient.cancelQueries({ queryKey });
-      queryClient.setQueryData<WorkspaceEmoji[]>(queryKey, (before) =>
-        before?.map((emoji) =>
-          emoji.name === name
-            ? { ...emoji, name: next, former: [...(emoji.former ?? []), name] }
-            : emoji,
-        ),
-      );
-    },
-    // The conversations kept, too: the settings hear no live stream.
-    onSuccess: (_data, { name, next }) =>
-      changeReactions(queryClient, workspaceId, `:${name}:`, `:${next}:`),
-    onSettled: () => emojiChanged(queryClient, workspaceId),
-  });
-}
+const emojiRename = unsentChange<InWorkspace, { name: string; next: string }>({
+  name: 'workspace-emoji-rename',
+  over: ['workspaces'],
+  scope: emojiLine,
+  // Not there by that name: named anew the first time, the answer lost.
+  send: ({ args, input: { name, next } }) =>
+    goneIsDone(api.patch<void>(pathOf(args.workspaceId, name), { name: next })),
+  show: (queryClient, { args, input: { name, next } }) =>
+    patchEmoji(queryClient, args, (emojis) =>
+      emojis.map((emoji) =>
+        emoji.name === name
+          ? { ...emoji, name: next, former: [...(emoji.former ?? []), name] }
+          : emoji,
+      ),
+    ),
+  // The conversations kept, too: the settings hear no live stream.
+  placed: (queryClient, { args, input: { name, next } }) =>
+    changeReactions(queryClient, args.workspaceId, `:${name}:`, `:${next}:`),
+  settle: settleEmoji,
+});
 
-/** Gone from the list at once, back on a refusal. */
-export function useDeleteWorkspaceEmoji(workspaceId: string) {
-  const queryClient = useQueryClient();
-  const queryKey = workspaceEmojiKeys.list(workspaceId);
-  return useMutation({
-    mutationFn: (name: string) => apiRequest<void>(pathOf(workspaceId, name), { method: 'DELETE' }),
-    onMutate: async (name) => {
-      await queryClient.cancelQueries({ queryKey });
-      queryClient.setQueryData<WorkspaceEmoji[]>(queryKey, (before) =>
-        before?.filter((emoji) => emoji.name !== name),
-      );
-    },
-    // The conversations kept, too: the settings hear no live stream.
-    onSuccess: (_data, name) => dropReactions(queryClient, workspaceId, `:${name}:`),
-    onSettled: () => emojiChanged(queryClient, workspaceId),
-  });
-}
+/** Another name in the list at once; its reactions go along. */
+export const useRenameWorkspaceEmoji = (workspaceId: string) =>
+  useUnsent(emojiRename, { workspaceId });
+
+const emojiDelete = unsentChange<InWorkspace, { name: string }>({
+  name: 'workspace-emoji-delete',
+  over: ['workspaces'],
+  scope: emojiLine,
+  send: ({ args, input: { name } }) => goneIsDone(api.delete(pathOf(args.workspaceId, name))),
+  show: (queryClient, { args, input: { name } }) =>
+    patchEmoji(queryClient, args, (emojis) => emojis.filter((emoji) => emoji.name !== name)),
+  // The conversations kept, too: the settings hear no live stream.
+  placed: (queryClient, { args, input: { name } }) =>
+    dropReactions(queryClient, args.workspaceId, `:${name}:`),
+  settle: settleEmoji,
+});
+
+/** Gone from the list at once. */
+export const useDeleteWorkspaceEmoji = (workspaceId: string) =>
+  useUnsent(emojiDelete, { workspaceId });

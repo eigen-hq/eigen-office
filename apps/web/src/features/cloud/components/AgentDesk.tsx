@@ -197,7 +197,7 @@ function DeskItem({
   onShow: () => void;
 }) {
   const take = useTakeCloudAgentFile(workspaceId, agent.id);
-  const aside = useSetCloudAgentFileAside(workspaceId, agent.id);
+  const aside = useSetCloudAgentFileAside(workspaceId);
   const refused = (error: Error) => notify(error.message, 'danger');
   const waits = file.status === 'open';
   const gone = file.status === 'discarded' || file.kind === 'delete';
@@ -231,7 +231,7 @@ function DeskItem({
             aria-label={t('„{{name}}“ verwerfen', { name: file.name })}
             title={t('Verwerfen')}
             size={size}
-            onPress={() => aside.mutate({ file, aside: true }, { onError: refused })}
+            onPress={() => aside.mutate({ agentId: agent.id, file, aside: true })}
             variant="ghost"
           >
             <XIcon />
@@ -242,8 +242,7 @@ function DeskItem({
           aria-label={t('„{{name}}“ zurücknehmen', { name: file.name })}
           title={t('Zurücknehmen')}
           size={size}
-          isDisabled={aside.isPending}
-          onPress={() => aside.mutate({ file, aside: true }, { onError: refused })}
+          onPress={() => aside.mutate({ agentId: agent.id, file, aside: true })}
           variant="ghost"
         >
           <ArrowUUpLeftIcon />

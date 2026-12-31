@@ -1,7 +1,6 @@
 import type { ChatChannel } from '@slider/shared';
 import { useMarkChatChannel } from '@/lib/api';
 import { type MenuAction } from '@/components/action-menu';
-import type { ShowToast } from '@/lib/toast';
 import { EnvelopeSimpleIcon, EnvelopeIcon } from '@phosphor-icons/react';
 import { t } from '@/lib/i18n';
 
@@ -17,13 +16,10 @@ export const unreadAction = (isNew: boolean, mark: (unread: boolean) => void): M
  * The menu's „Als ungelesen markieren“ / „Als gelesen markieren“ for a conversation.
  * Open, it stays open and new (`useReadChatChannel`). No toast: the row shows it.
  */
-export function useUnreadAction(workspaceId: string, notify: ShowToast) {
+export function useUnreadAction(workspaceId: string) {
   const mark = useMarkChatChannel(workspaceId);
   return (channel: Pick<ChatChannel, 'id' | 'unread' | 'mentioned' | 'muted'>) =>
     unreadAction((channel.unread > 0 && !channel.muted) || channel.mentioned, (unread) =>
-      mark.mutate(
-        { id: channel.id, unread },
-        { onError: (error) => notify(error.message, 'danger') },
-      ),
+      mark(channel.id, unread),
     );
 }

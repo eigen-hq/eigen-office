@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { MAX_MAILBOX_LABEL, mailboxDefaultLabel, type MailAccount } from '@slider/shared';
-import { useRenameMailAccount } from '@/lib/api';
+import { useChangeMailAccount } from '@/lib/api';
 import { useRenameField } from '@/hooks/use-rename-field';
 import { useChat } from '../../hooks/useChat';
 import { TitleInput } from '@/components/ui/title-input';
@@ -25,7 +25,7 @@ export function MailboxNameInput({
   className?: string;
 }) {
   const ui = useChat();
-  const rename = useRenameMailAccount(ui.workspace.id);
+  const rename = useChangeMailAccount(ui.workspace.id);
   const [name, setName] = useState(account.label ?? shown);
   const field = useRenameField(() => {
     const trimmed = name.trim();

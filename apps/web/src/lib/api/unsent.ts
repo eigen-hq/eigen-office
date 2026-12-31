@@ -1,11 +1,16 @@
 import {
   useMutation,
   useQueryClient,
+  type MutateOptions,
   type QueryClient,
   type UseMutationOptions,
 } from '@tanstack/react-query';
+import { useCallback, useLayoutEffect, useRef } from 'react';
 import { ApiError, currentAccount } from '../api-client';
+import { pagesToMake } from '../kept-pages';
 import { dropUnsent, isKeptUnsent, keepUnsent, keptUnsent, type Unsent } from '../kept-unsent';
+import { dropFile, heldFile, keepFile, keptFile, sweepFiles } from '../kept-files';
+import { t } from '../i18n';
 import { retryDelay, sendOutcome } from '../outbox';
 import { showToast } from '../toast';
 
@@ -14,7 +19,9 @@ import { showToast } from '../toast';
  * send it, one after the other per `scope`, again and again while the server is out of reach; beside them
  * each one is kept in this browser until the server has it (`lib/kept-unsent.ts`) and goes on
  * after a reload (`restoreUnsent`). What waits is laid over what the server's lists say
- * (`waitingUnsent`), so an answer from before does not take it away.
+ * (`waitingUnsent`), so an answer from before does not take it away. What names something that is
+ * itself still on its way – a file in a folder just made, a message with its attachment – goes
+ * after it (`namedFirst`).
  */
 
 interface UnsentKind<Args, Input extends object, Answer> {
@@ -30,6 +37,8 @@ interface UnsentKind<Args, Input extends object, Answer> {
   sent: (queryClient: QueryClient, entry: Unsent<Args, Input>, answer: Answer) => void;
   /** The server's answer for good. */
   refused: (queryClient: QueryClient, entry: Unsent<Args, Input>, error: Error) => void;
+  /** The file it brings along, by what its bytes are kept under (`keepUnsentFile`). */
+  fileOf?: (input: Input) => string | undefined;
   /** Refused, it stays with why – until sent again or thrown away (`discardUnsent`). */
   keepsRefused?: boolean;
   /**
@@ -60,7 +69,7 @@ export const unsentChange = <Args, Input extends object, Answer = unknown>({
   undone,
   quiet,
   ...kind
-}: Pick<UnsentKind<Args, Input, Answer>, 'name' | 'scope' | 'idOf' | 'send' | 'show'> & {
+}: Pick<UnsentKind<Args, Input, Answer>, 'name' | 'scope' | 'idOf' | 'fileOf' | 'send' | 'show'> & {
   over: readonly string[];
   /** Puts the server's answer where it belongs. */
   placed?: (queryClient: QueryClient, entry: Unsent<Args, Input>, answer: Answer) => void;
@@ -68,8 +77,8 @@ export const unsentChange = <Args, Input extends object, Answer = unknown>({
   settle: (queryClient: QueryClient, args: Args) => void;
   /** Refused: takes back what `settle` does not ask for. */
   undone?: (queryClient: QueryClient, entry: Unsent<Args, Input>) => void;
-  /** Not done by hand: refused, nothing is said. */
-  quiet?: (input: Input) => boolean;
+  /** Not done by hand, or said by who asked for it: refused, nothing is said here. */
+  quiet?: (input: Input, id: string) => boolean;
 }) => {
   const line = kind.scope;
   return unsentKind<Args, Input, Answer>({
@@ -84,7 +93,7 @@ export const unsentChange = <Args, Input extends object, Answer = unknown>({
       if (!waits) settle(queryClient, entry.args);
     },
     refused: (queryClient, entry, error) => {
-      if (!quiet?.(entry.input)) showToast(error.message, 'danger');
+      if (!quiet?.(entry.input, entry.id)) showToast(error.message, 'danger');
       undone?.(queryClient, entry);
       settle(queryClient, entry.args);
     },
@@ -184,10 +193,82 @@ function keep(entry: Unsent) {
 
 /** Sent, or thrown away: not kept any more. */
 export function discardUnsent(id: string): void {
+  const entry = waiting.get(id);
   waiting.delete(id);
   failures.delete(id);
   const account = currentAccount();
   if (account) dropUnsent(account, id);
+  const file = entry && kinds.get(entry.kind)?.fileOf?.(entry.input as object);
+  if (account && file) dropFile(account, file);
+  through.get(id)?.forEach((go) => go());
+  through.delete(id);
+}
+
+/** Who waits for an entry to be gone: sent, refused, thrown away. */
+const through = new Map<string, (() => void)[]>();
+const untilThrough = (id: string) =>
+  new Promise<void>((resolve) => through.set(id, [...(through.get(id) ?? []), resolve]));
+
+const soon = () => new Promise((resolve) => setTimeout(resolve, 1000));
+
+/** Resolves once nothing on its way goes by one of these ids any more, here or in another tab. */
+export async function untilSent(ids: readonly (string | null | undefined)[]): Promise<void> {
+  const account = currentAccount();
+  const elsewhere = (id: string) =>
+    !waiting.has(id) &&
+    !!account &&
+    keptUnsent(account).some((entry) => entry.id === id && entry.refused === undefined);
+  for (const id of ids) {
+    if (!id) continue;
+    if (waiting.has(id) && waiting.get(id)?.refused === undefined) await untilThrough(id);
+    while (elsewhere(id)) await soon();
+  }
+}
+
+/** A page made here without a connection that it names: nothing can be done to that on the server yet. */
+const pageNamed = (input: object): string | undefined => {
+  const account = currentAccount();
+  const pages = account ? pagesToMake(account) : [];
+  if (pages.length === 0) return undefined;
+  const named = JSON.stringify(input);
+  return pages.find(({ id }) => named.includes(id))?.id;
+};
+
+/** What it names was made before it, in another line maybe, and is not there yet: that one first. */
+async function namedFirst(entry: Unsent): Promise<void> {
+  while (pageNamed(entry.input as object)) await soon();
+  const named = JSON.stringify([entry.args, entry.input]);
+  await untilSent(
+    [...waiting.values()]
+      .filter((each) => each.at < entry.at && named.includes(each.id))
+      .map((each) => each.id),
+  );
+}
+
+/**
+ * Keeps a file's bytes for the entry that brings it (`fileOf`): before the entry is made, for
+ * without them it is worth nothing. Throws, in words, where the browser has no room.
+ */
+export async function keepUnsentFile(id: string, file: File): Promise<void> {
+  const account = currentAccount();
+  try {
+    if (!account) throw new Error('Nobody is signed in');
+    await keepFile(account, id, file);
+  } catch {
+    throw new Error(
+      t('„{{name}}“ kann ohne Verbindung nicht warten: Im Browser ist kein Platz.', {
+        name: file.name,
+      }),
+    );
+  }
+}
+
+/** The file of an entry, for its `send`. */
+export async function unsentFile(id: string): Promise<File> {
+  const account = currentAccount();
+  const file = heldFile(id) ?? (account && (await keptFile(account, id)));
+  if (!file) throw new Error(t('Eine Datei ist nicht mehr da: Der Browser hat sie gelöscht.'));
+  return file;
 }
 
 /** Out of reach this long at most between two tries: the server back, it goes soon. */
@@ -197,13 +278,15 @@ function sending<Args, Input extends object, Answer>(
   queryClient: QueryClient,
   kind: UnsentKind<Args, Input, Answer>,
   args: Args,
+  /** What is done to a page not there yet waits in a line of its own: the page may be waiting for this one. */
+  page?: string,
 ): UseMutationOptions<Answer, Error, Input> {
   const entryOf = (input: Input) => entries.get(input) as Unsent<Args, Input>;
   return {
     // Its own key: TanStack hands one on its way the hook's new options otherwise.
     mutationKey: ['unsent', kind.name, kind.scope(args)],
-    scope: { id: `unsent ${kind.scope(args)}` },
-    // Without a connection it waits – as every other change does, only that one is not kept.
+    scope: { id: `unsent ${page ? `page:${page}` : kind.scope(args)}` },
+    // Without a connection it waits; every other change fails at once (`app/query-client.ts`).
     networkMode: 'online',
     onMutate: (input) => {
       const known = entries.get(input) as Unsent<Args, Input> | undefined;
@@ -224,6 +307,7 @@ function sending<Args, Input extends object, Answer>(
     },
     mutationFn: async (input) => {
       const entry = entryOf(input);
+      if (waiting.has(entry.id)) await namedFirst(entry);
       if (!waiting.has(entry.id)) throw new WithdrawnError();
       flying.add(entry.id);
       try {
@@ -265,13 +349,58 @@ function sending<Args, Input extends object, Answer>(
   };
 }
 
+/** Sends one of its kind from where no hook knew yet what it is about (`useUnsent`). */
+export const startUnsent = <Args, Input extends object, Answer>(
+  queryClient: QueryClient,
+  kind: UnsentKind<Args, Input, Answer>,
+  args: Args,
+  input: Input,
+): Promise<Answer> =>
+  queryClient
+    .getMutationCache()
+    .build(queryClient, sending(queryClient, kind, args, pageNamed(input)))
+    .execute(input);
+
 /** Sends one of its kind: shown at once, kept until the server has it. */
 export function useUnsent<Args, Input extends object, Answer>(
   kind: UnsentKind<Args, Input, Answer>,
   args: Args,
 ) {
   const queryClient = useQueryClient();
-  return useMutation(sending(queryClient, kind, args));
+  const mutation = useMutation(sending(queryClient, kind, args));
+  const latest = useRef(args);
+  useLayoutEffect(() => {
+    latest.current = args;
+  });
+  const { mutate: send, mutateAsync: sendAsync } = mutation;
+  /** Not in its scope's line: it names a page that is to be made first. */
+  const aside = useCallback(
+    (input: Input) => {
+      const page = pageNamed(input);
+      return page
+        ? queryClient
+            .getMutationCache()
+            .build(queryClient, sending(queryClient, kind, latest.current, page))
+            .execute(input)
+        : null;
+    },
+    [kind, queryClient],
+  );
+  type Then = MutateOptions<Answer, Error, Input>;
+  const mutateAsync = useCallback(
+    (input: Input, then?: Then): Promise<Answer> =>
+      aside(input) ?? (sendAsync as (input: Input, then?: Then) => Promise<Answer>)(input, then),
+    [aside, sendAsync],
+  );
+  const mutate = useCallback(
+    (input: Input, then?: Then): void => {
+      const waits = aside(input);
+      if (waits) waits.catch(() => {});
+      else (send as (input: Input, then?: Then) => void)(input, then);
+    },
+    [aside, send],
+  );
+  return { ...mutation, mutate, mutateAsync };
 }
 
 /** This page load. It sends its own; others take them once it is gone (`restoreUnsent`). */
@@ -303,7 +432,7 @@ function go(queryClient: QueryClient, entry: Unsent): void {
   entries.set(entry.input as object, entry);
   queryClient
     .getMutationCache()
-    .build(queryClient, sending(queryClient, kind, entry.args))
+    .build(queryClient, sending(queryClient, kind, entry.args, pageNamed(entry.input as object)))
     .execute(entry.input as object)
     .catch(() => {});
 }
@@ -313,7 +442,8 @@ export function sendUnsentAgain(queryClient: QueryClient, id: string): void {
   const entry = waiting.get(id);
   if (entry?.refused === undefined) return;
   const { refused: _, ...again } = entry;
-  go(queryClient, again);
+  // The latest: nothing of its line that names it may wait for it.
+  go(queryClient, { ...again, at: nextAt() });
 }
 
 const watched = new Set([TAB]);
@@ -325,9 +455,14 @@ const watched = new Set([TAB]);
  */
 export function restoreUnsent(queryClient: QueryClient, account: string): () => void {
   holdTab();
-  const take = (tab: string) => {
-    for (const entry of keptUnsent(account)) {
-      if (entry.tab !== tab) continue;
+  const take = async (tab: string) => {
+    const left = keptUnsent(account).filter((entry) => entry.tab === tab);
+    // At hand before anything is shown of them.
+    for (const { kind, input } of left) {
+      const file = kinds.get(kind)?.fileOf?.(input as object);
+      if (file) await keptFile(account, file);
+    }
+    for (const entry of left) {
       const kind = kinds.get(entry.kind);
       // Of a release long gone.
       if (!kind) {
@@ -348,10 +483,18 @@ export function restoreUnsent(queryClient: QueryClient, account: string): () => 
       watched.add(tab);
       // No locks (an insecure origin): taken at once – sent twice at worst, taken as one.
       if (navigator.locks) navigator.locks.request(lockOf(tab), () => take(tab)).catch(() => {});
-      else take(tab);
+      else void take(tab);
     }
   };
   look();
+  void sweepFiles(
+    account,
+    new Set(
+      keptUnsent(account).flatMap(
+        ({ kind, input }) => kinds.get(kind)?.fileOf?.(input as object) ?? [],
+      ),
+    ),
+  );
   window.addEventListener('storage', look);
   return () => window.removeEventListener('storage', look);
 }

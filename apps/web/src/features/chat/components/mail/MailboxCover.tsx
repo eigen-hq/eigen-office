@@ -51,14 +51,11 @@ export function useMailboxCoverActions(view: MailViewState): {
   const account = view.all ? null : view.account;
   const cover = useCoverActions(!!shown, (choice) => {
     if (!account) return;
-    set.mutate(
-      {
-        accountId: account.id,
-        file: choice && 'file' in choice ? choice.file : null,
-        ...(choice && 'preset' in choice && { preset: choice.preset }),
-      },
-      { onError: (error) => ui.notify(error.message, 'danger') },
-    );
+    set({
+      id: account.id,
+      file: choice && 'file' in choice ? choice.file : null,
+      ...(choice && 'preset' in choice && { preset: choice.preset }),
+    }).catch((error: Error) => ui.notify(error.message, 'danger'));
   });
   if (!account) return { actions: [], picker: null, preview: null };
   return cover;

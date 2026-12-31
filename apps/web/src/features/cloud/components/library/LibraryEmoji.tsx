@@ -112,11 +112,7 @@ export function LibraryEmoji({
                 setRenaming(null);
                 // Capitals and spaces are put right, not refused.
                 const next = emojiNameOf((typed ?? '').replace(/^:|:$/g, ''));
-                if (next && next !== emoji.name)
-                  rename.mutate(
-                    { name: emoji.name, next },
-                    { onError: (error) => ui.notify(error.message, 'danger') },
-                  );
+                if (next && next !== emoji.name) rename.mutate({ name: emoji.name, next });
               },
             },
           }),
@@ -150,7 +146,6 @@ export function LibraryEmoji({
           workspaceId={ui.workspace.id}
           emojis={deleting}
           onClose={() => setDeleting(null)}
-          onNotify={ui.notify}
         />
       )}
     </>

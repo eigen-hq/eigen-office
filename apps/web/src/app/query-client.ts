@@ -47,11 +47,13 @@ function signedOutHandler(getClient: () => QueryClient) {
 
 /** What is kept for offline, by the start of its key: what the pages show of the workspace. */
 const KEPT_READS = new Set([
+  'account',
   'call-records',
   'calendar',
   'chat',
   'chat-files',
   'cloud',
+  'mail',
   'people',
   'todo-activity',
   'todo-milestones',
@@ -187,6 +189,9 @@ export function createQueryClient(): QueryClient {
         networkMode: 'always',
         refetchOnReconnect: true,
       },
+      // Tried without a connection too: it fails at once and says so. Paused, it would look done,
+      // and be gone with the page. What can wait is kept (`lib/api/unsent.ts`).
+      mutations: { networkMode: 'always' },
     },
   });
   offline.watch();

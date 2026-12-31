@@ -154,14 +154,7 @@ export function NewAutoRuleButton({ accountId }: { accountId: string | undefined
   const [, setOpen] = useOpenRow();
   const target = (accountId && mailboxes.find((one) => one.id === accountId)) || mailboxes[0];
   if (!target) return null;
-  const make = (action: MailAutoAction) =>
-    add.mutate(
-      { accountId: target.id, action },
-      {
-        onSuccess: (made) => setOpen(made.id),
-        onError: (error) => ui.notify(error.message, 'danger'),
-      },
-    );
+  const make = (action: MailAutoAction) => setOpen(add({ accountId: target.id, action }));
   return (
     <ActionMenu
       label={t('Neue Regel')}
@@ -718,12 +711,10 @@ export function MailAutoRules({ accountId }: { accountId: string | undefined }) 
               labels={labels}
               coveredBy={mailAutoRuleCoveredBy(open, rules.data)}
               onSwitch={setOpen}
-              onDiscard={() =>
-                remove.mutate(open.id, {
-                  onSuccess: () => setOpen(null),
-                  onError: (error) => ui.notify(error.message, 'danger'),
-                })
-              }
+              onDiscard={() => {
+                remove.mutate({ id: open.id });
+                setOpen(null);
+              }}
               onClose={() => setOpen(null)}
               onDelete={() => setDeleting(open)}
             />
@@ -737,16 +728,11 @@ export function MailAutoRules({ accountId }: { accountId: string | undefined }) 
           description={`${labels.get(deleting.accountId) ?? ''} | ${mailAutoMatchLine(deleting)}`}
           confirmLabel={t('Löschen')}
           confirmIcon={TrashIcon}
-          pending={remove.isPending}
-          onConfirm={() =>
-            remove.mutate(deleting.id, {
-              onSuccess: () => {
-                if (deleting.id === openId) setOpen(null);
-                setDeleting(null);
-              },
-              onError: (error) => ui.notify(error.message, 'danger'),
-            })
-          }
+          onConfirm={() => {
+            remove.mutate({ id: deleting.id });
+            if (deleting.id === openId) setOpen(null);
+            setDeleting(null);
+          }}
         />
       )}
     </>

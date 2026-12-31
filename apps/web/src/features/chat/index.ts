@@ -6,6 +6,7 @@ export { ForwardDialog } from './components/ForwardDialog';
 export { LOG_UNDER_TABS, MessageList } from './components/MessageList';
 export { PinnedLines } from './components/PinnedLines';
 export { ReplyBar } from './components/ReplyQuote';
+export { quoteOf } from './lib/quote';
 export { agentFiles, ChatFiles } from './components/ChatFiles';
 export { useChatView } from './hooks/useChatView';
 export { useOwnCover } from './hooks/useOwnCover';

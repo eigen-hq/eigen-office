@@ -4,7 +4,7 @@ import {
   cloudAgentTitleSchema,
   type CloudAgentDetail,
 } from '@slider/shared';
-import { useRenameCloudAgent, type useCloudAgent } from '@/lib/api';
+import { useChangeCloudAgent, type useCloudAgent } from '@/lib/api';
 import { AgentAvatar, AgentWays, type useAgentPicture } from '@/features/cloud';
 import { closeOnFieldEscape } from '@/lib/dom';
 import { formatDateTime, formatRelativeTime } from '@/lib/format';
@@ -78,7 +78,7 @@ export function AgentBody({
 /** Its name, typed in the panel's head: kept on leaving it, an empty one goes back. */
 function AgentName({ agent }: { agent: CloudAgentDetail }) {
   const ui = useChat();
-  const rename = useRenameCloudAgent(ui.workspace.id);
+  const rename = useChangeCloudAgent(ui.workspace.id);
   const [title, setTitle] = useState(agent.title);
   // Changed elsewhere (its row, another tab): shown here as well.
   const [shown, setShown] = useState(agent.title);
@@ -89,10 +89,7 @@ function AgentName({ agent }: { agent: CloudAgentDetail }) {
   const keep = () => {
     const parsed = cloudAgentTitleSchema.safeParse({ title });
     if (!parsed.success || parsed.data.title === agent.title) return setTitle(agent.title);
-    // `mutateAsync`: Esc closes the panel with it, a refusal is still said.
-    rename
-      .mutateAsync({ agentId: agent.id, title: parsed.data.title })
-      .catch((error: Error) => ui.notify(error.message, 'danger'));
+    rename.mutate({ id: agent.id, title: parsed.data.title });
   };
   return (
     <PanelTitleInput

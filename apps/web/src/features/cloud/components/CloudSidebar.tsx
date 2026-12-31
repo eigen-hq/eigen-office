@@ -348,11 +348,7 @@ function PinRow({ pin, isCurrent }: { pin: CloudPin; isCurrent: boolean }) {
             {
               label: t('Lösen'),
               icon: <PushPinIcon />,
-              onSelect: () =>
-                unpin.mutate(
-                  { id: pin.id, pinned: false },
-                  { onError: (error) => ui.notify(error.message, 'danger') },
-                ),
+              onSelect: () => unpin({ id: pin.id, pinned: false }),
             },
           ]}
           at={menu.at}

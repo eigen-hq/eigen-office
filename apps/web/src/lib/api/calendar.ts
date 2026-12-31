@@ -1,12 +1,10 @@
 import type {
   Attachment,
   Calendar,
-  CalendarChange,
   CalendarConnection,
   CalendarEvent,
   CalendarEventChange,
   CalendarEventInput,
-  CalendarInput,
   EventScope,
   MeResponse,
 } from '@slider/shared';
@@ -22,7 +20,8 @@ import {
 import { api } from '../api-client';
 import type { Unsent } from '../kept-unsent';
 import { queryKeys } from './keys';
-import { mailKeys, useRenameAccount } from './mail';
+import { mailKeys } from './mail';
+import { unsentItems } from './unsent-items';
 import { changeUnsent, goneIsDone, unsentChange, useUnsent, waitingUnsent } from './unsent';
 
 /** Calendars (`services/calendars.ts`): the ones one sees, their events by range. */
@@ -151,13 +150,6 @@ export function useAddAccountCalendars(workspaceId: string) {
   });
 }
 
-/** Such a connection's own name, in the calendar's list and „Konten“. */
-export const useRenameCalendarConnection = (workspaceId: string) =>
-  useRenameAccount<CalendarConnection>(
-    [...calendarKeys.all(workspaceId), 'connections'],
-    (one) => one.accountId,
-  );
-
 function updateEvents(
   queryClient: QueryClient,
   workspaceId: string,
@@ -177,10 +169,45 @@ export function calendarChanged(queryClient: QueryClient, workspaceId: string) {
   void queryClient.invalidateQueries({ queryKey: calendarKeys.all(workspaceId) });
 }
 
+const calendarKinds = unsentItems<EventArgs, Calendar>({
+  name: 'calendar',
+  over: ['calendar'],
+  // With the events: one goes into a calendar made just before it.
+  scope: ({ workspaceId }) => `calendar ${workspaceId}`,
+  keyOf: ({ workspaceId }) => calendarKeys.calendars(workspaceId),
+  create: (_args, { id, parentId, name }) =>
+    api.post<Calendar>('/calendars', { id, parentId, name }),
+  change: (id, change) => api.patch(`/calendars/${id}`, change),
+  remove: (id) => api.delete(`/calendars/${id}`),
+  gone: (queryClient, { workspaceId }, id) => {
+    queryClient.setQueryData<Calendar[]>(calendarKeys.calendars(workspaceId), (list) =>
+      list?.filter((each) => each.parentId !== id),
+    );
+    updateEvents(queryClient, workspaceId, (list) => list.filter((each) => each.calendarId !== id));
+  },
+  settle: (queryClient, { workspaceId }) => void settle(queryClient, workspaceId)(),
+});
+
+/** One under another, there at once and kept until the server has it. */
 export function useCreateCalendar(workspaceId: string) {
+  const { mutate } = useUnsent(calendarKinds.added, { workspaceId });
+  return (parent: Calendar, name: string) =>
+    mutate({
+      ...parent,
+      id: crypto.randomUUID(),
+      parentId: parent.id,
+      name,
+      canManage: true,
+      canDelete: true,
+    });
+}
+
+/** One in a mail account: its provider makes it, so not without a connection. */
+export function useCreateMailCalendar(workspaceId: string) {
   const queryClient = useQueryClient();
   return useMutation({
-    mutationFn: (input: CalendarInput) => api.post<Calendar>('/calendars', input),
+    mutationFn: (input: { mailAccountId: string; name: string }) =>
+      api.post<Calendar>('/calendars', input),
     onSuccess: (calendar) =>
       queryClient.setQueryData<Calendar[]>(calendarKeys.calendars(workspaceId), (list) =>
         list && !list.some((each) => each.id === calendar.id) ? [...list, calendar] : list,
@@ -189,34 +216,12 @@ export function useCreateCalendar(workspaceId: string) {
   });
 }
 
-export function useUpdateCalendar(workspaceId: string) {
-  const queryClient = useQueryClient();
-  return useMutation({
-    mutationFn: ({ id, change }: { id: string; change: CalendarChange }) =>
-      api.patch<Calendar>(`/calendars/${id}`, change),
-    onMutate: ({ id, change }) =>
-      queryClient.setQueryData<Calendar[]>(calendarKeys.calendars(workspaceId), (list) =>
-        list?.map((each) => (each.id === id ? { ...each, ...change } : each)),
-      ),
-    onSettled: settle(queryClient, workspaceId),
-  });
-}
+/** Renamed or coloured. */
+export const useUpdateCalendar = (workspaceId: string) =>
+  useUnsent(calendarKinds.changed, { workspaceId });
 
-export function useDeleteCalendar(workspaceId: string) {
-  const queryClient = useQueryClient();
-  return useMutation({
-    mutationFn: (id: string) => api.delete(`/calendars/${id}`),
-    onMutate: (id) => {
-      queryClient.setQueryData<Calendar[]>(calendarKeys.calendars(workspaceId), (list) =>
-        list?.filter((each) => each.id !== id && each.parentId !== id),
-      );
-      updateEvents(queryClient, workspaceId, (list) =>
-        list.filter((each) => each.calendarId !== id),
-      );
-    },
-    onSettled: settle(queryClient, workspaceId),
-  });
-}
+export const useDeleteCalendar = (workspaceId: string) =>
+  useUnsent(calendarKinds.deleted, { workspaceId });
 
 interface EventArgs {
   workspaceId: string;

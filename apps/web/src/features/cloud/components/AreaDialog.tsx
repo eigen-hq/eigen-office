@@ -26,13 +26,11 @@ export function AreaDialog({
   const formId = useId();
   const update = useUpdateCloudArea(workspaceId);
   const [visibility, setVisibility] = useState<CloudAreaVisibility>(area.visibility);
-  const pending = update.isPending;
-  const error = update.error?.message;
 
   const submit = (event: FormEvent) => {
     event.preventDefault();
-    if (pending) return;
-    update.mutate({ id: area.id, visibility }, { onSuccess: onClose });
+    onClose();
+    update.mutate({ id: area.id, visibility });
   };
 
   return (
@@ -42,8 +40,6 @@ export function AreaDialog({
       tone="primary"
       confirmLabel={t('Sichern')}
       form={formId}
-      pending={pending}
-      error={error}
     >
       <form id={formId} onSubmit={submit} className="flex flex-col gap-4">
         {/* An Unterbereich: as the area above, for all, or for its people only. */}

@@ -12,18 +12,13 @@ import { t } from '@/lib/i18n';
  * 2026-12-28) – drawn as over the chat, changed on it. Each workspace has its own.
  */
 export function ProfileCover({ workspaceId, userId }: { workspaceId: string; userId: string }) {
-  const { cover, choices, picker, uploading } = useOwnCover(workspaceId, userId, showToast);
+  const { cover, choices, picker } = useOwnCover(workspaceId, userId, showToast);
   const hit = useSettingHit(t('Profil Titelbild Bild Kopf Chat Hintergrund'));
   return (
     <div data-setting-row={hit ? '' : undefined} className={cn(PAGE_ROW_INSET, !hit && 'hidden')}>
       <div className="relative isolate h-26 overflow-hidden rounded-lg">
         {cover && <CoverPicture cover={cover} />}
-        <PictureChange
-          label={t('Titelbild ändern')}
-          actions={choices}
-          busy={uploading}
-          className="rounded-lg"
-        />
+        <PictureChange label={t('Titelbild ändern')} actions={choices} className="rounded-lg" />
       </div>
       {picker}
     </div>

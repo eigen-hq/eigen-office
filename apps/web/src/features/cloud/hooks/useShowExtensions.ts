@@ -2,7 +2,7 @@ import { cloudExtension } from '@slider/shared';
 import { useMe } from '@/lib/api';
 
 /**
- * „Dateiendungen zeigen“ („Einstellungen“ › Dateien, set by `useSetShowExtensions`): whether a
+ * „Dateiendungen zeigen“ („Einstellungen“ › Dateien, set by `useUpdateMe`): whether a
  * file's name shows its ending – kept with the account, so it follows to every device. Off by
  * default: „Bericht“, not „Bericht.pdf“ (as on a Mac – the symbol beside it tells what it is).
  */

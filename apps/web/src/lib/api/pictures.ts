@@ -1,6 +1,8 @@
 import type { MePicture, PeoplePictures } from '@slider/shared';
-import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { useQuery, type QueryClient } from '@tanstack/react-query';
 import { apiRequest } from '../api-client';
+import { heldFileUrl } from '../kept-files';
+import { keepUnsentFile, unsentChange, unsentFile, useUnsent } from './unsent';
 
 /** One's own picture (Konto › Profil) and the pictures of the people and agents one sees. */
 const pictureKeys = {
@@ -36,50 +38,71 @@ const form = (picture: Blob) => {
   return body;
 };
 
-/** Keeps an uploaded picture as one's own – every avatar shows it then. */
-export function useSetPicture() {
-  const queryClient = useQueryClient();
-  return useMutation({
-    mutationFn: (picture: Blob) =>
-      apiRequest<MePicture>('/me/picture', { method: 'PUT', body: form(picture) }),
-    onSuccess: (picture) => {
-      queryClient.setQueryData(pictureKeys.own, picture);
-      void queryClient.invalidateQueries({ queryKey: pictureKeys.people });
-    },
-  });
-}
-
-/** Back to the picture seeded by the name. */
-export function useDeletePicture() {
-  const queryClient = useQueryClient();
-  return useMutation({
-    mutationFn: () => apiRequest<void>('/me/picture', { method: 'DELETE' }),
-    onSuccess: () => {
-      queryClient.setQueryData<MePicture>(pictureKeys.own, { url: null });
-      void queryClient.invalidateQueries({ queryKey: pictureKeys.people });
-    },
-  });
-}
-
-/** An agent's own picture – `null`: back to the one drawn by its id; every avatar follows at once. */
-export function useAgentPictureChange() {
-  const queryClient = useQueryClient();
-  return useMutation({
-    mutationFn: async ({ agentId, picture }: { agentId: string; picture: Blob | null }) => {
-      const path = `/cloud/agents/${agentId}/picture`;
-      if (picture)
-        return (await apiRequest<{ url: string }>(path, { method: 'PUT', body: form(picture) }))
-          .url;
+/**
+ * Whose picture (`id`: one's own account's, or an agent's) and which: a file kept till it is sent –
+ * none: back to the one drawn.
+ */
+type PictureSet = { id: string; agent: boolean; fileId?: string };
+const pictureChange = unsentChange<null, PictureSet, string | null>({
+  name: 'picture',
+  over: ['account', 'people'],
+  scope: () => 'pictures',
+  fileOf: ({ fileId }) => fileId,
+  send: async ({ input: { id, agent, fileId } }) => {
+    const path = agent ? `/cloud/agents/${id}/picture` : '/me/picture';
+    if (!fileId) {
       await apiRequest<void>(path, { method: 'DELETE' });
       return null;
-    },
-    onSuccess: async (url, { agentId }) => {
-      // One asked for before the change does not put the old one back.
-      await queryClient.cancelQueries({ queryKey: pictureKeys.people });
-      queryClient.setQueryData<PeoplePictures>(pictureKeys.people, (before = {}) => {
-        const { [agentId]: _old, ...others } = before;
-        return url ? { ...others, [agentId]: url } : others;
-      });
-    },
+    }
+    const body = form(await unsentFile(fileId));
+    return (await apiRequest<MePicture>(path, { method: 'PUT', body })).url;
+  },
+  show: (queryClient, { input }) => {
+    const url = input.fileId ? heldFileUrl(input.fileId) : null;
+    if (url || !input.fileId) placePicture(queryClient, input, url);
+  },
+  placed: (queryClient, { input }, url) => placePicture(queryClient, input, url),
+  settle: (queryClient) => {
+    void queryClient.invalidateQueries({ queryKey: pictureKeys.own });
+    void queryClient.invalidateQueries({ queryKey: pictureKeys.people });
+  },
+});
+
+/** Every avatar shows it. */
+function placePicture(
+  queryClient: QueryClient,
+  { id, agent }: PictureSet,
+  url: string | null,
+): void {
+  if (!agent) queryClient.setQueryData<MePicture>(pictureKeys.own, { url });
+  queryClient.setQueryData<PeoplePictures>(pictureKeys.people, (before) => {
+    if (!before || (before[id] ?? null) === url) return before;
+    const { [id]: _old, ...others } = before;
+    return url ? { ...others, [id]: url } : others;
   });
+}
+
+function usePictureChange() {
+  const { mutate } = useUnsent(pictureChange, null);
+  return async (whose: Omit<PictureSet, 'fileId'>, picture: Blob | null) => {
+    if (!picture) return mutate(whose);
+    const fileId = crypto.randomUUID();
+    await keepUnsentFile(fileId, new File([picture], 'bild.jpg', { type: picture.type }));
+    mutate({ ...whose, fileId });
+  };
+}
+
+/**
+ * One's own picture – `null`: back to the one seeded by the name; every avatar follows at once.
+ * Throws, in words, where it cannot wait to be sent.
+ */
+export function useSetPicture(userId: string) {
+  const change = usePictureChange();
+  return (picture: Blob | null) => change({ id: userId, agent: false }, picture);
+}
+
+/** An agent's own picture – `null`: back to the one drawn by its id; as {@link useSetPicture}. */
+export function useAgentPictureChange() {
+  const change = usePictureChange();
+  return (agentId: string, picture: Blob | null) => change({ id: agentId, agent: true }, picture);
 }

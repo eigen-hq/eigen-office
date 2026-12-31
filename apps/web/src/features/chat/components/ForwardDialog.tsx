@@ -1,7 +1,7 @@
 import { useState, type ReactNode } from 'react';
 import { searchFold, type AccountAuthor, type ChatChannel, type ChatMessage } from '@slider/shared';
 import { Autocomplete } from 'react-aria-components';
-import { useForwardChatMessage, useForwardMailToChat, useOpenChatDirect } from '@/lib/api';
+import { useForwardToChat, useOpenChatDirect } from '@/lib/api';
 import { UserAvatar } from '@/components/user-avatar';
 import { Dialog, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { InputGroup, InputGroupAddon, InputGroupInput } from '@/components/ui/input-group';
@@ -36,8 +36,7 @@ export function ForwardDialog({
   onClose: () => void;
 }) {
   const ui = useChat();
-  const forward = useForwardChatMessage();
-  const forwardMail = useForwardMailToChat();
+  const forward = useForwardToChat(ui.workspace.id, ui.me);
   const open = useOpenChatDirect(ui.workspace.id);
   const [query, setQuery] = useState('');
   const channels = allChannels(ui.home)
@@ -68,8 +67,11 @@ export function ForwardDialog({
     try {
       const channel =
         'channel' in target ? target.channel : await open.mutateAsync(target.person.id);
-      if (mail) await forwardMail.mutateAsync({ ...mail, channelId: channel.id, text });
-      else await forward.mutateAsync({ id: message.id, channelId: channel.id, text });
+      forward(channel.id, {
+        text,
+        attachments: message?.attachments ?? [],
+        forward: mail ?? { messageId: message.id },
+      });
     } catch (error) {
       ui.notify((error as Error).message, 'danger');
     }

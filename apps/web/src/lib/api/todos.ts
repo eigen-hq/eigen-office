@@ -7,7 +7,6 @@ import {
   staysWithOthers,
   type Attachment,
   type Author,
-  type CloudNode,
   type CloudPerson,
   type MilestoneChange,
   type MeResponse,
@@ -21,9 +20,9 @@ import {
   type TodoMilestone,
   type TodoProject,
 } from '@slider/shared';
-import { useCallback } from 'react';
 import { useMutation, useQuery, useQueryClient, type QueryClient } from '@tanstack/react-query';
-import { ApiError, api } from '../api-client';
+import { ApiError, api, currentAccount } from '../api-client';
+import { pagesToMake } from '../kept-pages';
 import { cloudKeys } from './cloud';
 import { cloudAgentKeys } from './cloud-agents';
 import { queryKeys } from './keys';
@@ -263,10 +262,34 @@ const layDeleted: Lay<readonly string[]> = (_queryClient, { input }, list) =>
     ? list.filter((each) => !input.includes(each.id))
     : list;
 
+/** One made of a message, as it will stand – one's own: in the overview alone. */
+type MessageTodoMade = { todo: Todo; messageId: string };
+const layFromMessage: Lay<MessageTodoMade> = (_queryClient, { input: { todo } }, list, areaId) =>
+  areaId !== null || list.some((each) => each.id === todo.id) ? list : [todo, ...list];
+
+/** Declined: whom it goes back to (`writer`), dropped (`null`), or left to the others on it. */
+type TodoDeclined = {
+  id: string;
+  userId: string;
+  reason?: string | undefined;
+  to: { writer: Author } | 'others' | null;
+};
+const layDeclined: Lay<TodoDeclined> = (_queryClient, { input: { id, userId, to } }, list) =>
+  list.map((each) => {
+    if (each.id !== id) return each;
+    if (to === 'others')
+      return { ...each, assignees: each.assignees.filter((one) => one.id !== userId) };
+    return to
+      ? { ...each, assignees: [to.writer] }
+      : { ...each, triage: false, status: 'canceled' as const };
+  });
+
 const LAYS: Record<string, Lay<never>> = {
   'todo-create': layCreated,
   'todo-update': layChanged,
   'todo-delete': layDeleted,
+  'todo-from-message': layFromMessage,
+  'todo-decline': layDeclined,
 };
 
 const unsentIn = (workspaceId: string) =>
@@ -418,29 +441,26 @@ const todoDelete = todoKind<readonly string[], void>(
 
 export const useCreateTodo = (workspaceId: string) => useUnsent(todoCreate, { workspaceId });
 
-/** „Als Aufgabe festlegen“: a chat's message as a to-do in one's „Eingang“ – there at once. */
-export function useMessageToTodo(workspaceId: string) {
-  const queryClient = useQueryClient();
-  /** In the overview, where one's own are; in its place once it is there already. */
-  const put = (todo: Todo) =>
-    eachList(queryClient, workspaceId, (list, areaId) =>
-      areaId !== null
-        ? list
-        : list.some((each) => each.id === todo.id)
-          ? list.map((each) => (each.id === todo.id ? todo : each))
-          : [todo, ...list],
-    );
-  return useMutation({
-    /** The to-do as it will stand, under an id of our own. */
-    mutationFn: ({ todo, messageId }: { todo: Todo; messageId: string }) =>
-      api.post<Todo>(`/chat/messages/${messageId}/todo`, { id: todo.id }),
-    onMutate: ({ todo }) => put(todo),
-    onSuccess: put,
-    onError: (_error, { todo }) =>
-      updateLists(queryClient, workspaceId, (list) => list.filter((each) => each.id !== todo.id)),
-    onSettled: settle(queryClient, workspaceId),
-  });
-}
+const todoFromMessage = todoKind<MessageTodoMade, Todo>(
+  'todo-from-message',
+  layFromMessage,
+  ({ input: { todo, messageId } }) =>
+    api.post<Todo>(`/chat/messages/${messageId}/todo`, { id: todo.id }),
+  (list, todo, areaId) =>
+    list.some((each) => each.id === todo.id)
+      ? list.map((each) => (each.id === todo.id ? todo : each))
+      : areaId === null
+        ? [todo, ...list]
+        : list,
+  ({ todo }) => todo.id,
+);
+
+/**
+ * „Als Aufgabe festlegen“: a message made a to-do of one's own – `todo`: as it will stand, under an
+ * id of our own; there at once, its title the server's once it has one.
+ */
+export const useMessageToTodo = (workspaceId: string) =>
+  useUnsent(todoFromMessage, { workspaceId });
 
 /** A change shows at once – status, priority, who, due date, words. */
 export const useUpdateTodo = (workspaceId: string) => useUnsent(todoUpdate, { workspaceId });
@@ -459,33 +479,28 @@ function peopleOf(
   return ids.flatMap((id) => [...before, ...people].find((one) => one.id === id) ?? []);
 }
 
+const todoDecline = todoKind<TodoDeclined, Todo>(
+  'todo-decline',
+  layDeclined,
+  ({ id, input }) => api.post<Todo>(`/todos/${input.id}/decline`, { id, reason: input.reason }),
+  (list, todo) => list.map((each) => (each.id === todo.id ? todo : each)),
+);
+
 /**
  * Declined out of the „Eingang“ (`declinedTo`): with the others who do it, with who wrote it, or
  * dropped, at once.
  */
 export function useDeclineTodo(workspaceId: string) {
-  const queryClient = useQueryClient();
-  return useMutation({
-    mutationFn: ({ id, reason }: { id: string; userId: string; reason?: string | undefined }) =>
-      api.post<Todo>(`/todos/${id}/decline`, { reason }),
-    onMutate: ({ id, userId }) =>
-      updateLists(queryClient, workspaceId, (list) =>
-        list.map((each) => {
-          if (each.id !== id) return each;
-          if (staysWithOthers(each, userId))
-            return { ...each, assignees: each.assignees.filter((one) => one.id !== userId) };
-          const writer = declinedTo(each, userId);
-          return writer
-            ? { ...each, assignees: [writer] }
-            : { ...each, triage: false, status: 'canceled' as const };
-        }),
-      ),
-    onSuccess: (todo) =>
-      updateLists(queryClient, workspaceId, (list) =>
-        list.map((each) => (each.id === todo.id ? todo : each)),
-      ),
-    onSettled: settle(queryClient, workspaceId),
-  });
+  const { mutate } = useUnsent(todoDecline, { workspaceId });
+  return (todo: Todo, userId: string, reason?: string) => {
+    const writer = declinedTo(todo, userId);
+    mutate({
+      id: todo.id,
+      userId,
+      reason,
+      to: staysWithOthers(todo, userId) ? 'others' : writer && { writer },
+    });
+  };
 }
 
 /** „Neuer Agent“: one of one's own named as the to-do, given it. */
@@ -751,13 +766,27 @@ function projectOf(queryClient: QueryClient, workspaceId: string, id: string | n
   return made && { id: id!, name: made.name };
 }
 
+/** With the pages made here that the server has no file of yet (`lib/kept-pages.ts`). */
+function withWaitingPages(projects: TodoProject[]): TodoProject[] {
+  const account = currentAccount();
+  const pages = account ? pagesToMake(account) : [];
+  if (!pages.some(({ make }) => make.projectId)) return projects;
+  return projects.map((project) => {
+    const page = pages.find(({ make, trash }) => !trash && make.projectId === project.id);
+    return page && !project.pageId ? { ...project, pageId: page.id } : project;
+  });
+}
+
 export function useProjects(workspaceId: string, areaId: string | null = null) {
   return useQuery({
     queryKey: projectKeys.list(workspaceId, areaId),
-    queryFn: () =>
-      api.get<TodoProject[]>(
-        `/workspaces/${workspaceId}/todo-projects${areaId ? `?area=${encodeURIComponent(areaId)}` : ''}`,
+    queryFn: async () =>
+      withWaitingPages(
+        await api.get<TodoProject[]>(
+          `/workspaces/${workspaceId}/todo-projects${areaId ? `?area=${encodeURIComponent(areaId)}` : ''}`,
+        ),
       ),
+    meta: { withWaiting: (data: unknown) => withWaitingPages(data as TodoProject[]) },
     staleTime: 30_000,
   });
 }
@@ -818,28 +847,16 @@ const projectUpdate = unsentChange<TodoArgs, { id: string; change: ProjectChange
 /** Renamed – at once, in its tab and on its to-dos. */
 export const useUpdateProject = (workspaceId: string) => useUnsent(projectUpdate, { workspaceId });
 
-/** Its „Übersicht“ made by the first words on it – the lists know its page at once. */
-export function useMakeProjectPage(workspaceId: string) {
-  const queryClient = useQueryClient();
-  return useCallback(
-    async (projectId: string, markdown: string) => {
-      const node = await api
-        .post<CloudNode>(`/todo-projects/${projectId}/page`, { markdown })
-        .catch((error: unknown) => {
-          // Someone made it meanwhile (409): theirs opens as the lists are read anew.
-          void queryClient.invalidateQueries({ queryKey: projectKeys.all(workspaceId) });
-          throw error;
-        });
-      updateProjects(queryClient, workspaceId, (list) =>
-        list.map((each) => (each.id === projectId ? { ...each, pageId: node.id } : each)),
-      );
-      // The pages' lists too („Notizen“ made with one's own first page).
-      void queryClient.invalidateQueries({ queryKey: cloudKeys.all(workspaceId) });
-      return node;
-    },
-    [workspaceId, queryClient],
+/** A project's „Übersicht“ was just made, or taken for it: its page opens. */
+export const setProjectPage = (
+  queryClient: QueryClient,
+  workspaceId: string,
+  projectId: string,
+  pageId: string,
+) =>
+  updateProjects(queryClient, workspaceId, (list) =>
+    list.map((each) => (each.id === projectId ? { ...each, pageId } : each)),
   );
-}
 
 const projectDelete = unsentChange<TodoArgs, { id: string }>({
   name: 'project-delete',

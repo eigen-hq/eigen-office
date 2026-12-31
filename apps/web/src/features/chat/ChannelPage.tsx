@@ -18,9 +18,8 @@ import {
   messagesOf,
   newPendingId,
   tellTypingInChat,
-  useDeleteChatChannel,
+  useDropChatChannel,
   useChangeChatMessage,
-  useLeaveChatGroup,
   useDiscardFailedSend,
   useFailedSends,
   usePostChatMessage,
@@ -203,11 +202,16 @@ export function Conversation({
     openChannel.current = channelId;
   }, [channelId]);
   const change = useChangeChatMessage(workspaceId, channelId, ui.me);
-  const update = useUpdateChatChannel(workspaceId, channelId);
-  const removeAgent = useRemoveChatAgent(workspaceId, channelId);
+  const update = useUpdateChatChannel(workspaceId);
+  const removeAgent = useRemoveChatAgent(workspaceId);
   const cloudAgents = useCloudAgents(workspaceId);
-  const deleteChannel = useDeleteChatChannel(workspaceId);
-  const leave = useLeaveChatGroup(workspaceId);
+  const dropChannel = useDropChatChannel(workspaceId);
+  // Gone from the side bar at once, so is its page.
+  const dropHere = (leave: boolean) => {
+    setAsking(null);
+    dropChannel.mutate({ id: channelId, leave });
+    void navigate(ui.homePath, { replace: true });
+  };
   const read = useReadChatChannel(workspaceId);
   // „Im Thread antworten“: the message's thread beside the page (`ThreadPanel`).
   const thread = useShownThread();
@@ -225,7 +229,7 @@ export function Conversation({
   const [renaming, setRenaming] = useState<'name' | 'topic' | null>(null);
   const [adding, setAdding] = useState(false);
   const muteAction = useMuteAction(workspaceId, ui.notify);
-  const unreadAction = useUnreadAction(workspaceId, ui.notify);
+  const unreadAction = useUnreadAction(workspaceId);
   const [asking, setAsking] = useState<Asking | null>(null);
   const [search, setSearch] = useState('');
   // No column beside the messages (the user, 2026-12-16): a direct chat's person opens beside the
@@ -344,9 +348,9 @@ export function Conversation({
       ui.me.id,
     ),
   );
-  const fail = (error: Error) => ui.notify(error.message, 'danger');
   // Gone from the head and the AI's column: no toast.
-  const dropAgent = (agent: ChatChannelAgent) => removeAgent.mutate(agent.id, { onError: fail });
+  const dropAgent = (agent: ChatChannelAgent) =>
+    removeAgent.mutate({ id: channelId, agentId: agent.id });
   // Not sent: it stays in the list with why, „Erneut senden“ or „Löschen“ – no toast.
   const send = (text: string, attachments: Attachment[]) => {
     post.mutate({
@@ -495,7 +499,7 @@ export function Conversation({
                   className="h-(--row-height)"
                   onDone={(value) => {
                     setRenaming(null);
-                    if (value !== null) update.mutate({ name: value }, { onError: fail });
+                    if (value !== null) update.mutate({ id: channelId, name: value });
                   }}
                 />
               ) : null}
@@ -507,7 +511,7 @@ export function Conversation({
                   max={MAX_CHAT_TOPIC}
                   onDone={(value) => {
                     setRenaming(null);
-                    if (value !== null) update.mutate({ topic: value }, { onError: fail });
+                    if (value !== null) update.mutate({ id: channelId, topic: value });
                   }}
                 />
               ) : (
@@ -552,12 +556,7 @@ export function Conversation({
         {drop.over && <FileDropHint />}
         {reads && channel.canWrite && <BarFiles files={attach} />}
         {tab === 'files' ? (
-          <ChatFiles
-            channelId={channelId}
-            workspaceId={workspaceId}
-            search={search}
-            notify={ui.notify}
-          />
+          <ChatFiles channelId={channelId} workspaceId={workspaceId} search={search} />
         ) : (
           <>
             <PinnedLines
@@ -678,17 +677,8 @@ export function Conversation({
             'Der Kanal und alles, was darin geschrieben wurde, verschwinden für alle.',
           )}
           confirmLabel={t('Löschen')}
-          pending={deleteChannel.isPending}
           onClose={() => setAsking(null)}
-          onConfirm={() =>
-            deleteChannel.mutate(channelId, {
-              onSuccess: () => {
-                setAsking(null);
-                void navigate(ui.homePath, { replace: true });
-              },
-              onError: fail,
-            })
-          }
+          onConfirm={() => dropHere(false)}
         />
       )}
       {asking?.kind === 'leave' && (
@@ -699,17 +689,8 @@ export function Conversation({
           )}
           confirmLabel={t('Verlassen')}
           confirmIcon={SignOutIcon}
-          pending={leave.isPending}
           onClose={() => setAsking(null)}
-          onConfirm={() =>
-            leave.mutate(channelId, {
-              onSuccess: () => {
-                setAsking(null);
-                void navigate(ui.homePath, { replace: true });
-              },
-              onError: fail,
-            })
-          }
+          onConfirm={() => dropHere(true)}
         />
       )}
     </section>

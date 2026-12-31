@@ -1,5 +1,6 @@
 import type {
-  ChatMessage,
+  CalendarConnection,
+  MailboxCover,
   MailboxCovers,
   LinkedMailAccount,
   MailAccount,
@@ -9,8 +10,6 @@ import type {
   MailPrepared,
   MailRule,
   MailRuleAdded,
-  MailRuleKind,
-  MailRuleMatch,
   MailSignature,
   MailAutoAction,
   MailAutoRule,
@@ -20,7 +19,13 @@ import type {
   MailThreadSummary,
   MailUpload,
 } from '@slider/shared';
-import { ALL_MAILBOXES, MAIL_OUTBOX, markupMailText, withSignature } from '@slider/shared';
+import {
+  ALL_MAILBOXES,
+  MAIL_AUTO_FIRST_REPLY,
+  MAIL_OUTBOX,
+  markupMailText,
+  withSignature,
+} from '@slider/shared';
 import { useCallback, useSyncExternalStore } from 'react';
 import {
   keepPreviousData,
@@ -32,15 +37,27 @@ import {
   type QueryClient,
 } from '@tanstack/react-query';
 import { api, apiRequest, uploadWithProgress } from '../api-client';
-import { sendCover } from './cloud';
+import {
+  coverFileOf,
+  keepCover,
+  sendCoverSet,
+  shownCover,
+  type CoverInput,
+  type CoverSet,
+} from './cloud';
+import { notAttached } from './attachments';
 import { showToast } from '../toast';
 import type { Unsent } from '../kept-unsent';
+import { unsentItems } from './unsent-items';
 import {
   discardUnsent,
   goneIsDone,
+  heldList,
   isWithdrawn,
+  keepUnsentFile,
   sendUnsentAgain,
   unsentChange,
+  unsentFile,
   unsentKind,
   useUnsent,
   waitingUnsent,
@@ -191,6 +208,8 @@ export const useMailSearch = (
 export const useMailSearchOnServer = (workspaceId: string) => {
   const queryClient = useQueryClient();
   return useMutation({
+    // Nobody asked for it by hand: without a connection it waits for one.
+    networkMode: 'online',
     mutationFn: ({ query, accountId }: { query: string; accountId: string }) =>
       api.post<void>(
         `/workspaces/${workspaceId}/mail/search?q=${encodeURIComponent(query)}${accountParam(accountId)}&in=all`,
@@ -207,6 +226,8 @@ export const useMailSearchOnServer = (workspaceId: string) => {
 export const useMailColumnsOnServer = (workspaceId: string) => {
   const queryClient = useQueryClient();
   return useMutation({
+    // As `useMailSearchOnServer`.
+    networkMode: 'online',
     mutationFn: ({
       accountId,
       folder,
@@ -431,19 +452,49 @@ export const useMailSignatures = (workspaceId: string) =>
     enabled: workspaceId !== '',
   });
 
-export const useAddMailSignature = (workspaceId: string) =>
-  useMailChange(workspaceId, (input: { name: string; text: string }) =>
-    api.post<MailSignature>(`/workspaces/${workspaceId}/mail/signatures`, input),
+const patchAccounts = (
+  queryClient: QueryClient,
+  workspaceId: string,
+  next: (account: MailAccount) => MailAccount,
+) =>
+  queryClient.setQueryData<MailAccount[]>(mailKeys.accounts(workspaceId), (list) =>
+    list?.map(next),
   );
+
+const ownThings = ({ workspaceId }: InMail) => `mail-own ${workspaceId}`;
+
+const signatureKinds = unsentItems<InMail, MailSignature>({
+  name: 'mail-signature',
+  over: ['chat'],
+  scope: ownThings,
+  keyOf: ({ workspaceId }) => mailKeys.signatures(workspaceId),
+  create: ({ workspaceId }, { id, name, text }) =>
+    api.post<MailSignature>(`/workspaces/${workspaceId}/mail/signatures`, { id, name, text }),
+  change: (id, patch) => api.patch(`/mail/signatures/${id}`, patch),
+  remove: (id) => api.delete(`/mail/signatures/${id}`),
+  gone: (queryClient, { workspaceId }, id) =>
+    void patchAccounts(queryClient, workspaceId, (account) =>
+      account.signatureId === id ? { ...account, signatureId: null, signature: null } : account,
+    ),
+  settle: (queryClient, { workspaceId }) => settleMail(queryClient, { workspaceId }),
+});
+
+/** A new one, there at once; its id. */
+export function useAddMailSignature(workspaceId: string) {
+  const { mutate } = useUnsent(signatureKinds.added, { workspaceId });
+  return (input: { name: string; text: string }): string => {
+    const id = crypto.randomUUID();
+    mutate({ id, ...input, mailboxes: [] });
+    return id;
+  };
+}
 
 /** Renamed or reworded – its words go into every mailbox that has it (the server). */
 export const useUpdateMailSignature = (workspaceId: string) =>
-  useMailChange(workspaceId, ({ id, ...patch }: { id: string; name?: string; text?: string }) =>
-    api.patch<MailSignature>(`/mail/signatures/${id}`, patch),
-  );
+  useUnsent(signatureKinds.changed, { workspaceId });
 
 export const useDeleteMailSignature = (workspaceId: string) =>
-  useMailChange(workspaceId, (id: string) => api.delete(`/mail/signatures/${id}`));
+  useUnsent(signatureKinds.deleted, { workspaceId });
 
 /** One's mailboxes' rules: answer a mail that comes in, pass it on. */
 export const useMailAutoRules = (workspaceId: string) =>
@@ -453,36 +504,47 @@ export const useMailAutoRules = (workspaceId: string) =>
     enabled: workspaceId !== '',
   });
 
-export const useAddMailAutoRule = (workspaceId: string) =>
-  useMailChange(workspaceId, (input: { accountId: string; action: MailAutoAction }) =>
-    api.post<MailAutoRule>(`/workspaces/${workspaceId}/mail/auto-rules`, input),
-  );
+const autoRuleKinds = unsentItems<InMail, MailAutoRule>({
+  name: 'mail-auto-rule',
+  over: ['chat'],
+  scope: ownThings,
+  keyOf: ({ workspaceId }) => mailKeys.autoRules(workspaceId),
+  create: ({ workspaceId }, { id, accountId, action }) =>
+    api.post<MailAutoRule>(`/workspaces/${workspaceId}/mail/auto-rules`, { id, accountId, action }),
+  change: (id, patch) => api.patch(`/mail/auto-rules/${id}`, patch),
+  remove: (id) => api.delete(`/mail/auto-rules/${id}`),
+  settle: (queryClient, { workspaceId }) =>
+    void queryClient.invalidateQueries({ queryKey: mailKeys.autoRules(workspaceId) }),
+});
+
+/** A new one as the server begins it, there at once; its id. */
+export function useAddMailAutoRule(workspaceId: string) {
+  const { mutate } = useUnsent(autoRuleKinds.added, { workspaceId });
+  return (input: { accountId: string; action: MailAutoAction }): string => {
+    const id = crypto.randomUUID();
+    mutate({
+      id,
+      ...input,
+      match: 'all',
+      value: '',
+      text: input.action === 'reply' ? MAIL_AUTO_FIRST_REPLY : '',
+      html: null,
+      to: '',
+      on: true,
+      startsAt: null,
+      endsAt: null,
+      againDays: 4,
+      createdAt: new Date().toISOString(),
+    });
+    return id;
+  };
+}
 
 export const useUpdateMailAutoRule = (workspaceId: string) =>
-  useMailChange(
-    workspaceId,
-    ({
-      id,
-      ...patch
-    }: { id: string } & Partial<
-      Pick<
-        MailAutoRule,
-        | 'accountId'
-        | 'match'
-        | 'value'
-        | 'text'
-        | 'html'
-        | 'to'
-        | 'on'
-        | 'startsAt'
-        | 'endsAt'
-        | 'againDays'
-      >
-    >) => api.patch<MailAutoRule>(`/mail/auto-rules/${id}`, patch),
-  );
+  useUnsent(autoRuleKinds.changed, { workspaceId });
 
 export const useDeleteMailAutoRule = (workspaceId: string) =>
-  useMailChange(workspaceId, (id: string) => api.delete(`/mail/auto-rules/${id}`));
+  useUnsent(autoRuleKinds.deleted, { workspaceId });
 
 export const useMailContacts = (workspaceId: string) =>
   useQuery({
@@ -492,88 +554,98 @@ export const useMailContacts = (workspaceId: string) =>
     staleTime: 60_000,
   });
 
-type ContactFields = Pick<MailContact, 'name' | 'address' | 'company' | 'phone' | 'note'>;
+const contactKinds = unsentItems<InMail, MailContact>({
+  name: 'mail-contact',
+  over: ['chat'],
+  scope: ownThings,
+  keyOf: ({ workspaceId }) => mailKeys.contacts(workspaceId),
+  create: ({ workspaceId }, contact) =>
+    api.post<MailContact>(`/workspaces/${workspaceId}/mail/contacts`, { ...contact }),
+  change: (id, patch) => api.patch(`/mail/contacts/${id}`, patch),
+  remove: (id) => api.delete(`/mail/contacts/${id}`),
+  settle: (queryClient, { workspaceId }) =>
+    void queryClient.invalidateQueries({ queryKey: mailKeys.contacts(workspaceId) }),
+});
 
-/** Kept at once in the list (no spinner); the server's answer replaces it, a refusal undoes it. */
-function useContactChange<T, R>(
-  workspaceId: string,
-  send: (input: T) => Promise<R>,
-  shown: (list: MailContact[], input: T) => MailContact[],
-) {
+/** Kept, there at once; its id – the address one has already: that one's. */
+export function useAddMailContact(workspaceId: string) {
   const queryClient = useQueryClient();
-  const key = mailKeys.contacts(workspaceId);
-  return useMutation({
-    mutationFn: send,
-    onMutate: async (input: T) => {
-      await queryClient.cancelQueries({ queryKey: key });
-      const before = queryClient.getQueryData<MailContact[]>(key);
-      if (before) queryClient.setQueryData(key, shown(before, input));
-      return { before };
-    },
-    onError: (_error, _input, context) => {
-      if (context?.before) queryClient.setQueryData(key, context.before);
-    },
-    onSettled: () => queryClient.invalidateQueries({ queryKey: key }),
-  });
+  const { mutate } = useUnsent(contactKinds.added, { workspaceId });
+  return (input: { name: string; address: string }): string => {
+    const has = queryClient
+      .getQueryData<MailContact[]>(mailKeys.contacts(workspaceId))
+      ?.find((each) => each.address.toLowerCase() === input.address.toLowerCase());
+    if (has) return has.id;
+    const id = crypto.randomUUID();
+    mutate({ id, company: '', phone: '', note: '', ...input });
+    return id;
+  };
 }
 
-/** Kept – the address one has already: that one (the server). */
-export const useAddMailContact = (workspaceId: string) =>
-  useContactChange(
-    workspaceId,
-    (input: Partial<ContactFields> & { address: string }) =>
-      api.post<MailContact>(`/workspaces/${workspaceId}/mail/contacts`, { name: '', ...input }),
-    (list) => list,
-  );
-
 export const useUpdateMailContact = (workspaceId: string) =>
-  useContactChange(
-    workspaceId,
-    ({ id, ...patch }: Partial<ContactFields> & { id: string }) =>
-      api.patch<MailContact>(`/mail/contacts/${id}`, patch),
-    (list, { id, ...patch }) => list.map((each) => (each.id === id ? { ...each, ...patch } : each)),
-  );
+  useUnsent(contactKinds.changed, { workspaceId });
 
 export const useDeleteMailContact = (workspaceId: string) =>
-  useContactChange(
-    workspaceId,
-    (id: string) => api.delete(`/mail/contacts/${id}`),
-    (list, id) => list.filter((each) => each.id !== id),
-  );
+  useUnsent(contactKinds.deleted, { workspaceId });
 
+/** Its servers or password: tried before they are kept, never waiting in this browser. */
 export const useUpdateMailAccount = (workspaceId: string) =>
   useMailChange(workspaceId, ({ id, ...input }: Partial<MailAccountInput> & { id: string }) =>
     api.patch<MailAccount>(`/mail/accounts/${id}`, input),
   );
 
-/**
- * An account's own name (`label`, empty: its default), in the list kept at `key` at once – a
- * refusal puts the old one back.
- */
-export function useRenameAccount<T extends { label: string | null }>(
-  key: readonly string[],
-  idOf: (one: T) => string,
-) {
-  const queryClient = useQueryClient();
-  return useMutation({
-    mutationFn: ({ id, label }: { id: string; label: string }) =>
-      api.patch<void>(`/mail/accounts/${id}`, { label }),
-    onMutate: async ({ id, label }) => {
-      await queryClient.cancelQueries({ queryKey: key });
-      const before = queryClient.getQueryData<T[]>(key);
-      queryClient.setQueryData<T[]>(key, (now) =>
-        now?.map((one) => (idOf(one) === id ? { ...one, label: label.trim() || null } : one)),
-      );
-      return { before };
-    },
-    onError: (_error, _input, context) => queryClient.setQueryData(key, context?.before),
-    onSettled: () => queryClient.invalidateQueries({ queryKey: key }),
-  });
+interface AccountChange {
+  id: string;
+  /** What its person calls it – empty: its default. */
+  label?: string;
+  /** The name its mails go out under. */
+  name?: string;
+  signatureId?: string | null;
 }
+const accountChange = unsentChange<InMail, AccountChange>({
+  name: 'mail-account-change',
+  over: ['chat', 'calendar'],
+  scope: ownThings,
+  send: ({ input: { id, ...patch } }) => api.patch<void>(`/mail/accounts/${id}`, patch),
+  show: (queryClient, { args: { workspaceId }, input: { id, label, name, signatureId } }) => {
+    const called = label === undefined ? undefined : label.trim() || null;
+    const signatures = queryClient.getQueryData<MailSignature[]>(mailKeys.signatures(workspaceId));
+    patchAccounts(queryClient, workspaceId, (account) =>
+      account.id === id
+        ? {
+            ...account,
+            ...(called !== undefined && { label: called }),
+            ...(name !== undefined && { name: name.trim() || account.address }),
+            ...(signatureId !== undefined && {
+              signatureId,
+              signature: signatures?.find((each) => each.id === signatureId)?.text || null,
+            }),
+          }
+        : account,
+    );
+    // The same account's calendars, called the same.
+    if (called !== undefined)
+      queryClient.setQueryData<CalendarConnection[]>(
+        ['calendar', workspaceId, 'connections'],
+        (list) => list?.map((one) => (one.accountId === id ? { ...one, label: called } : one)),
+      );
+    if (signatureId !== undefined)
+      queryClient.setQueryData<MailSignature[]>(mailKeys.signatures(workspaceId), (list) =>
+        list?.map((each) => {
+          const mailboxes = each.mailboxes.filter((one) => one !== id);
+          return { ...each, mailboxes: each.id === signatureId ? [...mailboxes, id] : mailboxes };
+        }),
+      );
+  },
+  settle: (queryClient, { workspaceId }) => {
+    settleMail(queryClient, { workspaceId });
+    void queryClient.invalidateQueries({ queryKey: ['calendar', workspaceId, 'connections'] });
+  },
+});
 
-/** A mailbox's, in every list of them. */
-export const useRenameMailAccount = (workspaceId: string) =>
-  useRenameAccount<MailAccount>(mailKeys.accounts(workspaceId), (one) => one.id);
+/** A mailbox's names and signature, in every list at once – a refusal puts the old ones back. */
+export const useChangeMailAccount = (workspaceId: string) =>
+  useUnsent(accountChange, { workspaceId });
 
 /** Removes a mailbox („Entfernen“ in Post) – its calendars, if on, stay in the calendar. */
 export function useDeleteMailAccount(workspaceId: string) {
@@ -621,21 +693,18 @@ export const useMailSync = (shown = true) =>
     enabled: (query) => shown || !query.state.data,
   });
 
-/** Set at once (optimistic); refused, back as it was. */
-export function useSetMailSync() {
-  const queryClient = useQueryClient();
-  return useMutation({
-    mutationFn: (minutes: MailSync['minutes']) => api.put<MailSync>('/mail/sync', { minutes }),
-    onMutate: async (minutes) => {
-      await queryClient.cancelQueries({ queryKey: mailSyncKey });
-      const before = queryClient.getQueryData<MailSync>(mailSyncKey);
-      queryClient.setQueryData<MailSync>(mailSyncKey, { minutes });
-      return { before };
-    },
-    onError: (_error, _minutes, context) => queryClient.setQueryData(mailSyncKey, context?.before),
-    onSuccess: (now) => queryClient.setQueryData(mailSyncKey, now),
-  });
-}
+const mailSync = unsentChange<null, MailSync, MailSync>({
+  name: 'mail-sync',
+  over: ['mail'],
+  scope: () => 'mail-sync',
+  send: ({ input: { minutes } }) => api.put<MailSync>('/mail/sync', { minutes }),
+  show: (queryClient, { input }) => queryClient.setQueryData<MailSync>(mailSyncKey, input),
+  placed: (queryClient, _entry, now) => queryClient.setQueryData(mailSyncKey, now),
+  settle: (queryClient) => void queryClient.invalidateQueries({ queryKey: mailSyncKey }),
+});
+
+/** Set at once; refused, back as it was. */
+export const useSetMailSync = () => useUnsent(mailSync, null);
 
 export const useSyncMailAccount = (workspaceId: string) =>
   useMailChange(workspaceId, (id: string) =>
@@ -1319,31 +1388,20 @@ export function useTakeBackMail(workspaceId: string) {
         method: 'DELETE',
       });
     },
-    networkMode: 'always',
-    onMutate: ({ threadId, messageId }) =>
-      queryClient.setQueryData<MailThread>(mailKeys.thread(workspaceId, threadId), (thread) =>
+    onMutate: ({ threadId, messageId }) => {
+      const key = mailKeys.thread(workspaceId, threadId);
+      const before = queryClient.getQueryData<MailThread>(key);
+      queryClient.setQueryData<MailThread>(key, (thread) =>
         thread
           ? { ...thread, messages: thread.messages.filter((each) => each.id !== messageId) }
           : thread,
-      ),
+      );
+      return () => queryClient.setQueryData(key, before);
+    },
+    onError: (_error, _mail, undo) => undo?.(),
     onSettled: () => queryClient.invalidateQueries({ queryKey: mailKeys.all(workspaceId) }),
   });
 }
-
-/** „Weiterleiten“ › „Per Chat“: a mail into a conversation, by its words; its files go along. */
-export const useForwardMailToChat = () =>
-  useMutation({
-    mutationFn: ({
-      threadId,
-      messageId,
-      ...input
-    }: {
-      threadId: string;
-      messageId: string;
-      channelId: string;
-      text: string;
-    }) => api.post<ChatMessage>(`/mail/threads/${threadId}/messages/${messageId}/chat`, input),
-  });
 
 /** A mail that did not go: out again right away – on its way at once. */
 export function useSendMailAgain(workspaceId: string) {
@@ -1354,9 +1412,10 @@ export function useSendMailAgain(workspaceId: string) {
       if (waits) return sendUnsentAgain(queryClient, waits.id);
       return api.post<void>(`/mail/threads/${threadId}/messages/${messageId}/outbox/retry`);
     },
-    networkMode: 'always',
-    onMutate: ({ threadId, messageId }) =>
-      queryClient.setQueryData<MailThread>(mailKeys.thread(workspaceId, threadId), (thread) =>
+    onMutate: ({ threadId, messageId }) => {
+      const key = mailKeys.thread(workspaceId, threadId);
+      const before = queryClient.getQueryData<MailThread>(key);
+      queryClient.setQueryData<MailThread>(key, (thread) =>
         thread
           ? {
               ...thread,
@@ -1367,23 +1426,68 @@ export function useSendMailAgain(workspaceId: string) {
               ),
             }
           : thread,
-      ),
+      );
+      return () => queryClient.setQueryData(key, before);
+    },
+    onError: (_error, _mail, undo) => undo?.(),
     onSettled: () => queryClient.invalidateQueries({ queryKey: mailKeys.all(workspaceId) }),
   });
 }
 
-/** Puts a file on a mail being written from this mailbox – `onProgress` from 0 to 1. */
+/**
+ * Puts a file on a mail being written from this mailbox – `onProgress` from 0 to 1. `id`: its own,
+ * as an attachment's (`uploadAttachment`).
+ */
 export const uploadMailFile = (
   accountId: string,
+  id: string,
   file: File,
   onProgress: (fraction: number) => void,
   signal?: AbortSignal,
 ) =>
-  uploadWithProgress<MailUpload>(`/mail/accounts/${accountId}/uploads`, file, onProgress, signal);
+  uploadWithProgress<MailUpload>(
+    `/mail/accounts/${accountId}/uploads?id=${id}`,
+    file,
+    onProgress,
+    signal,
+  );
+
+/** One put on with the server out of reach: the mail waits for it (`useKeepAttachment`). */
+const mailFileKept = unsentChange<{ accountId: string }, MailUpload, MailUpload>({
+  name: 'mail-upload',
+  over: [],
+  scope: () => 'attachments',
+  idOf: ({ id }) => id,
+  fileOf: ({ id }) => id,
+  send: async ({ args: { accountId }, input: { id, name } }) => {
+    const file = await unsentFile(id);
+    return uploadMailFile(accountId, id, file, () => {}).catch((error: unknown) => {
+      throw notAttached(name, error);
+    });
+  },
+  show: () => {},
+  settle: () => {},
+});
+
+export function useKeepMailFile(accountId: string) {
+  const { mutate } = useUnsent(mailFileKept, { accountId });
+  return useCallback(
+    async (id: string, file: File): Promise<MailUpload> => {
+      await keepUnsentFile(id, file);
+      const type = file.type || 'application/octet-stream';
+      const upload = { id, name: file.name || t('Datei'), type, size: file.size };
+      mutate({ ...upload });
+      return upload;
+    },
+    [mutate],
+  );
+}
 
 /** Takes a file off a mail being written – gone on the server too (never awaited by the field). */
 export const dropMailUpload = (uploadId: string) =>
-  apiRequest<void>(`/mail/uploads/${uploadId}`, { method: 'DELETE' }).catch(() => undefined);
+  withdrawUnsent(uploadId)
+    ? Promise.resolve()
+    : apiRequest<void>(`/mail/uploads/${uploadId}`, { method: 'DELETE' }).catch(() => undefined);
 
 export const useMailRules = (workspaceId: string) =>
   useQuery({
@@ -1391,77 +1495,106 @@ export const useMailRules = (workspaceId: string) =>
     queryFn: () => api.get<MailRule[]>(`/workspaces/${workspaceId}/mail/rules`),
   });
 
+interface RuleSet extends Omit<MailRule, 'createdAt'> {
+  threadId: string;
+}
+const ruleAdded = unsentChange<InMail, RuleSet, MailRuleAdded>({
+  name: 'mail-rule-add',
+  over: ['chat'],
+  scope: moveLine,
+  idOf: ({ id }) => id,
+  send: ({ input: { threadId, id, kind, match } }) =>
+    api.post<MailRuleAdded>(`/mail/threads/${threadId}/rule`, { id, kind, match }),
+  show: (queryClient, { at, args: { workspaceId }, input: { threadId: _, ...rule } }) => {
+    const { kind, match, value } = rule;
+    const key = mailKeys.rules(workspaceId);
+    const list = heldList<MailRule>(queryClient, key);
+    if (list)
+      queryClient.setQueryData<MailRule[]>(key, [
+        { ...rule, createdAt: new Date(at).toISOString() },
+        ...list.filter((each) => each.match !== match || each.value !== value),
+      ]);
+    // Its sender's conversations: blocked to „Spam“, trusted out of it.
+    const spam = kind === 'block';
+    const its = ({ ruleSender }: MailThreadSummary) =>
+      (match === 'domain' ? ruleSender?.domain : ruleSender?.address)?.toLowerCase() === value;
+    updateMailLists(queryClient, workspaceId, (rows) =>
+      rows.map((row) => (its(row) ? { ...row, spam, spamBy: 'rule' as const } : row)),
+    );
+  },
+  settle: settleMail,
+});
+
 /**
- * A rule for the sender of a conversation's latest mail: the server places its conversations
- * (blocked to spam, trusted out of it), the lists follow.
+ * A rule for the sender of a conversation's latest mail (`value`: that address or its domain): its
+ * conversations move at once (blocked to spam, trusted out of it).
  */
-export const useAddMailRule = (workspaceId: string) =>
-  useMailChange(
-    workspaceId,
-    ({ threadId, ...rule }: { threadId: string; kind: MailRuleKind; match: MailRuleMatch }) =>
-      api.post<MailRuleAdded>(`/mail/threads/${threadId}/rule`, rule),
-  );
+export function useAddMailRule(workspaceId: string) {
+  const { mutate } = useUnsent(ruleAdded, { workspaceId });
+  return {
+    mutate: (rule: Omit<RuleSet, 'id'>, options?: Parameters<typeof mutate>[1]) =>
+      mutate({ ...rule, id: crypto.randomUUID(), value: rule.value.toLowerCase() }, options),
+  };
+}
+
+interface SenderLabel {
+  threadId: string;
+  messageId?: string | undefined;
+  address: string;
+  label: string | null;
+}
+const senderLabel = unsentChange<InMail, SenderLabel>({
+  name: 'mail-label',
+  over: ['chat'],
+  scope: ({ workspaceId }) => `mail-labels ${workspaceId}`,
+  send: ({ input: { threadId, label, messageId } }) =>
+    api.put(`/mail/threads/${threadId}/label`, { label, messageId }),
+  show: (queryClient, { args: { workspaceId }, input: { address, label } }) => {
+    const its = (one: string | undefined) => one?.toLowerCase() === address.toLowerCase();
+    // Back to the rules: what they say comes with the list's next fetch.
+    const set = label ? { label, labelSet: true } : { labelSet: false };
+    updateMailLists(queryClient, workspaceId, (list) =>
+      list.map((one) =>
+        its(one.messageId ? one.person.address : one.ruleSender?.address)
+          ? { ...one, ...set }
+          : one,
+      ),
+    );
+    // The open conversations' mails of that sender too (the open mail's menu).
+    queryClient.setQueriesData<MailThread>(
+      { queryKey: mailKeys.openThreads(workspaceId) },
+      (thread) =>
+        thread && {
+          ...thread,
+          messages: thread.messages.map((one) =>
+            !one.outgoing && its(one.from.address) ? { ...one, ...set } : one,
+          ),
+        },
+    );
+  },
+  settle: settleMail,
+});
 
 /**
  * A sender's label set („Label“ in a row's menu): every row of that sender shows it at once;
- * `null` hands it back to the rules (what they say comes with the list's next fetch).
+ * `null` hands it back to the rules.
  */
-export function useSetSenderLabel(workspaceId: string) {
-  const queryClient = useQueryClient();
-  return useMutation({
-    mutationFn: ({
-      threadId,
-      messageId,
-      label,
-    }: {
-      threadId: string;
-      messageId?: string | undefined;
-      address: string;
-      label: string | null;
-    }) =>
-      api.put<{ label: string | null }>(`/mail/threads/${threadId}/label`, { label, messageId }),
-    onMutate: ({ address, label }) => {
-      if (label)
-        updateMailLists(queryClient, workspaceId, (list) =>
-          list.map((one) =>
-            (one.messageId ? one.person.address : one.ruleSender?.address)?.toLowerCase() ===
-            address.toLowerCase()
-              ? { ...one, label, labelSet: true }
-              : one,
-          ),
-        );
-      // The open conversations' mails of that sender too (the open mail's menu).
-      if (label)
-        queryClient.setQueriesData<MailThread>(
-          { queryKey: [...mailKeys.all(workspaceId), 'thread'] },
-          (thread) =>
-            thread && {
-              ...thread,
-              messages: thread.messages.map((one) =>
-                !one.outgoing && one.from.address.toLowerCase() === address.toLowerCase()
-                  ? { ...one, label, labelSet: true }
-                  : one,
-              ),
-            },
-        );
-    },
-    onSettled: () => queryClient.invalidateQueries({ queryKey: mailKeys.all(workspaceId) }),
-  });
-}
+export const useSetSenderLabel = (workspaceId: string) => useUnsent(senderLabel, { workspaceId });
+
+const ruleDeleted = unsentChange<InMail, { id: string }>({
+  name: 'mail-rule-delete',
+  over: ['chat'],
+  scope: moveLine,
+  send: ({ input }) => goneIsDone(api.delete(`/mail/rules/${input.id}`)),
+  show: (queryClient, { args: { workspaceId }, input }) =>
+    queryClient.setQueryData<MailRule[]>(mailKeys.rules(workspaceId), (rules) =>
+      rules?.filter((one) => one.id !== input.id),
+    ),
+  settle: settleMail,
+});
 
 /** A rule gone at once: its sender's mails stay where they lie, their mark goes. */
-export function useDeleteMailRule(workspaceId: string) {
-  const queryClient = useQueryClient();
-  return useMutation({
-    mutationFn: (ruleId: string) => api.delete(`/mail/rules/${ruleId}`),
-    onMutate: (ruleId) => {
-      queryClient.setQueryData<MailRule[]>(mailKeys.rules(workspaceId), (rules) =>
-        rules?.filter((one) => one.id !== ruleId),
-      );
-    },
-    onSettled: () => queryClient.invalidateQueries({ queryKey: mailKeys.all(workspaceId) }),
-  });
-}
+export const useDeleteMailRule = (workspaceId: string) => useUnsent(ruleDeleted, { workspaceId });
 
 /** One's mailboxes' pictures over their page's head, by the mailbox's id. */
 export const useMailboxCovers = (workspaceId: string) =>
@@ -1472,55 +1605,40 @@ export const useMailboxCovers = (workspaceId: string) =>
     staleTime: 5 * 60_000,
   });
 
+const putCover = (
+  queryClient: QueryClient,
+  workspaceId: string,
+  accountId: string,
+  coverOf: (was: MailboxCover | null) => MailboxCover | null,
+) =>
+  queryClient.setQueryData<MailboxCovers>(mailKeys.covers(workspaceId), (covers = {}) => {
+    const { [accountId]: was, ...rest } = covers;
+    const cover = coverOf(was ?? null);
+    return cover ? { ...rest, [accountId]: cover } : rest;
+  });
+
+const mailboxCover = unsentChange<{ workspaceId: string }, CoverSet, MailboxCover | null>({
+  name: 'mail-cover',
+  over: ['chat'],
+  scope: ({ workspaceId }) => `mail-cover:${workspaceId}`,
+  fileOf: (input) => coverFileOf(input),
+  send: ({ input }) => sendCoverSet(`/mail/accounts/${input.id}/cover`, input),
+  show: (queryClient, { args: { workspaceId }, input }) =>
+    putCover(queryClient, workspaceId, input.id, (was) => shownCover(input, was)),
+  placed: (queryClient, { args: { workspaceId }, input }, cover) =>
+    putCover(queryClient, workspaceId, input.id, () => cover),
+  settle: (queryClient, { workspaceId }) =>
+    void queryClient.invalidateQueries({ queryKey: mailKeys.covers(workspaceId) }),
+});
+
 /**
  * A mailbox's picture picked (a file) or dropped (`null`): there at once – the picked file shown
  * from the browser till the server's drawing of it comes; refused, as it was.
  */
 export function useSetMailboxCover(workspaceId: string) {
-  const queryClient = useQueryClient();
-  const key = mailKeys.covers(workspaceId);
-  return useMutation({
-    mutationFn: ({
-      accountId,
-      file,
-      preset,
-    }: {
-      accountId: string;
-      file: File | null;
-      /** One of the app's own banners instead of a file (`MailboxCover.preset`). */
-      preset?: string;
-    }) => sendCover(`/mail/accounts/${accountId}/cover`, { file, preset }),
-    onMutate: async ({ accountId, file, preset }) => {
-      await queryClient.cancelQueries({ queryKey: key });
-      const before = queryClient.getQueryData<MailboxCovers>(key);
-      // A banner of ours: shown at once, as the server will keep it.
-      if (preset) {
-        queryClient.setQueryData<MailboxCovers>(key, (covers = {}) => ({
-          ...covers,
-          [accountId]: { url: `/covers/${preset}-hell.webp`, dark: null, preset },
-        }));
-        return { before, shown: null };
-      }
-      // An iPhone's photo (HEIC) not every browser shows: the one before till the server's.
-      if (file && /\.hei[cf]$|image\/hei[cf]/i.test(`${file.name} ${file.type}`))
-        return { before, shown: null };
-      const shown = file ? URL.createObjectURL(file) : null;
-      queryClient.setQueryData<MailboxCovers>(key, (covers = {}) => {
-        const { [accountId]: _was, ...rest } = covers;
-        // Its tone not yet measured: the page's own till the server's answer.
-        return shown ? { ...rest, [accountId]: { url: shown, dark: null } } : rest;
-      });
-      return { before, shown };
-    },
-    onSuccess: (cover, { accountId }) =>
-      queryClient.setQueryData<MailboxCovers>(key, (covers = {}) => {
-        const { [accountId]: _was, ...rest } = covers;
-        return cover ? { ...rest, [accountId]: cover } : rest;
-      }),
-    onError: (_error, _input, context) => queryClient.setQueryData(key, context?.before),
-    onSettled: (_data, _error, _input, context) => {
-      // The server's picture has loaded by then or will from its own link.
-      if (context?.shown) setTimeout(() => URL.revokeObjectURL(context.shown!), 60_000);
-    },
-  });
+  const { mutateAsync } = useUnsent(mailboxCover, { workspaceId });
+  return useCallback(
+    async (input: CoverInput) => void (await mutateAsync(await keepCover(input))),
+    [mutateAsync],
+  );
 }

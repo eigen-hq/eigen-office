@@ -9,13 +9,13 @@ import type {
 } from '@slider/shared';
 import {
   tellTypingInCloudAgent,
-  useDeleteAgentMessage,
-  useEditAgentMessage,
+  isPending,
+  newPendingId,
+  useChangeChatMessage,
+  useDiscardFailedSend,
+  useFailedSends,
   useMe,
-  useMessageCloudAgent,
-  usePinAgentMessage,
-  usePlaceAgentMessage,
-  useReactAgentMessage,
+  usePostChatMessage,
 } from '@/lib/api';
 import { draftKeys } from '@/lib/drafts';
 import { routes } from '@/lib/routes';
@@ -27,6 +27,7 @@ import {
   MessageList,
   PinnedLines,
   pinnedOf,
+  quoteOf,
   ReplyBar,
   TypingLine,
 } from '@/features/chat';
@@ -94,14 +95,12 @@ export function AgentChat({
 }) {
   const ui = useChatPlace();
   const chatId = chat?.id ?? agent.id;
-  const message = useMessageCloudAgent(ui.workspaceId, agent.id);
-  const place = usePlaceAgentMessage(ui.workspaceId, agent.id);
-  const edit = useEditAgentMessage(chatId, place);
-  const remove = useDeleteAgentMessage(chatId, place);
   // Not loaded yet: nobody, so the hooks have an author.
   const author: AccountAuthor = ui.me ?? { id: '', name: '', type: 'owner', color: 'blue' };
-  const react = useReactAgentMessage(chatId, author, place);
-  const pin = usePinAgentMessage(chatId, author, place);
+  const { mutate: post } = usePostChatMessage(ui.workspaceId, chatId, author, agent.id);
+  const change = useChangeChatMessage(ui.workspaceId, chatId, author);
+  const failedOf = useFailedSends();
+  const discard = useDiscardFailedSend(ui.workspaceId, chatId);
   // A pinned one clicked: gone to.
   const [goingTo, setGoingTo] = useState<{ id: string } | null>(null);
   const composerRef = useRef<HTMLDivElement>(null);
@@ -119,22 +118,16 @@ export function AgentChat({
   const messages = chat?.messages ?? [];
   const byId = new Map(messages.map((each) => [each.id, each]));
   const canWrite = agent.canWrite;
-  const fail = (error: Error) => ui.notify(error.message, 'danger');
+  // Not sent, it stays there with why, „Erneut senden“ or „Löschen“.
   const send = (text: string, attachments: Attachment[] = []) => {
-    const replyTo = replying?.id;
-    setReplying(null);
-    const sent = message.mutateAsync({ text, attachments, chatId, replyTo }).then(
-      () => true,
-      (error: Error) => {
-        fail(error);
-        return false;
-      },
-    );
-    // Not sent: the words stay in the field (the composer keeps them), the quote above them.
-    return sent.then((ok) => {
-      if (!ok && replyTo) setReplying(byId.get(replyTo) ?? null);
-      return ok;
+    post({
+      text,
+      attachments,
+      pendingId: newPendingId(),
+      replyTo: replying ? quoteOf(replying) : undefined,
     });
+    setReplying(null);
+    return Promise.resolve(true);
   };
   const toField = () =>
     composerRef.current?.querySelector<HTMLElement>('textarea, [contenteditable="true"]')?.focus();
@@ -154,7 +147,11 @@ export function AgentChat({
   const drop = useFileDrop(canWrite ? attach : undefined, toField);
   const lastOwn = ui.me
     ? messages.findLast(
-        (each) => !each.deleted && each.role === 'user' && each.author?.id === ui.me?.id,
+        (each) =>
+          !each.deleted &&
+          !isPending(each) &&
+          each.role === 'user' &&
+          each.author?.id === ui.me?.id,
       )
     : undefined;
   const field = canWrite ? (
@@ -205,7 +202,7 @@ export function AgentChat({
           search?.clear();
           setGoingTo({ id: each.id });
         }}
-        onUnpin={canWrite ? (each) => pin.mutate(each, { onError: fail }) : undefined}
+        onUnpin={canWrite ? change.pin : undefined}
       />
       {ui.me && (
         <MessageList
@@ -221,19 +218,20 @@ export function AgentChat({
           older={NO_OLDER}
           className={LOG_UNDER_TABS}
           onEditing={setEditing}
-          onSave={(each, text) =>
-            edit.mutate({ id: each.id, text, before: each }, { onError: fail })
-          }
+          onSave={change.edit}
+          unsentToo
+          failed={(each) => failedOf(each.id)?.reason}
+          onRetry={(each) => {
+            const again = failedOf(each.id);
+            if (again) post({ ...again, pendingId: each.id });
+          }}
+          onDiscard={(each) => discard(each.id)}
           onDelete={setDeleting}
           readOnly={!canWrite}
-          onReact={
-            canWrite
-              ? (each, kind, on) => react.mutate({ before: each, kind, on }, { onError: fail })
-              : undefined
-          }
+          onReact={canWrite ? change.react : undefined}
           onReply={canWrite ? reply : undefined}
           onForward={(each, text) => setForwarding({ message: each, text })}
-          onPin={canWrite ? (each) => pin.mutate(each, { onError: fail }) : undefined}
+          onPin={canWrite ? change.pin : undefined}
           callHref={ui.callHref}
           search={search}
           copyOf={(each) => (agentsOwn(each) ? plainNamed(withoutChoices(each.text)) : each.text)}
@@ -268,7 +266,7 @@ export function AgentChat({
           onConfirm={() => {
             const each = deleting;
             setDeleting(null);
-            remove.mutate(each, { onError: fail });
+            change.remove(each);
           }}
         />
       )}

@@ -9,6 +9,7 @@ import {
   useAddAccountCalendars,
   useCalendars,
   useCreateCalendar,
+  useCreateMailCalendar,
   useDeleteCalendar,
   useKept,
   useUpdateCalendar,
@@ -231,10 +232,7 @@ function MineGroup({
           onDone={(name) => {
             setAdding(false);
             if (name) {
-              create.mutate(
-                { parentId: own.id, name },
-                { onError: (error: Error) => ui.notify(error.message, 'danger') },
-              );
+              create(own, name);
             }
           }}
         />
@@ -252,7 +250,7 @@ export function AccountCalendars({ accountId, off }: { accountId: string; off: b
   const ui = useCloud();
   const calendars = useCalendars(ui.workspace.id).data;
   const connect = useAddAccountCalendars(ui.workspace.id);
-  const create = useCreateCalendar(ui.workspace.id);
+  const create = useCreateMailCalendar(ui.workspace.id);
   const { hidden, toggle } = useHiddenCalendars(ui.workspace.id);
   const [adding, setAdding] = useState(false);
   const fail = (error: Error) => ui.notify(error.message, 'danger');
@@ -408,7 +406,6 @@ function Row({
   const [coloring, setColoring] = useState(false);
   const menu = useRowMenu();
   const [deleting, setDeleting] = useState(false);
-  const fail = (error: Error) => ui.notify(error.message, 'danger');
   // A new one in an area: by the area's own calendar (one's own: „Meine Kalender“'s „+“).
   const canAdd = calendar.canEdit && calendar.kind === 'area' && !calendar.parentId;
   const actions: MenuAction[] = [];
@@ -444,7 +441,7 @@ function Row({
           onDone={(name) => {
             setRenaming(false);
             if (name && name !== calendar.name) {
-              update.mutate({ id: calendar.id, change: { name } }, { onError: fail });
+              update.mutate({ id: calendar.id, name });
             }
           }}
         />
@@ -490,7 +487,7 @@ function Row({
           label={t('Neuer Kalender')}
           onDone={(name) => {
             setAdding(false);
-            if (name) create.mutate({ parentId: calendar.id, name }, { onError: fail });
+            if (name) create(calendar, name);
           }}
         />
       )}
@@ -509,7 +506,7 @@ function Row({
           onPick={(color) => {
             setColoring(false);
             if (color !== calendar.color) {
-              update.mutate({ id: calendar.id, change: { color } }, { onError: fail });
+              update.mutate({ id: calendar.id, color });
             }
           }}
         />
@@ -527,7 +524,7 @@ function Row({
           confirmIcon={TrashIcon}
           onConfirm={() => {
             setDeleting(false);
-            remove.mutateAsync(calendar.id).catch(fail);
+            remove.mutate({ id: calendar.id });
           }}
         />
       )}

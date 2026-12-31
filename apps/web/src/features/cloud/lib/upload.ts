@@ -131,7 +131,11 @@ async function sendInParts(
       onSuccess: () => resolve(upload.url ?? ''),
       onError: (error) => {
         const response = error instanceof DetailedError ? error.originalResponse : null;
-        reject(response ? apiErrorFromText(response.getStatus(), response.getBody()) : error);
+        reject(
+          response
+            ? apiErrorFromText(response.getStatus(), response.getBody())
+            : unreachableError(),
+        );
       },
     });
     const aborted = () => {

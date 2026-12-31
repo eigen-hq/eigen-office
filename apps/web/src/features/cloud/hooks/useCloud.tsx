@@ -29,7 +29,6 @@ import { dissolve, takeOut } from '@/components/motion';
 import {
   cloudKeys,
   leavingLists,
-  useArchiveCloudArea,
   useCloudHome,
   useCopyCloudNodes,
   useCreateCloudFolder,
@@ -43,10 +42,12 @@ import {
   usePinCloudNode,
   useStarCloudNode,
   useTemplateCloudNode,
+  useUpdateCloudArea,
   useTrashCloudNodes,
   useMailAccounts,
 } from '@/lib/api';
-import { saveFrom } from '@/lib/api-client';
+import { saveFrom, saveUrl } from '@/lib/api-client';
+import { heldFileUrl } from '@/lib/kept-files';
 import { CLOUD_FILE_PARAM, routes, SIDE_PANEL_PARAMS } from '@/lib/routes';
 import { useAccount } from '@/features/auth';
 import { handToNewMail, NEW_MAIL } from '@/features/chat';
@@ -278,6 +279,15 @@ const withSkipped = (done: string, skipped: readonly { reason: string }[]) => {
     : done;
 };
 
+/** Its content – from this browser while the file waits there for the server. */
+const contentUrl = (node: CloudNode) =>
+  heldFileUrl(node.id) ?? `${API_PREFIX}${cloudPaths.content(node.id, node.versionId)}`;
+const saveNode = (node: CloudNode) => {
+  const here = heldFileUrl(node.id);
+  if (here) saveUrl(here, node.name);
+  else saveFrom(cloudPaths.content(node.id, node.versionId, true));
+};
+
 /** Moving or copying left some out: why – after what went, if any did. */
 const saySkipped = (
   went: readonly { name: string }[],
@@ -372,13 +382,11 @@ export function CloudProvider({
     setDialog(null);
     setConfirmName('');
     // What a confirm dialog said went wrong is not the next one's.
-    emptyTrashNow.reset();
-    deleteAreaNow.reset();
   };
 
-  const createFolder = useCreateCloudFolder(workspace.id);
+  const createFolderNow = useCreateCloudFolder(workspace.id);
   const renameNode = useRenameCloudNode(workspace.id);
-  const pinNode = usePinCloudNode(workspace.id);
+  const pinNow = usePinCloudNode(workspace.id);
   const starNode = useStarCloudNode(workspace.id);
   const moveNodes = useMoveCloudNodes(workspace.id);
   const copyNodes = useCopyCloudNodes(workspace.id);
@@ -388,12 +396,11 @@ export function CloudProvider({
   const emptyTrashNow = useEmptyCloudTrash(workspace.id);
   const colorNode = useColorCloudNode(workspace.id);
   const deleteAreaNow = useDeleteCloudArea(workspace.id);
-  const { mutate: archiveNow } = useArchiveCloudArea(workspace.id);
+  const { mutate: updateArea } = useUpdateCloudArea(workspace.id);
   // A mutation's object is new at each render, its `mutate` stays: callbacks hang on the latter, or
   // the whole Cloud context (`ui`) changed with every render and every page under it drew again.
   const { mutateAsync: mutateTrash } = trashNodes;
   const { mutateAsync: moveNow } = moveNodes;
-  const { mutate: pinNow } = pinNode;
   const { mutateAsync: starNow } = starNode;
   const { mutateAsync: templateNow } = useTemplateCloudNode(workspace.id);
   const { mutate: renameNow } = renameNode;
@@ -401,7 +408,7 @@ export function CloudProvider({
   const failed = useCallback((error: Error) => showToast(error.message, 'danger'), []);
   const archiveArea = useCallback(
     (area: CloudArea, archived: boolean) => {
-      archiveNow({ id: area.id, archived }, { onError: failed });
+      updateArea({ id: area.id, archived });
       if (!archived) return;
       // On it, or on one that goes along: to the area above it, else to the list, as when deleted.
       const path = window.location.pathname;
@@ -415,7 +422,7 @@ export function CloudProvider({
             : routes.cloudAreas(workspace.id),
         );
     },
-    [archiveNow, failed, home, navigate, workspace.id],
+    [updateArea, home, navigate, workspace.id],
   );
   const client = useQueryClient();
   // Brought back elsewhere: a list fetched (not patched here) after it was deleted has
@@ -486,7 +493,7 @@ export function CloudProvider({
         // From there on the download is the browser's (its own bar tells how far it is): the
         // file shows that it left.
         const viaBrowser = () => {
-          saveFrom(cloudPaths.content(node.id, node.versionId, true));
+          saveNode(node);
           setTimeout(() => markFetch(node.id, 'done'), 1200);
         };
         markFetch(node.id, 'loading');
@@ -558,9 +565,9 @@ export function CloudProvider({
     (nodes: readonly CloudNode[]) => {
       const ids = nodes.map((node) => node.id);
       keepGone(without(goneAt.current, ids));
-      dissolve(ids, () => settle(nodes, restoreNodes.mutateAsync, t('wiederhergestellt')));
+      dissolve(ids, () => settle(nodes, restoreNodes, t('wiederhergestellt')));
     },
-    [keepGone, settle, restoreNodes.mutateAsync],
+    [keepGone, settle, restoreNodes],
   );
 
   const trashNow = useCallback(
@@ -686,7 +693,7 @@ export function CloudProvider({
       const [first] = nodes;
       if (!first) return;
       if (nodes.length === 1 && first.kind === 'file') {
-        saveFrom(cloudPaths.content(first.id, first.versionId, true));
+        saveNode(first);
       } else {
         saveFrom(
           cloudPaths.archive(
@@ -718,29 +725,21 @@ export function CloudProvider({
     },
     [home?.maxFileBytes, addUploads],
   );
-  const createFolderNow = createFolder.mutate;
   const newFolder = useCallback(
-    (target: CloudTarget) =>
-      createFolderNow(
-        {
-          name: t('Neuer Ordner'),
-          numbered: true,
-          parentId: target.parentId,
-          areaId: target.areaId,
-        },
-        {
-          // The lists have asked again by now: the folder stands in them.
-          onSuccess: (folder) => {
-            const here =
-              place &&
-              (place.parentId ?? '') === (target.parentId ?? '') &&
-              (place.areaId ?? '') === (target.areaId ?? '');
-            if (here) setRenaming({ id: folder.id, where: 'list', fresh: true });
-          },
-          onError: failed,
-        },
-      ),
-    [createFolderNow, failed, place],
+    (target: CloudTarget) => {
+      const id = createFolderNow({
+        name: t('Neuer Ordner'),
+        numbered: true,
+        parentId: target.parentId,
+        areaId: target.areaId,
+      });
+      const here =
+        place &&
+        (place.parentId ?? '') === (target.parentId ?? '') &&
+        (place.areaId ?? '') === (target.areaId ?? '');
+      if (here) setRenaming({ id, where: 'list', fresh: true });
+    },
+    [createFolderNow, place],
   );
   const pickAndUpload = useCallback(
     (target: CloudTarget, folder = false) =>
@@ -824,7 +823,7 @@ export function CloudProvider({
           onSelect: () => {
             handToNewMail(
               nodes.map((node) =>
-                fetch(`${API_PREFIX}${cloudPaths.content(node.id, node.versionId)}`, {
+                fetch(contentUrl(node), {
                   credentials: 'include',
                 })
                   .then((response) => {
@@ -886,7 +885,7 @@ export function CloudProvider({
           actions.push({
             label: first.pinned ? t('Lösen') : t('Anpinnen'),
             icon: <PushPinIcon />,
-            onSelect: () => pinNow({ id: first.id, pinned: !first.pinned }, { onError: failed }),
+            onSelect: () => pinNow({ id: first.id, pinned: !first.pinned }),
           });
         }
       }
@@ -1077,7 +1076,6 @@ export function CloudProvider({
           workspaceId={workspace.id}
           nodes={dialog.nodes}
           verb={dialog.copy ? 'kopieren' : 'verschieben'}
-          pending={copyNodes.isPending}
           onClose={close}
           open={!dialog.leaving}
           onPick={(destination) => {
@@ -1085,26 +1083,17 @@ export function CloudProvider({
               setDialog({ ...dialog, leaving: true });
               return moveInto(dialog.nodes, destination);
             }
-            copyNodes.mutate(
-              {
-                ids: dialog.nodes.map((node) => node.id),
-                parentId: destination.parentId,
-                areaId: destination.areaId,
-              },
-              {
-                onSuccess: (result) => {
-                  const left = new Set(result.skipped.map((each) => each.id));
-                  const copied = dialog.nodes.filter((node) => !left.has(node.id));
-                  saySkipped(
-                    copied,
-                    t('nach „{{name}}“ kopiert', { name: destination.name }),
-                    result.skipped,
-                  );
-                  close();
-                },
-                onError: failed,
-              },
-            );
+            const { nodes } = dialog;
+            close();
+            void copyNodes({
+              nodes,
+              parentId: destination.parentId,
+              areaId: destination.areaId,
+            }).then(({ skipped }) => {
+              const left = new Set(skipped.map((each) => each.id));
+              const copied = nodes.filter((node) => !left.has(node.id));
+              saySkipped(copied, t('nach „{{name}}“ kopiert', { name: destination.name }), skipped);
+            }, failed);
           }}
         />
       )}
@@ -1129,7 +1118,7 @@ export function CloudProvider({
             close();
             dissolve(
               dialog.nodes.map((node) => node.id),
-              () => settle(dialog.nodes, purgeNodes.mutateAsync, t('endgültig gelöscht')),
+              () => settle(dialog.nodes, purgeNodes, t('endgültig gelöscht')),
             );
           }}
         />
@@ -1143,23 +1132,19 @@ export function CloudProvider({
           )}
           confirmLabel={t('Endgültig löschen')}
           confirmIcon={TrashIcon}
-          pending={emptyTrashNow.isPending}
-          error={emptyTrashNow.error?.message}
           onConfirm={() => {
             // Acted on all of it: what was refused before is not said any more.
             setRefused(new Map());
-            emptyTrashNow.mutate(undefined, {
-              onSuccess: ({ purged, skipped }) => {
-                close();
-                // In the „Papierkorb“ as „Endgültig löschen“: what stayed says why beside its name.
-                if (trashShown.current)
-                  return setRefused(new Map(skipped.map((each) => [each.id, said(each.reason)])));
-                const [first] = skipped;
-                if (first && purged === 0) showToast(said(first.reason), 'danger');
-                else if (first)
-                  showToast(withSkipped(t('Alles endgültig gelöscht'), skipped), 'danger');
-              },
-            });
+            close();
+            void emptyTrashNow().then(({ purged, skipped }) => {
+              // In the „Papierkorb“ as „Endgültig löschen“: what stayed says why beside its name.
+              if (trashShown.current)
+                return setRefused(new Map(skipped.map((each) => [each.id, said(each.reason)])));
+              const [first] = skipped;
+              if (first && purged === 0) showToast(said(first.reason), 'danger');
+              else if (first)
+                showToast(withSkipped(t('Alles endgültig gelöscht'), skipped), 'danger');
+            }, failed);
           }}
         />
       )}
@@ -1169,7 +1154,7 @@ export function CloudProvider({
           onClose={close}
           onPick={(color) => {
             close();
-            colorNode.mutate({ id: dialog.node.id, color }, { onError: failed });
+            colorNode.mutate({ id: dialog.node.id, color });
           }}
         />
       )}
@@ -1202,33 +1187,25 @@ export function CloudProvider({
           }
           confirmLabel={t('Löschen')}
           confirmIcon={TrashIcon}
-          pending={deleteAreaNow.isPending}
-          error={
-            areasUnder
-              ? t('Lösche zuerst die Unterbereiche dieses Bereichs.')
-              : deleteAreaNow.error?.message
-          }
+          error={areasUnder ? t('Lösche zuerst die Unterbereiche dieses Bereichs.') : undefined}
           confirmDisabled={
             areasUnder || (dialog.area.fileCount > 0 && confirmName.trim() !== dialog.area.name)
           }
-          onConfirm={() =>
-            deleteAreaNow.mutate(dialog.area.id, {
-              onSuccess: () => {
-                close();
-                // Only when one was on it (its Startseite or a view of it): to the area above it,
-                // else to the start.
-                const at = routes.cloudArea(workspace.id, dialog.area.id);
-                const path = window.location.pathname;
-                if (path === at || path.startsWith(`${at}/`)) {
-                  void navigate(
-                    dialog.area.parentId
-                      ? routes.cloudAreaStart(workspace.id, dialog.area.parentId)
-                      : routes.cloud(workspace.id),
-                  );
-                }
-              },
-            })
-          }
+          onConfirm={() => {
+            close();
+            // Only when one was on it (its Startseite or a view of it): to the area above it,
+            // else to the start.
+            const at = routes.cloudArea(workspace.id, dialog.area.id);
+            const path = window.location.pathname;
+            if (path === at || path.startsWith(`${at}/`)) {
+              void navigate(
+                dialog.area.parentId
+                  ? routes.cloudAreaStart(workspace.id, dialog.area.parentId)
+                  : routes.cloud(workspace.id),
+              );
+            }
+            deleteAreaNow.mutate({ id: dialog.area.id });
+          }}
         >
           {dialog.area.fileCount > 0 && (
             <Input

@@ -5,7 +5,8 @@ import {
   MAX_MAIL_UPLOADS,
   type MailUpload,
 } from '@slider/shared';
-import { dropMailUpload, uploadMailFile } from '@/lib/api';
+import { dropMailUpload, uploadMailFile, useKeepMailFile } from '@/lib/api';
+import { orWait } from '@/lib/outbox';
 import type { ShowToast } from '@/lib/toast';
 import { t } from '@/lib/i18n';
 
@@ -49,6 +50,7 @@ export function useMailUploads({
   useEffect(() => {
     changed.current = onChange;
   });
+  const keep = useKeepMailFile(accountId);
   const inFlight = useRef(new Map<string, AbortController>());
   useEffect(() => {
     const flying = inFlight.current;
@@ -91,12 +93,17 @@ export function useMailUploads({
         inFlight.current.delete(key);
         setPending((now) => now.filter((one) => one.key !== key));
       };
-      uploadMailFile(
-        accountId,
-        file,
-        (progress) =>
-          setPending((now) => now.map((one) => (one.key === key ? { ...one, progress } : one))),
-        controller.signal,
+      orWait(
+        () =>
+          uploadMailFile(
+            accountId,
+            key,
+            file,
+            (progress) =>
+              setPending((now) => now.map((one) => (one.key === key ? { ...one, progress } : one))),
+            controller.signal,
+          ),
+        () => keep(key, file),
       ).then(
         (upload) => {
           settle();

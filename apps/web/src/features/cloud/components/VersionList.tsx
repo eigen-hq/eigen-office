@@ -29,7 +29,6 @@ import {
   TrashIcon,
   XIcon,
 } from '@phosphor-icons/react';
-import type { ShowToast } from '@/lib/toast';
 import { t } from '@/lib/i18n';
 
 /**
@@ -39,12 +38,10 @@ import { t } from '@/lib/i18n';
 export function VersionList({
   node,
   versions,
-  notify,
   onDownload,
 }: {
   node: Pick<CloudNode, 'id' | 'workspaceId' | 'access'>;
   versions: readonly CloudVersion[];
-  notify: ShowToast;
   onDownload: (version: CloudVersion) => void;
 }) {
   const restore = useRestoreCloudVersion(node.workspaceId);
@@ -53,7 +50,6 @@ export function VersionList({
   const [naming, setNaming] = useState<CloudVersion | null>(null);
   const [removing, setRemoving] = useState<CloudVersion | null>(null);
   const editable = cloudAccessAtLeast(node.access, 'edit');
-  const failed = (error: Error) => notify(error.message, 'danger');
 
   return (
     <div className={pageRowsClass}>
@@ -77,8 +73,7 @@ export function VersionList({
                         {
                           label: t('Namen löschen'),
                           icon: <XIcon />,
-                          onSelect: () =>
-                            label.mutate({ id: version.id, label: null }, { onError: failed }),
+                          onSelect: () => label.mutate({ id: version.id, label: null }),
                         } satisfies MenuAction,
                       ]
                     : []),
@@ -88,7 +83,7 @@ export function VersionList({
                         {
                           label: t('Wiederherstellen'),
                           icon: <ClockCounterClockwiseIcon />,
-                          onSelect: () => restore.mutate(version.id, { onError: failed }),
+                          onSelect: () => restore.mutate({ id: version.id }),
                         } satisfies MenuAction,
                         {
                           label: t('Löschen'),
@@ -123,9 +118,10 @@ export function VersionList({
           description={t('Das lässt sich nicht rückgängig machen.')}
           confirmLabel={t('Löschen')}
           confirmIcon={TrashIcon}
-          pending={remove.isPending}
-          error={remove.error?.message}
-          onConfirm={() => remove.mutate(removing.id, { onSuccess: () => setRemoving(null) })}
+          onConfirm={() => {
+            setRemoving(null);
+            remove.mutate({ id: removing.id });
+          }}
         />
       )}
       {naming && (
@@ -135,12 +131,11 @@ export function VersionList({
           placeholder={t('z. B. An den Vorstand')}
           initialName={naming.label ?? ''}
           submitLabel={t('Benennen')}
-          pending={label.isPending}
-          error={label.error?.message}
           onClose={() => setNaming(null)}
-          onSubmit={(name) =>
-            label.mutate({ id: naming.id, label: name }, { onSuccess: () => setNaming(null) })
-          }
+          onSubmit={(name) => {
+            setNaming(null);
+            label.mutate({ id: naming.id, label: name });
+          }}
         />
       )}
     </div>

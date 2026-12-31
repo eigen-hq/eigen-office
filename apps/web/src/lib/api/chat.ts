@@ -1,6 +1,7 @@
 import {
   API_PREFIX,
   AI_NAME,
+  groupName,
   mentionsIn,
   messageLine,
   type AccountAuthor,
@@ -17,6 +18,9 @@ import {
   type ChatScheduled,
   type ChatThread,
   type ChatUpdateChannel,
+  type CloudAgentDetail,
+  type CloudAgentMessage,
+  type MeResponse,
   type MailThread,
   type MailboxCover,
   type MailboxCovers,
@@ -30,11 +34,19 @@ import {
   type InfiniteData,
   type QueryClient,
 } from '@tanstack/react-query';
-import { useCallback, useEffect, useRef, useSyncExternalStore } from 'react';
-import { ApiError, api } from '../api-client';
-import { sendCover } from './cloud';
+import { useCallback, useEffect, useSyncExternalStore } from 'react';
+import { ApiError, api, unreachableError } from '../api-client';
+import {
+  coverFileOf,
+  keepCover,
+  sendCoverSet,
+  shownCover,
+  type CoverInput,
+  type CoverSet,
+} from './cloud';
 import { CLOUD_THREAD_PARAM } from '../routes';
-import { cloudAgentKeys } from './cloud-agents';
+import { cloudAgentKeys, markWritten } from './cloud-agents';
+import { queryKeys } from './keys';
 import { emojiChanged } from './workspace-emoji';
 import { mailChanged, mailKeys, updateMailLists } from './mail';
 import { todosChanged } from './todos';
@@ -45,6 +57,7 @@ import {
   goneIsDone,
   heldList,
   isRestored,
+  startUnsent,
   unsentChange,
   unsentKind,
   useUnsent,
@@ -53,6 +66,7 @@ import {
 } from './unsent';
 import { draftOf, setDraft } from '../drafts';
 import type { Unsent } from '../kept-unsent';
+import { orWait } from '../outbox';
 import { showToast } from '../toast';
 
 /*
@@ -92,31 +106,43 @@ export const usePeopleCovers = (workspaceId: string) =>
     staleTime: 5 * 60_000,
   });
 
-/**
- * One's own picture: a banner of ours, an upload, or none (`file` null) – a banner shown at once,
- * an upload once it is drawn, as an area's (`useSetCloudAreaCover`); refused, as it was.
- */
-export function useSetOwnCover(workspaceId: string, userId: string) {
-  const queryClient = useQueryClient();
-  const key = chatKeys.covers(workspaceId);
-  const put = (cover: MailboxCover | null) =>
-    queryClient.setQueryData<MailboxCovers>(key, (covers = {}) => {
-      const { [userId]: _, ...others } = covers;
-      return cover ? { ...others, [userId]: cover } : others;
-    });
-  return useMutation({
-    mutationFn: (input: { file: File | null; preset?: string }) =>
-      sendCover(`/workspaces/${workspaceId}/me/cover`, input),
-    onMutate: async ({ file, preset }) => {
-      await queryClient.cancelQueries({ queryKey: key });
-      const before = queryClient.getQueryData<MailboxCovers>(key);
-      if (preset) put({ url: `/covers/${preset}-hell.webp`, dark: null, preset });
-      else if (!file) put(null);
-      return { before };
-    },
-    onSuccess: (cover) => put(cover),
-    onError: (_error, _input, context) => queryClient.setQueryData(key, context?.before),
+const putOwnCover = (
+  queryClient: QueryClient,
+  { workspaceId, userId }: OwnCoverArgs,
+  coverOf: (was: MailboxCover | null) => MailboxCover | null,
+) =>
+  queryClient.setQueryData<MailboxCovers>(chatKeys.covers(workspaceId), (covers = {}) => {
+    const { [userId]: was, ...others } = covers;
+    const cover = coverOf(was ?? null);
+    return cover ? { ...others, [userId]: cover } : others;
   });
+
+interface OwnCoverArgs {
+  workspaceId: string;
+  userId: string;
+}
+const ownCover = unsentChange<OwnCoverArgs, CoverSet, MailboxCover | null>({
+  name: 'own-cover',
+  over: ['chat'],
+  scope: ({ workspaceId }) => `own-cover:${workspaceId}`,
+  fileOf: (input) => coverFileOf(input),
+  send: ({ args: { workspaceId }, input }) =>
+    sendCoverSet(`/workspaces/${workspaceId}/me/cover`, input),
+  show: (queryClient, { args, input }) =>
+    putOwnCover(queryClient, args, (was) => shownCover(input, was)),
+  placed: (queryClient, { args }, cover) => putOwnCover(queryClient, args, () => cover),
+  settle: (queryClient, { workspaceId }) =>
+    void queryClient.invalidateQueries({ queryKey: chatKeys.covers(workspaceId) }),
+});
+
+/** One's own picture: a banner of ours, an upload, or none (`file` null) – as an area's (`useSetCloudAreaCover`). */
+export function useSetOwnCover(workspaceId: string, userId: string) {
+  const { mutateAsync } = useUnsent(ownCover, { workspaceId, userId });
+  return useCallback(
+    async (input: Omit<CoverInput, 'id'>) =>
+      void (await mutateAsync(await keepCover({ id: userId, ...input }))),
+    [mutateAsync, userId],
+  );
 }
 
 type Pages = InfiniteData<ChatMessagePage, number | null>;
@@ -329,6 +355,49 @@ export function changeReactions(
   );
 }
 
+/** A message as an agent's chat has it: what only that knows of it stays. */
+const asAgents = (message: ChatMessage, was?: CloudAgentMessage): CloudAgentMessage => ({
+  role: was?.role ?? (message.agent ? 'assistant' : 'user'),
+  state: was?.state ?? null,
+  error: was?.error ?? null,
+  ...message,
+});
+
+/** An agent as its page shows it: with one's own on its way, and what is being done to the others. */
+export const withUnsentAgent = (agent: CloudAgentDetail): CloudAgentDetail => ({
+  ...agent,
+  chats: agent.chats.map((chat) => ({
+    ...chat,
+    messages: withUnsent(chat.messages, chat.id).map((each) => asAgents(each)),
+  })),
+});
+
+/** Changes the messages of an agent's chat, wherever that is kept. */
+function patchAgentChat(
+  queryClient: QueryClient,
+  workspaceId: string,
+  chatId: string,
+  change: (messages: CloudAgentMessage[]) => CloudAgentMessage[],
+) {
+  const list = cloudAgentKeys.list(workspaceId);
+  queryClient.setQueriesData<CloudAgentDetail>(
+    {
+      queryKey: list,
+      predicate: ({ queryKey }) =>
+        queryKey.length > list.length && queryKey[list.length + 1] !== 'file',
+    },
+    (agent) =>
+      agent?.chats.some((chat) => chat.id === chatId)
+        ? {
+            ...agent,
+            chats: agent.chats.map((chat) =>
+              chat.id === chatId ? { ...chat, messages: change(chat.messages) } : chat,
+            ),
+          }
+        : agent,
+  );
+}
+
 /** Takes a message (a pending one, one there twice) out of the conversation and its threads. */
 function dropMessage(
   queryClient: QueryClient,
@@ -352,6 +421,9 @@ function dropMessage(
       ? { ...thread, messages: thread.messages.filter((each) => !gone(each)) }
       : thread,
   );
+  patchAgentChat(queryClient, workspaceId, channelId, (messages) =>
+    messages.filter((each) => !gone(each)),
+  );
 }
 
 /**
@@ -369,6 +441,12 @@ function placeMessage(
   const message = withChange(came);
   const { threadId } = message;
   if (replaces) sentAs.set(message.id, replaces);
+  patchAgentChat(queryClient, workspaceId, channelId, (messages) => {
+    const known = (each: ChatMessage) => each.id === message.id || each.id === replaces;
+    return messages.some(known)
+      ? messages.map((each) => (known(each) ? asAgents(message, each) : each))
+      : [...messages, asAgents(message)];
+  });
   if (threadId) placeInThread(queryClient, workspaceId, threadId, message, replaces);
   else
     queryClient.setQueryData<ChatThread>(
@@ -431,6 +509,7 @@ interface FailedSend {
   attachments: Attachment[];
   replyTo?: ChatReplyQuote;
   threadId?: string;
+  forward?: Forwarded;
 }
 const failedSends = new Map<string, FailedSend>();
 const failedListeners = new Set<() => void>();
@@ -465,6 +544,13 @@ interface PostArgs {
   workspaceId: string;
   channelId: string;
   me: AccountAuthor;
+  /** Whose chat it is, where it is an agent's. */
+  agentId?: string;
+}
+/** „Weiterleiten“: a message, or one's mail (`threadId`), passed on with its files. */
+export interface Forwarded {
+  messageId: string;
+  threadId?: string;
 }
 interface PostInput {
   text: string;
@@ -475,6 +561,7 @@ interface PostInput {
   replyTo?: ChatReplyQuote;
   /** „Im Thread antworten“: under this message. */
   threadId?: string;
+  forward?: Forwarded;
 }
 
 /** A message on its way: out of reach, it goes once the server is back – after a reload too. */
@@ -482,19 +569,42 @@ const chatPost = unsentKind<PostArgs, PostInput, ChatMessage>({
   name: 'chat-post',
   scope: ({ channelId }) => `chat ${channelId}`,
   idOf: ({ pendingId }) => pendingId.slice(PENDING.length),
-  send: ({ id, args, input: { text, attachments = [], replyTo, threadId } }) =>
-    api.post<ChatMessage>(`/chat/channels/${args.channelId}/messages`, {
+  send: async (entry) => {
+    const { id, args, input } = entry;
+    const { channelId, agentId } = args;
+    const { text, attachments = [], replyTo, threadId, forward } = input;
+    if (forward)
+      return api.post<ChatMessage>(
+        forward.threadId
+          ? `/mail/threads/${forward.threadId}/messages/${forward.messageId}/chat`
+          : `/chat/messages/${forward.messageId}/forward`,
+        { id, channelId, text },
+      );
+    const said = {
       id,
       text,
       attachments: attachments.map((one) => one.id),
       ...(replyTo ? { replyTo: replyTo.id } : {}),
       ...(threadId ? { threadId } : {}),
-    }),
+    };
+    if (!agentId) return api.post<ChatMessage>(`/chat/channels/${channelId}/messages`, said);
+    const { chats } = await api.post<CloudAgentDetail>(`/cloud/agents/${agentId}/messages`, {
+      ...said,
+      chatId: channelId,
+    });
+    return (
+      chats.find((chat) => chat.id === channelId)?.messages.find((each) => each.id === id) ?? {
+        ...pendingMessage(entry),
+        id,
+      }
+    );
+  },
   show: (queryClient, entry) => {
     const { args, input, refused } = entry;
     // Sent again: on its way once more.
     setFailed(input.pendingId, refused === undefined ? null : failedSend(input, refused));
     placeMessage(queryClient, args.workspaceId, args.channelId, pendingMessage(entry));
+    if (args.agentId) markWritten(queryClient, args.workspaceId, args.agentId);
   },
   sent: (queryClient, { args: { workspaceId, channelId }, input }, message) => {
     // The stream may have brought it already: then the pending one simply goes.
@@ -508,9 +618,9 @@ const chatPost = unsentKind<PostArgs, PostInput, ChatMessage>({
 });
 
 const failedSend = (
-  { text, attachments = [], replyTo, threadId }: PostInput,
+  { text, attachments = [], replyTo, threadId, forward }: PostInput,
   reason: string,
-): FailedSend => ({ reason, text, attachments, replyTo, threadId });
+): FailedSend => ({ reason, text, attachments, replyTo, threadId, forward });
 
 const pendingMessage = ({ args, input, at }: Unsent<PostArgs, PostInput>): ChatMessage => ({
   id: input.pendingId,
@@ -524,6 +634,7 @@ const pendingMessage = ({ args, input, at }: Unsent<PostArgs, PostInput>): ChatM
   deleted: false,
   replyTo: input.replyTo ?? null,
   ...(input.threadId ? { threadId: input.threadId } : {}),
+  ...(input.forward ? { forwarded: true } : {}),
 });
 
 /**
@@ -549,8 +660,29 @@ function withUnsent(
   return [...sent, ...waiting].map(withChange);
 }
 
-export const usePostChatMessage = (workspaceId: string, channelId: string, me: AccountAuthor) =>
-  useUnsent(chatPost, { workspaceId, channelId, me });
+/** `agentId`: into a chat with that agent. */
+export const usePostChatMessage = (
+  workspaceId: string,
+  channelId: string,
+  me: AccountAuthor,
+  agentId?: string,
+) => useUnsent(chatPost, { workspaceId, channelId, me, ...(agentId && { agentId }) });
+
+/** „Weiterleiten“: a message or a mail into another conversation, by its words as they read. */
+export function useForwardToChat(workspaceId: string, me: AccountAuthor) {
+  const queryClient = useQueryClient();
+  return (
+    channelId: string,
+    input: { text: string; attachments: Attachment[]; forward: Forwarded },
+  ) =>
+    // Refused, it stands there with why.
+    void startUnsent(
+      queryClient,
+      chatPost,
+      { workspaceId, channelId, me },
+      { ...input, pendingId: newPendingId() },
+    ).catch(() => {});
+}
 
 /*
  * „Später senden“: one's planned messages of a conversation, above its field – seen by oneself
@@ -775,6 +907,11 @@ const keptMessage = (
     queryClient
       .getQueriesData<ChatThread>({ queryKey: ['chat', workspaceId, 'thread'] })
       .flatMap(([, thread]) => (thread ? [thread.root, ...thread.messages] : []))
+      .find(is) ??
+    queryClient
+      .getQueriesData<CloudAgentDetail>({ queryKey: cloudAgentKeys.list(workspaceId) })
+      .flatMap(([, agent]) => (agent && 'chats' in agent ? agent.chats : []))
+      .flatMap((chat) => (chat.id === channelId ? chat.messages : []))
       .find(is)
   );
 };
@@ -800,6 +937,7 @@ const changeKind = <Input extends MessageChange>(
       // As the server has it.
       void queryClient.invalidateQueries({ queryKey: chatKeys.messages(workspaceId, channelId) });
       void queryClient.invalidateQueries({ queryKey: ['chat', workspaceId, 'thread'] });
+      void queryClient.invalidateQueries({ queryKey: cloudAgentKeys.list(workspaceId) });
     },
   });
 
@@ -821,7 +959,7 @@ const chatDelete = changeKind<MessageChange>('chat-delete', ({ id }) =>
   }),
 );
 
-/** One's messages of a conversation changed – one that waits itself is changed before it goes. */
+/** One's messages of a conversation (an agent's chat too) changed – one that waits itself is changed before it goes. */
 export function useChangeChatMessage(workspaceId: string, channelId: string, me: AccountAuthor) {
   const queryClient = useQueryClient();
   const args = { workspaceId, channelId };
@@ -850,92 +988,6 @@ export function useChangeChatMessage(workspaceId: string, channelId: string, me:
 }
 
 export const newPendingId = () => `${PENDING}${crypto.randomUUID()}`;
-
-/*
- * In a chat with an agent a changed message is shown at once in the agent's own pages (`put`,
- * `usePlaceAgentMessage`); it does not wait for a connection.
- */
-export type PlaceMessage = (message: ChatMessage) => void;
-
-export function useEditAgentMessage(channelId: string, put: PlaceMessage) {
-  return useMutation({
-    mutationKey: inChannel(channelId, 'edit'),
-    mutationFn: ({ id, text }: { id: string; text: string; before: ChatMessage }) =>
-      api.patch<ChatMessage>(`/chat/messages/${id}`, { text }),
-    onMutate: ({ before, text }) => put({ ...before, text, editedAt: new Date().toISOString() }),
-    onSuccess: (message) => put(message),
-    onError: (_error, { before }) => put(before),
-  });
-}
-
-/**
- * An emoji on a message (`:name:`: the workspace's own), or taken back (`on: false`): shown at once,
- * put back if refused. Several pressed quickly go one after the other; only the last one's answer is
- * shown, or an earlier one would take the later ones away for a moment.
- */
-export function useReactAgentMessage(channelId: string, me: AccountAuthor, put: PlaceMessage) {
-  /** By message: how the server last had it, and how many presses it has not answered yet. */
-  const open = useRef(new Map<string, { known: ChatMessage; waiting: number }>());
-  return useMutation({
-    mutationKey: inChannel(channelId, 'react'),
-    scope: { id: `react ${channelId}` },
-    mutationFn: ({ before, kind, on }: { before: ChatMessage; kind: string; on: boolean }) =>
-      api.put<ChatMessage>(`/chat/messages/${before.id}/reaction`, { kind, on }),
-    onMutate: ({ before, kind, on }) => {
-      const { known, waiting } = open.current.get(before.id) ?? { known: before, waiting: 0 };
-      open.current.set(before.id, { known, waiting: waiting + 1 });
-      const others = (before.reactions ?? []).filter(
-        (each) => each.kind !== kind || each.author.id !== me.id,
-      );
-      put({ ...before, reactions: on ? [...others, { kind, author: me }] : others });
-    },
-    onSettled: (message, _error, { before }) => {
-      const now = open.current.get(before.id);
-      if (!now) return;
-      const known = message ?? now.known;
-      if (now.waiting > 1) {
-        open.current.set(before.id, { known, waiting: now.waiting - 1 });
-        return;
-      }
-      open.current.delete(before.id);
-      put(known);
-    },
-  });
-}
-
-/** „Anpinnen“ / „Lösen“ on a message, for everyone there: shown at once, put back if refused. */
-export function usePinAgentMessage(channelId: string, me: AccountAuthor, put: PlaceMessage) {
-  return useMutation({
-    mutationKey: inChannel(channelId, 'pin'),
-    mutationFn: (before: ChatMessage) =>
-      api.put<ChatMessage>(`/chat/messages/${before.id}/pin`, { pinned: !before.pinned }),
-    onMutate: (before) =>
-      put({
-        ...before,
-        pinned: before.pinned ? undefined : { at: new Date().toISOString(), by: me.name },
-      }),
-    // `pinned` named even where it is gone: an agent's chat merges it into what stands there.
-    onSuccess: (message) => put({ ...message, pinned: message.pinned }),
-    onError: (_error, before) => put({ ...before, pinned: before.pinned }),
-  });
-}
-
-export function useDeleteAgentMessage(channelId: string, put: PlaceMessage) {
-  return useMutation({
-    mutationKey: inChannel(channelId, 'delete'),
-    mutationFn: (before: ChatMessage) =>
-      api.delete(`/chat/messages/${before.id}`).then(() => before),
-    onMutate: (before) => put({ ...before, text: '', attachments: [], deleted: true }),
-    onError: (_error, before) => put(before),
-  });
-}
-
-/** „Weiterleiten“: a message into another conversation, by its words as they read. */
-export const useForwardChatMessage = () =>
-  useMutation({
-    mutationFn: ({ id, channelId, text }: { id: string; channelId: string; text: string }) =>
-      api.post<ChatMessage>(`/chat/messages/${id}/forward`, { channelId, text }),
-  });
 
 /** Someone read a kept conversation up to `seq`: „Gelesen“ under one's last message. */
 function placeRead(
@@ -1001,35 +1053,87 @@ function bumpChannel(
 const readAt = new Map<string, number>();
 /** „Als ungelesen markieren“: up to where each conversation stood then. */
 const newAgainAt = new Map<string, number>();
+
+/** Out of reach longer than this, more may have been written: the counts are asked for anew. */
+const LATE_MS = 5000;
+
+/** Read up to `seq`, or new again (`unread`) – by hand (`marked`), or by looking at it. */
+type ReadInput = { id: string; seq: number; unread: boolean; marked: boolean };
+const chatRead = unsentChange<{ workspaceId: string }, ReadInput>({
+  name: 'chat-read',
+  over: ['chat'],
+  scope: ({ workspaceId }) => `chat-read ${workspaceId}`,
+  send: ({ input: { id, seq, unread } }) =>
+    unread
+      ? api.put<void>(`/chat/channels/${id}/unread`, {})
+      : api.post<void>(`/chat/channels/${id}/read`, { seq }),
+  show: (queryClient, { args: { workspaceId }, input: { id, seq, unread } }) => {
+    patchChannel(queryClient, workspaceId, id, (channel) =>
+      unread
+        ? { ...channel, unread: Math.max(1, channel.unread) }
+        : channel.unread === 0 && !channel.mentioned
+          ? channel
+          : { ...channel, unread: 0, mentioned: false },
+    );
+    if (unread) return;
+    // The kept page too: opened again, its „Neu“ line stands after what was read now – not
+    // after what was read when it was first loaded (it is not asked again: `staleTime`).
+    queryClient.setQueryData<Pages>(chatKeys.messages(workspaceId, id), (data) => {
+      const first = data?.pages[0];
+      const upTo = first && Math.min(seq, first.lastSeq);
+      if (!data || !first || upTo === undefined || first.readSeq >= upTo) return data;
+      return { ...data, pages: [{ ...first, readSeq: upTo }, ...data.pages.slice(1)] };
+    });
+  },
+  placed: (queryClient, { at, args: { workspaceId }, input: { id, marked } }) => {
+    if (marked || Date.now() - at > LATE_MS)
+      void queryClient.invalidateQueries({ queryKey: chatKeys.home(workspaceId) });
+    // Opened again: the „Neu“ line where it now stands.
+    if (marked)
+      void queryClient.invalidateQueries({ queryKey: chatKeys.messages(workspaceId, id) });
+  },
+  settle: () => {},
+  undone: (queryClient, { args: { workspaceId }, input: { id } }) => {
+    readAt.delete(id);
+    void queryClient.invalidateQueries({ queryKey: chatKeys.home(workspaceId) });
+  },
+  quiet: ({ marked }) => !marked,
+});
+
+/** One waiting for the same conversation says the latest instead of another beside it. */
+const readAnew = (input: ReadInput) => {
+  const waits = waitingUnsent().find(
+    (entry) => entry.kind === chatRead.name && (entry.input as ReadInput).id === input.id,
+  );
+  return waits ? changeUnsent<{ workspaceId: string }, ReadInput>(waits.id, input) : null;
+};
+
 /**
  * The caller read a conversation up to `seq`: its count goes at once. Only the tab coming `back`
  * to it, nothing written since: one marked unread while open stays so.
  */
 export function useReadChatChannel(workspaceId: string) {
   const queryClient = useQueryClient();
+  const { mutate } = useUnsent(chatRead, { workspaceId });
   return useCallback(
     (channelId: string, seq: number, back = false) => {
       if (back && (newAgainAt.get(channelId) ?? 0) >= seq) return;
       newAgainAt.delete(channelId);
-      patchChannel(queryClient, workspaceId, channelId, (channel) =>
-        channel.unread === 0 && !channel.mentioned
-          ? channel
-          : { ...channel, unread: 0, mentioned: false },
-      );
-      // The kept page too: opened again, its „Neu“ line stands after what was read now – not
-      // after what was read when it was first loaded (it is not asked again: `staleTime`).
-      queryClient.setQueryData<Pages>(chatKeys.messages(workspaceId, channelId), (data) => {
-        const first = data?.pages[0];
-        if (!data || !first || first.readSeq >= seq) return data;
-        return { ...data, pages: [{ ...first, readSeq: seq }, ...data.pages.slice(1)] };
-      });
-      if ((readAt.get(channelId) ?? 0) >= seq) return;
+      const input = { id: channelId, seq, unread: false, marked: false };
+      if ((readAt.get(channelId) ?? 0) >= seq) {
+        // Told already; a list from before may show it as new still.
+        chatRead.show(queryClient, { args: { workspaceId }, input } as Unsent<
+          { workspaceId: string },
+          ReadInput
+        >);
+        return;
+      }
       readAt.set(channelId, seq);
-      void api.post(`/chat/channels/${channelId}/read`, { seq }).catch(() => {
-        readAt.delete(channelId);
-      });
+      const waits = readAnew(input);
+      if (waits) chatRead.show(queryClient, waits);
+      else mutate(input);
     },
-    [queryClient, workspaceId],
+    [queryClient, workspaceId, mutate],
   );
 }
 
@@ -1042,134 +1146,295 @@ export function tellTypingInChat(channelId: string) {
   void api.post(`/chat/channels/${channelId}/typing`, {}).catch(() => {});
 }
 
-function useHomeChange<TInput, TResult>(
+/**
+ * A conversation made without a connection – a group, or the first words to someone: there at once
+ * and written in; what is written goes after it. `name`: as typed (`channel.name` as it is shown).
+ */
+type ChannelMade = { id: string; name: string; userIds: string[]; channel: ChatChannel };
+const makeChannel = (
   workspaceId: string,
-  run: (input: TInput) => Promise<TResult>,
+  {
+    id,
+    name,
+    userIds,
+    channel,
+  }: Pick<ChannelMade, 'id' | 'name' | 'userIds'> & {
+    channel: Pick<ChatChannel, 'kind'>;
+  },
+) =>
+  channel.kind === 'direct'
+    ? api.post<ChatChannel>(`/workspaces/${workspaceId}/chat/direct`, { userId: userIds[0] })
+    : api.post<ChatChannel>(`/workspaces/${workspaceId}/chat/groups`, { id, name, userIds });
+
+const chatMake = unsentChange<{ workspaceId: string }, ChannelMade, ChatChannel>({
+  name: 'chat-make',
+  over: ['chat'],
+  scope: ({ workspaceId }) => `chat-make ${workspaceId}`,
+  idOf: ({ id }) => id,
+  send: ({ args: { workspaceId }, input }) => makeChannel(workspaceId, input),
+  show: (queryClient, { args: { workspaceId }, input: { channel } }) => {
+    const list = channel.kind === 'direct' ? 'direct' : 'groups';
+    queryClient.setQueryData<ChatHome>(chatKeys.home(workspaceId), (home) =>
+      !home || home[list].some((each) => each.id === channel.id)
+        ? home
+        : { ...home, [list]: [channel, ...home[list]] },
+    );
+    const key = chatKeys.messages(workspaceId, channel.id);
+    if (queryClient.getQueryData(key)) return;
+    const page: ChatMessagePage = {
+      channel,
+      messages: [],
+      more: false,
+      readSeq: 0,
+      reads: {},
+      pins: [],
+      lastSeq: 0,
+      newThreads: [],
+    };
+    queryClient.setQueryData<Pages>(key, {
+      pages: [{ ...page, messages: withUnsent([], channel.id) }],
+      pageParams: [null],
+    });
+  },
+  placed: (queryClient, { args: { workspaceId } }, channel) => {
+    channelCame(queryClient, workspaceId, channel);
+    void queryClient.invalidateQueries({ queryKey: chatKeys.messages(workspaceId, channel.id) });
+  },
+  settle: (queryClient, { workspaceId }) =>
+    void queryClient.invalidateQueries({ queryKey: chatKeys.home(workspaceId) }),
+});
+
+/** Makes a conversation: now, or – the server out of reach – as soon as it is back. */
+function useMakeChannel<Input>(
+  workspaceId: string,
+  /** What is made of it, by the workspace as it is known here; `null`: not without a connection. */
+  made: (input: Input, home: ChatHome, me: AccountAuthor) => ChannelMade | null,
+  first: (input: Input) => Pick<ChannelMade, 'name' | 'userIds'> & { kind: ChatChannel['kind'] },
 ) {
   const queryClient = useQueryClient();
   return useMutation({
-    mutationFn: run,
+    mutationFn: (input: Input) => {
+      const { kind, ...said } = first(input);
+      const home = queryClient.getQueryData<ChatHome>(chatKeys.home(workspaceId));
+      const me = queryClient.getQueryData<MeResponse>(queryKeys.me)?.viewer.author;
+      const here = home && me ? made(input, home, me as AccountAuthor) : null;
+      return orWait(
+        () =>
+          makeChannel(workspaceId, here ?? { ...said, id: crypto.randomUUID(), channel: { kind } }),
+        () => {
+          if (!here) return Promise.reject(unreachableError());
+          startUnsent(queryClient, chatMake, { workspaceId }, here).catch(() => {});
+          return Promise.resolve(here.channel);
+        },
+      );
+    },
     onSettled: () => queryClient.invalidateQueries({ queryKey: chatKeys.home(workspaceId) }),
   });
 }
 
+/** A conversation as it is before anyone said anything in it. */
+const newChannel = (
+  channel: Pick<ChatChannel, 'id' | 'kind' | 'name' | 'person' | 'members' | 'canManage'>,
+): ChatChannel => ({
+  areaId: null,
+  topic: '',
+  unread: 0,
+  mentioned: false,
+  canWrite: true,
+  agents: [],
+  updatedAt: new Date().toISOString(),
+  written: false,
+  last: null,
+  ...channel,
+});
+
 export const useCreateChatGroup = (workspaceId: string) =>
-  useHomeChange(workspaceId, (input: ChatCreateGroup) =>
-    api.post<ChatChannel>(`/workspaces/${workspaceId}/chat/groups`, input),
+  useMakeChannel(
+    workspaceId,
+    ({ name = '', userIds }: ChatCreateGroup, home, me) => {
+      const others = home.people.filter(({ id }) => userIds.includes(id) && id !== me.id);
+      const id = crypto.randomUUID();
+      return {
+        id,
+        name,
+        userIds,
+        channel: newChannel({
+          id,
+          kind: 'group',
+          name: groupName(name.trim(), others),
+          person: null,
+          members: [me, ...others],
+          canManage: true,
+        }),
+      };
+    },
+    ({ name = '', userIds }) => ({ kind: 'group', name, userIds }),
   );
 
 export const useOpenChatDirect = (workspaceId: string) =>
-  useHomeChange(workspaceId, (userId: string) =>
-    api.post<ChatChannel>(`/workspaces/${workspaceId}/chat/direct`, { userId }),
+  useMakeChannel(
+    workspaceId,
+    (userId: string, home, me) => {
+      const person = home.people.find((each) => each.id === userId);
+      const id = home.directIds?.[userId];
+      if (!person || !id) return null;
+      const own = userId === me.id;
+      return {
+        id,
+        name: '',
+        userIds: [userId],
+        channel: newChannel({
+          id,
+          kind: 'direct',
+          name: own ? `${person.name} (Du)` : person.name,
+          person,
+          members: own ? [me] : [me, person],
+          canManage: false,
+        }),
+      };
+    },
+    (userId) => ({ kind: 'direct', name: '', userIds: [userId] }),
   );
 
-export function useUpdateChatChannel(workspaceId: string, channelId: string) {
-  const queryClient = useQueryClient();
-  return useMutation({
-    mutationKey: inChannel(channelId, 'update'),
-    mutationFn: (input: ChatUpdateChannel) =>
-      api.patch<ChatChannel>(`/chat/channels/${channelId}`, input),
-    onMutate: (input) =>
-      patchChannel(queryClient, workspaceId, channelId, (channel) => ({
-        ...channel,
-        ...(input.name !== undefined ? { name: input.name } : {}),
-        ...(input.topic !== undefined ? { topic: input.topic } : {}),
-      })),
-    onSuccess: (channel) => channelCame(queryClient, workspaceId, channel),
-    onError: () => queryClient.invalidateQueries({ queryKey: chatKeys.all(workspaceId) }),
-  });
+const homeLine = ({ workspaceId }: { workspaceId: string }) => `chat-home ${workspaceId}`;
+const settleHome = (queryClient: QueryClient, { workspaceId }: { workspaceId: string }) =>
+  void queryClient.invalidateQueries({ queryKey: chatKeys.home(workspaceId) });
+/** Refused: every conversation as the server has it. */
+const chatAnew = (
+  queryClient: QueryClient,
+  { args: { workspaceId } }: { args: { workspaceId: string } },
+) => void queryClient.invalidateQueries({ queryKey: chatKeys.all(workspaceId) });
+
+/** Changes a conversation in the side bar and on its page. */
+function patchEverywhere(
+  queryClient: QueryClient,
+  workspaceId: string,
+  id: string,
+  change: (channel: ChatChannel) => ChatChannel,
+) {
+  patchChannel(queryClient, workspaceId, id, change);
+  queryClient.setQueryData<Pages>(chatKeys.messages(workspaceId, id), (data) =>
+    data
+      ? { ...data, pages: data.pages.map((page) => ({ ...page, channel: change(page.channel) })) }
+      : data,
+  );
 }
+
+const chatChange = unsentChange<
+  { workspaceId: string },
+  ChatUpdateChannel & { id: string },
+  ChatChannel
+>({
+  name: 'chat-change',
+  over: ['chat'],
+  scope: homeLine,
+  send: ({ input: { id, ...change } }) => api.patch<ChatChannel>(`/chat/channels/${id}`, change),
+  show: (queryClient, { args: { workspaceId }, input: { id, name, topic } }) =>
+    patchEverywhere(queryClient, workspaceId, id, (channel) => ({
+      ...channel,
+      ...(name !== undefined ? { name } : {}),
+      ...(topic !== undefined ? { topic } : {}),
+    })),
+  placed: (queryClient, { args: { workspaceId } }, channel) =>
+    channelCame(queryClient, workspaceId, channel),
+  settle: settleHome,
+  undone: chatAnew,
+});
+
+/** A conversation's name or topic. */
+export const useUpdateChatChannel = (workspaceId: string) => useUnsent(chatChange, { workspaceId });
 
 /** The server's copy of a conversation, into the side bar and its page. */
-function channelCame(queryClient: QueryClient, workspaceId: string, channel: ChatChannel) {
-  patchChannel(queryClient, workspaceId, channel.id, () => channel);
-  queryClient.setQueryData<Pages>(chatKeys.messages(workspaceId, channel.id), (data) =>
-    data ? { ...data, pages: data.pages.map((page) => ({ ...page, channel })) } : data,
-  );
-}
+const channelCame = (queryClient: QueryClient, workspaceId: string, channel: ChatChannel) =>
+  patchEverywhere(queryClient, workspaceId, channel.id, () => channel);
+
+const chatAgentGone = unsentChange<{ workspaceId: string }, { id: string; agentId: string }>({
+  name: 'chat-agent-gone',
+  over: ['chat'],
+  scope: homeLine,
+  send: ({ input: { id, agentId } }) =>
+    goneIsDone(api.delete(`/chat/channels/${id}/agents/${agentId}`)),
+  show: (queryClient, { args: { workspaceId }, input: { id, agentId } }) =>
+    patchEverywhere(queryClient, workspaceId, id, (channel) => ({
+      ...channel,
+      agents: channel.agents.filter((each) => each.id !== agentId),
+    })),
+  settle: settleHome,
+  undone: chatAnew,
+});
 
 /** „Entfernen“: an added agent goes out of the conversation at once – it stays. */
-export function useRemoveChatAgent(workspaceId: string, channelId: string) {
-  const queryClient = useQueryClient();
-  return useMutation({
-    mutationKey: inChannel(channelId, 'remove-agent'),
-    mutationFn: (agentId: string) =>
-      api.delete<ChatChannel>(`/chat/channels/${channelId}/agents/${agentId}`),
-    onMutate: (agentId) =>
-      patchChannel(queryClient, workspaceId, channelId, (channel) => ({
-        ...channel,
-        agents: channel.agents.filter((each) => each.id !== agentId),
-      })),
-    onSuccess: (channel) => channelCame(queryClient, workspaceId, channel),
-    onError: () => queryClient.invalidateQueries({ queryKey: chatKeys.all(workspaceId) }),
-  });
+export const useRemoveChatAgent = (workspaceId: string) =>
+  useUnsent(chatAgentGone, { workspaceId });
+
+/** Loosened: back at its place; pinned: on top of its list. */
+function placePin(
+  queryClient: QueryClient,
+  workspaceId: string,
+  { kind, id }: Pick<ChatPin, 'kind' | 'id'>,
+  pinnedAt: string | null,
+) {
+  if (kind === 'channel') {
+    patchChannel(queryClient, workspaceId, id, (channel) => ({ ...channel, pinnedAt }));
+  } else if (kind === 'agent') {
+    queryClient.setQueryData<ChatHome>(
+      chatKeys.home(workspaceId),
+      (home) =>
+        home && {
+          ...home,
+          agents: home.agents.map((each) => (each.id === id ? { ...each, pinnedAt } : each)),
+        },
+    );
+  } else if (kind === 'mail-message') {
+    // One mail of a conversation (a row per mail): its row alone – and the open mail's menu.
+    updateMailLists(queryClient, workspaceId, (list) =>
+      list.map((each) => (each.messageId === id ? { ...each, pinnedAt } : each)),
+    );
+    queryClient.setQueriesData<MailThread>(
+      { queryKey: mailKeys.openThreads(workspaceId) },
+      (thread) =>
+        thread?.messages.some((each) => each.id === id)
+          ? {
+              ...thread,
+              messages: thread.messages.map((each) =>
+                each.id === id ? { ...each, pinnedAt } : each,
+              ),
+            }
+          : thread,
+    );
+  } else {
+    // A conversation of mails in the side bar.
+    updateMailLists(queryClient, workspaceId, (list) =>
+      list.map((each) => (each.id === id && !each.messageId ? { ...each, pinnedAt } : each)),
+    );
+  }
 }
+
+const listPin = unsentChange<{ workspaceId: string }, ChatPin, { pinnedAt: string | null }>({
+  name: 'list-pin',
+  over: ['chat', 'mail'],
+  scope: ({ workspaceId }) => `list-pin ${workspaceId}`,
+  send: ({ input }) => api.post<{ pinnedAt: string | null }>('/chat/pins', input),
+  show: (queryClient, { at, args: { workspaceId }, input }) =>
+    placePin(queryClient, workspaceId, input, input.pinned ? new Date(at).toISOString() : null),
+  // Loosened again meanwhile: that is laid over it.
+  placed: (queryClient, { args: { workspaceId }, input }, { pinnedAt }) =>
+    placePin(queryClient, workspaceId, input, pinnedAt),
+  settle: () => {},
+  undone: (queryClient, { args: { workspaceId }, input: { kind } }) =>
+    void queryClient.invalidateQueries({
+      queryKey:
+        kind === 'mail' || kind === 'mail-message'
+          ? mailKeys.threads(workspaceId)
+          : chatKeys.home(workspaceId),
+    }),
+});
 
 /**
  * „Anpinnen“ / „Lösen“ a chat (a conversation, an agent) or a mail: it moves to the top of its
- * list – or back – at once; refused, it goes back and the caller says why.
+ * list – or back – at once; refused, it goes back and says why.
  */
-export function usePinChat(workspaceId: string) {
-  const queryClient = useQueryClient();
-  const place = ({ kind, id }: ChatPin, pinnedAt: string | null) => {
-    if (kind === 'channel') {
-      patchChannel(queryClient, workspaceId, id, (channel) => ({ ...channel, pinnedAt }));
-    } else if (kind === 'agent') {
-      queryClient.setQueryData<ChatHome>(
-        chatKeys.home(workspaceId),
-        (home) =>
-          home && {
-            ...home,
-            agents: home.agents.map((each) => (each.id === id ? { ...each, pinnedAt } : each)),
-          },
-      );
-    } else if (kind === 'mail-message') {
-      // One mail of a conversation (a row per mail): its row alone – and the open mail's menu.
-      updateMailLists(queryClient, workspaceId, (list) =>
-        list.map((each) => (each.messageId === id ? { ...each, pinnedAt } : each)),
-      );
-      queryClient.setQueriesData<MailThread>(
-        { queryKey: mailKeys.openThreads(workspaceId) },
-        (thread) =>
-          thread?.messages.some((each) => each.id === id)
-            ? {
-                ...thread,
-                messages: thread.messages.map((each) =>
-                  each.id === id ? { ...each, pinnedAt } : each,
-                ),
-              }
-            : thread,
-      );
-    } else {
-      // A conversation of mails in the side bar.
-      updateMailLists(queryClient, workspaceId, (list) =>
-        list.map((each) => (each.id === id && !each.messageId ? { ...each, pinnedAt } : each)),
-      );
-    }
-  };
-  const listOf = (input: ChatPin) =>
-    input.kind === 'mail' || input.kind === 'mail-message'
-      ? mailKeys.threads(workspaceId)
-      : chatKeys.home(workspaceId);
-  const mutationKey = ['chat-pin', workspaceId];
-  return useMutation({
-    mutationKey,
-    // One after another, in the order picked: the last one stays on the server too.
-    scope: { id: `chat-pin:${workspaceId}` },
-    mutationFn: (input: ChatPin) => api.post<{ pinnedAt: string | null }>('/chat/pins', input),
-    onMutate: async (input) => {
-      // A list on its way from before the pin would put the row back where it was.
-      await queryClient.cancelQueries({ queryKey: listOf(input) });
-      place(input, input.pinned ? new Date().toISOString() : null);
-    },
-    // Pinned and loosened again at once: the first answer would undo the second pick.
-    onSuccess: ({ pinnedAt }, input) => {
-      if (queryClient.isMutating({ mutationKey }) > 1) return;
-      place(input, pinnedAt);
-    },
-    onError: (_error, input) => void queryClient.invalidateQueries({ queryKey: listOf(input) }),
-  });
-}
+export const usePinChat = (workspaceId: string) => useUnsent(listPin, { workspaceId });
 
 const chatMute = unsentChange<{ workspaceId: string }, { id: string; muted: boolean }>({
   name: 'chat-mute',
@@ -1204,38 +1469,44 @@ export const useMuteChatChannel = (workspaceId: string) => useUnsent(chatMute, {
  */
 export function useMarkChatChannel(workspaceId: string) {
   const queryClient = useQueryClient();
-  return useMutation({
-    mutationFn: ({ id, unread }: { id: string; unread: boolean }) =>
-      unread
-        ? api.put<void>(`/chat/channels/${id}/unread`, {})
-        : api.post<void>(`/chat/channels/${id}/read`, { seq: 2 ** 31 - 1 }),
-    onMutate: ({ id, unread }) => {
-      // Read again later: told to the server anew.
-      readAt.delete(id);
-      const stood = queryClient.getQueryData<Pages>(chatKeys.messages(workspaceId, id))?.pages[0];
-      if (unread && stood) newAgainAt.set(id, stood.lastSeq);
-      else newAgainAt.delete(id);
-      patchChannel(queryClient, workspaceId, id, (channel) => ({
-        ...channel,
-        unread: unread ? Math.max(1, channel.unread) : 0,
-        mentioned: unread && channel.mentioned,
-      }));
-    },
-    onSettled: (_data, _error, { id }) => {
-      void queryClient.invalidateQueries({ queryKey: chatKeys.home(workspaceId) });
-      // Opened again: the „Neu“ line where it now stands.
-      void queryClient.invalidateQueries({ queryKey: chatKeys.messages(workspaceId, id) });
-    },
-  });
+  const { mutate } = useUnsent(chatRead, { workspaceId });
+  return (id: string, unread: boolean) => {
+    // Read again later: told to the server anew.
+    readAt.delete(id);
+    const stood = queryClient.getQueryData<Pages>(chatKeys.messages(workspaceId, id))?.pages[0];
+    if (unread && stood) newAgainAt.set(id, stood.lastSeq);
+    else newAgainAt.delete(id);
+    // All there is by then, where it was never opened here.
+    const input = { id, unread, seq: stood?.lastSeq ?? 2 ** 31 - 1, marked: true };
+    const waits = readAnew(input);
+    if (waits) chatRead.show(queryClient, waits);
+    else mutate(input);
+  };
 }
 
-export const useDeleteChatChannel = (workspaceId: string) =>
-  useHomeChange(workspaceId, (channelId: string) => api.delete(`/chat/channels/${channelId}`));
+const chatGone = unsentChange<{ workspaceId: string }, { id: string; leave: boolean }>({
+  name: 'chat-gone',
+  over: ['chat'],
+  scope: homeLine,
+  send: ({ input: { id, leave } }) =>
+    goneIsDone(api.delete(`/chat/channels/${id}${leave ? '/members/me' : ''}`)),
+  show: (queryClient, { args: { workspaceId }, input: { id } }) => {
+    const others = (list: ChatChannel[]) => list.filter((each) => each.id !== id);
+    queryClient.setQueryData<ChatHome>(
+      chatKeys.home(workspaceId),
+      (home) =>
+        home && {
+          ...home,
+          areas: home.areas.map((area) => ({ ...area, channels: others(area.channels) })),
+          groups: others(home.groups),
+        },
+    );
+  },
+  settle: settleHome,
+});
 
-export const useLeaveChatGroup = (workspaceId: string) =>
-  useHomeChange(workspaceId, (channelId: string) =>
-    api.delete(`/chat/channels/${channelId}/members/me`),
-  );
+/** A channel deleted, or a group left (`leave`): gone from the side bar at once. */
+export const useDropChatChannel = (workspaceId: string) => useUnsent(chatGone, { workspaceId });
 
 export function useAddToChatGroup(workspaceId: string, channelId: string) {
   const queryClient = useQueryClient();

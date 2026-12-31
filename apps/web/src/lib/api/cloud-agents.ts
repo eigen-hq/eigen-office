@@ -1,17 +1,27 @@
-import { deleteEach } from './delete-each';
-import type {
-  Attachment,
-  CloudAgentDetail,
-  CloudAgentOrdered,
-  CloudAgentFile,
-  CloudAgentFileContent,
-  CloudAgentSummary,
-  ChatHome,
+import {
+  AI_NAME,
+  agentOrderTitle,
+  type AccountAuthor,
+  type Author,
+  type Attachment,
+  type CloudAgentChat,
+  type CloudHome,
+  type MeResponse,
+  type CloudAgentDetail,
+  type CloudAgentOrdered,
+  type CloudAgentFile,
+  type CloudAgentFileContent,
+  type CloudAgentSummary,
+  type ChatHome,
 } from '@slider/shared';
 import { useMutation, useQuery, useQueryClient, type QueryClient } from '@tanstack/react-query';
-import { api } from '../api-client';
+import { api, unreachableError } from '../api-client';
 import { cloudKeys } from './cloud';
-import { chatKeys, type PlaceMessage } from './chat';
+import { chatKeys, withUnsentAgent } from './chat';
+import { queryKeys } from './keys';
+import { goneIsDone, startUnsent, unsentChange, useUnsent } from './unsent';
+import { t } from '../i18n';
+import { orWait } from '../outbox';
 
 /**
  * „Agenten“ in Cloud: each with its chats – its owner's, or everyone's in the workspace once
@@ -71,10 +81,13 @@ function updateAgent(
 export function useCloudAgent(workspaceId: string, agentId: string | null, chatId?: string | null) {
   return useQuery({
     queryKey: seenFrom(workspaceId, agentId ?? '', chatId),
-    queryFn: () =>
-      api.get<CloudAgentDetail>(
-        `/cloud/agents/${agentId}${chatId && chatId !== agentId ? `?chat=${encodeURIComponent(chatId)}` : ''}`,
+    queryFn: async () =>
+      withUnsentAgent(
+        await api.get<CloudAgentDetail>(
+          `/cloud/agents/${agentId}${chatId && chatId !== agentId ? `?chat=${encodeURIComponent(chatId)}` : ''}`,
+        ),
       ),
+    meta: { withWaiting: (data: unknown) => withUnsentAgent(data as CloudAgentDetail) },
     enabled: agentId !== null,
     refetchInterval: HERE_MS,
   });
@@ -89,57 +102,265 @@ export function useCloudAgentFile(workspaceId: string, agentId: string, fileId: 
   });
 }
 
+/*
+ * What one does to agents and with them, kept until the server has it (`unsent.ts`). What makes one
+ * – an agent, an order's chat – goes at once where there is a connection, for its page opens; out of
+ * reach it is made here, under the id it gets.
+ */
+interface InWorkspace {
+  workspaceId: string;
+}
+const agentLine = ({ workspaceId }: InWorkspace) => `cloud-agents ${workspaceId}`;
+const settleAgents = (queryClient: QueryClient, { workspaceId }: InWorkspace) =>
+  refetchAgents(queryClient, workspaceId);
+
+/** An agent with nothing said to it yet, as its lists and its page have it. */
+interface AgentMade {
+  id: string;
+  title: string;
+  owner: Author;
+  /** One's own (`own`), or one a person names – else made for the one order in it. */
+  as: 'own' | 'named' | 'order';
+}
+const newAgent = ({ id, title, owner, as }: AgentMade, at: number): CloudAgentDetail => {
+  const now = new Date(at).toISOString();
+  return {
+    id,
+    title,
+    summary: null,
+    owner,
+    shared: false,
+    areaId: null,
+    conversation: null,
+    others: { people: [], count: 0 },
+    mine: true,
+    canWrite: true,
+    canDelete: true,
+    openFiles: 0,
+    memoryFiles: 0,
+    desk: [],
+    standing: as === 'own' ? 'own' : null,
+    named: as !== 'order',
+    orders: [],
+    createdAt: now,
+    updatedAt: now,
+    instructions: '',
+    memories: [],
+    chats: [{ id, title, startedBy: owner, readSeq: 0, messages: [], typing: [] }],
+    here: [],
+    files: [],
+  };
+};
+
+/** One not on the server yet: in the lists, and its page to open. */
+function showNewAgent(queryClient: QueryClient, workspaceId: string, agent: CloudAgentDetail) {
+  queryClient.setQueryData<CloudAgentSummary[]>(cloudAgentKeys.list(workspaceId), (list) =>
+    !list || list.some((each) => each.id === agent.id) ? list : [agent, ...list],
+  );
+  queryClient.setQueryData<ChatHome>(chatKeys.home(workspaceId), (home) =>
+    !home || home.agents.some((each) => each.id === agent.id)
+      ? home
+      : {
+          ...home,
+          agents: [
+            {
+              id: agent.id,
+              title: agent.title,
+              owner: agent.owner,
+              areaId: agent.areaId,
+              shared: agent.shared,
+              unread: 0,
+              updatedAt: agent.updatedAt,
+            },
+            ...home.agents,
+          ],
+        },
+  );
+  queryClient.setQueryData<CloudAgentDetail>(
+    cloudAgentKeys.one(workspaceId, agent.id),
+    (known) => known ?? withUnsentAgent(agent),
+  );
+}
+
+const sendAgentMade = (workspaceId: string, { id, title, as }: AgentMade) =>
+  as === 'own'
+    ? api.post<CloudAgentDetail>(`/workspaces/${workspaceId}/cloud/agents/own`)
+    : api.post<CloudAgentDetail>(`/workspaces/${workspaceId}/cloud/agents/named`, { id, title });
+
+const agentMake = unsentChange<InWorkspace, AgentMade, CloudAgentDetail>({
+  name: 'agent-make',
+  over: ['cloud', 'chat'],
+  scope: agentLine,
+  idOf: ({ id }) => id,
+  send: ({ args, input }) => sendAgentMade(args.workspaceId, input),
+  show: (queryClient, { at, args: { workspaceId }, input }) =>
+    showNewAgent(queryClient, workspaceId, newAgent(input, at)),
+  settle: settleAgents,
+});
+
 /** What one writes to an agent: words, and the files put on them. */
 interface AgentInput {
   text: string;
   attachments?: Attachment[];
 }
-const inputBody = ({ text, attachments = [] }: AgentInput) => ({
-  text,
-  attachments: attachments.map((one) => one.id),
+/** An order: `id` its chat's – where it makes its agent (`fresh`) that one's too. */
+interface AgentOrder extends AgentInput {
+  id: string;
+  messageId: string;
+  agentId: string;
+  fresh: boolean;
+  author: Author;
+}
+const sendOrder = async (
+  workspaceId: string,
+  { id, messageId, agentId, fresh, text, attachments = [] }: AgentOrder,
+): Promise<CloudAgentOrdered> => {
+  const said = { id, messageId, text, attachments: attachments.map((one) => one.id) };
+  if (!fresh) return api.post<CloudAgentOrdered>(`/cloud/agents/${agentId}/orders`, said);
+  const agent = await api.post<CloudAgentDetail>(`/workspaces/${workspaceId}/cloud/agents`, said);
+  return { agent, chatId: agent.id };
+};
+
+const agentOrder = unsentChange<InWorkspace, AgentOrder, CloudAgentOrdered>({
+  name: 'agent-order',
+  over: ['cloud', 'chat'],
+  scope: agentLine,
+  idOf: ({ id }) => id,
+  send: ({ args, input }) => sendOrder(args.workspaceId, input),
+  show: (queryClient, { at, args: { workspaceId }, input }) => {
+    const { id, messageId, agentId, fresh, text, attachments = [], author } = input;
+    const updatedAt = new Date(at).toISOString();
+    const title = agentOrderTitle(text) || (fresh ? 'Agent' : t('Auftrag'));
+    const chat: CloudAgentChat = {
+      id,
+      title,
+      startedBy: author,
+      readSeq: 1,
+      messages: [
+        {
+          id: messageId,
+          seq: 1,
+          author: author as AccountAuthor,
+          agent: null,
+          text,
+          attachments,
+          createdAt: updatedAt,
+          editedAt: null,
+          deleted: false,
+          replyTo: null,
+          role: 'user',
+          state: null,
+          error: null,
+        },
+      ],
+      typing: [],
+    };
+    if (fresh) {
+      const agent = newAgent({ id, title, owner: author, as: 'order' }, at);
+      showNewAgent(queryClient, workspaceId, { ...agent, chats: [chat] });
+      return;
+    }
+    const ordered = <T extends CloudAgentSummary>(agent: T): T =>
+      agent.orders.some((each) => each.id === id)
+        ? agent
+        : {
+            ...agent,
+            updatedAt,
+            orders: [
+              { id, title, from: null, state: 'open', said: null, updatedAt },
+              ...agent.orders,
+            ],
+          };
+    const known = queryClient
+      .getQueryData<CloudAgentSummary[]>(cloudAgentKeys.list(workspaceId))
+      ?.find((each) => each.id === agentId);
+    queryClient.setQueryData<CloudAgentSummary[]>(cloudAgentKeys.list(workspaceId), (list) =>
+      list?.map((agent) => (agent.id === agentId ? ordered(agent) : agent)),
+    );
+    updateAgent(queryClient, workspaceId, agentId, ordered);
+    // Its own page: the agent with this chat in it.
+    queryClient.setQueryData<CloudAgentDetail>(
+      cloudAgentKeys.chat(workspaceId, agentId, id),
+      (open) => {
+        if (open?.chats.some((each) => each.id === id)) return open;
+        const agent: CloudAgentDetail | undefined =
+          open ??
+          queryClient.getQueryData<CloudAgentDetail>(cloudAgentKeys.one(workspaceId, agentId)) ??
+          (known && {
+            ...known,
+            instructions: '',
+            memories: [],
+            chats: [],
+            here: [],
+            files: [],
+          });
+        return agent && withUnsentAgent({ ...ordered(agent), chats: [...agent.chats, chat] });
+      },
+    );
+  },
+  settle: settleAgents,
 });
+
+/** Who is signed in, as an agent's owner. */
+const meOf = (queryClient: QueryClient) =>
+  queryClient.getQueryData<MeResponse>(queryKeys.me)?.viewer.author;
+
+/** One made here for want of a connection. */
+function makeAgentLater(queryClient: QueryClient, workspaceId: string, made: AgentMade) {
+  startUnsent(queryClient, agentMake, { workspaceId }, made).catch(() => {});
+  return newAgent(made, Date.now());
+}
+
+/** One's own agent as it will be – its id is known before there is one. */
+function ownAgent(queryClient: QueryClient, workspaceId: string): AgentMade | null {
+  const owner = meOf(queryClient);
+  const id = queryClient.getQueryData<CloudHome>(cloudKeys.home(workspaceId))?.agentIds?.own;
+  return owner && id ? { id, title: AI_NAME, owner, as: 'own' } : null;
+}
+
+function giveOrder(
+  queryClient: QueryClient,
+  workspaceId: string,
+  order: AgentOrder,
+): Promise<CloudAgentOrdered> {
+  startUnsent(queryClient, agentOrder, { workspaceId }, order).catch(() => {});
+  const agent = newAgent(
+    { id: order.agentId, title: '', owner: order.author, as: 'order' },
+    Date.now(),
+  );
+  return Promise.resolve({ agent, chatId: order.id });
+}
 
 /** A new agent with its order: its owner's alone, in no area. */
 export function useOrderCloudAgent(workspaceId: string) {
   const queryClient = useQueryClient();
   return useMutation({
-    mutationFn: (input: AgentInput) =>
-      api.post<CloudAgentDetail>(`/workspaces/${workspaceId}/cloud/agents`, inputBody(input)),
-    onSuccess: (agent) => {
-      queryClient.setQueryData(cloudAgentKeys.one(workspaceId, agent.id), agent);
-      queryClient.setQueryData<CloudAgentSummary[]>(
-        cloudAgentKeys.list(workspaceId),
-        (list) => list && [agent, ...list.filter((each) => each.id !== agent.id)],
+    mutationFn: async (input: AgentInput) => {
+      const id = crypto.randomUUID();
+      const author = meOf(queryClient);
+      if (!author) throw unreachableError();
+      const order = {
+        ...input,
+        id,
+        agentId: id,
+        messageId: crypto.randomUUID(),
+        fresh: true,
+        author,
+      };
+      const { agent } = await orWait(
+        async () => {
+          const given = await sendOrder(workspaceId, order);
+          queryClient.setQueryData(cloudAgentKeys.one(workspaceId, id), given.agent);
+          showNewAgent(queryClient, workspaceId, given.agent);
+          refetchAgents(queryClient, workspaceId);
+          return given;
+        },
+        () => giveOrder(queryClient, workspaceId, order),
       );
-      void queryClient.invalidateQueries({ queryKey: cloudAgentKeys.list(workspaceId) });
-      // The bar and Cloud's list show one's agents as chats: there at once, the latest first.
-      queryClient.setQueryData<ChatHome>(
-        chatKeys.home(workspaceId),
-        (home) =>
-          home && {
-            ...home,
-            agents: [
-              {
-                id: agent.id,
-                title: agent.title,
-                owner: agent.owner,
-                areaId: agent.areaId,
-                shared: agent.shared,
-                unread: 0,
-                updatedAt: agent.updatedAt,
-              },
-              ...home.agents.filter((each) => each.id !== agent.id),
-            ],
-          },
-      );
-      void queryClient.invalidateQueries({ queryKey: chatKeys.home(workspaceId) });
+      return agent;
     },
   });
 }
-
-/** One's own agent, made the first time it is wanted. */
-const standingAgent = (workspaceId: string) =>
-  api.post<CloudAgentDetail>(`/workspaces/${workspaceId}/cloud/agents/own`);
 
 /** The agent as the lists now have it: in its place, or new at their start. */
 function keepInList(queryClient: QueryClient, workspaceId: string, agent: CloudAgentDetail) {
@@ -151,14 +372,26 @@ function keepInList(queryClient: QueryClient, workspaceId: string, agent: CloudA
   refetchAgents(queryClient, workspaceId);
 }
 
+/** Makes one now, there then in every list – or keeps it until the server is back. */
+const makeAgent = (queryClient: QueryClient, workspaceId: string, made: AgentMade) =>
+  orWait(
+    async () => {
+      const agent = await sendAgentMade(workspaceId, made);
+      queryClient.setQueryData(cloudAgentKeys.one(workspaceId, agent.id), agent);
+      keepInList(queryClient, workspaceId, agent);
+      return agent;
+    },
+    () => Promise.resolve(makeAgentLater(queryClient, workspaceId, made)),
+  );
+
 /** One's own agent opened for the first time: made, then there in every list. */
 export function useStandingAgent(workspaceId: string) {
   const queryClient = useQueryClient();
   return useMutation({
-    mutationFn: () => standingAgent(workspaceId),
-    onSuccess: (agent) => {
-      queryClient.setQueryData(cloudAgentKeys.one(workspaceId, agent.id), agent);
-      keepInList(queryClient, workspaceId, agent);
+    mutationFn: async () => {
+      const made = ownAgent(queryClient, workspaceId);
+      if (!made) throw unreachableError();
+      return makeAgent(queryClient, workspaceId, made);
     },
   });
 }
@@ -167,11 +400,11 @@ export function useStandingAgent(workspaceId: string) {
 export function useNamedCloudAgent(workspaceId: string) {
   const queryClient = useQueryClient();
   return useMutation({
-    mutationFn: (title: string) =>
-      api.post<CloudAgentDetail>(`/workspaces/${workspaceId}/cloud/agents/named`, { title }),
-    onSuccess: (agent) => {
-      queryClient.setQueryData(cloudAgentKeys.one(workspaceId, agent.id), agent);
-      keepInList(queryClient, workspaceId, agent);
+    mutationFn: async (title: string) => {
+      const owner = meOf(queryClient);
+      if (!owner) throw unreachableError();
+      const id = crypto.randomUUID();
+      return makeAgent(queryClient, workspaceId, { id, title, owner, as: 'named' });
     },
   });
 }
@@ -187,22 +420,37 @@ export function useOrderStandingAgent(workspaceId: string) {
       /** The agent; none: one's own, made for it. */
       agentId?: string | undefined;
     }) => {
-      const id = agentId ?? (await standingAgent(workspaceId)).id;
-      return api.post<CloudAgentOrdered>(`/cloud/agents/${id}/orders`, inputBody(input));
-    },
-    onSuccess: ({ agent, chatId }) => {
-      queryClient.setQueryData(cloudAgentKeys.chat(workspaceId, agent.id, chatId), agent);
-      keepInList(queryClient, workspaceId, agent);
+      const author = meOf(queryClient);
+      const own = agentId ? null : ownAgent(queryClient, workspaceId);
+      const to = agentId ?? own?.id;
+      if (!author || !to) throw unreachableError();
+      const order = {
+        ...input,
+        id: crypto.randomUUID(),
+        agentId: to,
+        messageId: crypto.randomUUID(),
+        fresh: false,
+        author,
+      };
+      return orWait(
+        async () => {
+          if (own) await sendAgentMade(workspaceId, own);
+          const given = await sendOrder(workspaceId, order);
+          queryClient.setQueryData(cloudAgentKeys.chat(workspaceId, to, given.chatId), given.agent);
+          keepInList(queryClient, workspaceId, given.agent);
+          return given;
+        },
+        () => {
+          if (own) makeAgentLater(queryClient, workspaceId, own);
+          return giveOrder(queryClient, workspaceId, order);
+        },
+      );
     },
   });
 }
 
-/**
- * Written to: the latest first at once in the side bars (the chats' home) and on its card; refused,
- * both ask again – and the agent itself: shared or deleted elsewhere since, its page knows at once,
- * not at the next poll.
- */
-function markWritten(queryClient: QueryClient, workspaceId: string, agentId: string) {
+/** Written to: the latest first at once in the side bars (the chats' home) and on its card. */
+export function markWritten(queryClient: QueryClient, workspaceId: string, agentId: string) {
   const updatedAt = new Date().toISOString();
   queryClient.setQueryData<ChatHome>(
     chatKeys.home(workspaceId),
@@ -215,59 +463,6 @@ function markWritten(queryClient: QueryClient, workspaceId: string, agentId: str
   queryClient.setQueryData<CloudAgentSummary[]>(cloudAgentKeys.list(workspaceId), (list) =>
     list?.map((each) => (each.id === agentId ? { ...each, updatedAt } : each)),
   );
-}
-
-function refetchWritten(queryClient: QueryClient, workspaceId: string, agentId: string) {
-  void queryClient.invalidateQueries({ queryKey: chatKeys.home(workspaceId) });
-  void queryClient.invalidateQueries({ queryKey: cloudAgentKeys.list(workspaceId) });
-  void queryClient.invalidateQueries({ queryKey: cloudAgentKeys.one(workspaceId, agentId) });
-}
-
-export function useMessageCloudAgent(workspaceId: string, agentId: string) {
-  const queryClient = useQueryClient();
-  return useMutation({
-    mutationFn: ({
-      text,
-      attachments = [],
-      chatId,
-      replyTo,
-    }: {
-      text: string;
-      /** Files put on it: the agent reads them. */
-      attachments?: Attachment[];
-      chatId: string;
-      /** „Antworten“: a message of that chat, quoted above it. */
-      replyTo?: string;
-    }) =>
-      api.post<CloudAgentDetail>(`/cloud/agents/${agentId}/messages`, {
-        text,
-        attachments: attachments.map((one) => one.id),
-        chatId,
-        replyTo,
-      }),
-    onMutate: () => markWritten(queryClient, workspaceId, agentId),
-    onSuccess: (agent, { chatId }) =>
-      queryClient.setQueryData(seenFrom(workspaceId, agentId, chatId), agent),
-    onError: () => refetchWritten(queryClient, workspaceId, agentId),
-  });
-}
-
-/**
- * A message of the agent's chats changed by the messages' own routes (a reaction, a change, deleted):
- * shown in place at once, what only an agent's message has kept (`useEditAgentMessage` …).
- */
-export function usePlaceAgentMessage(workspaceId: string, agentId: string): PlaceMessage {
-  const queryClient = useQueryClient();
-  return (message) =>
-    updateAgent(queryClient, workspaceId, agentId, (agent) => ({
-      ...agent,
-      chats: agent.chats.map((chat) => ({
-        ...chat,
-        messages: chat.messages.map((each) =>
-          each.id === message.id ? { ...each, ...message } : each,
-        ),
-      })),
-    }));
 }
 
 const typingAt = new Map<string, number>();
@@ -308,123 +503,114 @@ export function useShareCloudAgent(workspaceId: string) {
   });
 }
 
-/** „Umbenennen“: its owner names it – at once in its lists and on its page; a refusal undoes it. */
-export function useRenameCloudAgent(workspaceId: string) {
-  const queryClient = useQueryClient();
-  return useMutation({
-    mutationFn: ({ agentId, title }: { agentId: string; title: string }) =>
-      api.patch<void>(`/cloud/agents/${agentId}/title`, { title }),
-    onMutate: ({ agentId, title }) => {
+/** What its owner says of it (`title`, `instructions`), or a file of its memory – empty: deleted. */
+type AgentChange = { id: string } & (
+  { title: string } | { instructions: string } | { memory: { path: string; content: string } }
+);
+const agentChange = unsentChange<InWorkspace, AgentChange>({
+  name: 'agent-change',
+  over: ['cloud', 'chat'],
+  scope: agentLine,
+  send: ({ input }) => {
+    const path = `/cloud/agents/${input.id}`;
+    if ('title' in input) return api.patch<void>(`${path}/title`, { title: input.title });
+    if ('memory' in input) return goneIsDone(api.put<void>(`${path}/memories`, input.memory));
+    return api.put<void>(`${path}/instructions`, { instructions: input.instructions });
+  },
+  show: (queryClient, { args: { workspaceId }, input }) => {
+    if ('title' in input) {
+      const named = { title: input.title, named: true };
       queryClient.setQueryData<CloudAgentSummary[]>(cloudAgentKeys.list(workspaceId), (list) =>
-        list?.map((agent) => (agent.id === agentId ? { ...agent, title, named: true } : agent)),
+        list?.map((agent) => (agent.id === input.id ? { ...agent, ...named } : agent)),
       );
-      updateAgent(queryClient, workspaceId, agentId, (agent) => ({ ...agent, title, named: true }));
-    },
-    onSettled: (_data, _error, { agentId }) => {
-      void queryClient.invalidateQueries({ queryKey: cloudAgentKeys.list(workspaceId) });
-      void queryClient.invalidateQueries({ queryKey: cloudAgentKeys.one(workspaceId, agentId) });
-    },
-  });
-}
-
-/** A file of the agent's memory changed by hand – at once on its page; an empty text deletes it. */
-export function useRememberCloudAgent(workspaceId: string, agentId: string) {
-  const queryClient = useQueryClient();
-  const key = cloudAgentKeys.one(workspaceId, agentId);
-  return useMutation({
-    mutationFn: (file: { path: string; content: string }) =>
-      api.put<void>(`/cloud/agents/${agentId}/memories`, file),
-    onMutate: ({ path, content }) => {
-      updateAgent(queryClient, workspaceId, agentId, (agent) => ({
+      queryClient.setQueryData<ChatHome>(
+        chatKeys.home(workspaceId),
+        (home) =>
+          home && {
+            ...home,
+            agents: home.agents.map((each) =>
+              each.id === input.id ? { ...each, title: input.title } : each,
+            ),
+          },
+      );
+      updateAgent(queryClient, workspaceId, input.id, (agent) => ({ ...agent, ...named }));
+    } else if ('memory' in input) {
+      const { path, content } = input.memory;
+      updateAgent(queryClient, workspaceId, input.id, (agent) => ({
         ...agent,
         memories: content.trim()
           ? agent.memories.map((each) => (each.path === path ? { ...each, content } : each))
           : agent.memories.filter((each) => each.path !== path),
       }));
-    },
-    onSettled: () => {
-      void queryClient.invalidateQueries({ queryKey: key });
-      // How many files it has the list knows: asked before it is shared.
-      void queryClient.invalidateQueries({ queryKey: cloudAgentKeys.list(workspaceId) });
-    },
-  });
-}
+    } else {
+      const { instructions } = input;
+      updateAgent(queryClient, workspaceId, input.id, (agent) => ({ ...agent, instructions }));
+    }
+  },
+  // How many files its memory has the list knows: asked before it is shared.
+  settle: settleAgents,
+});
 
-/** „Anweisungen“: how its owner wants the agent to work – at once on its page. */
-export function useInstructCloudAgent(workspaceId: string, agentId: string) {
-  const queryClient = useQueryClient();
-  const key = cloudAgentKeys.one(workspaceId, agentId);
-  return useMutation({
-    mutationFn: (instructions: string) =>
-      api.put<void>(`/cloud/agents/${agentId}/instructions`, { instructions }),
-    onMutate: (instructions) => {
-      updateAgent(queryClient, workspaceId, agentId, (agent) => ({ ...agent, instructions }));
-    },
-    onSettled: () => void queryClient.invalidateQueries({ queryKey: key }),
-  });
-}
+/** „Umbenennen“, „Anweisungen“ and „Gedächtnis“ – at once in its lists and on its page. */
+export const useChangeCloudAgent = (workspaceId: string) => useUnsent(agentChange, { workspaceId });
 
-/** Agents deleted: gone from Cloud's list and the bar (its chats) at once. */
-function dropAgents(queryClient: QueryClient, workspaceId: string, gone: readonly string[]) {
-  queryClient.setQueryData<CloudAgentSummary[]>(cloudAgentKeys.list(workspaceId), (list) =>
-    list?.filter((agent) => !gone.includes(agent.id)),
-  );
-  queryClient.setQueryData<ChatHome>(
-    chatKeys.home(workspaceId),
-    (home) => home && { ...home, agents: home.agents.filter((each) => !gone.includes(each.id)) },
-  );
-}
+const agentGone = unsentChange<InWorkspace, { id: string }>({
+  name: 'agent-delete',
+  over: ['cloud', 'chat'],
+  scope: agentLine,
+  send: ({ input: { id } }) => goneIsDone(api.delete(`/cloud/agents/${id}`)),
+  show: (queryClient, { args: { workspaceId }, input: { id } }) => {
+    queryClient.setQueryData<CloudAgentSummary[]>(cloudAgentKeys.list(workspaceId), (list) =>
+      list?.filter((agent) => agent.id !== id),
+    );
+    queryClient.setQueryData<ChatHome>(
+      chatKeys.home(workspaceId),
+      (home) => home && { ...home, agents: home.agents.filter((each) => each.id !== id) },
+    );
+  },
+  settle: settleAgents,
+});
+
+/** Deleted: gone from Cloud's list and the bar (its chats) at once. */
+export const useDeleteCloudAgent = (workspaceId: string) => useUnsent(agentGone, { workspaceId });
 
 function refetchAgents(queryClient: QueryClient, workspaceId: string) {
   void queryClient.invalidateQueries({ queryKey: cloudAgentKeys.list(workspaceId) });
   void queryClient.invalidateQueries({ queryKey: chatKeys.home(workspaceId) });
 }
 
-/**
- * Several agents deleted at once (picked on „Agenten“): all gone at once, the lists asked again
- * only when every one is through (`deleteEach`) – refused ones come back with the list.
- */
-export function useDeleteCloudAgents(workspaceId: string) {
-  const queryClient = useQueryClient();
-  return useMutation({
-    mutationFn: (agentIds: readonly string[]) =>
-      deleteEach(agentIds, (agentId) => api.delete(`/cloud/agents/${agentId}`)),
-    onMutate: (agentIds) => dropAgents(queryClient, workspaceId, agentIds),
-    onSettled: () => refetchAgents(queryClient, workspaceId),
+/** The desk file as it now is, written into the open agent at once. */
+const patchDesk = (
+  queryClient: QueryClient,
+  workspaceId: string,
+  agentId: string,
+  file: CloudAgentFile,
+) =>
+  updateAgent(queryClient, workspaceId, agentId, (agent) => {
+    const files = agent.files.map((each) => (each.id === file.id ? file : each));
+    const open = files.filter((each) => each.status === 'open');
+    return {
+      ...agent,
+      files,
+      openFiles: open.length,
+      desk: open.slice(0, 3).map(({ id, name, kind, nodeId, thumbnailUrl }) => ({
+        id,
+        name,
+        kind,
+        nodeId,
+        thumbnailUrl,
+      })),
+    };
   });
-}
-
-/** The desk file as the server now has it, written into the open agent at once. */
-function useDeskPatch(workspaceId: string, agentId: string) {
-  const queryClient = useQueryClient();
-  return (file: CloudAgentFile) =>
-    updateAgent(queryClient, workspaceId, agentId, (agent) => {
-      const files = agent.files.map((each) => (each.id === file.id ? file : each));
-      const open = files.filter((each) => each.status === 'open');
-      return {
-        ...agent,
-        files,
-        openFiles: open.length,
-        desk: open.slice(0, 3).map(({ id, name, kind, nodeId, thumbnailUrl }) => ({
-          id,
-          name,
-          kind,
-          nodeId,
-          thumbnailUrl,
-        })),
-      };
-    });
-}
 
 /** „Übernehmen“: what lies on the desk happens – every list of the files asks again. */
 export function useTakeCloudAgentFile(workspaceId: string, agentId: string) {
   const queryClient = useQueryClient();
-  const patch = useDeskPatch(workspaceId, agentId);
   return useMutation({
     mutationFn: (fileId: string) =>
       api.post<{ file: CloudAgentFile }>(`/cloud/agents/${agentId}/files/${fileId}/take`),
     onSuccess: ({ file }) => {
-      patch(file);
+      patchDesk(queryClient, workspaceId, agentId, file);
       void queryClient.invalidateQueries({ queryKey: cloudKeys.all(workspaceId) });
     },
   });
@@ -442,22 +628,29 @@ export function useTakeCloudAgentDesk(workspaceId: string, agentId: string) {
   });
 }
 
+const deskAside = unsentChange<
+  InWorkspace,
+  { agentId: string; file: CloudAgentFile; aside: boolean },
+  CloudAgentFile
+>({
+  name: 'agent-file-aside',
+  over: ['cloud'],
+  scope: agentLine,
+  send: ({ input: { agentId, file, aside } }) =>
+    api.patch<CloudAgentFile>(`/cloud/agents/${agentId}/files/${file.id}`, { aside }),
+  show: (queryClient, { args: { workspaceId }, input: { agentId, file, aside } }) =>
+    patchDesk(queryClient, workspaceId, agentId, {
+      ...file,
+      status: aside ? 'discarded' : 'open',
+      undoable: false,
+    }),
+  placed: (queryClient, { args: { workspaceId }, input: { agentId } }, file) =>
+    patchDesk(queryClient, workspaceId, agentId, file),
+  // Taken back, the files are as before: every list of them asks again.
+  settle: (queryClient, { workspaceId }) =>
+    void queryClient.invalidateQueries({ queryKey: cloudKeys.all(workspaceId) }),
+});
+
 /** „Verwerfen“ and back: shown at once. */
-export function useSetCloudAgentFileAside(workspaceId: string, agentId: string) {
-  const queryClient = useQueryClient();
-  const patch = useDeskPatch(workspaceId, agentId);
-  return useMutation({
-    mutationFn: ({ file, aside }: { file: CloudAgentFile; aside: boolean }) =>
-      api.patch<CloudAgentFile>(`/cloud/agents/${agentId}/files/${file.id}`, { aside }),
-    onMutate: ({ file, aside }) =>
-      patch({ ...file, status: aside ? 'discarded' : 'open', undoable: false }),
-    // Taken back, the files are as before: every list of them asks again.
-    onSuccess: (file) => {
-      patch(file);
-      void queryClient.invalidateQueries({ queryKey: cloudKeys.all(workspaceId) });
-      void queryClient.invalidateQueries({ queryKey: cloudAgentKeys.list(workspaceId) });
-    },
-    onError: () =>
-      queryClient.invalidateQueries({ queryKey: cloudAgentKeys.one(workspaceId, agentId) }),
-  });
-}
+export const useSetCloudAgentFileAside = (workspaceId: string) =>
+  useUnsent(deskAside, { workspaceId });

@@ -79,7 +79,7 @@ export function MailPreferences() {
             label={t('Mails abrufen')}
             options={SYNCS}
             value={syncValue}
-            onChange={(minutes) => setSync.mutate(Number(minutes) as MailSyncMinutes)}
+            onChange={(minutes) => setSync.mutate({ minutes: Number(minutes) as MailSyncMinutes })}
           />
         </SettingRow>
       )}

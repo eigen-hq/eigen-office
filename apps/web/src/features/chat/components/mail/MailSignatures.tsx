@@ -8,10 +8,10 @@ import {
 } from '@slider/shared';
 import {
   useAddMailSignature,
+  useChangeMailAccount,
   useDeleteMailSignature,
   useMailAccounts,
   useMailSignatures,
-  useUpdateMailAccount,
   useUpdateMailSignature,
 } from '@/lib/api';
 import { cn } from '@/lib/utils';
@@ -62,15 +62,7 @@ export function NewSignatureButton() {
     <HeadButton
       label={t('Neue Signatur')}
       icon={PlusIcon}
-      onPress={() =>
-        add.mutate(
-          { name: t('Neue Signatur'), text: '' },
-          {
-            onSuccess: (made) => setOpen(made.id),
-            onError: (error) => ui.notify(error.message, 'danger'),
-          },
-        )
-      }
+      onPress={() => setOpen(add({ name: t('Neue Signatur'), text: '' }))}
     />
   );
 }
@@ -187,7 +179,7 @@ function SignatureDetails({
 }) {
   const ui = useChat();
   const update = useUpdateMailSignature(ui.workspace.id);
-  const setMailbox = useUpdateMailAccount(ui.workspace.id);
+  const setMailbox = useChangeMailAccount(ui.workspace.id);
   const boxId = useId();
   const [name, setName] = useState(signature.name);
   const [text, setText] = useState(signature.text);
@@ -388,16 +380,11 @@ export function MailSignatures() {
           }
           confirmLabel={t('Löschen')}
           confirmIcon={TrashIcon}
-          pending={remove.isPending}
-          onConfirm={() =>
-            remove.mutate(deleting.id, {
-              onSuccess: () => {
-                if (deleting.id === openId) setOpen(null);
-                setDeleting(null);
-              },
-              onError: (error) => ui.notify(error.message, 'danger'),
-            })
-          }
+          onConfirm={() => {
+            remove.mutate({ id: deleting.id });
+            if (deleting.id === openId) setOpen(null);
+            setDeleting(null);
+          }}
         />
       )}
     </>

@@ -1,8 +1,10 @@
+import { useQueryClient } from '@tanstack/react-query';
 import { useEffect, useState } from 'react';
-import { useCloudNode, useMakeProjectPage } from '@/lib/api';
+import { setProjectPage, todosChanged, useCloudNode } from '@/lib/api';
 import { useCloud } from '../../hooks/useCloud';
 import { CloudPage } from '../CloudPage';
 import { PageRow } from '../PageRow';
+import { NOTES_FOLDER, useCreatePage } from '../../lib/pages';
 import type { PlaceChrome } from '../PlaceHome';
 import { loadOverviewPage, overviewPage } from './overview-page';
 import { TodoViews, type TodoInboxState } from './TodoInbox';
@@ -22,7 +24,8 @@ export function ProjectOverview({
   const ui = useCloud();
   const { workspace } = ui;
   const { project } = inbox;
-  const makePage = useMakeProjectPage(workspace.id);
+  const queryClient = useQueryClient();
+  const createPage = useCreatePage(workspace.id);
   // One's own lies in „Notizen“: pages made from it („/Seite“) go beside it.
   const node = useCloudNode(workspace.id, project?.pageId ?? null).data?.node;
   const [PlaceHome, setPlaceHome] = useState(() => overviewPage.current);
@@ -63,7 +66,21 @@ export function ProjectOverview({
             ? { areaId: null, parentId: node.parentId }
             : null
       }
-      make={(markdown) => makePage(project!.id, markdown)}
+      make={async (markdown) => {
+        const { id, name, areaId } = project!;
+        const page = await createPage({
+          title: name,
+          areaId,
+          ...(!areaId && { path: NOTES_FOLDER }),
+          projectId: id,
+          onlyNew: true,
+          markdown,
+        });
+        setProjectPage(queryClient, workspace.id, id, page.id);
+        return page;
+      }}
+      // Someone made it meanwhile: theirs opens as the lists are read anew.
+      onTaken={() => todosChanged(queryClient, workspace.id)}
       toolKey={`project:${project?.id ?? ''}`}
       // One's own lies among one's own files, which not everyone has.
       canWrite={!!project?.canEdit && (!!project.areaId || ui.home?.ownFiles !== false)}

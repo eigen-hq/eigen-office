@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import {
+  cloudNameKey,
   freeBrandColor,
   randomCoverBanner,
   type CloudArea,
@@ -101,31 +102,33 @@ export function AreaNameInput({
     if (area) ui.endAreaNaming();
     else ui.endAreaDraft();
   };
-  const refused = (error: Error) => {
-    // Refused: the field stays with what was typed, to try again.
-    settled.current = false;
-    ui.notify(error.message, 'danger');
-  };
   const save = () => {
     if (settled.current) return;
     const trimmed = name.trim();
     if (!trimmed || trimmed === area?.name) return finish();
-    settled.current = true;
-    if (area)
-      return update.mutate(
-        { id: area.id, name: trimmed },
-        { onSuccess: () => ui.endAreaNaming(), onError: refused },
-      );
-    create.mutate(
-      { name: trimmed, description: '', color, parentId, ...(cover && { cover }) },
-      {
-        onSuccess: (made) => {
-          ui.endAreaDraft();
-          void navigate(routes.cloudAreaStart(ui.workspace.id, made.id));
-        },
-        onError: refused,
-      },
-    );
+    // Refused here as the server would (`assertFreeName`): the field stays, to try again.
+    const taken = [
+      ...(ui.home?.areas ?? []),
+      ...(ui.home?.closedAreas ?? []),
+      ...(ui.home?.ownArea ? [ui.home.ownArea] : []),
+    ].find((each) => each.id !== area?.id && cloudNameKey(each.name) === cloudNameKey(trimmed));
+    if (taken) {
+      ui.notify(t('Den Bereich „{{name}}“ gibt es schon.', { name: taken.name }), 'danger');
+      return;
+    }
+    finish();
+    if (area) return update.mutate({ id: area.id, name: trimmed });
+    const { id, made } = create({
+      name: trimmed,
+      description: '',
+      color,
+      parentId,
+      ...(cover && { cover }),
+    });
+    const start = () => void navigate(routes.cloudAreaStart(ui.workspace.id, id));
+    // Its chat, where it opens, comes with the server's answer; without one there are its files.
+    if (navigator.onLine) made.then(start, () => {});
+    else start();
   };
   const what = area
     ? `„${area.name}“`
@@ -136,7 +139,6 @@ export function AreaNameInput({
     <Input
       ref={ref}
       value={name}
-      disabled={create.isPending || update.isPending}
       onChange={(event) => {
         setName(event.target.value);
         onName?.(event.target.value);

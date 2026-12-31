@@ -5,9 +5,11 @@ import {
   cloudBaseName,
   type CloudBatchResult,
   type CloudNode,
+  type CloudUploadResult,
 } from '@slider/shared';
-import { cloudKeys } from '@/lib/api';
+import { cloudKeys, useKeepCloudUpload } from '@/lib/api';
 import { api } from '@/lib/api-client';
+import { orWait } from '@/lib/outbox';
 import { sendFile, type PickedFile, type UploadTarget } from '../lib/upload';
 import { said, t } from '@/lib/i18n';
 
@@ -52,6 +54,7 @@ function reduce(items: UploadItem[], action: Action): UploadItem[] {
  */
 export function useUploads(workspaceId: string) {
   const queryClient = useQueryClient();
+  const keep = useKeepCloudUpload(workspaceId);
   const [items, dispatch] = useReducer(reduce, []);
   const jobs = useRef(new Map<string, Job>());
   const waiting = useRef<string[]>([]);
@@ -67,12 +70,23 @@ export function useUploads(workspaceId: string) {
       if (!id || !job) continue;
       running.current += 1;
       dispatch({ type: 'patch', id, patch: { status: 'sending', error: undefined } });
-      void sendFile(
-        { workspaceId, file: job.picked.file, path: job.picked.path || undefined, ...job.target },
-        (sent) => dispatch({ type: 'patch', id, patch: { sent } }),
-        job.controller.signal,
+      const { file } = job.picked;
+      const where = { path: job.picked.path || undefined, ...job.target };
+      void orWait<CloudUploadResult | null>(
+        () =>
+          sendFile(
+            { workspaceId, file, ...where },
+            (sent) => dispatch({ type: 'patch', id, patch: { sent } }),
+            job.controller.signal,
+          ),
+        () => keep(file, where).then(() => null),
       )
         .then((result) => {
+          // It waits in this browser and lies in its place already: nothing to follow here.
+          if (!result) {
+            jobs.current.delete(id);
+            return dispatch({ type: 'remove', ids: [id] });
+          }
           dispatch({
             type: 'patch',
             id,
@@ -106,7 +120,7 @@ export function useUploads(workspaceId: string) {
           next.current();
         });
     }
-  }, [queryClient, workspaceId]);
+  }, [keep, queryClient, workspaceId]);
   useEffect(() => {
     next.current = pump;
   }, [pump]);

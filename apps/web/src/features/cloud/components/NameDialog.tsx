@@ -17,8 +17,6 @@ export function NameDialog({
   initialName = '',
   placeholder,
   submitLabel,
-  pending,
-  error,
   onSubmit,
   onClose,
 }: {
@@ -28,8 +26,6 @@ export function NameDialog({
   initialName?: string;
   placeholder?: string;
   submitLabel: string;
-  pending: boolean;
-  error?: string | null;
   onSubmit: (name: string) => void;
   onClose: () => void;
 }) {
@@ -46,7 +42,7 @@ export function NameDialog({
   }, [initialName]);
   const submit = (event: FormEvent) => {
     event.preventDefault();
-    if (parsed.success && !pending) onSubmit(parsed.data);
+    if (parsed.success) onSubmit(parsed.data);
   };
   return (
     <ConfirmDialog
@@ -55,16 +51,10 @@ export function NameDialog({
       tone="primary"
       confirmLabel={submitLabel}
       form={formId}
-      pending={pending}
       confirmDisabled={!parsed.success || parsed.data === initialName}
     >
       <form id={formId} onSubmit={submit}>
-        <TextField
-          aria-label={label}
-          value={name}
-          onChange={setName}
-          isInvalid={!!(problem ?? error)}
-        >
+        <TextField aria-label={label} value={name} onChange={setName} isInvalid={!!problem}>
           <InputGroup>
             <InputGroupAddon>
               <StarIcon />
@@ -78,7 +68,7 @@ export function NameDialog({
               spellCheck={false}
             />
           </InputGroup>
-          <FieldError>{problem ?? error}</FieldError>
+          <FieldError>{problem}</FieldError>
         </TextField>
       </form>
     </ConfirmDialog>

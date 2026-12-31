@@ -722,7 +722,6 @@
   "Eingeklappt": "Folded",
   "Einladungen zu Terminen und ihre Änderungen.": "Invitations to events and their changes.",
   "Einmal": "Once",
-  "Einstellung konnte nicht gespeichert werden.": "The setting could not be saved.",
   "Einstellungen": "Settings",
   "Einstellungen › Profil": "Settings › Profile",
   "Einstellungen durchsuchen": "Search settings",
@@ -789,7 +788,6 @@
   "Farbe des Kalenders": "Color of the calendar",
   "Farbe des Ordners": "Color of the folder",
   "Farbe hinzufügen": "Add color",
-  "Farbe konnte nicht gespeichert werden.": "The color could not be saved.",
   "Farbe Text": "Color Text",
   "Farbe übernehmen": "Apply color",
   "Farbe vom Bildschirm nehmen": "Pick a color from the screen",
@@ -1355,7 +1353,6 @@
   "Nicht gefunden": "Not found",
   "Nicht gefunden.": "Not found.",
   "Nicht geschafft": "Not finished",
-  "Nicht als Aufgabe festgelegt: {{message}}": "Not made a to-do: {{message}}",
   "Nicht fällig": "Not due",
   "Nicht gesendet": "Not sent",
   "Nicht gesendet: {{message}}": "Not sent: {{message}}",
@@ -1987,5 +1984,10 @@
   "Strömung": "Flow",
   "---------- Weitergeleitete Nachricht ----------": "---------- Forwarded message ----------",
   "Die Sprache lässt sich erst nach dem Anruf oder der Aufnahme wechseln.": "The language can only be changed after the call or the recording.",
-  "… (gekürzt, die ganze Mail ist länger)": "… (shortened, the whole mail is longer)"
+  "… (gekürzt, die ganze Mail ist länger)": "… (shortened, the whole mail is longer)",
+  "Ohne Verbindung warten nur Dateien bis {{size}} – lade sie hoch, sobald du online bist.": "Without a connection only files up to {{size}} can wait – upload it once you are online.",
+  "Den Bereich „{{name}}“ gibt es schon.": "There is already an area “{{name}}”.",
+  "„{{name}}“ kann ohne Verbindung nicht warten: Im Browser ist kein Platz.": "“{{name}}” cannot wait without a connection: the browser has no room.",
+  "Eine Datei ist nicht mehr da: Der Browser hat sie gelöscht.": "A file is no longer there: the browser deleted it.",
+  "„{{name}}“ liegt jetzt in deinen Dateien: Den Ort gibt es nicht mehr.": "“{{name}}” is now in your files: its place no longer exists."
 }

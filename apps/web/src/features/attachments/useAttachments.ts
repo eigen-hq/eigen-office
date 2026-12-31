@@ -14,14 +14,15 @@ import {
   MAX_ATTACHMENTS,
   type Attachment,
 } from '@slider/shared';
-import { dropAttachment, uploadAttachment } from '@/lib/api';
+import { dropAttachment, uploadAttachment, useKeepAttachment } from '@/lib/api';
+import { orWait } from '@/lib/outbox';
 import { isQuickTime, mp4Name, quickTimeToMp4 } from './lib/quicktime';
 import type { VideoSource } from './media/lib/recording';
 import { t } from '@/lib/i18n';
 
 /** A file put on what is being written: up already (`id`), or on its way (`progress`). */
 export interface FieldAttachment {
-  /** The upload's id once up; a key of its own while on its way. */
+  /** The upload's id. */
   key: string;
   name: string;
   type: string;
@@ -92,6 +93,7 @@ export function useAttachments({
   const current = useRef(items);
   const flying = useRef(new Map<string, AbortController>());
   const keepRef = useRef(keep);
+  const wait = useKeepAttachment(workspaceId ?? '');
 
   const update = useCallback((next: FieldAttachment[]) => {
     current.current = next;
@@ -195,12 +197,19 @@ export function useAttachments({
         const ready = film ? quickTimeToMp4(file, controller.signal) : Promise.resolve(file);
         ready
           .then((up) =>
-            uploadAttachment(
-              workspaceId,
-              up,
-              (progress) =>
-                change((list) => list.map((one) => (one.key === key ? { ...one, progress } : one))),
-              controller.signal,
+            orWait(
+              () =>
+                uploadAttachment(
+                  workspaceId,
+                  key,
+                  up,
+                  (progress) =>
+                    change((list) =>
+                      list.map((one) => (one.key === key ? { ...one, progress } : one)),
+                    ),
+                  controller.signal,
+                ),
+              () => wait(key, up),
             ),
           )
           .then(
@@ -227,7 +236,7 @@ export function useAttachments({
           );
       }
     },
-    [say, update, workspaceId],
+    [say, update, wait, workspaceId],
   );
   useEffect(() => {
     addAgain.current = add;

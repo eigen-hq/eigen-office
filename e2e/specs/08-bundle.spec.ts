@@ -407,6 +407,8 @@ test.describe('without a connection', () => {
         sendAt: new Date(Date.now() + 86_400_000).toISOString(),
       });
     const todos = `bereich/${area.id}/aufgaben?aufgabe=${fair.id}`;
+    const agent = await make<{ id: string }>(`${base}/cloud/agents/own`, {});
+    await make(`/api/cloud/agents/${agent.id}/messages`, { text: 'Guten Morgen' });
 
     // With the service worker there it is all kept: each page once more.
     await page.goto(at);
@@ -416,9 +418,14 @@ test.describe('without a connection', () => {
     await expect(page.getByRole('heading', { level: 1 })).toHaveText('Belege');
     await page.waitForTimeout(1500);
     await see(`ordner/${trip.id}`, 'Rechnung');
+    await see('meine', 'Mein Bereich');
+    await page.getByRole('row', { name: 'Mein Bereich', exact: true }).dblclick();
+    await expect(page.getByText('Reise').first()).toBeVisible();
+    await page.waitForTimeout(1500);
     await see('mail', 'Angebot');
     await see(todos, 'Messe planen');
     await see(`bereich/${area.id}/chat`, 'Doch nicht');
+    await see(`agenten/${agent.id}`, 'Guten Morgen');
     // The other pages' code is fetched when idle.
     await page.waitForTimeout(6000);
     await go(true);
@@ -486,6 +493,7 @@ test.describe('without a connection', () => {
         await page.getByRole('menuitem', { name: entry, exact: true }).click();
     };
     await act('Angebot', 'Als gelesen markieren');
+    await act('Frage', 'Label', 'Rechnung');
     await act('Rundbrief', 'Erledigt');
     await expect(mail('Rundbrief')).toHaveCount(0);
     await act('Termin am Montag', 'Später', 'Morgen um 9:00');
@@ -591,6 +599,83 @@ test.describe('without a connection', () => {
     await shot(page, 'offline-chat-planned');
     await muting('Laut schalten');
 
+    // ── Made: a folder with a file in it, a copy, a favourite, an area, a calendar, a message with a
+    // file, one to an agent ──
+    await page.goto(`${at}/meine`);
+    await row('Mein Bereich').dblclick();
+    const adding = async (entry: string) => {
+      await page.getByRole('button', { name: 'Hinzufügen' }).click();
+      await page.getByRole('menuitem', { name: entry }).click();
+    };
+    await adding('Neuer Ordner');
+    await page.keyboard.type('Unterwegs');
+    await page.keyboard.press('Enter');
+    await expect(row('Unterwegs')).toBeVisible();
+    await page.goto(`${at}/ordner/${bills.id}`);
+    await row('Rechnung').click({ button: 'right' });
+    await page.getByRole('menuitem', { name: 'Zu Favoriten' }).click();
+    await row('Rechnung').click({ button: 'right' });
+    await page.getByRole('menuitem', { name: 'Kopieren nach …' }).click();
+    // Into the folder the server knows nothing of yet.
+    const placing = page.getByRole('dialog');
+    for (const words of ['Mein Bereich', 'Unterwegs'])
+      await placing.getByRole('row', { name: words }).click();
+    await placing.getByRole('button', { name: 'Hierher kopieren' }).click();
+    await page.goto(`${at}/meine`);
+    await row('Mein Bereich').dblclick();
+    await row('Unterwegs').dblclick();
+    await expect(page.getByRole('heading', { level: 1 })).toHaveText('Unterwegs');
+    await expect(row('Rechnung')).toBeVisible();
+    const picking = page.waitForEvent('filechooser');
+    await adding('Dateien hochladen');
+    await (
+      await picking
+    ).setFiles({ name: 'Notiz.txt', mimeType: 'text/plain', buffer: Buffer.from('Im Zug') });
+    await expect(row('Notiz')).toBeVisible();
+    await page.reload();
+    await expect(row('Notiz')).toBeVisible();
+    await shot(page, 'offline-made');
+
+    // The chat beside takes the focus as it opens: the name typed after that.
+    await page.goto(`${at}/bereich/${area.id}/chat`);
+    await expect(page.getByRole('combobox', { name: 'Nachricht' })).toBeFocused();
+    await row('Neuer Bereich').click();
+    const areaName = page.getByRole('textbox', { name: 'Name des neuen Bereichs' });
+    await areaName.fill('Baustelle');
+    await areaName.press('Enter');
+    await expect(areaName).toHaveCount(0);
+    await page.goto(`${at}/bereich/${area.id}/chat`);
+    await expect(row('Baustelle')).toBeVisible();
+    // A calendar of one's own, under „Privat“.
+    await page.goto(`${at}/mail/postfaecher?tab=kalender`);
+    await page.getByRole('button', { name: 'Neuer Kalender in Meine Kalender' }).click();
+    await page.getByRole('textbox', { name: 'Neuer Kalender' }).fill('Reisen');
+    await page.keyboard.press('Enter');
+    await expect(page.getByText('Reisen', { exact: true })).toBeVisible();
+    await page.goto(`${at}/bereich/${area.id}/chat`);
+    const clip = page.waitForEvent('filechooser');
+    await adding('Datei anhängen');
+    await (
+      await clip
+    ).setFiles({ name: 'Skizze.txt', mimeType: 'text/plain', buffer: Buffer.from('Skizze') });
+    await page.getByRole('combobox', { name: 'Nachricht' }).fill('So steht der Stand');
+    await page.getByRole('button', { name: 'Senden', exact: true }).click();
+    await expect(page.getByText('So steht der Stand')).toBeVisible();
+    await page.reload();
+    await expect(page.getByText('So steht der Stand')).toBeVisible();
+    await expect(page.getByText('Skizze.txt')).toBeVisible();
+    await page.goto(`${at}/agenten/${agent.id}`);
+    await expect(page.getByText('Guten Morgen').first()).toBeVisible();
+    await page
+      .getByRole('form', { name: 'Nachricht an den Agenten' })
+      .getByRole('combobox')
+      .fill('Such mir den Zug');
+    await page.keyboard.press('Enter');
+    await expect(page.getByText('Such mir den Zug').first()).toBeVisible();
+    await page.reload();
+    await expect(page.getByText('Such mir den Zug').first()).toBeVisible();
+    await shot(page, 'offline-agent');
+
     // ── Back ──
     await go(false);
     await expect
@@ -620,6 +705,44 @@ test.describe('without a connection', () => {
       ).nodes.map((one) => one.name);
     await expect.poll(() => lying(bills.id)).toEqual(['Brief an Oma.txt', 'Rechnung.txt']);
     await expect.poll(() => lying(trip.id)).toEqual(['Belege']);
+    const lies = async (where: string) =>
+      (
+        await get<{ nodes: { id: string; name: string; starred?: boolean }[] }>(
+          `${base}/cloud/nodes?scope=folder${where}`,
+        )
+      ).nodes;
+    await expect
+      .poll(async () => {
+        const made = (await lies('')).filter((one) => one.name === 'Unterwegs');
+        return made.length === 1 ? lying(made[0]!.id) : made;
+      })
+      .toEqual(['Notiz.txt', 'Rechnung.txt']);
+    await expect
+      .poll(async () =>
+        (await lies(`&folder=${bills.id}`)).filter((one) => one.starred).map((one) => one.name),
+      )
+      .toEqual(['Rechnung.txt']);
+    await expect
+      .poll(async () =>
+        (await get<{ areas: { name: string }[] }>(`${base}/cloud`)).areas
+          .map((one) => one.name)
+          .filter((words) => words === 'Baustelle'),
+      )
+      .toEqual(['Baustelle']);
+    await expect
+      .poll(async () =>
+        (await get<{ name: string }[]>(`${base}/calendars`))
+          .map((one) => one.name)
+          .filter((words) => words === 'Reisen'),
+      )
+      .toEqual(['Reisen']);
+    await expect
+      .poll(async () =>
+        (
+          await get<{ chats: { messages: { text: string }[] }[] }>(`/api/cloud/agents/${agent.id}`)
+        ).chats.flatMap((chat) => chat.messages.map((one) => one.text)),
+      )
+      .toEqual(['Guten Morgen', 'Such mir den Zug']);
     await expect
       .poll(() => post.mails.map((one) => `${one.folder} ${one.unread} ${one.subject}`))
       .toEqual([
@@ -632,6 +755,7 @@ test.describe('without a connection', () => {
     await expect
       .poll(() => post.done.sort())
       .toEqual([
+        'PUT Frage',
         'archive Rundbrief',
         'read Angebot',
         'snooze Termin am Montag',
@@ -668,9 +792,18 @@ test.describe('without a connection', () => {
       .poll(async () =>
         (await get<{ messages: { text: string }[] }>(`${channel}/messages`)).messages
           .map((one) => one.text)
-          .filter((text) => /Schon jetzt|Doch nicht/.test(text)),
+          .filter((text) => /Schon jetzt|Doch nicht|So steht/.test(text))
+          .sort(),
       )
-      .toEqual(['Schon jetzt']);
+      .toEqual(['Schon jetzt', 'So steht der Stand']);
+    const { messages } = await get<{
+      messages: { text: string; attachments?: { name: string }[] }[];
+    }>(`${channel}/messages`);
+    expect(
+      messages
+        .find((one) => one.text === 'So steht der Stand')
+        ?.attachments?.map((one) => one.name),
+    ).toEqual(['Skizze.txt']);
     expect([...lost].sort()).toEqual([...LOST].sort());
     await expect
       .poll(() =>
@@ -702,6 +835,15 @@ const LOST = new Set([
   'POST chat/channels/*/scheduled',
   'DELETE chat/scheduled/*',
   'POST chat/scheduled/*/send',
+  'POST calendars',
+  'POST workspaces/*/cloud/folders',
+  'POST workspaces/*/cloud/files',
+  'POST cloud/nodes/copy',
+  'PUT cloud/nodes/*/star',
+  'POST workspaces/*/cloud/areas',
+  'POST workspaces/*/attachments',
+  'POST chat/channels/*/messages',
+  'POST cloud/agents/*/messages',
 ]);
 
 /**
@@ -780,6 +922,8 @@ async function mailsIn(
     subject,
     person,
     people: [person],
+    ruleSender: person,
+    label: null as string | null,
     snippet: subject,
     unread: 1,
     spam: false,
@@ -824,11 +968,16 @@ async function mailsIn(
           ],
         },
       });
-    const asked = (request.postDataJSON() ?? {}) as { archive?: boolean; until?: string };
+    const asked = (request.postDataJSON() ?? {}) as {
+      archive?: boolean;
+      until?: string;
+      label?: string;
+    };
     if (verb === 'read' || verb === 'unread') mail.unread = verb === 'read' ? 0 : 1;
     if (verb === 'archive') mail.folder = asked.archive ? 'archive' : 'inbox';
     if (verb === 'snooze') mail.folder = asked.until ? 'later' : 'inbox';
     if (verb === 'spam') Object.assign(mail, { spam: true, folder: 'spam' });
+    if (verb === 'PUT') mail.label = asked.label ?? null;
     if (verb === 'DELETE') mails.splice(mails.indexOf(mail), 1);
     if (!lost.has(verb)) {
       lost.add(verb);
