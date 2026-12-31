@@ -11,6 +11,7 @@ import {
   rowMarkClass,
   rowMinHeightClass,
 } from '@/lib/page-row';
+import { PORTRAIT_FADE, PORTRAIT_GLOW } from '@/lib/cover-fade';
 import { cn } from '@/lib/utils';
 
 /*
@@ -23,12 +24,53 @@ import { cn } from '@/lib/utils';
  * `PanelTool`). No cards, no lines under the head, no boxes round fields.
  */
 
-/** The panel's first row: whose it is – one line, a long one scrolls sideways –, at the end the ✕. */
+/**
+ * As high as the panel is wide (a phone's sheet and a low window: less, what is said of them stays in
+ * sight), in whole rows of the grid with the room after them, so the rows below stay level with the page's.
+ */
+const COVER_HEAD =
+  'h-[calc(round(down,min(var(--spacing-panel),55dvh),2.25rem)-0.25rem)] pointer-coarse:h-[calc(round(down,min(var(--spacing-panel),40dvh),2.5rem)-0.25rem)]';
+
+/**
+ * A face across the whole panel, up to its top edge (under a phone's handle), running out at its foot
+ * into its own glow as a page's picture does (`CoverPicture`).
+ */
+function PanelCover({ url }: { url: string }) {
+  const picture = 'absolute inset-0 size-full mask-no-repeat object-cover';
+  return (
+    <div
+      aria-hidden
+      className="pointer-events-none absolute inset-x-0 -top-6 bottom-0 -z-10 md:-top-(--page-top)"
+    >
+      <img
+        src={url}
+        alt=""
+        draggable={false}
+        className={cn(picture, 'scale-110 blur-2xl brightness-125 saturate-150 dark:brightness-75')}
+        style={{ maskImage: PORTRAIT_GLOW }}
+      />
+      <img
+        src={url}
+        alt=""
+        draggable={false}
+        className={picture}
+        style={{ maskImage: PORTRAIT_FADE }}
+      />
+    </div>
+  );
+}
+
+/**
+ * The panel's first row: whose it is – one line, a long one scrolls sideways –, at the end the ✕. With
+ * a `cover` as a page's head with a picture (the user, 2026-12-31: a person's): the name floats at its
+ * foot, as large as a page's, the ✕ over it in the full ink.
+ */
 export function PanelHead({
   title,
   id,
   typed,
   mark,
+  cover,
   number,
   closeLabel,
   onClose,
@@ -42,6 +84,8 @@ export function PanelHead({
   typed?: ReactNode;
   /** In front of the name: a face, 24px. */
   mark?: ReactNode;
+  /** A face's picture (its address) across the whole panel, the name on it – in place of the `mark`. */
+  cover?: string | undefined;
   /** In front of the name, quieter: what it is counted as („#12“). */
   number?: string;
   closeLabel?: string | undefined;
@@ -50,7 +94,15 @@ export function PanelHead({
   children?: ReactNode;
 }) {
   return (
-    <header className={cn('page-head flex shrink-0 items-center gap-2 pr-3 pl-4', rowHeightClass)}>
+    <header
+      className={cn(
+        'page-head flex shrink-0 gap-2 pr-3 pl-4',
+        cover
+          ? cn('relative items-end [--head-ink:var(--foreground)]', COVER_HEAD)
+          : cn('items-center', rowHeightClass),
+      )}
+    >
+      {cover && <PanelCover url={cover} />}
       {mark && <span className={rowMarkClass}>{mark}</span>}
       {number && (
         <span className="shrink-0 text-lg font-semibold text-muted-foreground tabular-nums">
@@ -67,14 +119,19 @@ export function PanelHead({
           currentTarget.toggleAttribute('data-scrolled', currentTarget.scrollLeft > 0)
         }
         className={cn(
-          'no-scrollbar min-w-0 overflow-x-auto overflow-y-hidden text-lg font-semibold whitespace-nowrap text-foreground not-data-scrolled:text-ellipsis',
+          'no-scrollbar min-w-0 overflow-x-auto overflow-y-hidden font-semibold whitespace-nowrap text-foreground not-data-scrolled:text-ellipsis',
+          cover ? 'text-2xl tracking-tight' : 'text-lg',
           children ? 'shrink-0' : 'flex-1',
         )}
       >
         {typed ?? title}
       </h2>
       {children}
-      <SidePanelClose label={closeLabel} onPress={onClose} />
+      <SidePanelClose
+        label={closeLabel}
+        onPress={onClose}
+        className={cover && 'absolute top-0 right-3'}
+      />
     </header>
   );
 }

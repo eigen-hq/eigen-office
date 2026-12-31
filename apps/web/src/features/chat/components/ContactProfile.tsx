@@ -2,6 +2,7 @@ import { useId, useState, type KeyboardEvent } from 'react';
 import { EnvelopeSimpleIcon, TrashIcon } from '@phosphor-icons/react';
 import type { MailContact } from '@slider/shared';
 import { useDeleteMailContact, useUpdateMailContact } from '@/lib/api';
+import { authorPicture } from '@/lib/author-picture';
 import { closeOnFieldEscape } from '@/lib/dom';
 import {
   PanelBody,
@@ -14,7 +15,6 @@ import {
 } from '@/components/panel';
 import { Textarea } from '@/components/ui/textarea';
 import { ConfirmDialog } from '@/components/confirm-dialog';
-import { UserAvatar } from '@/components/user-avatar';
 import { useChat } from '../hooks/useChat';
 import { useWriteMailTo } from '../hooks/useWriteMailTo';
 import { mailAuthor } from '../lib/mail';
@@ -60,7 +60,7 @@ const leaveOnEnter = (event: KeyboardEvent<HTMLInputElement | HTMLTextAreaElemen
 
 /**
  * One's own contact beside the page (`?profil=contact:…`): its fields typed into where they stand,
- * the name in the head – each kept as it is left (no „Speichern“, no toast). At the foot „Mail
+ * the name on their picture in the head – each kept as it is left (no „Speichern“, no toast). At the foot „Mail
  * schreiben“ and „Löschen“, which asks first.
  */
 export function ContactProfile({
@@ -105,7 +105,7 @@ export function ContactProfile({
     >
       <PanelHead
         title={name}
-        mark={<UserAvatar author={mailAuthor(contact, [])} size="sm" />}
+        cover={authorPicture(mailAuthor(contact, []))}
         typed={
           <PanelTitleInput
             {...field('name')}

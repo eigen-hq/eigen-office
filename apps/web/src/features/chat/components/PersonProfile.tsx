@@ -17,7 +17,6 @@ import {
   PanelSection,
   PanelTool,
 } from '@/components/panel';
-import { UserAvatar } from '@/components/user-avatar';
 import { useChat } from '../hooks/useChat';
 import { useOpenPerson } from '../hooks/useOpenPerson';
 import { useWriteMailTo } from '../hooks/useWriteMailTo';
@@ -30,7 +29,8 @@ import { t } from '@/lib/i18n';
 const masked = (email: string) => email.includes('…');
 
 /**
- * A person's profile in the panel beside the page: their face and name, role and since when they are
+ * A person's profile in the panel beside the page: their face across it with
+ * the name on it, role and since when they are
  * in the workspace, how to reach them, their areas (those the caller sees, with what they do there; a
  * click opens the area's chat). Phone and birthday are the person's own (Einstellungen › Profil);
  * what is not given is left out.
@@ -47,6 +47,7 @@ export function PersonProfile({
 }) {
   const ui = useChat();
   const own = person.id === ui.me.id;
+  const picture = usePortrait(person);
   const profile = query.data;
   const channelOf = (areaId: string) =>
     ui.home?.areas.find((area) => area.id === areaId)?.channels[0];
@@ -59,7 +60,7 @@ export function PersonProfile({
     >
       <PanelHead
         title={person.name}
-        mark={<UserAvatar author={person} size="sm" />}
+        cover={picture}
         closeLabel={t('Profil schließen (Esc)')}
         onClose={onClose}
       />
@@ -183,18 +184,15 @@ function PersonTools({ userId, email }: { userId: string; email: string }) {
   );
 }
 
-/**
- * The person's picture filling their tile (`PictureTile` has its size and corners) – their own
- * (Konto › Profil) where they chose one, else the same as their `UserAvatar` has.
- */
-export function Portrait({ person }: { person: AccountAuthor }) {
+/** A person's own picture (Konto › Profil) where they chose one, else the same as their `UserAvatar` has. */
+function usePortrait(person: AccountAuthor): string {
   const own = usePersonPicture(person.type === 'owner' ? person.id : undefined);
+  return own ?? authorPicture(person);
+}
+
+/** The person's picture (`usePortrait`) filling their tile (`PictureTile` has its size and corners). */
+export function Portrait({ person }: { person: AccountAuthor }) {
   return (
-    <img
-      src={own ?? authorPicture(person)}
-      alt=""
-      draggable={false}
-      className="size-full object-cover"
-    />
+    <img src={usePortrait(person)} alt="" draggable={false} className="size-full object-cover" />
   );
 }
