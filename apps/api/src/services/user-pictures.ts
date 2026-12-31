@@ -13,8 +13,8 @@ import { imageMediaType } from './image-type';
  * are kept – a square JPEG, so nothing of the upload (its format, its EXIF and place) stays.
  */
 
-/** Width and height of a kept picture. */
-const SIDE = 512;
+/** Width and height of a kept picture: sharp across a side panel on a 2× screen (`PanelHead` `cover`). */
+const SIDE = 1024;
 /** An upload larger than this is refused. */
 export const MAX_PICTURE_BYTES = 15_000_000;
 /** Pixels an own picture may have (any phone's photo; decoding takes 4 bytes each). */
