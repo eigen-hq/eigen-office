@@ -846,7 +846,7 @@ the messages part of Workspace.
 ## Own picture – Konto › Profil (`services/user-pictures.ts`, `routes/user-pictures.ts`)
 
 - `users.picture` (migration 0186) is a blob key, new per picture (`users/<id>/pictures/<uuid>.jpg`);
-  the server redraws every upload as a 512 px square JPEG (no EXIF, nothing foreign kept). Served
+  the server redraws every upload as a 1024 px square JPEG (no EXIF, nothing foreign kept). Served
   as signed `/files/…` links; account deletion drops `users/<id>/`, the export has `profilbild.jpg`.
 - Comments keep their author as a snapshot, so the picture is never in `Author`: `GET
 /people/pictures` (who shares a workspace with one, and oneself) fills a module store

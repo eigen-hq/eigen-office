@@ -11,7 +11,7 @@ import type { ShowToast } from '@/lib/toast';
 import { AgentAvatar } from '../components/AgentAvatar';
 import { t } from '@/lib/i18n';
 
-/** Width and height the cut picture is sent at – the server draws the kept one smaller still. */
+/** Width and height the cut picture is sent at: as large as the server keeps it (`SIDE`, user-pictures.ts). */
 const PICTURE_SIDE = 1024;
 
 /**

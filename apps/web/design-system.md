@@ -163,6 +163,8 @@ right. All on the row grid. No cards, no line under the head, no box round a val
 A to-do's pickers in it: `PickerLook` `value`. Many facts at once (a to-do's; the user, 2026-12-31) stand close:
 `PanelMarks`, two `PanelMarked` to a row, each led by its mark in place of its name (`PanelMark`, level with the rows'
 marks below), what belongs together side by side (start → due); empty ones say what is missing („Kein Projekt“).
+A person's and a contact's head has their picture across the whole panel (`PanelHead cover`; the user, 2026-12-31), running
+out at its foot, the name floating there as large as a page's title, the ✕ over it – as a page's head with a picture.
 
 **The picked tab's mark glides** (the user, 2026-12-19): `tabs` looks as shadcn ships it, only its ground
 (default) and underline (line) are React Aria's `SelectionIndicator`. Re-adding `tabs` with

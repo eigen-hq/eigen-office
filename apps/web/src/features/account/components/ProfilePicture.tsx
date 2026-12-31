@@ -11,7 +11,7 @@ import { SettingHero } from '@/components/settings';
 import { TrashIcon, UploadSimpleIcon } from '@phosphor-icons/react';
 import { t } from '@/lib/i18n';
 
-/** Width and height a photo is sent at – the server draws the kept picture smaller still. */
+/** Width and height a photo is sent at: as large as the server keeps it (`SIDE`, user-pictures.ts). */
 const PHOTO_SIDE = 1024;
 
 const message = (error: unknown) =>

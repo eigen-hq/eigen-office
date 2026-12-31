@@ -911,7 +911,7 @@ describe('own account settings', () => {
     const served = await ctx.request(mine.url!, { cookie: here.cookie });
     expect(served.headers.get('content-type')).toBe('image/jpeg');
     const drawn = await loadImage(new Uint8Array(await served.arrayBuffer()));
-    expect([drawn.width, drawn.height]).toEqual([512, 512]);
+    expect([drawn.width, drawn.height]).toEqual([1024, 1024]);
     const peopleOf = async (cookie?: string) =>
       (await (await ctx.request('/api/people/pictures', { cookie })).json()) as PeoplePictures;
     expect((await peopleOf())[here.user.id]).toBe(mine.url);

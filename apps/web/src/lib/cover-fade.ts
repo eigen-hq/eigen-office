@@ -24,3 +24,10 @@ const easedFade = (from: number, to: number) =>
  */
 export const COVER_FADE = easedFade(20, 80);
 export const COVER_GLOW = easedFade(45, 100);
+
+/**
+ * The same for a face (`PanelHead`'s `cover`): most of it stays whole, only its foot runs out, where
+ * the name stands.
+ */
+export const PORTRAIT_FADE = easedFade(55, 92);
+export const PORTRAIT_GLOW = easedFade(75, 100);
