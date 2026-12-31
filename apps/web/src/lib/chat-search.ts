@@ -1,9 +1,16 @@
-import { useEffect, useLayoutEffect, useRef, type MouseEvent, type RefObject } from 'react';
+import {
+  useEffect,
+  useLayoutEffect,
+  useRef,
+  useState,
+  type MouseEvent,
+  type RefObject,
+} from 'react';
 
 /**
  * A chat's own search (`ViewSearch` „Chat durchsuchen“, right above it): typed into, the chat
- * shows only the messages the words stand in, each place marked; a click on one shows it in the
- * whole chat again. Agents' chats and conversations alike.
+ * shows only the messages the words stand in, each place marked, the newest one's first word in sight;
+ * a click on one goes to the word in the whole chat. Agents' chats and conversations alike.
  */
 
 const fold = (text: string) => text.toLocaleLowerCase('de');
@@ -72,31 +79,69 @@ export function useMarkedMatches(box: RefObject<HTMLElement | null>, query: stri
   }, [box, query]);
 }
 
+/** Scrolls `list` so that `range` stands in the middle of what shows of it, over the field at its foot. */
+export function showRange(range: Range, list: HTMLElement, foot?: Element | null) {
+  const word = range.getBoundingClientRect();
+  const box = list.getBoundingClientRect();
+  // Under a phone's head, which lies over the list.
+  const top = box.top + (parseFloat(getComputedStyle(list).scrollPaddingTop) || 0);
+  const bottom = foot?.getBoundingClientRect().top ?? box.bottom;
+  list.scrollTop += (word.top + word.bottom - top - bottom) / 2;
+}
+
+/** The first place in a message a word looked for stands – its whole box where none does (a mark within the word). */
+export function firstMatch(message: Element, query: string) {
+  const [first] = matchRanges(message, query);
+  if (first) return first;
+  const all = new Range();
+  all.selectNode(message);
+  return all;
+}
+
+/** How far `range` is from a point of the window. */
+function wayTo(range: Range, x: number, y: number) {
+  const { left, right, top, bottom } = range.getBoundingClientRect();
+  return Math.hypot(Math.max(left - x, 0, x - right), Math.max(top - y, 0, y - bottom));
+}
+
 /**
  * A hit clicked (not a link or button in it, no text being picked): the search goes and the
- * whole chat shows again, that message in its middle. Each message carries `data-message`.
+ * whole chat shows again, at the word clicked, else the one next to it (`show`). What was looked for stays marked
+ * there (`marked`) until the next click in the chat (`letGo`) or the next search.
  */
 export function useShowHit(
-  list: RefObject<HTMLElement | null>,
-  searching: boolean,
-  clear: () => void,
+  chat: string,
+  { query, clear }: { query: string; clear: () => void },
+  show: (word: Range) => void,
 ) {
-  const asked = useRef<string | null>(null);
+  const searching = query !== '';
+  const [kept, setKept] = useState<{ chat: string; query: string } | null>(null);
+  if (kept && (searching || kept.chat !== chat)) setKept(null);
+  const asked = useRef<{ message: Element; word: Range } | null>(null);
   useLayoutEffect(() => {
-    const id = asked.current;
-    if (searching || !id) return;
+    const hit = asked.current;
+    if (!kept || !hit) return;
     asked.current = null;
-    list.current
-      ?.querySelector(`[data-message="${CSS.escape(id)}"]`)
-      ?.scrollIntoView({ block: 'center' });
-  }, [searching, list]);
-  return (id: string) =>
-    searching
+    show(hit.word.startContainer.isConnected ? hit.word : firstMatch(hit.message, kept.query));
+    // Once, as the whole chat shows again.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [kept]);
+  return {
+    marked: searching ? query : (kept?.query ?? ''),
+    letGo: kept ? () => setKept(null) : undefined,
+    showHit: searching
       ? (event: MouseEvent) => {
           if ((event.target as Element).closest('a, button, input, textarea')) return;
           if (window.getSelection()?.isCollapsed === false) return;
-          asked.current = id;
+          const { clientX: x, clientY: y, currentTarget: message } = event;
+          const word = matchRanges(message, query).reduce(
+            (next, range) => (wayTo(range, x, y) < wayTo(next, x, y) ? range : next),
+            firstMatch(message, query),
+          );
+          asked.current = { message, word };
+          setKept({ chat, query });
           clear();
         }
-      : undefined;
+      : undefined,
+  };
 }

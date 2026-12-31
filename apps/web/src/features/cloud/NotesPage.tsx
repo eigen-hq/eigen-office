@@ -723,6 +723,8 @@ function Overview({
       barRow={home}
       {...(within && {
         ...within.head,
+        // It slides in with its list.
+        tab: within.head.tab && { ...within.head.tab, waits: listing.isPending },
         // The open note's own over the area's.
         cover: cover ?? undefined,
         // The area's name first: the Cloud app names the tab by it, and this is the area's tab still.

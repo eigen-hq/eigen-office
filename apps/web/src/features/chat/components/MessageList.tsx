@@ -23,7 +23,13 @@ import { isPending, messageKey } from '@/lib/api';
 import { pluralize } from '@/lib/format';
 import { isModEnter } from '@/lib/keyboard';
 import { AiWords } from '@/lib/links';
-import { chatMatches, useMarkedMatches, useShowHit } from '@/lib/chat-search';
+import {
+  chatMatches,
+  firstMatch,
+  showRange,
+  useMarkedMatches,
+  useShowHit,
+} from '@/lib/chat-search';
 import { AgentAvatar, CallEntry } from '@/features/cloud';
 import { cn } from '@/lib/utils';
 import { useCopyToClipboard } from '@/hooks/use-copy-to-clipboard';
@@ -220,11 +226,14 @@ function MessageBox({
   actions,
   reaction,
   apart,
+  marked,
   className,
   ...props
 }: ComponentProps<'article'> & {
   /** Its room to the one above. */
   apart: string;
+  /** Words looked for are marked in it. */
+  marked: boolean;
   menuLabel: string;
   actions: readonly MenuAction[];
   reaction?: ReactionState;
@@ -260,9 +269,13 @@ function MessageBox({
       {...props}
       {...(has && menu.props)}
       // A finger held on it opens the menu instead of marking words.
+      // Safari marks no word looked for where none can be picked: meanwhile only while the finger is on it.
       className={cn(
+        has && 'pointer-coarse:[-webkit-touch-callout:none]',
         has &&
-          'pointer-coarse:select-none pointer-coarse:[-webkit-touch-callout:none] pointer-coarse:[&_.select-text]:select-none',
+          (marked
+            ? 'pointer-coarse:active:select-none pointer-coarse:active:[&_.select-text]:select-none'
+            : 'pointer-coarse:select-none pointer-coarse:[&_.select-text]:select-none'),
         className,
       )}
     />
@@ -475,6 +488,7 @@ export function MessageList({
   // The messages alone, without the field that scrolls with them.
   const logRef = useRef<HTMLDivElement>(null);
   const newRef = useRef<HTMLDivElement>(null);
+  const footRef = useRef<HTMLDivElement>(null);
   const pinned = useRef(true);
   // How high it was when last seen: another height scrolls it too, without a finger.
   const seen = useRef('');
@@ -487,8 +501,6 @@ export function MessageList({
   const opened = useRef<string | null>(null);
   const query = search?.query.trim() ?? '';
   const searching = query !== '';
-  useMarkedMatches(logRef, query);
-  const showHit = useShowHit(listRef, searching, () => search?.clear());
   const loaded = new Set(messages.map((each) => each.id));
 
   const firstNew = messages.find(
@@ -573,6 +585,49 @@ export function MessageList({
     goTo(focusId);
   }, [focusId]);
   useEffect(() => goTo(show?.id), [show]);
+
+  /** To a word looked for: the list stands there, no longer held at its end – unless that is there. */
+  const showWord = (word: Range) => {
+    const list = listRef.current;
+    if (!list) return;
+    showRange(word, list, footRef.current);
+    leftBefore.current = -pastEnd(list);
+    pinned.current = leftBefore.current < PINNED_PX;
+  };
+  // Typed: to the newest message found, its first word looked for – and there it stays while older ones
+  // come in over it. The search gone, a list that stood at its end is there again.
+  const wentTo = useRef('');
+  const endBefore = useRef(false);
+  const oldest = messages[0]?.id;
+  useLayoutEffect(() => {
+    const list = listRef.current;
+    if (!list) return;
+    if (!searching) {
+      if (endBefore.current) {
+        list.scrollTop = list.scrollHeight;
+        pinned.current = true;
+      }
+      endBefore.current = false;
+      wentTo.current = '';
+      return;
+    }
+    if (wentTo.current === query) {
+      if (!pinned.current)
+        list.scrollTop = list.scrollHeight - list.clientHeight - leftBefore.current;
+      return;
+    }
+    if (wentTo.current === '') endBefore.current ||= pinned.current;
+    const newest = [...list.querySelectorAll('[data-message]')].at(-1);
+    if (!newest) return;
+    wentTo.current = query;
+    showWord(firstMatch(newest, query));
+  }, [searching, query, oldest]);
+  const { marked, showHit, letGo } = useShowHit(
+    conversationId,
+    { query, clear: () => search?.clear() },
+    showWord,
+  );
+  useMarkedMatches(logRef, marked);
 
   /** While older ones are on their way: where it stands by now. */
   const noteTop = ({ scrollHeight, scrollTop }: HTMLElement) => {
@@ -802,7 +857,8 @@ export function MessageList({
           aria-label={`${name}, ${timeOf(message.createdAt)}`}
           data-message={message.id}
           style={fade.style}
-          onClick={showHit(message.id)}
+          onClick={showHit}
+          marked={marked !== ''}
           className={cn(
             'relative flex max-w-full min-w-0 flex-col gap-1',
             fade.className,
@@ -1039,6 +1095,7 @@ export function MessageList({
           {...{ [WITH_KEYBOARD]: 'bottom' }}
           role="log"
           aria-label={t('Nachrichten')}
+          onClick={letGo}
           className="flex flex-1 shrink-0 flex-col pb-3"
         >
           <div className="flex-1" />
@@ -1058,6 +1115,7 @@ export function MessageList({
           // 2026-12-24). What stands in it brings one, so no words of a message run through it.
           // On a phone as wide as the bar under it.
           <div
+            ref={footRef}
             {...{ [WITH_KEYBOARD]: '' }}
             className="sticky bottom-0 z-10 flex shrink-0 flex-col gap-1.5 bar-over:px-2"
           >

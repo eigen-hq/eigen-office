@@ -1463,6 +1463,10 @@ the sizes in index.css.
 - „useCloud must be used below <CloudProvider>“ on an open page right after a file was saved (by `touch`
   alone, 2026-12-24) is Vite's swapping in the dev server, not the app: reload. Its safe area needs `viewport-fit=cover` (`index.html`): without it iOS says 0;
   with it `#root` keeps the sides clear of the camera when turned.
+- Safari paints no `::highlight` on text with `user-select: none`, and where a selectable part stands in one that is
+  not it paints that whole part (iOS 27.3 in the simulator, 2026-12-31): the chat's search marked nothing on a phone.
+  While words are marked (`MessageList`, `marked`) a message is selectable but for the finger on it (`:active`): held, iOS
+  selects nothing and the menu opens; `selectstart` cannot be prevented there, iOS does not send it.
 - A chat's field lies over its messages (the user, 2026-12-23): `MessageList foot`, sticky in the list's own
   scroller, the messages rolling on under it down to the window's foot; who writes stands under the last
   message (`after`), no line is kept free for it. In a side panel (`ThreadPanel`) `--app-foot` is 0; in the phone's sheet the room under its field.
@@ -1566,7 +1570,9 @@ the sizes in index.css.
   prove it). Which keyboard comes is iPadOS' choice, a web page has no switch for it.
 - Tabs switch by `TabSlide` (`components/motion.tsx`; the user, 2026-12-24), on a phone too. What goes out is a copy of
   the last page's nodes (`data-tab-left`, inert, gone after the slide), taken in `getSnapshotBeforeUpdate` or as the
-  page unmounts – so it works between an area's tabs, which are routes of their own. Both start in one frame, once
+  page unmounts – so it works between an area's tabs, which are routes of their own. The copy is kept per row of tabs
+  (`TabPlace.of`): a `TabSlide` lies in another one („Notizen“ in an area), and with one copy for all the inner one
+  took the outer one's – every way to and from „Notizen“ stood still (2026-12-31). Both start in one frame, once
   the next page is drawn (two quick frames, at most one movement's time; while it is fetched the last one stands, 2 s at most), by `element.animate`: Motion's `x` runs in
   script, and Post's old list was gone 250 ms before the new one came. No view transition: with one, Safari showed
   the glass sharp for a moment (2026-12-16). Measure it in a headless Chrome, a hidden pane draws one frame a second.
