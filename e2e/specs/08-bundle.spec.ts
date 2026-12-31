@@ -813,6 +813,23 @@ test.describe('without a connection', () => {
         .find((one) => one.text === 'So steht der Stand')
         ?.attachments?.map((one) => one.name),
     ).toEqual(['Skizze.txt']);
+    // Stopped on its way, a file goes nowhere: not later either, as one that waits for the server.
+    await page.goto(`${at}/ordner/${trip.id}`);
+    await expect(row('Belege')).toBeVisible();
+    let held = 0;
+    const holding = /\/cloud\/files\?.*Gestoppt/;
+    await context.route(holding, () => void (held += 1));
+    const stopped = page.waitForEvent('filechooser');
+    await adding('Dateien hochladen');
+    await (
+      await stopped
+    ).setFiles({ name: 'Gestoppt.txt', mimeType: 'text/plain', buffer: Buffer.from('Halt') });
+    await expect.poll(() => held).toBe(1);
+    await context.unroute(holding);
+    await page.getByRole('button', { name: 'Upload von Gestoppt.txt abbrechen' }).click();
+    await page.waitForTimeout(1500);
+    await expect(row('Gestoppt')).toHaveCount(0);
+    expect(await lying(trip.id)).toEqual(['Belege']);
     expect([...lost].sort()).toEqual([...LOST].sort());
     await expect
       .poll(() =>
