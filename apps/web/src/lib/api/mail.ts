@@ -388,6 +388,10 @@ export const prefetchMailThread = (
   threadId: string,
 ) => void queryClient.prefetchQuery({ ...threadQuery(workspaceId, threadId), staleTime: 30_000 });
 
+/** The same, waited for (a row's menu needs the mail itself). */
+export const fetchMailThread = (queryClient: QueryClient, workspaceId: string, threadId: string) =>
+  queryClient.fetchQuery({ ...threadQuery(workspaceId, threadId), staleTime: 30_000 });
+
 /**
  * Every list of conversations held – all of them, and each folder's. How many lie in a folder
  * (`inboxCount`) stands under the same key and is no list.

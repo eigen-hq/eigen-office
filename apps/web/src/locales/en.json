@@ -655,6 +655,7 @@
   "Die Workspaces des Kontos verschwinden von diesem Computer und bleiben auf {{host}}. Was hier erstellt wurde, bleibt hier.": "The account’s workspaces disappear from this computer and stay on {{host}}. What was created here stays here.",
   "Diese Datei gibt es nicht (mehr).": "This file doesn’t exist (any more).",
   "Diese Farbe gibt es schon: „{{name}}“.": "This color already exists: “{{name}}”.",
+  "Diese Mail gibt es nicht.": "This mail doesn’t exist.",
   "Diese Mail ist schon unterwegs.": "This mail is already on its way.",
   "Diese Seite ist nicht für dich freigegeben.": "This page is not shared with you.",
   "diesem Ordner": "this folder",

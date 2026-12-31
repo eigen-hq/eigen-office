@@ -13,8 +13,6 @@ import { Fold, useMotionTiming } from '@/components/motion';
 import {
   API_PREFIX,
   bareSubject,
-  forwardSubject,
-  mailPersonLine,
   mailThreadKind,
   type MailAttachment,
   type MailMessage,
@@ -58,6 +56,7 @@ import { useGiveWayToPanel } from '@/features/cloud';
 import { useMailListLook } from '../../hooks/useMailListLook';
 import { STILL_UPLOADING, useMailUploads } from '../../hooks/useMailUploads';
 import { mailLabelTarget, useMailLabelAction } from '../../hooks/useMailLabelAction';
+import { useMailForward } from '../../hooks/useMailForward';
 import { useMailRuleActions } from '../../hooks/useMailRuleActions';
 import { useMailArchiveActions } from '../../hooks/useMailArchiveActions';
 import { unreadAction } from '../../hooks/useUnreadAction';
@@ -80,14 +79,9 @@ import {
 } from '../../lib/mail';
 import { addressRefusal } from '../../lib/mail-address';
 import { signatureText } from '../../lib/mail-signature';
-import {
-  forwardedChatText,
-  forwardedText,
-  replySubject as reSubject,
-} from '../../lib/mail-forward';
+import { replySubject as reSubject } from '../../lib/mail-forward';
 import { MAIL_SUBJECT, PAGE_HEADER } from '../../lib/title';
 import { Composer } from '../Composer';
-import { ForwardDialog } from '../ForwardDialog';
 import { MessageList } from '../MessageList';
 import { LinkedText } from '../LinkedText';
 import { MailAvatar } from './MailAvatar';
@@ -129,8 +123,6 @@ import { FileDropHint } from '@/features/attachments';
 import {
   ArrowBendDoubleUpLeftIcon,
   ArrowUUpLeftIcon,
-  ArrowUUpRightIcon,
-  ChatCircleIcon,
   EnvelopeSimpleIcon,
   ArrowsInLineVerticalIcon,
   AlarmIcon,
@@ -1142,10 +1134,8 @@ export function MailThreadView({ threadId }: { threadId: string }) {
   const pinAction = usePinAction(workspaceId, ui.notify);
   const ruleActions = useMailRuleActions(workspaceId, ui.notify);
   const labelAction = useMailLabelAction(workspaceId, ui.notify);
-  // A mail passed on or taken back over a new mail already begun: asked first, this goes on once yes.
-  const [replacing, setReplacing] = useState<(() => void) | null>(null);
-  // „Weiterleiten“ › „Per Chat …“: the mail, while one picks where it goes.
-  const [forwarding, setForwarding] = useState<MailMessage | null>(null);
+  // Also asks before a mail taken back replaces a new one begun (`restore`).
+  const forwarding = useMailForward();
   // Where the draft's clip and AI stand: its head's button group (`Composer`'s `headTools`).
   const [headTools, setHeadTools] = useState<HTMLElement | null>(null);
   // Where its format bar stands: the column's bottom rows, in line with its head.
@@ -1372,7 +1362,7 @@ export function MailThreadView({ threadId }: { threadId: string }) {
           setReplying(true);
         }
       }, fail);
-    if (thread.messages.length === 1 && hasWords(draftFor(newMail))) setReplacing(() => go);
+    if (thread.messages.length === 1 && hasWords(draftFor(newMail))) forwarding.askToReplace(go);
     else go();
   };
   // The field, written into at once (its words in sight).
@@ -1408,29 +1398,6 @@ export function MailThreadView({ threadId }: { threadId: string }) {
     if (!asChat) setReplying(true);
     focusReply();
   };
-  /** Who a mail passed on says it is from. */
-  const forwardedFrom = (message: MailMessage) =>
-    message.outgoing ? ui.me.name : mailPersonLine(message.from);
-  // Passed on: a new mail from this mailbox with its words (and its attachments along).
-  const forwardMail = (message: MailMessage) => {
-    const key = draftKeys.newMail(workspaceId);
-    const go = () => {
-      setDraft(key, forwardedText(message, forwardedFrom(message)), {
-        kind: 'mail-new',
-        workspaceId,
-        accountId: thread.account.id,
-        to: '',
-        cc: '',
-        bcc: '',
-        subject: forwardSubject(message.subject || thread.subject),
-        forward:
-          message.attachments.length > 0 ? { threadId: thread.id, messageId: message.id } : null,
-      });
-      void navigate(`${ui.mailThreadPath(NEW_MAIL)}${search}`);
-    };
-    if (hasWords(draftFor(key))) setReplacing(() => go);
-    else go();
-  };
   const actionsFor = (message: MailMessage): MenuAction[] =>
     isPendingMail(message)
       ? []
@@ -1453,24 +1420,7 @@ export function MailThreadView({ threadId }: { threadId: string }) {
                     ]
                   : []),
               ]),
-          {
-            label: t('Weiterleiten'),
-            icon: <ArrowUUpRightIcon />,
-            onSelect: () => forwardMail(message),
-            // As a mail or into a chat (the user, 2026-12-31); F stays the mail.
-            submenu: [
-              {
-                label: t('Per Mail'),
-                icon: <EnvelopeSimpleIcon />,
-                onSelect: () => forwardMail(message),
-              },
-              {
-                label: t('Per Chat …'),
-                icon: <ChatCircleIcon />,
-                onSelect: () => setForwarding(message),
-              },
-            ],
-          },
+          forwarding.actionFor({ thread, message }),
           // One's own: „Erinnern, wenn keine Antwort kommt“ – its times, or one typed in.
           ...(message.outgoing
             ? snoozing.actions(
@@ -1618,7 +1568,7 @@ export function MailThreadView({ threadId }: { threadId: string }) {
         r: () => replyTo(latestMail, false),
         a: () => replyTo(latestMail, othersOn(latestMail).length > 0),
         f: () => {
-          if (!isPendingMail(latestMail)) forwardMail(latestMail);
+          if (!isPendingMail(latestMail)) forwarding.byMail({ thread, message: latestMail });
         },
       }
     : {};
@@ -2058,20 +2008,7 @@ export function MailThreadView({ threadId }: { threadId: string }) {
           </>
         )}
       </div>
-      {replacing && (
-        <ConfirmDialog
-          title={t('Neue Mail ersetzen?')}
-          description={t(
-            'Du hast schon eine neue Mail angefangen. Diese hier tritt an ihre Stelle.',
-          )}
-          confirmLabel={t('Ersetzen')}
-          onClose={() => setReplacing(null)}
-          onConfirm={() => {
-            setReplacing(null);
-            replacing();
-          }}
-        />
-      )}
+      {forwarding.dialogs}
       {deleting === 'draft' && (
         <ConfirmDialog
           title={t('Entwurf löschen?')}
@@ -2083,13 +2020,6 @@ export function MailThreadView({ threadId }: { threadId: string }) {
             setDeleting(false);
             discardDraft();
           }}
-        />
-      )}
-      {forwarding && (
-        <ForwardDialog
-          mail={{ threadId, messageId: forwarding.id }}
-          text={forwardedChatText(forwarding, forwardedFrom(forwarding))}
-          onClose={() => setForwarding(null)}
         />
       )}
       {deleting && deleting !== 'draft' && (

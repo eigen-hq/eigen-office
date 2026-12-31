@@ -294,6 +294,7 @@ import { PHONE_QUERY } from '@/lib/path-end';
 import { useDebounced } from '@/hooks/use-debounced';
 import { useMediaQuery } from '@/hooks/use-media-query';
 import { rowLabelTarget, useMailLabelAction } from '../../hooks/useMailLabelAction';
+import { useMailForward } from '../../hooks/useMailForward';
 import { useMailRuleActions } from '../../hooks/useMailRuleActions';
 import { useMailArchiveActions } from '../../hooks/useMailArchiveActions';
 import { unreadAction } from '../../hooks/useUnreadAction';
@@ -1110,6 +1111,7 @@ export function MailInbox({
     },
   });
   const navigate = useNavigate();
+  const forwarding = useMailForward();
   // „Zeit wählen …“ in a row's menu: its mail opens with the time line over it (`MailThreadView`).
   const pickTimeFor = (row: MailThreadSummary) => {
     const href = view.threadHref(row.id, row.messageId);
@@ -1462,6 +1464,8 @@ export function MailInbox({
                     // „Erledigt“ too, though its tick stands in the row (the user, 2026-12-31).
                     ...moves,
                     ...later,
+                    // As the open mail's menu has it (the user, 2026-12-31).
+                    forwarding.actionForRow(thread),
                     ...spamOrNot,
                     ...(thread.messageId && !thread.spam
                       ? [
@@ -1800,6 +1804,7 @@ export function MailInbox({
           />
         )}
       </TabSlide>
+      {forwarding.dialogs}
       {deleting && deleting.rows.length > 0 && (
         <ConfirmDialog
           onClose={() => setDeleting(null)}

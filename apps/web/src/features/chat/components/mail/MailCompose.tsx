@@ -294,6 +294,7 @@ export function MailCompose() {
       if (storedTarget?.cc || storedTarget?.bcc) setCopies(true);
       setSubject(storedTarget?.subject ?? '');
       setSignatureId(storedTarget?.signatureId);
+      setForward(storedTarget?.forward ?? null);
       setText(stored?.text ?? '');
       setHtml(stored?.html ?? null);
     }
