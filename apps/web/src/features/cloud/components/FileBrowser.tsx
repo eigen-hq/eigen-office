@@ -1349,8 +1349,8 @@ export function FolderTile({
   /** `FolderBack`'s. */
   of: string;
   /**
-   * An area's mark: in the row over the name (the user, 2026-12-27) – at its end, on the flap's
-   * high part, so it stands on it open and shut.
+   * An area's mark: in the row over the name (the user, 2026-12-27), at its start – on small tiles
+   * that row begins at the flap's edge: as far under it as from the left (the user, 2026-12-31).
    */
   mark?: ReactNode;
   /** The name (`TileName`), an area's lock before it. */
@@ -1372,8 +1372,9 @@ export function FolderTile({
             {selected && !alone && <SelectedMark />}
             <FolderBack of={of} peek={peek} tint={tint} picked={selected} over={!!isDropTarget} />
             {mark && (
-              // As far from the right edge as the name is from the left one.
-              <div className={cn(TILE_CAPTION, 'mb-1 justify-end px-2.5')}>{mark}</div>
+              <div className={cn(TILE_CAPTION, 'mb-1 items-start pt-2.5', PLAIN_ROW_INSET)}>
+                {mark}
+              </div>
             )}
             <div className={cn(TILE_CAPTION, PLAIN_ROW_INSET)}>{children}</div>
           </div>
