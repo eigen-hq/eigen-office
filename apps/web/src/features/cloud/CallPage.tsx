@@ -1,8 +1,10 @@
+import { useState } from 'react';
 import { Navigate, useNavigate, useParams } from 'react-router';
 import { DEFAULT_COVER, useChatOrNull } from '@/features/chat';
 import {
   CallClock,
   CallControls,
+  callPath,
   CallPagePlace,
   FloatCall,
   useCallsOrNull,
@@ -38,9 +40,14 @@ export function Component() {
   const snap = useCallsOrNull()?.snap;
   const call = snap?.active && snap.calls.get(snap.active.callId);
   const here = !!call && (areaId ? call.areaId === areaId : call.channelId === channelId);
-  const conversation = areaId
+  const chat = areaId
     ? routes.cloudAreaChat(workspace.id, areaId)
     : routes.cloudChat(workspace.id, channelId);
+  // Which of an area's channels it goes on in, the call says – still known as it is hung up.
+  const [last, setLast] = useState('');
+  const now = here ? callPath(call) : last;
+  if (now !== last) setLast(now);
+  const conversation = now.startsWith(chat) ? now : chat;
   if (!here && !snap?.joining) return <Navigate to={conversation} replace />;
 
   const areas = withOwnArea(ui.home) ?? [];

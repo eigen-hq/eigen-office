@@ -381,7 +381,6 @@ export function CloudProvider({
   const close = () => {
     setDialog(null);
     setConfirmName('');
-    // What a confirm dialog said went wrong is not the next one's.
   };
 
   const createFolderNow = useCreateCloudFolder(workspace.id);

@@ -75,11 +75,11 @@ export function useUploads(workspaceId: string) {
       void orWait<CloudUploadResult | null>(
         () =>
           sendFile(
-            { workspaceId, file, ...where },
+            { workspaceId, id, file, ...where },
             (sent) => dispatch({ type: 'patch', id, patch: { sent } }),
             job.controller.signal,
           ),
-        () => keep(file, where).then(() => null),
+        () => keep(id, file, where).then(() => null),
       )
         .then((result) => {
           // It waits in this browser and lies in its place already: nothing to follow here.

@@ -503,7 +503,7 @@ export function AreasList({
       }
       onAction={(id) => {
         // Not in it: who is, not what is in it.
-        const closed = ui.home?.closedAreas.find((each) => each.id === id);
+        const closed = ui.home?.closedAreas?.find((each) => each.id === id);
         if (closed) ui.areaPeople(closed);
         else if (id !== DRAFT_AREA)
           void navigate(routes.cloudAreaStart(ui.workspace.id, String(id)));

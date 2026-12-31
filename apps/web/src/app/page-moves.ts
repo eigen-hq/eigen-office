@@ -103,7 +103,7 @@ const CALL_PAGE = /\/anruf\/?$/;
 /** Into a call's page – from wherever it stood small –, back out of it, or up to its conversation. */
 function callMoves(from: string, to: string, back = false): boolean {
   if (CALL_PAGE.test(from) === CALL_PAGE.test(to)) return false;
-  return CALL_PAGE.test(to) || back || to.startsWith(from.replace(CALL_PAGE, '/'));
+  return CALL_PAGE.test(to) || back || to.startsWith(from.replace(CALL_PAGE, ''));
 }
 
 type Way = { currentLocation: Location; nextLocation: Location };

@@ -53,13 +53,16 @@ export function sendOutcome(error: unknown, tries = 1): SendOutcome {
 export const retryDelay = (attempts: number) =>
   Math.min(30_000, 1000 * 2 ** Math.max(0, attempts - 1));
 
-/** Sends it now, or – the server out of reach – `wait`s with it. */
+/** Stopped by the person – no answer and no lost connection either. */
+const isAbort = (error: unknown) => error instanceof Error && error.name === 'AbortError';
+
+/** Sends it now, or – the server out of reach – `wait`s with it; stopped meanwhile, neither. */
 export async function orWait<T>(send: () => Promise<T>, wait: () => Promise<T>): Promise<T> {
   if (!navigator.onLine) return wait();
   try {
     return await send();
   } catch (error) {
-    if (sendOutcome(error) !== 'unreachable') throw error;
+    if (isAbort(error) || sendOutcome(error) !== 'unreachable') throw error;
     return wait();
   }
 }

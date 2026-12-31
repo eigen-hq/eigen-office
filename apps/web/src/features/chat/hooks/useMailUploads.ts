@@ -107,6 +107,8 @@ export function useMailUploads({
       ).then(
         (upload) => {
           settle();
+          // Taken off just as it got there: neither on the mail nor left behind.
+          if (controller.signal.aborted) return void dropMailUpload(upload.id);
           const next = [...latest.current, upload];
           latest.current = next;
           changed.current(next);

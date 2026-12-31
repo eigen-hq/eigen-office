@@ -29,6 +29,8 @@ export function useRenameField(save: () => void, onDone: () => void) {
       // letters would take the letters that find one, and the spaces.
       if (event.key.length === 1 && !event.metaKey && !event.ctrlKey) event.stopPropagation();
       if (event.key !== 'Enter' && event.key !== 'Escape') return;
+      // Enter that takes a word put together (Japanese …), not the name.
+      if (event.nativeEvent.isComposing) return;
       event.preventDefault();
       event.stopPropagation();
       if (event.key === 'Enter') settle();

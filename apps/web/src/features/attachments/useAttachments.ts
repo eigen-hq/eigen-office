@@ -215,6 +215,8 @@ export function useAttachments({
           .then(
             (attachment) => {
               flying.current.delete(key);
+              // Taken off just as it got there: not left behind.
+              if (controller.signal.aborted) return void dropAttachment(attachment.id);
               change((list) =>
                 list.map((one) =>
                   one.key === key

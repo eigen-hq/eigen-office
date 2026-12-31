@@ -739,7 +739,6 @@ export function CloudPage({
     host: headHost,
     measure: measureHead,
   } = useHeadRide(rides, headAt);
-  // What the page keeps between its head and its list (`UnderHead`): in the head, it sticks with it.
   // What stands in the head's place for a while (`OnHeadStage`).
   const [stageSlot, setStageSlot] = useState<HTMLElement | null>(null);
   const [stageSize, setStageSize] = useState<StageSize | null>(null);
@@ -762,6 +761,7 @@ export function CloudPage({
     () => ({ slot: stageSlot, standing: stageStands, show: setStageSize }),
     [stageSlot, stageStands],
   );
+  // What the page keeps between its head and its list (`UnderHead`): in the head, it sticks with it.
   const [underHead] = useState(() => {
     const element = document.createElement('div');
     // Its columns are as many as fit the head (`@container`), as in the list they stand over.

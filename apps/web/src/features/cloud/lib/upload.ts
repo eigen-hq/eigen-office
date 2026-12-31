@@ -31,6 +31,8 @@ export interface UploadTarget {
 
 interface UploadRequest extends UploadTarget {
   workspaceId: string;
+  /** The new file's: sent again after a lost answer, it is there once (one sent in parts goes on). */
+  id: string;
   file: File;
   /** Folders to make on the way – a dropped folder's own structure. */
   path?: string;
@@ -72,6 +74,10 @@ function sendWhole(
   return new Promise((resolve, reject) => {
     const xhr = new XMLHttpRequest();
     const query = new URLSearchParams(paramsOf(request));
+    if (!request.nodeId) {
+      query.set('id', request.id);
+      query.set('orVersion', '1');
+    }
     xhr.open(
       'POST',
       `${API_PREFIX}/workspaces/${encodeURIComponent(request.workspaceId)}/cloud/files?${query}`,

@@ -444,7 +444,6 @@ function newNode(
   };
 }
 
-/** Puts these into the lists of the place they lie in now, on top. */
 /**
  * The files of a place by what its lists are kept under: a folder's id, an area's – of one's own
  * files' top, which a change names by neither, „Mein Bereich“'s id too, as „Dateien“ asks for it.
@@ -477,6 +476,7 @@ function listAt(
   return undefined;
 }
 
+/** Puts these into the lists of the place they lie in now, on top. */
 function addNodes(
   queryClient: QueryClient,
   workspaceId: string,
@@ -672,18 +672,19 @@ export const tooBigToWait = () =>
 
 /**
  * A file put somewhere with the server out of reach: it lies there at once, its bytes are kept in
- * this browser until they are through. Throws, in words, where it cannot wait.
+ * this browser until they are through. Throws, in words, where it cannot wait. `id`: the new
+ * file's, the one it was sent with before.
  */
 export function useKeepCloudUpload(workspaceId: string) {
   const queryClient = useQueryClient();
   const { mutate } = useUnsent(cloudUpload, { workspaceId });
   return useCallback(
     async (
+      id: string,
       file: File,
       { nodeId, path, ...target }: { nodeId?: string; path?: string } & Target,
     ) => {
       if (!canFileWait(file)) throw tooBigToWait();
-      const id = crypto.randomUUID();
       await keepUnsentFile(id, file);
       const name = file.name.normalize('NFC');
       const node = newNode(queryClient, workspaceId, target, {
@@ -1272,7 +1273,7 @@ const patchArea = (
       home && {
         ...home,
         areas: home.areas.map(change),
-        closedAreas: home.closedAreas.map(change),
+        closedAreas: (home.closedAreas ?? []).map(change),
         ownArea: home.ownArea && change(home.ownArea),
       },
   );
@@ -1393,7 +1394,7 @@ const cloudAreaDeleted = unsentChange<InWorkspace, { id: string }>({
         home && {
           ...home,
           areas: home.areas.filter(others),
-          closedAreas: home.closedAreas.filter(others),
+          closedAreas: (home.closedAreas ?? []).filter(others),
         },
     );
   },

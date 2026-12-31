@@ -80,6 +80,7 @@ export function NodeNameInput({
       onChange={(event) => setName(event.target.value)}
       onBlur={save}
       onKeyDown={(event) => {
+        if (event.nativeEvent.isComposing) return;
         if (event.key === 'Enter') {
           event.preventDefault();
           event.stopPropagation();

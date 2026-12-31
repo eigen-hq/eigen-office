@@ -127,7 +127,13 @@ export function AreaNameInput({
     });
     const start = () => void navigate(routes.cloudAreaStart(ui.workspace.id, id));
     // Its chat, where it opens, comes with the server's answer; without one there are its files.
-    if (navigator.onLine) made.then(start, () => {});
+    // Late, one may be somewhere else by then, and stays there.
+    const at = window.location.pathname;
+    if (navigator.onLine)
+      made.then(
+        () => window.location.pathname === at && start(),
+        () => {},
+      );
     else start();
   };
   const what = area
@@ -147,6 +153,7 @@ export function AreaNameInput({
       // The list's keys (arrows, typing to find a row) stay out of the field.
       onKeyDown={(event) => {
         event.stopPropagation();
+        if (event.nativeEvent.isComposing) return;
         if (event.key === 'Enter') {
           event.preventDefault();
           save();

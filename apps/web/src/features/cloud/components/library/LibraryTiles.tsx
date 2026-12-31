@@ -203,6 +203,7 @@ function TileNameInput({
       // Its keys and presses its own: no typing ahead, no pick, no menu of the tile's.
       onKeyDown={(event) => {
         event.stopPropagation();
+        if (event.nativeEvent.isComposing) return;
         if (event.key !== 'Enter' && event.key !== 'Escape') return;
         event.preventDefault();
         if (event.key === 'Enter') save();
