@@ -1862,9 +1862,7 @@ export function MailInbox({
           onConfirm={() => {
             const { rows, whole } = deleting;
             setDeleting(null);
-            remove
-              .mutateAsync(whole ? threadsOf(rows).map((each) => each.id) : rows.map(targetOf))
-              .catch(fail);
+            remove(whole ? threadsOf(rows).map((each) => each.id) : rows.map(targetOf));
           }}
         />
       )}

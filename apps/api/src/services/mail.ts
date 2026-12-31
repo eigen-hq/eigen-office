@@ -2858,7 +2858,22 @@ export async function markMailSpam(
   if (messageId && spam) {
     const rows = await threadMessages(deps, thread.id);
     const row = rows.find((one) => one.id === messageId);
-    if (!row) throw notFound('Diese Mail gibt es nicht.');
+    if (!row) {
+      // Asked once more, the first answer lost: it left for its own already.
+      const [left] = await deps.db
+        .select({ id: mailThreads.id })
+        .from(mailMessages)
+        .innerJoin(mailThreads, eq(mailThreads.id, mailMessages.threadId))
+        .where(
+          and(
+            eq(mailMessages.id, messageId),
+            eq(mailThreads.accountId, account.id),
+            eq(mailThreads.spam, true),
+          ),
+        );
+      if (left) return;
+      throw notFound('Diese Mail gibt es nicht.');
+    }
     const rest = rows.filter((one) => one.id !== messageId);
     if (rest.length > 0) {
       const now = deps.clock.now();

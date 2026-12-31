@@ -1933,6 +1933,11 @@ describe('Chat – the workspace’s messages', () => {
       send('POST', `/mail/threads/${offer.id}/spam?mail=${first?.messageId}`, { spam: true }),
       204,
     );
+    // Once more, the first answer lost: done already.
+    await ok(
+      send('POST', `/mail/threads/${offer.id}/spam?mail=${first?.messageId}`, { spam: true }),
+      204,
+    );
     const [splitOff] = await ctx.deps.db
       .select({ threadId: mailMessages.threadId })
       .from(mailMessages)

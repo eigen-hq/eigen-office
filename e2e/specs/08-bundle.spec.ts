@@ -45,7 +45,7 @@ test.describe('without a connection', () => {
     // (`bringPage` expects it). One pattern: Playwright takes a list of two for a value
     // and its options.
     allowConsoleErrors: [
-      /ERR_INTERNET_DISCONNECTED|ERR_FAILED|status of 50[234]|status of 404 .*\/api\/(documents|cloud\/nodes|calendar-events)\/|status of 409 .*\/page\/adopt/,
+      /ERR_INTERNET_DISCONNECTED|ERR_FAILED|status of 50[234]|status of 404 .*\/api\/(documents|cloud\/nodes|calendar-events|mail\/threads)\/|status of 409 .*\/page\/adopt/,
     ],
   });
 
@@ -379,6 +379,16 @@ test.describe('without a connection', () => {
         { headers: { 'content-type': 'application/octet-stream' }, data: Buffer.from(file) },
       );
 
+    await mailServer(context, base, () => offline);
+    const post = await mailsIn(context, base, () => offline, [
+      'Angebot',
+      'Rundbrief',
+      'Termin am Montag',
+      'Gewinnspiel',
+      'Alte Rechnung',
+      'Frage',
+    ]);
+
     // With the service worker there it is all kept: each page once more.
     await page.goto(at);
     await page.evaluate(() => navigator.serviceWorker.ready.then(() => true));
@@ -387,6 +397,7 @@ test.describe('without a connection', () => {
     await expect(page.getByRole('heading', { level: 1 })).toHaveText('Belege');
     await page.waitForTimeout(1500);
     await see(`ordner/${trip.id}`, 'Rechnung');
+    await see('mail', 'Angebot');
     // The other pages' code is fetched when idle.
     await page.waitForTimeout(6000);
     await go(true);
@@ -445,6 +456,29 @@ test.describe('without a connection', () => {
     await expect(row('Rechnung')).toBeVisible();
     await shot(page, 'offline-files');
 
+    // ── Mail: one read, one ticked off, one put off, one spam, one deleted ──
+    await page.goto(`${at}/mail`);
+    const mail = (subject: string) => page.getByRole('row').filter({ hasText: subject });
+    const act = async (subject: string, ...entries: string[]) => {
+      await mail(subject).click({ button: 'right' });
+      for (const entry of entries)
+        await page.getByRole('menuitem', { name: entry, exact: true }).click();
+    };
+    await act('Angebot', 'Als gelesen markieren');
+    await act('Rundbrief', 'Erledigt');
+    await expect(mail('Rundbrief')).toHaveCount(0);
+    await act('Termin am Montag', 'Später', 'Morgen um 9:00');
+    await act('Gewinnspiel', 'Als Spam markieren');
+    await act('Alte Rechnung', 'Löschen');
+    await page.getByRole('alertdialog').getByRole('button', { name: 'Löschen' }).click();
+    await expect(mail('Alte Rechnung')).toHaveCount(0);
+    await page.reload();
+    await expect(mail('Frage')).toBeVisible();
+    await expect(
+      mail('').filter({ hasText: /Rundbrief|Termin am Montag|Gewinnspiel|Alte Rechnung/ }),
+    ).toHaveCount(0);
+    await shot(page, 'offline-mail-done');
+
     // ── Back ──
     await go(false);
     await expect
@@ -474,6 +508,23 @@ test.describe('without a connection', () => {
       ).nodes.map((one) => one.name);
     await expect.poll(() => lying(bills.id)).toEqual(['Brief an Oma.txt', 'Rechnung.txt']);
     await expect.poll(() => lying(trip.id)).toEqual(['Belege']);
+    await expect
+      .poll(() => post.mails.map((one) => `${one.folder} ${one.unread} ${one.subject}`))
+      .toEqual([
+        'inbox 0 Angebot',
+        'archive 1 Rundbrief',
+        'later 1 Termin am Montag',
+        'spam 1 Gewinnspiel',
+        'inbox 1 Frage',
+      ]);
+    await expect
+      .poll(() => post.done.sort())
+      .toEqual([
+        'archive Rundbrief',
+        'read Angebot',
+        'snooze Termin am Montag',
+        'spam Gewinnspiel',
+      ]);
     expect([...lost].sort()).toEqual([...LOST].sort());
     await expect
       .poll(() =>
@@ -521,6 +572,7 @@ async function mailServer(context: BrowserContext, base: string, offline: () => 
     lastSyncAt: null,
     folders: [
       { key: 'inbox', name: 'Posteingang', role: 'inbox' },
+      { key: 'archive', name: 'Archiv', role: 'archive' },
       { key: 'sent', name: 'Gesendet', role: 'sent' },
     ],
     calendars: false,
@@ -553,4 +605,81 @@ async function mailServer(context: BrowserContext, base: string, offline: () => 
     });
   });
   return sent;
+}
+
+/** Mails in that mailbox and what is done to them – of each kind the first answer gets lost. */
+async function mailsIn(
+  context: BrowserContext,
+  base: string,
+  offline: () => boolean,
+  subjects: readonly string[],
+) {
+  const person = { address: 'kunde@acme.com', name: 'Kundin' };
+  const mails = subjects.map((subject, i) => ({
+    id: `mail-${i}`,
+    messageId: `mail-${i}-1`,
+    accountId: 'postfach',
+    subject,
+    person,
+    people: [person],
+    snippet: subject,
+    unread: 1,
+    spam: false,
+    spamBy: null,
+    updatedAt: new Date(Date.now() - (i + 1) * 3_600_000).toISOString(),
+    folder: 'inbox',
+  }));
+  const done: string[] = [];
+  const lost = new Set<string>();
+  await context.route(/\/api\/.*mail\/(threads|inbox-count)/, async (route) => {
+    if (offline()) return route.abort('internetdisconnected');
+    const request = route.request();
+    const url = new URL(request.url());
+    const [, id, action = ''] = /\/mail\/threads\/([^/]+)(?:\/([a-z]+))?/.exec(url.pathname) ?? [];
+    const verb = request.method() === 'POST' ? action : request.method();
+    if (url.pathname.endsWith('inbox-count'))
+      return route.fulfill({ json: { count: mails.length, unread: 0 } });
+    if (!id)
+      return route.fulfill({
+        json: mails.filter(({ folder }) => folder === url.searchParams.get('folder')),
+      });
+    const mail = mails.find((each) => each.id === id);
+    if (!mail) return route.fulfill({ status: 404, json: { error: { message: 'Weg' } } });
+    if (verb === 'GET')
+      return route.fulfill({
+        json: {
+          ...mail,
+          account: { id: 'postfach', address: 'ich@firma.de' },
+          messages: [
+            {
+              id: mail.messageId,
+              from: person,
+              to: [{ address: 'ich@firma.de', name: 'Ich' }],
+              cc: [],
+              subject: mail.subject,
+              text: mail.subject,
+              sentAt: mail.updatedAt,
+              outgoing: false,
+              auth: 'pass',
+              attachments: [],
+            },
+          ],
+        },
+      });
+    const asked = (request.postDataJSON() ?? {}) as { archive?: boolean; until?: string };
+    if (verb === 'read' || verb === 'unread') mail.unread = verb === 'read' ? 0 : 1;
+    if (verb === 'archive') mail.folder = asked.archive ? 'archive' : 'inbox';
+    if (verb === 'snooze') mail.folder = asked.until ? 'later' : 'inbox';
+    if (verb === 'spam') Object.assign(mail, { spam: true, folder: 'spam' });
+    if (verb === 'DELETE') mails.splice(mails.indexOf(mail), 1);
+    if (!lost.has(verb)) {
+      lost.add(verb);
+      return route.abort();
+    }
+    done.push(`${verb} ${mail.subject}`);
+    return verb === 'archive' || verb === 'snooze'
+      ? route.fulfill({ json: { moved: [mail.messageId] } })
+      : route.fulfill({ status: 204 });
+  });
+  return { mails, done };
 }

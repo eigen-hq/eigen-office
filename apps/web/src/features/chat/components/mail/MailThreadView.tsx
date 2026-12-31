@@ -1248,10 +1248,13 @@ export function MailThreadView({ threadId }: { threadId: string }) {
   }, [threadId, count, openedMail, markRead, asChat, allRead]);
   // What „Als ungelesen markieren“ marks: the opened mail – one's own is never new, so then the
   // latest that came in.
-  const markTarget =
-    count > 1 && !thread?.messages.find((one) => one.id === openedMail)?.outgoing
-      ? { threadId, messageId: openedMail }
-      : threadId;
+  const markTarget = {
+    threadId,
+    messageId:
+      count > 1 && !thread?.messages.find((one) => one.id === openedMail)?.outgoing
+        ? openedMail
+        : undefined,
+  };
   const isNew = useIsMailUnread(workspaceId, markTarget);
 
   if (query.isError && !thread) {
@@ -2037,7 +2040,7 @@ export function MailThreadView({ threadId }: { threadId: string }) {
             // One mail of several: the conversation stays open without it.
             const one = deleting === 'mail' && several && openedMail;
             setDeleting(false);
-            remove.mutate([one ? { threadId, messageId: one } : threadId], { onError: fail });
+            remove([one ? { threadId, messageId: one } : threadId]);
             void navigate(one ? threadHrefAt(threadId, undefined) : closeHref, { replace: true });
           }}
         />

@@ -1,4 +1,3 @@
-import { deleteEach } from './delete-each';
 import type {
   ChatMessage,
   MailboxCovers,
@@ -26,6 +25,7 @@ import { useCallback, useSyncExternalStore } from 'react';
 import {
   keepPreviousData,
   notifyManager,
+  onlineManager,
   useMutation,
   useMutationState,
   useQuery,
@@ -38,8 +38,10 @@ import { showToast } from '../toast';
 import type { Unsent } from '../kept-unsent';
 import {
   discardUnsent,
+  goneIsDone,
   isWithdrawn,
   sendUnsentAgain,
+  unsentChange,
   unsentKind,
   useUnsent,
   waitingUnsent,
@@ -667,17 +669,63 @@ const mailParam = (target: MailTarget) => {
   return messageId ? `?mail=${encodeURIComponent(messageId)}` : '';
 };
 
+// What is done to mails waits for the server as what is sent does (`unsent.ts`): shown at once,
+// each by its server's own words, so done twice is done once.
+
+interface InMail {
+  workspaceId: string;
+}
+interface OneMail {
+  threadId: string;
+  /** That mail alone; left out, its conversation. */
+  messageId?: string | undefined;
+}
+/** Read or new again – apart from the moves: the lists are not asked anew for each mail opened. */
+const readLine = ({ workspaceId }: InMail) => `mail-read ${workspaceId}`;
+const moveLine = ({ workspaceId }: InMail) => `mail-moves ${workspaceId}`;
+const settleMail = (queryClient: QueryClient, { workspaceId }: InMail) =>
+  void queryClient.invalidateQueries({ queryKey: mailKeys.all(workspaceId) });
+
+const mailRead = unsentChange<InMail, OneMail>({
+  name: 'mail-read',
+  over: ['chat'],
+  scope: readLine,
+  send: ({ input }) => api.post<void>(`/mail/threads/${input.threadId}/read${mailParam(input)}`),
+  show: (queryClient, { args: { workspaceId }, input }) =>
+    updateMailLists(queryClient, workspaceId, (list) =>
+      list.some((each) => each.unread > 0 && isTarget(each, input))
+        ? list.map((each) => (isTarget(each, input) ? { ...each, unread: 0 } : each))
+        : list,
+    ),
+  settle: () => {},
+  // Opening it did it.
+  quiet: () => true,
+});
+
 /** Opened: nothing new in it (or in that mail) – the count goes at once. */
 export function useReadMailThread(workspaceId: string) {
-  const queryClient = useQueryClient();
-  return useMutation({
-    mutationFn: (target: MailTarget) =>
-      api.post<void>(`/mail/threads/${targetOf(target).threadId}/read${mailParam(target)}`),
-    onMutate: (target) =>
-      updateMailLists(queryClient, workspaceId, (list) =>
-        list.map((each) => (isTarget(each, target) ? { ...each, unread: 0 } : each)),
-      ),
-  });
+  const { mutate } = useUnsent(mailRead, { workspaceId });
+  return {
+    mutate: useCallback(
+      (target: MailTarget, options?: Parameters<typeof mutate>[1]) => {
+        const { threadId, messageId } = targetOf(target);
+        // Opened again while that still waits: said once.
+        const last = waitingUnsent().findLast(
+          ({ kind, input }) =>
+            (kind === mailRead.name || kind === mailUnread.name) &&
+            (input as OneMail).threadId === threadId,
+        );
+        if (
+          !onlineManager.isOnline() &&
+          last?.kind === mailRead.name &&
+          (last.input as OneMail).messageId === messageId
+        )
+          return;
+        mutate({ threadId, messageId }, options);
+      },
+      [mutate],
+    ),
+  };
 }
 
 /** Whether it is new in a list held – kept up to date as it is marked there or in the open mail. */
@@ -698,166 +746,246 @@ export function useIsMailUnread(workspaceId: string, target: MailTarget) {
   );
 }
 
+const mailUnread = unsentChange<InMail, OneMail>({
+  name: 'mail-unread',
+  over: ['chat'],
+  scope: readLine,
+  send: ({ input }) => api.post<void>(`/mail/threads/${input.threadId}/unread${mailParam(input)}`),
+  show: (queryClient, { args: { workspaceId }, input }) =>
+    updateMailLists(queryClient, workspaceId, (list) => {
+      // The conversation's: its newest row new again, as the server does.
+      const newest = input.messageId ? undefined : list.find((each) => isTarget(each, input));
+      return list.map((each) =>
+        (input.messageId ? isTarget(each, input) : each === newest)
+          ? { ...each, unread: Math.max(each.unread, 1) }
+          : each,
+      );
+    }),
+  settle: (queryClient, { workspaceId }) =>
+    void queryClient.invalidateQueries({ queryKey: mailKeys.threads(workspaceId) }),
+});
+
 /** New again (its latest mail, or that mail): the count is back at once. */
-export function useUnreadMailThread(workspaceId: string) {
-  const queryClient = useQueryClient();
-  return useMutation({
-    mutationFn: (target: MailTarget) =>
-      api.post<void>(`/mail/threads/${targetOf(target).threadId}/unread${mailParam(target)}`),
-    onMutate: (target) =>
-      updateMailLists(queryClient, workspaceId, (list) => {
-        const { messageId } = targetOf(target);
-        // The conversation's: its newest row new again, as the server does.
-        const newest = messageId ? undefined : list.find((each) => isTarget(each, target));
-        return list.map((each) =>
-          (messageId ? isTarget(each, target) : each === newest)
-            ? { ...each, unread: Math.max(each.unread, 1) }
-            : each,
-        );
-      }),
-    onSettled: () => queryClient.invalidateQueries({ queryKey: mailKeys.threads(workspaceId) }),
-  });
+export const useUnreadMailThread = (workspaceId: string) => useUnsent(mailUnread, { workspaceId });
+
+/** `rows`: as the lists had them, shown where they go, too. */
+type Moved<Input extends OneMail> = Input & { rows?: MailThreadSummary[] };
+
+/** The target's rows as any folder held has them – `folder`: that one alone. */
+function heldRows(queryClient: QueryClient, workspaceId: string, target: OneMail, folder?: string) {
+  const rows = new Map<string, MailThreadSummary>();
+  for (const [key, list] of queryClient.getQueriesData<MailThreadSummary[]>({
+    queryKey: mailKeys.threads(workspaceId),
+  }))
+    if (Array.isArray(list) && (!folder || key[5] === folder))
+      for (const row of list)
+        if (isTarget(row, target)) rows.set(`${row.id} ${row.messageId ?? ''}`, row);
+  return [...rows.values()];
 }
 
-/** Spam or not: it moves at once. */
-export function useMailSpam(workspaceId: string) {
-  const queryClient = useQueryClient();
-  return useMutation({
-    mutationFn: ({
-      threadId,
-      messageId,
-      spam,
-    }: {
-      threadId: string;
-      /** That mail alone: out of its conversation into one of its own, spam. */
-      messageId?: string | undefined;
-      spam: boolean;
-    }) =>
-      api.post<void>(`/mail/threads/${threadId}/spam${mailParam({ threadId, messageId })}`, {
-        spam,
-      }),
-    onMutate: ({ threadId, messageId, spam }) => {
-      updateMailLists(queryClient, workspaceId, (list) =>
-        list.map((each) =>
-          isTarget(each, { threadId, messageId }) ? { ...each, spam, spamBy: 'person' } : each,
-        ),
+/** Rows leave the folder `from` and stand in `to` – `null`: in none held. */
+function moveRows(
+  queryClient: QueryClient,
+  workspaceId: string,
+  leaves: (row: MailThreadSummary) => boolean,
+  from: string | null,
+  to: string | null,
+  rows: readonly MailThreadSummary[],
+) {
+  for (const [key, list] of queryClient.getQueriesData<MailThreadSummary[]>({
+    queryKey: mailKeys.threads(workspaceId),
+  })) {
+    if (!Array.isArray(list)) continue;
+    // A folder's list: `[…threads, accountId, folder, …]`.
+    const [, , , , accountId, folder] = key;
+    if (folder === from && list.some(leaves))
+      queryClient.setQueryData(
+        key,
+        list.filter((each) => !leaves(each)),
       );
-      queryClient.setQueryData<MailThread>(mailKeys.thread(workspaceId, threadId), (thread) =>
-        thread ? { ...thread, spam, spamBy: 'person' } : thread,
+    // Not among the oldest or what a search found.
+    if (folder !== to || key.length > 6) continue;
+    const added = rows.filter(
+      (row) =>
+        (accountId === ALL_MAILBOXES || accountId === row.accountId) &&
+        !list.some((each) => each.id === row.id && each.messageId === row.messageId),
+    );
+    if (added.length > 0)
+      queryClient.setQueryData(
+        key,
+        [...added, ...list].sort((a, b) => b.updatedAt.localeCompare(a.updatedAt)),
       );
-    },
-    onSettled: () => queryClient.invalidateQueries({ queryKey: mailKeys.all(workspaceId) }),
-  });
+  }
 }
+
+/** Sends a move, with the rows it takes along. */
+function useMailMove<Input extends OneMail>(
+  kind: Parameters<typeof useUnsent<InMail, Moved<Input>, unknown>>[0],
+  workspaceId: string,
+  from: (input: Input) => string | undefined,
+) {
+  const queryClient = useQueryClient();
+  const { mutate } = useUnsent(kind, { workspaceId });
+  return {
+    mutate: (input: Input, options?: Parameters<typeof mutate>[1]) =>
+      mutate({ ...input, rows: heldRows(queryClient, workspaceId, input, from(input)) }, options),
+  };
+}
+
+type SpamMark = OneMail & { spam: boolean };
+const mailSpam = unsentChange<InMail, Moved<SpamMark>>({
+  name: 'mail-spam',
+  over: ['chat'],
+  scope: moveLine,
+  send: ({ input: { threadId, messageId, spam } }) =>
+    api.post<void>(`/mail/threads/${threadId}/spam${mailParam({ threadId, messageId })}`, { spam }),
+  show: (queryClient, { args: { workspaceId }, input }) => {
+    const { threadId, spam, rows = [] } = input;
+    const marked = { spam, spamBy: 'person' as const };
+    // Where it lay it stays, not shown there.
+    updateMailLists(queryClient, workspaceId, (list) =>
+      list.map((each) => (isTarget(each, input) ? { ...each, ...marked } : each)),
+    );
+    moveRows(
+      queryClient,
+      workspaceId,
+      () => false,
+      null,
+      spam ? 'spam' : 'inbox',
+      rows.map((row) => ({ ...row, ...marked })),
+    );
+    queryClient.setQueryData<MailThread>(mailKeys.thread(workspaceId, threadId), (thread) =>
+      thread ? { ...thread, ...marked } : thread,
+    );
+  },
+  settle: settleMail,
+});
+
+/**
+ * Spam or not: it moves at once – with `messageId` that mail alone, out of its conversation into
+ * one of its own, spam.
+ */
+export const useMailSpam = (workspaceId: string) =>
+  useMailMove<SpamMark>(mailSpam, workspaceId, () => undefined);
+
+type Archiving = OneMail & { archive: boolean };
+const mailArchive = unsentChange<InMail, Moved<Archiving>>({
+  name: 'mail-archive',
+  over: ['chat'],
+  scope: moveLine,
+  send: ({ input: { threadId, messageId, archive } }) =>
+    api.post<{ moved: string[] }>(
+      `/mail/threads/${threadId}/archive${mailParam({ threadId, messageId })}`,
+      { archive },
+    ),
+  show: (queryClient, { args: { workspaceId }, input }) =>
+    moveRows(
+      queryClient,
+      workspaceId,
+      (row) => isTarget(row, input),
+      input.archive ? 'inbox' : 'archive',
+      input.archive ? 'archive' : 'inbox',
+      // One's own reminded of leave the Posteingang, they lie in „Gesendet“.
+      (input.rows ?? []).filter((row) => !row.outgoing),
+    ),
+  settle: settleMail,
+});
 
 /**
  * Archived (inbox zero), or back in the inbox: gone at once from the folder it leaves – that mail,
  * or the conversation's rows there (`messageId` left out).
  */
-export function useMailArchive(workspaceId: string) {
-  const queryClient = useQueryClient();
-  return useMutation({
-    mutationFn: ({
-      threadId,
-      messageId,
-      archive,
-    }: {
-      threadId: string;
-      messageId?: string | undefined;
-      archive: boolean;
-    }) =>
-      api.post<{ moved: string[] }>(
-        `/mail/threads/${threadId}/archive${mailParam({ threadId, messageId })}`,
-        { archive },
-      ),
-    onMutate: ({ threadId, messageId, archive }) => {
-      const leaves = archive ? 'inbox' : 'archive';
-      queryClient.setQueriesData<MailThreadSummary[]>(
-        {
-          queryKey: mailKeys.threads(workspaceId),
-          // A folder's list: `[…threads, accountId, folder, …]`.
-          predicate: (query) => query.queryKey[5] === leaves,
-        },
-        (list) => list?.filter((each) => !isTarget(each, { threadId, messageId })),
+export const useMailArchive = (workspaceId: string) =>
+  useMailMove<Archiving>(mailArchive, workspaceId, ({ archive }) =>
+    archive ? 'inbox' : 'archive',
+  );
+
+/** Its time went by before it could be sent: due now, the server brings it back in a moment. */
+const DUE_MS = 60_000;
+
+type Snoozing = OneMail & { until: string | null };
+const mailSnooze = unsentChange<InMail, Moved<Snoozing>>({
+  name: 'mail-snooze',
+  over: ['chat'],
+  scope: moveLine,
+  send: ({ input: { threadId, messageId, until } }) =>
+    api.post<{ moved: string[] }>(
+      `/mail/threads/${threadId}/snooze${mailParam({ threadId, messageId })}`,
+      {
+        until:
+          until && Date.parse(until) <= Date.now()
+            ? new Date(Date.now() + DUE_MS).toISOString()
+            : until,
+      },
+    ),
+  show: (queryClient, { args: { workspaceId }, input }) => {
+    const { until, messageId, rows = [] } = input;
+    moveRows(
+      queryClient,
+      workspaceId,
+      // One's own named: its reminder – its row stays where it is.
+      (row) => isTarget(row, input) && !(messageId && row.outgoing),
+      until ? 'inbox' : 'later',
+      until ? 'later' : 'inbox',
+      rows
+        .filter((row) => !row.outgoing)
+        .map(({ snoozedUntil: _until, ...row }) => ({
+          ...row,
+          ...(until && { snoozedUntil: until }),
+        })),
+    );
+    // In „Später“ already: another time.
+    if (until)
+      updateMailLists(queryClient, workspaceId, (list) =>
+        list.map((row) =>
+          row.snoozedUntil && isTarget(row, input) ? { ...row, snoozedUntil: until } : row,
+        ),
       );
-    },
-    onSettled: () => queryClient.invalidateQueries({ queryKey: mailKeys.all(workspaceId) }),
-  });
-}
+  },
+  settle: settleMail,
+});
 
 /**
  * „Später“ (inbox zero): put off until `until` – gone from the Posteingang at once; `until: null`
  * takes it out of „Später“ back into the Posteingang now.
  */
-export function useMailSnooze(workspaceId: string) {
-  const queryClient = useQueryClient();
-  return useMutation({
-    mutationFn: ({
-      threadId,
-      messageId,
-      until,
-    }: {
-      threadId: string;
-      messageId?: string | undefined;
-      until: string | null;
-    }) =>
-      api.post<{ moved: string[] }>(
-        `/mail/threads/${threadId}/snooze${mailParam({ threadId, messageId })}`,
-        { until },
-      ),
-    onMutate: ({ threadId, messageId, until }) => {
-      const leaves = until ? 'inbox' : 'later';
-      queryClient.setQueriesData<MailThreadSummary[]>(
-        {
-          queryKey: mailKeys.threads(workspaceId),
-          predicate: (query) => query.queryKey[5] === leaves,
-        },
-        (list) =>
-          list?.filter(
-            (each) =>
-              // One's own named: its reminder – its row stays where it is.
-              !isTarget(each, { threadId, messageId }) || (!!messageId && !!each.outgoing),
-          ),
-      );
-    },
-    onSettled: () => queryClient.invalidateQueries({ queryKey: mailKeys.all(workspaceId) }),
-  });
-}
+export const useMailSnooze = (workspaceId: string) =>
+  useMailMove<Snoozing>(mailSnooze, workspaceId, ({ until }) => (until ? 'inbox' : 'later'));
 
-/**
- * Several deleted at once (picked together) – conversations, or single mails of them (a row per
- * mail): gone at once, asked again once.
- */
+const mailDelete = unsentChange<InMail, OneMail>({
+  name: 'mail-delete',
+  over: ['chat'],
+  scope: moveLine,
+  send: ({ input: { threadId, messageId } }) =>
+    goneIsDone(
+      api.delete(
+        messageId
+          ? `/mail/threads/${threadId}/messages/${encodeURIComponent(messageId)}`
+          : `/mail/threads/${threadId}`,
+      ),
+    ),
+  show: (queryClient, { args: { workspaceId }, input }) =>
+    updateMailLists(queryClient, workspaceId, (list) =>
+      list.some((each) => isTarget(each, input))
+        ? list.filter((each) => !isTarget(each, input))
+        : list,
+    ),
+  settle: settleMail,
+});
+
+/** Several deleted (picked together) – conversations, or single mails of them: gone at once. */
 export function useDeleteMailThreads(workspaceId: string) {
   const queryClient = useQueryClient();
-  return useMutation({
-    mutationFn: (targets: readonly MailTarget[]) =>
-      deleteEach(targets, (target) => {
-        const { threadId, messageId } = targetOf(target);
-        if (thrownAway.has(messageId ?? threadId)) return Promise.resolve();
-        if (waitingIn(threadId, messageId)) {
-          mailsWait(queryClient, workspaceId);
-          return Promise.reject(new Error(UNDER_WAY));
-        }
-        return api.delete(
-          messageId
-            ? `/mail/threads/${threadId}/messages/${encodeURIComponent(messageId)}`
-            : `/mail/threads/${threadId}`,
-        );
-      }),
-    onMutate: (targets) => {
+  const { mutate } = useUnsent(mailDelete, { workspaceId });
+  return (targets: readonly MailTarget[]) => {
+    for (const target of targets.map(targetOf)) {
+      const waits = waitingIn(target.threadId, target.messageId);
+      if (!waits) mutate(target);
       // One still waiting here never goes: now, not once there is a connection again.
-      for (const { threadId, messageId } of targets.map(targetOf)) {
-        const waits = waitingIn(threadId, messageId);
-        if (waits && withdrawUnsent(waits.id)) thrownAway.add(messageId ?? threadId);
-      }
-      mailsWait(queryClient, workspaceId);
-      updateMailLists(queryClient, workspaceId, (list) =>
-        list.filter((each) => !targets.some((target) => isTarget(each, target))),
-      );
-    },
-    onSettled: () => queryClient.invalidateQueries({ queryKey: mailKeys.threads(workspaceId) }),
-  });
+      else if (!withdrawUnsent(waits.id)) showToast(UNDER_WAY, 'danger');
+    }
+    mailsWait(queryClient, workspaceId);
+  };
 }
 
 const PENDING = 'pending:';
@@ -1142,8 +1270,6 @@ export function useGiveBackMail(workspaceId: string) {
 }
 
 const UNDER_WAY = t('Diese Mail ist schon unterwegs.');
-/** Mails (or the conversations they began) deleted before they left this browser. */
-const thrownAway = new Set<string>();
 
 /** What a mail taken back out of the outbox said – for its field again. */
 interface MailTakenBack extends MailRecipients {
