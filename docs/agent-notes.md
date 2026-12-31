@@ -2327,6 +2327,9 @@ list is asked anew each time „Zuletzt“ opens.
   as in previews, news, mails, the field and what the AI reads. Deleted, its reactions go. The picker
   has them as an own category, over the field simply first (`useEmojiData`, `resolveEmojiData`), a mail's field not. Not there yet:
   polls, GIFs (need an outside API – the user: later).
+- **The pinned mails are a list of their own** (`PinnedMails`, two `GridList`s in `MailInbox`): what steps, picks
+  or scrolls through the rows has to go over both – `mailRows()` has all of them, the pinned first; ⇧ from one
+  list to the other is `pickAcross`, as React Aria knows a range only within one.
 - „Bibliothek“ (`LibraryPage`, `?liste=`) holds what is used again, not every file (the user, 2026-12-25).
   „Folien“: Cloud's slide templates alone across all folders (scope `slideTemplates` of `listNodes`, by extension:
   `CLOUD_SLIDE_TEMPLATES`, or marked „Als Vorlage verwenden“ in a presentation's menu: `cloud_nodes.template`, 0236, for
