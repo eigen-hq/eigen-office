@@ -214,7 +214,7 @@ Plus Jakarta; figures that should not jump keep `tabular-nums`.
 
 **In a page's head** (`.page-head`: `CloudPage`, `PAGE_HEADER`, the community column's tabs) shadcn's ghost button and
 toggle react as the tabs beside them: no ground, their ink from 60% to full on hover and while open (the variant
-`page-head`, `styles/index.css`). Use `ghost` there as anywhere; only what is set (a toggle, `secondary`) has a ground – a filter that is set has none, its `FunnelIcon` is filled (the user, 2026-12-28).
+`page-head`, `styles/index.css`). Use `ghost` there as anywhere; what is set (a toggle, a colour of `ColorSwatches`) is underlined as the picked tab, without a ground (the user, 2026-12-31) – a filter that is set has none, its `FunnelIcon` is filled (the user, 2026-12-28).
 A head with a picture (`cover`) has its path and all its buttons, those beside the tabs too, in the full ink
 (`--head-ink`, `COVER_INK`) – nothing else behind them: no blur, ground or shadow (the user, 2026-12-25).
 

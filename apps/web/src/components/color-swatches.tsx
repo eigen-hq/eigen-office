@@ -32,7 +32,7 @@ function accentKey(color: AccentColor, index: number): string {
 const NONE = '#0000';
 
 /**
- * Accent colours as small dots, the picked one on a ground (React Aria's swatch picker, in shadcn's
+ * Accent colours as small dots, the picked one on a ground, in a page's head underlined (React Aria's swatch picker, in shadcn's
  * manner): a page's format bar and the sketch tool bar. The arrows move between the colours, Space or Enter
  * picks; a press on the picked one picks it again.
  */

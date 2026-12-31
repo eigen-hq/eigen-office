@@ -109,6 +109,8 @@ function ColorSwatchPickerItem({ className, ...props }: ColorSwatchPickerItemPro
           'relative flex size-7 shrink-0 items-center justify-center rounded-lg outline-hidden transition-all',
           // shadcn's toggle (group item): its focus ring, its picked look.
           'data-focus-visible:ring-3 data-focus-visible:ring-ring/50 data-selected:bg-muted',
+          // In a page's head no ground: underlined as the tabs and toggles there.
+          'page-head:data-selected:bg-transparent page-head:data-selected:after:absolute page-head:data-selected:after:inset-x-0 page-head:data-selected:after:-bottom-0.5 page-head:data-selected:after:h-0.5 page-head:data-selected:after:bg-foreground',
           'data-disabled:cursor-wait',
           className,
         ),
