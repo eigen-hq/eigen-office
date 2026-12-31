@@ -31,10 +31,12 @@ import {
   giveFirstCover,
   inArchive,
   inOwnArea,
+  knownAreas,
   ownAreaOf,
   placeAreas,
   requireArea,
   topPlaceOf,
+  type AreaEntry,
   type CloudCtx,
   type CloudDeps,
 } from './context';
@@ -47,7 +49,8 @@ import type { AppDeps } from '../../deps';
 
 /**
  * Areas („Bereiche“): a team's place in the workspace's files – a name, a colour, its people.
- * Members and admins found them; whoever founded one manages it, admins manage all.
+ * Members and admins found them; whoever founded one manages it, admins all they see – of a private
+ * one they are not in they only say who is in it, put it away or delete it.
  */
 
 const sameName = (a: string, b: string) =>
@@ -199,12 +202,15 @@ export async function toAreaDtos(
   const size = new Map(sizes.map((row) => [row.areaId, row]));
   const all = new Map([...ctx.areas.values()].map((each) => [each.row.id, each.row]));
   return rows.map((row) => {
+    const above = row.parentId ? ctx.areas.get(row.parentId) : undefined;
+    const closed = ctx.areas.get(row.id)?.known ?? false;
     const used = row.personal && row.ownerId === ctx.userId ? mine[0] : size.get(row.id);
     return {
       id: row.id,
       workspaceId: row.workspaceId,
-      // Under an area the caller does not see it stands at the top.
-      parentId: row.parentId && ctx.areas.get(row.parentId)?.access ? row.parentId : null,
+      // Under an area the caller does not see it stands at the top; one only known of may stand under
+      // another such (`CloudHome.closedAreas`).
+      parentId: above?.access || (closed && above?.known) ? row.parentId : null,
       // The workspace's own is called as the workspace is (`cloudContext` reads that).
       name: (row.root && ctx.areas.get(row.id)?.row.name) || row.name,
       description: row.description,
@@ -214,6 +220,7 @@ export async function toAreaDtos(
       top: row.top,
       personal: row.personal,
       inOwn: inOwnArea(all, row),
+      closed,
       archived: inArchive(all, row),
       archivedItself: row.archivedAt !== null,
       cover: covers[row.id] ?? null,
@@ -221,8 +228,8 @@ export async function toAreaDtos(
       members: (members.get(row.id) ?? []).sort((a, b) => RANK[b.role] - RANK[a.role]),
       fileCount: Number(used?.files ?? 0),
       sizeBytes: Number(used?.bytes ?? 0),
-      activeAt: used?.activeAt ? new Date(used.activeAt).toISOString() : null,
-      peek: peeks.get(row.id) ?? [],
+      activeAt: used?.activeAt && !closed ? new Date(used.activeAt).toISOString() : null,
+      peek: closed ? [] : (peeks.get(row.id) ?? []),
       createdAt: row.createdAt.toISOString(),
       access: ctx.areas.get(row.id)?.access ?? 'view',
     };
@@ -246,11 +253,17 @@ export async function listAreas(
   deps: Pick<CloudDeps, 'db' | 'storage'>,
   ctx: CloudCtx,
 ): Promise<CloudArea[]> {
-  const rows = placeAreas(ctx)
+  return toAreaDtos(deps, ctx, inOrder(placeAreas(ctx)));
+}
+
+/** The private areas an admin is not in: that they are there (`CloudHome.closedAreas`). */
+export const listClosedAreas = (deps: Pick<CloudDeps, 'db' | 'storage'>, ctx: CloudCtx) =>
+  toAreaDtos(deps, ctx, inOrder(knownAreas(ctx)));
+
+const inOrder = (areas: readonly AreaEntry[]) =>
+  areas
     .map((area) => area.row)
     .sort((a, b) => a.position - b.position || a.name.localeCompare(b.name, 'de'));
-  return toAreaDtos(deps, ctx, rows);
-}
 
 const noAreaAbove = () => badRequest('„Wie der Bereich darüber“ gibt es nur für Unterbereiche.');
 
@@ -259,8 +272,8 @@ export const canCreateAreas = (ctx: CloudCtx) => atLeast(ctx.role, 'member');
 function assertFreeName(ctx: CloudCtx, name: string, exceptId?: string): void {
   for (const area of ctx.areas.values()) {
     if (area.row.top) continue;
-    // Only among the areas one sees: the answer must not tell that a hidden one has the name.
-    if (area.access && area.row.id !== exceptId && sameName(area.row.name, name)) {
+    // Only among the areas one knows: the answer must not tell that a hidden one has the name.
+    if ((area.access || area.known) && area.row.id !== exceptId && sameName(area.row.name, name)) {
       throw new ApiError(409, 'bad_request', `Den Bereich „${area.row.name}“ gibt es schon.`);
     }
   }
@@ -402,6 +415,8 @@ async function loadArea(deps: CloudDeps, userId: string, areaId: string, own = f
       `„${row.name}“ bleibt deins allein – mach darin einen Unterbereich für andere.`,
     );
   }
+  // Known, not seen: who is in it, putting it away and deleting it are an admin's.
+  if (ctx.areas.get(areaId)?.known) return { row, ctx };
   const area = requireArea(ctx, areaId);
   if (area.access !== 'manage') {
     throw forbidden('Den Bereich ändert, wer ihn angelegt hat, oder ein Admin.');
@@ -441,6 +456,11 @@ export async function updateArea(
       (input.visibility !== undefined && input.visibility !== row.visibility))
   ) {
     throw badRequest('Der Bereich des Workspace heißt wie der Workspace und ist für alle darin.');
+  }
+  // Not in it: put away and brought back only. Opened to all, everyone would read what its people
+  // keep to themselves – who does so is one of them.
+  if (ctx.areas.get(areaId)?.known && Object.values(asked).some((value) => value !== undefined)) {
+    throw forbidden('Einen privaten Bereich ändert nur, wer dazugehört.');
   }
   if (input.visibility === 'parent' && !row.parentId) throw noAreaAbove();
   if (input.name !== undefined) assertFreeName(ctx, input.name, areaId);

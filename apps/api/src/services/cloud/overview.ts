@@ -10,7 +10,7 @@ import {
   totalBytes,
   workspaceStorageUsage,
 } from '../workspace-storage';
-import { canCreateAreas, listAreas, ownArea, topPlace } from './areas';
+import { canCreateAreas, listAreas, listClosedAreas, ownArea, topPlace } from './areas';
 import {
   cloudContext,
   cloudMaxFileBytes,
@@ -107,8 +107,9 @@ export async function cloudHome(
   workspaceId: string,
 ): Promise<CloudHome> {
   const ctx = await cloudContext(deps.db, workspaceId, userId);
-  const [areas, own, top, pins, storage, shared] = await Promise.all([
+  const [areas, closedAreas, own, top, pins, storage, shared] = await Promise.all([
     listAreas(deps, ctx),
+    listClosedAreas(deps, ctx),
     ownArea(deps, ctx),
     topPlace(deps, ctx),
     listPins(deps, ctx),
@@ -117,6 +118,7 @@ export async function cloudHome(
   ]);
   return {
     areas,
+    closedAreas,
     ownArea: own,
     top,
     pins,
@@ -146,8 +148,10 @@ export async function cloudOverview(
 ): Promise<CloudOverview> {
   const ctx = await cloudContext(deps.db, workspaceId, userId);
   requireAdmin(ctx);
-  // Admins manage every area but those people made under their own (`cloudContext`).
-  const seen = [...ctx.areas.values()].filter((area) => area.access).map((area) => area.row.id);
+  // Every area but those people made under their own (`cloudContext`): how large, private ones too.
+  const seen = [...ctx.areas.values()]
+    .filter((area) => area.access || area.known)
+    .map((area) => area.row.id);
   const { db } = deps;
 
   const [storage, areaRows, shareRows] = await Promise.all([

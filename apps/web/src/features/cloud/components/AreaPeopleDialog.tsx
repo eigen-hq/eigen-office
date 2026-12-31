@@ -68,7 +68,9 @@ export function AreaPeopleDialog({
         <DialogTitle>{t('Personen in „{{name}}“', { name: area.name })}</DialogTitle>
         <DialogDescription>
           {area.visibility === 'members'
-            ? t('Nur diese Personen und die Admins sehen den Bereich.')
+            ? t(
+                'Nur diese Personen sehen den Bereich. Admins sehen, dass es ihn gibt, nicht hinein.',
+              )
             : area.visibility === 'parent'
               ? t('Wer den Bereich darüber sieht, sieht auch diesen – und diese Personen dazu.')
               : t('Alle im Workspace sehen den Bereich. Hier steht, wer dazugehört.')}

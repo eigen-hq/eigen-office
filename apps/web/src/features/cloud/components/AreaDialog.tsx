@@ -65,7 +65,7 @@ export function AreaDialog({
                 ? t('Wer den Bereich darüber sieht, sieht ihn – seine Personen dazu.')
                 : visibility === 'workspace'
                   ? t('Alle im Workspace sehen ihn.')
-                  : t('Nur wer dazugehört und die Admins.')}
+                  : t('Nur wer dazugehört. Admins sehen, dass es ihn gibt, nicht hinein.')}
             </FieldDescription>
           </Field>
         )}
@@ -75,7 +75,7 @@ export function AreaDialog({
               <FieldLabel htmlFor={switchId}>{t('Nur für die Personen des Bereichs')}</FieldLabel>
               <FieldDescription id={`${switchId}-description`}>
                 {t(
-                  'Aus: alle im Workspace sehen den Bereich. An: nur wer dazugehört und die Admins.',
+                  'Aus: alle im Workspace sehen den Bereich. An: nur wer dazugehört. Admins sehen, dass es ihn gibt, nicht hinein.',
                 )}
               </FieldDescription>
             </FieldContent>

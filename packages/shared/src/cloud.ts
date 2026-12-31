@@ -201,7 +201,8 @@ export type CloudShareRole = z.infer<typeof cloudShareRoleSchema>;
 // ── Areas ───────────────────────────────────────────────────────────────────
 
 /**
- * `workspace`: everyone in the workspace; `members`: only the people of the area (and admins);
+ * `workspace`: everyone in the workspace; `members`: only the people of the area – admins know it is
+ * there, no more (`cloudAreaSchema.closed`);
  * `parent` („wie darüber“, an Unterbereich's own): who sees the area above, and its own people.
  */
 export const CLOUD_AREA_VISIBILITIES = ['workspace', 'members', 'parent'] as const;
@@ -264,6 +265,12 @@ export const cloudAreaSchema = z.object({
   personal: z.boolean().default(false),
   /** One's own or under it: the workspace's admins see it only as anyone does (named, or as above). */
   inOwn: z.boolean().default(false),
+  /**
+   * A private one the caller, an admin, is not in (`cloudHomeSchema.closedAreas`): its name, its
+   * people and its size are told, nothing in it can be opened. They may change who is in it, put it
+   * away and delete it – `access` says nothing here.
+   */
+  closed: z.boolean().default(false),
   /** In „Archiv“: put there itself, or lying under one that is. */
   archived: z.boolean().default(false),
   /** Put there itself – taken out again by itself, else with the area above. */
@@ -792,6 +799,11 @@ export type CloudSearchResult = z.infer<typeof cloudSearchResultSchema>;
 export const cloudHomeSchema = z.object({
   /** The areas the caller sees, one's own aside. */
   areas: z.array(cloudAreaSchema),
+  /**
+   * The private areas an admin is not in (`cloudAreaSchema.closed`): only for the list of areas –
+   * apart from `areas`, for nothing goes into one and nothing in it can be picked.
+   */
+  closedAreas: z.array(cloudAreaSchema).default([]),
   /** The caller's own area („Mein Bereich“); `null` for who only looks. */
   ownArea: cloudAreaSchema.nullable().default(null),
   /** The workspace's files in no area: the top of „Dateien“, beside the areas' folders. */

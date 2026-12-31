@@ -61,7 +61,7 @@ import { ShareDialog } from '../components/ShareDialog';
 import { UploadTray } from '../components/UploadTray';
 import { appFor } from '../lib/kinds';
 import { pageTitle } from '../lib/pages';
-import { areaTabOf, ownAreaName, type AreaTab } from '../lib/areas';
+import { areaTabOf, ownAreaName, withClosedAreas, type AreaTab } from '../lib/areas';
 import { cloudBridge, useComputerChanged, useOnThisComputer } from '../lib/computer';
 import { carriedNodes, TAB_DROP_EVENT } from '@/lib/cloud-drag';
 import { pickFromDisk, type PickedFile, type UploadTarget } from '../lib/upload';
@@ -317,7 +317,7 @@ export function CloudProvider({
   const [dialog, setDialog] = useState<DialogState | null>(null);
   const areasUnder =
     dialog?.kind === 'deleteArea' &&
-    (home?.areas ?? []).some((area) => area.parentId === dialog.area.id);
+    (withClosedAreas(home) ?? []).some((area) => area.parentId === dialog.area.id);
   const [areaDraft, setAreaDraft] = useState<CloudUi['areaDraft']>(null);
   const [areaNaming, setAreaNaming] = useState<string | null>(null);
   const [areaTab, setAreaTab] = useState<AreaTab>('areas');

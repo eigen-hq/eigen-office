@@ -841,6 +841,20 @@ describe('Cloud – the workspace’s files', () => {
     // An area only for its people: the others don't even learn it exists.
     const board = await area('Geschäftsführung', { visibility: 'members', color: 'yellow' });
     const secret = await uploaded('Gehälter.ods', 'PK', { areaId: board.id });
+    const todo = (await (
+      await post(`/workspaces/${ctx.workspaceId}/todos`, { title: 'Prämien', areaId: board.id })
+    ).json()) as { id: string };
+    const chatOf = async (cookie?: string) => {
+      const res = await ctx.request(`/api/workspaces/${ctx.workspaceId}/chat`, {
+        ...(cookie && { cookie }),
+      });
+      const chat = (await res.json()) as {
+        areas: { id: string; channels: { id: string }[] }[];
+      };
+      return chat.areas.find((each) => each.id === board.id)?.channels[0]?.id;
+    };
+    const channel = await chatOf();
+    expect([typeof todo.id, typeof channel]).toEqual(['string', 'string']);
     const home = await homeOf(anna.cookie);
     expect(home.areas.map((each) => each.name).slice(1)).toEqual(['Vertrieb']);
     expect((await content(secret.node.id, { cookie: anna.cookie })).status).toBe(404);
@@ -859,6 +873,43 @@ describe('Cloud – the workspace’s files', () => {
       { name: 'Anna', title: 'Assistenz' },
     ]);
     expect((await content(secret.node.id, { cookie: anna.cookie })).status).toBe(200);
+    // Out of it, the admin knows it is there and who is in it – nothing in it is theirs, nor may
+    // they open it to all. They may put it away, and say who is in it: themself again.
+    const known = await homeOf();
+    expect(known.areas.map((each) => each.id)).not.toContain(board.id);
+    expect(known.closedAreas).toMatchObject([
+      { id: board.id, closed: true, members: [{ name: 'Anna' }], activeAt: null, peek: [] },
+    ]);
+    expect((await homeOf(anna.cookie)).closedAreas).toEqual([]);
+    const asAdmin = async (path: string, init: { method?: string; json?: unknown } = {}) =>
+      (await ctx.request(`/api${path}`, init)).status;
+    expect([
+      (await content(secret.node.id)).status,
+      await asAdmin(`/cloud/nodes/${secret.node.id}`),
+      await asAdmin(`/workspaces/${ctx.workspaceId}/cloud/nodes?area=${board.id}`),
+      await asAdmin(`/todos/${todo.id}`),
+      await asAdmin(`/chat/channels/${channel}/messages`),
+      await chatOf(),
+      await asAdmin(`/cloud/areas/${board.id}`, { method: 'PATCH', json: { name: 'Offen' } }),
+      await asAdmin(`/cloud/areas/${board.id}`, {
+        method: 'PATCH',
+        json: { visibility: 'workspace' },
+      }),
+      await putAway(board.id, true),
+      await putAway(board.id, false),
+    ]).toEqual([404, 404, 404, 404, 404, undefined, 403, 403, 200, 200]);
+    expect((await searchWith('q=Gehälter')).nodes).toEqual([]);
+    await ctx.request(`/api/cloud/areas/${board.id}/members`, {
+      method: 'PUT',
+      json: {
+        members: [
+          { userId: ctx.ownerId, title: null },
+          { userId: anna.user.id, title: 'Assistenz' },
+        ],
+      },
+    });
+    expect((await content(secret.node.id)).status).toBe(200);
+    expect((await homeOf()).closedAreas).toEqual([]);
     // An area under it is seen by who sees it („wie darüber“), its own people besides – more
     // than above may: Vera sees the one she is named for, at the top, not the area above.
     const minutes = await area('Protokolle', { parentId: board.id });

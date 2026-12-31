@@ -21,7 +21,8 @@ import { t } from '@/lib/i18n';
 /**
  * An area's one menu at its head's end, on each of its tabs – as Post's „Einstellungen“ (the
  * user, 2026-12-21): areas under it, its people, its name, deleting it, and its picture. Only for
- * who manages it; the workspace's own keeps its people and stays, one's own is one's alone.
+ * who manages it – of a private one an admin is not in (`closed`) its people, „Archiv“ and deleting;
+ * the workspace's own keeps its people and stays, one's own is one's alone.
  */
 export function useAreaSettings(area: CloudArea | null): {
   menu: ReactNode;
@@ -45,7 +46,7 @@ export function useAreaSettings(area: CloudArea | null): {
       { onError: (error) => ui.notify(error.message, 'danger') },
     );
   });
-  if (!area || area.access !== 'manage')
+  if (!area || (area.access !== 'manage' && !area.closed))
     return { menu: null, preview: null, actions: [], picker: null };
   const areas = withOwnArea(ui.home) ?? [];
   const actions: MenuAction[] = [
@@ -63,7 +64,7 @@ export function useAreaSettings(area: CloudArea | null): {
       : [{ label: t('Personen …'), icon: <UsersIcon />, onSelect: () => ui.areaPeople(area) }]),
     // Its name typed in its own row in the column, as a new one's (the user, 2026-12-21). The
     // workspace's own is called as the workspace, always (the user, 2026-12-25).
-    ...(isWorkspaceOwn(area)
+    ...(isWorkspaceOwn(area) || area.closed
       ? []
       : [
           {
@@ -72,10 +73,10 @@ export function useAreaSettings(area: CloudArea | null): {
             onSelect: () => ui.renameArea(area),
           },
         ]),
-    ...(hasAreaAccess(area)
+    ...(hasAreaAccess(area) && !area.closed
       ? [{ label: t('Zugriff …'), icon: <LockSimpleIcon />, onSelect: () => ui.editArea(area) }]
       : []),
-    ...asGroup(cover.actions),
+    ...(area.closed ? [] : asGroup(cover.actions)),
     ...(isWorkspaceOwn(area) || area.personal
       ? []
       : [

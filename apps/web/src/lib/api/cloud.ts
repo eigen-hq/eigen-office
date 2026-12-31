@@ -628,18 +628,19 @@ export function useArchiveCloudArea(workspaceId: string) {
     onMutate: async ({ id, archived }) => {
       await queryClient.cancelQueries({ queryKey: key });
       const before = queryClient.getQueryData<CloudHome>(key);
+      const put = (area: CloudArea) =>
+        area.id === id
+          ? { ...area, archived, archivedItself: archived }
+          : area.parentId === id
+            ? { ...area, archived: archived || area.archivedItself }
+            : area;
       queryClient.setQueryData<CloudHome>(
         key,
         (home) =>
           home && {
             ...home,
-            areas: home.areas.map((area) =>
-              area.id === id
-                ? { ...area, archived, archivedItself: archived }
-                : area.parentId === id
-                  ? { ...area, archived: archived || area.archivedItself }
-                  : area,
-            ),
+            areas: home.areas.map(put),
+            closedAreas: home.closedAreas.map(put),
           },
       );
       return { before };

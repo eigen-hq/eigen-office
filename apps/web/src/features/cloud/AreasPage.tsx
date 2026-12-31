@@ -25,7 +25,7 @@ import { useCloud } from './hooks/useCloud';
 import { useLastArea } from './hooks/useCommunity';
 import { lastPageState } from './hooks/useLastPages';
 import { PageBefore } from './hooks/useOpenedFrom';
-import { areaTabOf, foundAreas, listedAreas, withOwnArea } from './lib/areas';
+import { areaTabOf, foundAreas, listedAreas, withClosedAreas } from './lib/areas';
 import { Button } from '@/components/ui/button';
 import { Skeleton } from '@/components/ui/skeleton';
 import { ArchiveIcon, PlusIcon, UsersFourIcon } from '@phosphor-icons/react';
@@ -38,7 +38,7 @@ export function Component() {
   // the field comes and goes with the draft (`Neuer Bereich`).
   const { endAreaDraft } = ui;
   const inArchive = ui.areaTab === 'archive';
-  const areas = (withOwnArea(ui.home) ?? []).filter((area) => areaTabOf(area) === ui.areaTab);
+  const areas = (withClosedAreas(ui.home) ?? []).filter((area) => areaTabOf(area) === ui.areaTab);
   // Typed where it stands, in the bar: leaves the tree the areas named so.
   const [query, setQuery] = useState('');
   const fold = searchFold(query.trim());

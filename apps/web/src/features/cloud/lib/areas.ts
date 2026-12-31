@@ -200,6 +200,17 @@ export const withOwnArea = (
   home: { areas: CloudArea[]; ownArea: CloudArea | null } | undefined,
 ): CloudArea[] | undefined => home && (home.ownArea ? [home.ownArea, ...home.areas] : home.areas);
 
+/**
+ * The areas as the list of areas shows them: with the private ones an admin knows of without being
+ * in them (`CloudHome.closedAreas`) – listed there alone, for nothing in them can be opened or picked.
+ */
+export const withClosedAreas = (
+  home: { areas: CloudArea[]; closedAreas?: CloudArea[]; ownArea: CloudArea | null } | undefined,
+): CloudArea[] | undefined => {
+  const seen = withOwnArea(home);
+  return seen && home?.closedAreas?.length ? [...seen, ...home.closedAreas] : seen;
+};
+
 /** An area as a place files go to; `null`: one may only look there. One's own by no id. */
 export const intoArea = (area: CloudArea): { areaId?: string; name: string } | null =>
   cloudAccessAtLeast(area.access, 'edit')

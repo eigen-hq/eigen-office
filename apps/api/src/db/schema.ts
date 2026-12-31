@@ -1049,7 +1049,7 @@ export const showRuns = pgTable(
 /**
  * An area („Bereich“) of a workspace's files: a team's place with a colour and people, in place
  * of a folder tree someone has to keep. `visibility` `workspace`: everyone in the workspace sees
- * it; `members`: only the people named for it (`cloud_area_members`) and the workspace's admins.
+ * it; `members`: only the people named for it (`cloud_area_members`) – admins know it is there.
  */
 export const cloudAreas = pgTable(
   'cloud_areas',

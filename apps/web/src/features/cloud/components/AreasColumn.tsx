@@ -12,6 +12,7 @@ import {
 } from '@/components/ui/grid-list';
 import { FieldSeparator } from '@/components/ui/field';
 import { Button } from '@/components/ui/button';
+import { Tooltip, TooltipTrigger } from '@/components/ui/tooltip';
 import {
   pageRowClass,
   pageRowsClass,
@@ -25,6 +26,7 @@ import {
   ArchiveIcon,
   CaretDownIcon,
   CaretUpIcon,
+  LockSimpleIcon,
   PlusIcon,
   RowsPlusBottomIcon,
   UsersFourIcon,
@@ -55,6 +57,7 @@ import {
   canHaveAreasUnder,
   foundAreas,
   listedAreaRows,
+  withClosedAreas,
   withOwnArea,
   type AreaTab,
 } from '../lib/areas';
@@ -220,7 +223,8 @@ function openRows(
  */
 export function useAreaMenu() {
   const menu = useRowMenus<CloudArea>();
-  const propsFor = (on: CloudArea) => (on.access === 'manage' ? menu.propsFor(on).props : {});
+  const propsFor = (on: CloudArea) =>
+    on.access === 'manage' || on.closed ? menu.propsFor(on).props : {};
   return { area: menu.of, at: menu.at, close: menu.close, propsFor };
 }
 
@@ -263,7 +267,7 @@ export function AreasList({
   useEffect(() => {
     if (areaDraft) onQuery('');
   }, [areaDraft, onQuery]);
-  const all = withOwnArea(ui.home) ?? [];
+  const all = withClosedAreas(ui.home) ?? [];
   const areas = all.filter((each) => areaTabOf(each) === ui.areaTab);
   // An Unterbereich opened beside: the area above it opens with it – and stays so, to close by hand.
   // Open from the column's first show: it stands with the list, not after it (they fought, the
@@ -426,6 +430,7 @@ export function AreasList({
             <AreaMark area={area} />
           </span>
           {nameOf(area)}
+          {area.closed && <ClosedMark />}
         </span>
       </MovingGridListItem>
     ) : (
@@ -440,6 +445,7 @@ export function AreasList({
         className="group/area"
       >
         {nameOf(area)}
+        {area.closed && <ClosedMark />}
         {/* One under it, from its own row (the user, 2026-12-21): shown under the pointer,
                   with the keys on it, and on the open one. */}
         {canHaveAreasUnder(all, area) && (
@@ -496,7 +502,11 @@ export function AreasList({
         ) : null
       }
       onAction={(id) => {
-        if (id !== DRAFT_AREA) void navigate(routes.cloudAreaStart(ui.workspace.id, String(id)));
+        // Not in it: who is, not what is in it.
+        const closed = ui.home?.closedAreas.find((each) => each.id === id);
+        if (closed) ui.areaPeople(closed);
+        else if (id !== DRAFT_AREA)
+          void navigate(routes.cloudAreaStart(ui.workspace.id, String(id)));
       }}
       className={cn('w-full', pageRowsClass, className)}
     >
@@ -518,6 +528,23 @@ export function AreasList({
         </GridListSection>
       ))}
     </GridList>
+  );
+}
+
+/** On a private area an admin is not in: they see that it is there, not what is in it. */
+function ClosedMark() {
+  const words = t('Privat – du gehörst nicht dazu');
+  return (
+    <TooltipTrigger>
+      <span
+        role="img"
+        aria-label={words}
+        className={cn('flex shrink-0 items-center pr-1 text-muted-foreground', rowHeightClass)}
+      >
+        <LockSimpleIcon />
+      </span>
+      <Tooltip>{words}</Tooltip>
+    </TooltipTrigger>
   );
 }
 

@@ -250,7 +250,7 @@ describe('members', () => {
       areas: [{ id: 'area-open' }],
     });
     // An Unterbereich everyone above is in anyway says nothing of one; one of its own people only
-    // to who is in it, the admins too.
+    // to who is in it – and to the admins, who know it is there.
     const under = (
       id: string,
       visibility: 'parent' | 'workspace' | 'members',
@@ -284,14 +284,10 @@ describe('members', () => {
       return typeof seen === 'object' && seen.areas.map((area) => area.id);
     };
     expect(await areaIds(memberA.cookie)).toEqual(['area-open', 'area-closed', 'sub-closed']);
-    expect(await areaIds(boss.cookie)).toEqual(['area-open', 'area-closed']);
+    expect(await areaIds(boss.cookie)).toEqual(['area-open', 'area-closed', 'sub-closed']);
     expect(await areaIds(colleague.cookie)).toEqual(['area-open']);
     // Named for it without being in the area above: that is told.
     expect(await areaIds(memberA.cookie, colleague.user.id)).toEqual(['sub-more']);
-    await ctx.deps.db
-      .insert(cloudAreaMembers)
-      .values({ areaId: 'sub-closed', userId: boss.user.id });
-    expect(await areaIds(boss.cookie)).toEqual(['area-open', 'area-closed', 'sub-closed']);
     // A guest sees the masked address as in the members' list, nothing else to reach them by.
     const seenByGuest = await profile(guest.cookie);
     expect(seenByGuest).toMatchObject({ email: 'm…a@firma.de', phone: null, birthday: null });

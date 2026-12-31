@@ -1793,8 +1793,9 @@ the sizes in index.css.
   level by level (`descendantsOf`, `folderStats`), no raw recursive SQL – it runs alike on PGlite
   and postgres-js.
 - Rights in one place (`context.ts`): area by workspace role (admin manage, member edit – manage
-  for the area's founder –, reviewer/viewer view; a `members` area only for its people and
-  admins), one's own files nobody else's (not the admins' either), shares add for the shared node
+  for the area's founder –, reviewer/viewer view; a `members` area only for its people: an admin
+  not in it knows of it (`AreaEntry.known`, `CloudHome.closedAreas`), says who is in it, archives or
+  deletes it, and reaches nothing in it), one's own files nobody else's (not the admins' either), shares add for the shared node
   and what is in it. Someone reaching a folder through a share never sees the folders above it
   (`sharedRoot` cuts the path).
 - Bytes: `workspaces/<id>/cloud/<nodeId>/<versionId>` in the blob store (sealed as everything).

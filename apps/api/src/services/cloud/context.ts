@@ -31,7 +31,8 @@ import { atLeast, requireRole } from '../workspaces/roles';
 /**
  * Cloud – who may do what with a workspace's files.
  *
- * An area gives everyone it is open to a right by their workspace role: admins manage, members
+ * An area gives everyone it is open to a right by their workspace role – a private one its people
+ * alone, admins only know it is there ({@link AreaEntry.known}): admins manage, members
  * edit (and manage the areas they founded), reviewers and viewers read. One's own files
  * („Mein Bereich“, no area) are one's own alone – not even the workspace's admins see them.
  * A share adds to that, for the shared file or folder and everything in it. Nothing takes a
@@ -68,6 +69,12 @@ export interface AreaEntry {
   row: CloudAreaRow;
   /** What the caller may do in it; `null`: it is not theirs to see. */
   access: CloudAccess | null;
+  /**
+   * A private area an admin is not in (the user, 2026-12-31: „sehen, dass die existieren, aber nicht
+   * drin sein“): they know of it and may say who is in it, put it away or delete it (`loadArea`) –
+   * so none is left without anyone to look after it. Nothing in it is theirs: `access` is `null`.
+   */
+  known: boolean;
 }
 
 /** The caller in one workspace: their role and every area with their right in it. */
@@ -170,9 +177,10 @@ export function areaAccessIn(
   if (!area) return null;
   // One's own: its owner's alone, a member's or admin's – who only looks has none.
   if (area.personal) return area.ownerId === userId && !looksOnly(role) ? 'manage' : null;
-  // Admins manage every area – not one's own and what lies under it (the user, 2026-12-21).
-  if (role === 'admin' && !inOwnArea(rows, area)) return 'manage';
+  // A private one is its people's, whatever one's role (the user, 2026-12-31).
   if (!seesArea(rows, area, userId, isMember)) return null;
+  // Admins manage every area they see – not one's own and what lies under it (the user, 2026-12-21).
+  if (role === 'admin' && !inOwnArea(rows, area)) return 'manage';
   if (role === 'member' || role === 'admin') return area.createdBy === userId ? 'manage' : 'edit';
   return 'view';
 }
@@ -363,6 +371,7 @@ export async function cloudContext(
     areas.set(row.id, {
       row,
       access: among?.people.some((each) => !among.access(each, row.id)) ? null : access,
+      known: !access && !among && role === 'admin' && !row.top && !inOwnArea(rows, row),
     });
   }
   return { workspaceId, userId, role, areas, among };
@@ -425,6 +434,10 @@ export const topPlaceOf = (ctx: CloudCtx): AreaEntry | null =>
  */
 export const placeAreas = (ctx: CloudCtx): AreaEntry[] =>
   [...ctx.areas.values()].filter((each) => each.access && !each.row.personal && !each.row.top);
+
+/** The private areas an admin knows of without being in them ({@link AreaEntry.known}). */
+export const knownAreas = (ctx: CloudCtx): AreaEntry[] =>
+  [...ctx.areas.values()].filter((each) => each.known);
 
 /** What the places files lie in by id are called – the areas, and the workspace's files in none. */
 export const placeNames = (ctx: CloudCtx): Map<string, string> =>
