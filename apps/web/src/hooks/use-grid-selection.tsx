@@ -82,6 +82,22 @@ export function useGridSelection(
       ),
     [],
   );
+  /**
+   * ⇧ on `id` where the range starts in another of the page's lists (`apart` says which one an id is in):
+   * all of `all` between them. Within one list React Aria picks the range itself.
+   */
+  const pickAcross = useCallback(
+    (id: string, all: readonly string[], apart: (id: string) => boolean) =>
+      setPicked((was) => {
+        const start = (was as { anchorKey?: string | null }).anchorKey ?? [...was][0];
+        if (start === undefined || apart(start) === apart(id)) return was;
+        const [from, to] = [all.indexOf(start), all.indexOf(id)];
+        if (from < 0 || to < 0) return was;
+        const range = all.slice(Math.min(from, to), Math.max(from, to) + 1);
+        return ariaSet ? new ariaSet(range, start, id) : new Set(range);
+      }),
+    [],
+  );
   const select = useCallback<GridSelection['select']>(
     (keys, all) => {
       if (keys === 'all') return setPicked(new Set(all));
@@ -162,6 +178,7 @@ export function useGridSelection(
     selectedIds,
     select,
     pickOne,
+    pickAcross,
     clear,
     // Nothing to pick on the page: no box drawn over nothing.
     onMouseDown: ids.length + alone.length > 0 ? marquee.onMouseDown : undefined,

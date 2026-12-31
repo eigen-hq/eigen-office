@@ -439,6 +439,8 @@ function useMailKeys(view: MailViewState, listRef: RefObject<HTMLElement | null>
     if (!wide) return;
     const onKeyDown = (event: KeyboardEvent) => {
       if (event.defaultPrevented || event.metaKey || event.ctrlKey || event.altKey) return;
+      // ⇧ picks more (the list's own), also at the last of the pinned ones: nothing opens.
+      if (event.shiftKey) return;
       if (isTextTarget(event.target)) return;
       if (overlayOpen()) return;
       const now = latest.current;

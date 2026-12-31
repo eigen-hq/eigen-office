@@ -11,7 +11,12 @@ interface MailRow {
   key: string;
   conversation: string;
   message: string | undefined;
+  /** Among those that stay over the others (`PinnedMails`). */
+  pinned: boolean;
 }
+
+/** So many pinned mails stay in sight as the others scroll; more are scrolled to among them. */
+export const PINNED_IN_SIGHT = 3;
 
 /**
  * One mail's height and the room under it, as the list lays them out (`MailRowsLayout`); `tall`: on
@@ -26,6 +31,9 @@ let state: {
   rows: readonly MailRow[];
   open?: string;
   closed?: string;
+  /** What holds both lists, the pinned ones' and the others'. */
+  box?: HTMLElement;
+  /** The others'. */
   list?: HTMLElement;
   /** Its rows are two high. */
   tall?: boolean;
@@ -46,21 +54,23 @@ export function mailRows(): typeof state {
  * not in the page yet: from its place in the list.
  */
 export function revealMailRow(key: string): HTMLElement | null {
-  const { rows, list, tall } = state;
-  if (!list) return null;
-  const row = list.querySelector<HTMLElement>(`[data-key="${CSS.escape(key)}"]`);
+  const { rows, box: lists, list, tall } = state;
+  const row = lists?.querySelector<HTMLElement>(`[data-key="${CSS.escape(key)}"]`);
   if (row) {
     row.scrollIntoView({ block: 'nearest' });
     return row;
   }
-  const at = rows.findIndex((each) => each.key === key);
-  if (at < 0) return null;
+  // The pinned ones are all in the page.
+  const others = rows.filter((each) => !each.pinned);
+  const at = others.findIndex((each) => each.key === key);
+  if (!list || at < 0) return null;
   const { height, gap } = mailRowSize(tall);
   const top = list.getBoundingClientRect().top + at * (height + gap);
   const bottom = top + height;
   const box = overflowingBoxOf(list);
   const sight = box ? box.getBoundingClientRect() : { top: 0, bottom: window.innerHeight };
-  const by = top < sight.top ? top - sight.top : bottom > sight.bottom ? bottom - sight.bottom : 0;
+  const under = sight.top + Math.min(rows.length - others.length, PINNED_IN_SIGHT) * (height + gap);
+  const by = top < under ? top - under : bottom > sight.bottom ? bottom - sight.bottom : 0;
   if (by) (box ?? window).scrollBy(0, by);
   return null;
 }

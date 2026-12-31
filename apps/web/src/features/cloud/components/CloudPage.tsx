@@ -622,11 +622,11 @@ export function CloudPage({
     actions: picks ? picks.actions(selection.selectedIds) : ui.actionsFor(selected),
     clear: selection.clear,
   });
-  const { selected: pickedSet, select, pickOne, clear } = selection;
+  const { selected: pickedSet, select, pickOne, pickAcross, clear } = selection;
   const { onSelectionMenu } = picked;
   const items = useMemo<CloudItems>(
-    () => ({ selected: pickedSet, select, pickOne, clear, onSelectionMenu }),
-    [pickedSet, select, pickOne, clear, onSelectionMenu],
+    () => ({ selected: pickedSet, select, pickOne, pickAcross, clear, onSelectionMenu }),
+    [pickedSet, select, pickOne, pickAcross, clear, onSelectionMenu],
   );
   const pagePicks = useMemo(() => ({ register: setListPicks, selection: items }), [items]);
   // Kept while only the page's own state changes (its list telling what is picked from as it comes):

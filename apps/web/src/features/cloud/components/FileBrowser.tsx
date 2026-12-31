@@ -111,6 +111,9 @@ export interface CloudItems extends GridSelection {
   /** Right click on one of several picked: their shared actions instead of its own. */
   onSelectionMenu: (at: { x: number; y: number }) => void;
   pickOne?: ((id: string) => void) | undefined;
+  /** ⇧ from one list of the page to another (`useGridSelection`). */
+  pickAcross?:
+    ((id: string, all: readonly string[], apart: (id: string) => boolean) => void) | undefined;
   /** Nothing picked. */
   clear?: (() => void) | undefined;
 }
