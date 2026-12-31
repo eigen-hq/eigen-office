@@ -964,10 +964,13 @@ describe('Chat – the workspace’s messages', () => {
       attach(new File(['Agenda'], 'Agenda.txt', { type: 'text/plain' })),
       201,
     );
-    const planned = await ok<ChatScheduled>(
-      plan({ text: ' Bis gleich ', attachments: [agenda.id], sendAt: inMs(3_600_000) }),
-      201,
-    );
+    const input = {
+      id: crypto.randomUUID(),
+      text: ' Bis gleich ',
+      attachments: [agenda.id],
+      sendAt: inMs(3_600_000),
+    };
+    const planned = await ok<ChatScheduled>(plan(input), 201);
     expect(planned).toMatchObject({
       text: 'Bis gleich',
       state: 'waiting',
@@ -980,6 +983,10 @@ describe('Chat – the workspace’s messages', () => {
     });
     expect(heard.get(anna.user.id)?.some((event) => event.type === 'scheduled')).toBe(false);
     expect(await plans(anna.cookie)).toEqual([]);
+    // Sent again, the first answer lost: planned once – under one's own id alone.
+    expect(await ok(plan(input), 201)).toEqual(planned);
+    expect(await plans()).toHaveLength(1);
+    expect((await plan(input, anna.cookie)).status).toBe(404);
     expect((await plan({ text: 'X', sendAt: inMs(-1000) })).status).toBe(400);
     expect((await plan({ text: 'X', sendAt: inMs(400 * 86_400_000) })).status).toBe(400);
     expect((await plan({ text: 'X', sendAt: inMs(60_000) }, vera.cookie)).status).toBe(403);
@@ -999,7 +1006,14 @@ describe('Chat – the workspace’s messages', () => {
       author: { id: ctx.ownerId },
       attachments: [{ name: 'Agenda.txt' }],
     });
+    // Out by now, and sent once more: not planned anew.
+    await ok(plan(input), 201);
     expect(await plans()).toEqual([]);
+    // Held without a connection until its time was over: it goes at once.
+    const held = { id: crypto.randomUUID(), text: 'Lag noch hier', sendAt: inMs(-1000) };
+    await ok(plan(held), 201);
+    await sendDueScheduled(ctx.deps);
+    expect((await page(salesChannel.id)).messages.some((one) => one.id === held.id)).toBe(true);
     // Posted under its own id: one the server stopped on before the plan went (stuck, „Erneut
     // senden“ or „Löschen“ later) is not sent twice, nor its file – now the message's – freed.
     const planRow = {

@@ -45,7 +45,7 @@ test.describe('without a connection', () => {
     // (`bringPage` expects it). One pattern: Playwright takes a list of two for a value
     // and its options.
     allowConsoleErrors: [
-      /ERR_INTERNET_DISCONNECTED|ERR_FAILED|status of 50[234]|status of 404 .*\/api\/(documents|cloud\/nodes|calendar-events|mail\/threads)\/|status of 409 .*\/page\/adopt/,
+      /ERR_INTERNET_DISCONNECTED|ERR_FAILED|status of 50[234]|status of 404 .*\/api\/(documents|cloud\/nodes|calendar-events|mail\/threads|todo-comments|todo-milestones|todo-projects|chat\/scheduled)\/|status of 409 .*\/page\/adopt/,
     ],
   });
 
@@ -389,6 +389,25 @@ test.describe('without a connection', () => {
       'Frage',
     ]);
 
+    const { areas } = await get<{
+      areas: { id: string; root: boolean; channels: { id: string }[] }[];
+    }>(`${base}/chat`);
+    const area = areas.find((one) => one.root)!;
+    const channel = `/api/chat/channels/${area.channels[0]!.id}`;
+    const inArea = { areaId: area.id };
+    const fair = await make<{ id: string }>(`${base}/todos`, { title: 'Messe planen', ...inArea });
+    await make(`/api/todos/${fair.id}/comments`, { body: 'Bitte bald' });
+    for (const words of ['Altlast', 'Halle']) {
+      await make(`${base}/todo-projects`, { name: words, ...inArea });
+      await make(`${base}/todo-milestones`, { name: `${words} fertig`, ...inArea });
+    }
+    for (const text of ['Doch nicht', 'Schon jetzt'])
+      await make(`${channel}/scheduled`, {
+        text,
+        sendAt: new Date(Date.now() + 86_400_000).toISOString(),
+      });
+    const todos = `bereich/${area.id}/aufgaben?aufgabe=${fair.id}`;
+
     // With the service worker there it is all kept: each page once more.
     await page.goto(at);
     await page.evaluate(() => navigator.serviceWorker.ready.then(() => true));
@@ -398,6 +417,8 @@ test.describe('without a connection', () => {
     await page.waitForTimeout(1500);
     await see(`ordner/${trip.id}`, 'Rechnung');
     await see('mail', 'Angebot');
+    await see(todos, 'Messe planen');
+    await see(`bereich/${area.id}/chat`, 'Doch nicht');
     // The other pages' code is fetched when idle.
     await page.waitForTimeout(6000);
     await go(true);
@@ -479,6 +500,97 @@ test.describe('without a connection', () => {
     ).toHaveCount(0);
     await shot(page, 'offline-mail-done');
 
+    // ── To-dos: a comment said, one deleted; projects and milestones made, named, deleted ──
+    const chosen = (label: RegExp) => panel.getByRole('button', { name: label });
+    const pageProject = page.getByRole('button', { name: /^Projekt: / });
+    await page.goto(`${at}/${todos}`);
+    for (const [label, field, words] of [
+      [/^Projekt: /, 'Neues Projekt', 'Umzug'],
+      [/^Meilenstein: /, 'Neuer Meilenstein', 'Kisten gepackt'],
+    ] as const) {
+      await chosen(label).click();
+      await page.getByRole('textbox', { name: field }).fill(words);
+      await page.keyboard.press('Enter');
+      await expect(chosen(label)).toContainText(words);
+    }
+    await panel.getByRole('tab', { name: 'Aktivität' }).click();
+    await panel
+      .getByRole('form', { name: 'Kommentar' })
+      .getByRole('textbox')
+      .fill('Aus dem Zug gesagt');
+    await page.keyboard.press('Enter');
+    await expect(panel.getByRole('listitem').filter({ hasText: 'Zug gesagt' })).toBeVisible();
+    await panel
+      .getByRole('listitem')
+      .filter({ hasText: 'Bitte bald' })
+      .getByRole('button', { name: 'Kommentar löschen' })
+      .click();
+    await page.getByRole('alertdialog').getByRole('button', { name: 'Löschen' }).click();
+    await expect(panel.getByText('Bitte bald')).toHaveCount(0);
+    await page.goto(`${at}/bereich/${area.id}/aufgaben`);
+    for (const [words, entry] of [
+      ['Altlast', 'Löschen'],
+      ['Halle', 'Umbenennen'],
+    ] as const) {
+      await pageProject.click();
+      await page.getByRole('menuitemradio', { name: words }).click();
+      await expect(pageProject).toContainText(words);
+      await pageProject.click();
+      await page.getByRole('menuitem', { name: entry }).click();
+      if (entry === 'Löschen')
+        await page.getByRole('alertdialog').getByRole('button', { name: entry }).click();
+    }
+    await page.getByRole('textbox', { name: 'Name des Projekts' }).fill('Halle 4');
+    await page.keyboard.press('Enter');
+    await expect(pageProject).toContainText('Halle 4');
+    await shot(page, 'offline-todo-parts');
+    await page.goto(`${at}/${todos}`);
+    await panel.getByRole('tab', { name: 'Aktivität' }).click();
+    await expect(panel.getByText('Aus dem Zug gesagt')).toBeVisible();
+    await expect(panel.getByText('Bitte bald')).toHaveCount(0);
+    await page.goto(`${at}/bereich/${area.id}/aufgaben`);
+    await page.getByRole('tab', { name: 'Zeitleiste' }).click();
+    const goal = async (words: string, entry: string) => {
+      await page
+        .getByRole('button', { name: words })
+        .locator('xpath=..')
+        .getByRole('button', { name: 'Mehr zum Meilenstein' })
+        .click();
+      await page.getByRole('menuitem', { name: entry }).click();
+    };
+    await goal('Altlast fertig', 'Löschen');
+    await page.getByRole('alertdialog').getByRole('button', { name: 'Löschen' }).click();
+    await goal('Halle fertig', 'Umbenennen');
+    await page.getByRole('textbox', { name: 'Name des Meilensteins' }).fill('Halle steht');
+    await page.keyboard.press('Enter');
+    await expect(page.getByRole('button', { name: /^Halle steht/ })).toBeVisible();
+    await expect(page.getByRole('button', { name: /^Altlast fertig/ })).toHaveCount(0);
+
+    // ── Chat: one planned, one taken back, one sent now; muted ──
+    await page.goto(`${at}/bereich/${area.id}/chat`);
+    const planned = page.getByRole('list', { name: 'Geplante Nachrichten' });
+    const line = (words: string) => planned.getByRole('listitem').filter({ hasText: words });
+    await page.getByRole('combobox', { name: 'Nachricht' }).fill('An die Kabel denken');
+    await page.getByRole('button', { name: 'Senden', exact: true }).click({ button: 'right' });
+    await page.getByRole('menuitem', { name: 'Morgen um 9:00' }).click();
+    await expect(line('Kabel')).toContainText('Geht morgen um 9:00');
+    await line('Doch nicht').getByRole('button', { name: 'Löschen' }).click();
+    await page.getByRole('alertdialog').getByRole('button', { name: 'Löschen' }).click();
+    const muting = async (entry: string) => {
+      await page.getByRole('button', { name: /^Aktionen für/ }).click();
+      await expect(page.getByRole('menuitem', { name: entry })).toBeVisible();
+    };
+    await muting('Stummschalten');
+    await page.getByRole('menuitem', { name: 'Stummschalten' }).click();
+    await line('Schon jetzt').getByRole('button', { name: 'Jetzt senden' }).click();
+    await expect(line('Schon jetzt')).toContainText('Wird gesendet');
+    await page.reload();
+    await expect(line('Kabel')).toBeVisible();
+    await expect(line('Schon jetzt')).toContainText('Wird gesendet');
+    await expect(line('Doch nicht')).toHaveCount(0);
+    await shot(page, 'offline-chat-planned');
+    await muting('Laut schalten');
+
     // ── Back ──
     await go(false);
     await expect
@@ -525,6 +637,40 @@ test.describe('without a connection', () => {
         'snooze Termin am Montag',
         'spam Gewinnspiel',
       ]);
+    const names = async (path: string) =>
+      (await get<{ name: string }[]>(`${base}/${path}?area=${area.id}`))
+        .map((one) => one.name)
+        .sort();
+    await expect.poll(() => names('todo-projects')).toEqual(['Halle 4', 'Umzug']);
+    await expect.poll(() => names('todo-milestones')).toEqual(['Halle steht', 'Kisten gepackt']);
+    await expect
+      .poll(() => get(`/api/todos/${fair.id}`))
+      .toMatchObject({ project: { name: 'Umzug' }, milestone: { name: 'Kisten gepackt' } });
+    await expect
+      .poll(async () =>
+        (await get<{ kind: string; body?: string }[]>(`/api/todos/${fair.id}/activity`))
+          .filter((one) => one.kind === 'comment')
+          .map((one) => one.body),
+      )
+      .toEqual(['Aus dem Zug gesagt']);
+    await expect
+      .poll(
+        async () =>
+          (await get<{ channel: { muted: boolean } }>(`${channel}/messages`)).channel.muted,
+      )
+      .toBe(true);
+    await expect
+      .poll(async () =>
+        (await get<{ text: string }[]>(`${channel}/scheduled`)).map((one) => one.text),
+      )
+      .toEqual(['An die Kabel denken']);
+    await expect
+      .poll(async () =>
+        (await get<{ messages: { text: string }[] }>(`${channel}/messages`)).messages
+          .map((one) => one.text)
+          .filter((text) => /Schon jetzt|Doch nicht/.test(text)),
+      )
+      .toEqual(['Schon jetzt']);
     expect([...lost].sort()).toEqual([...LOST].sort());
     await expect
       .poll(() =>
@@ -544,6 +690,18 @@ const LOST = new Set([
   'PATCH cloud/nodes/*',
   'POST cloud/nodes/move',
   'POST cloud/nodes/trash',
+  'POST todos/*/comments',
+  'DELETE todo-comments/*',
+  'POST workspaces/*/todo-projects',
+  'PATCH todo-projects/*',
+  'DELETE todo-projects/*',
+  'POST workspaces/*/todo-milestones',
+  'PATCH todo-milestones/*',
+  'DELETE todo-milestones/*',
+  'PUT chat/channels/*/muted',
+  'POST chat/channels/*/scheduled',
+  'DELETE chat/scheduled/*',
+  'POST chat/scheduled/*/send',
 ]);
 
 /**

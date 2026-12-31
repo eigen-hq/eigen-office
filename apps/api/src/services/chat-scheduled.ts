@@ -38,12 +38,18 @@ async function posted(deps: AppDeps, id: string): Promise<boolean> {
   return Boolean(hit);
 }
 
-/** When it goes: later than now, at most a year ahead. */
-function sendTime(deps: AppDeps, sendAt: string): Date {
+/**
+ * When it goes: later than now, at most a year ahead. `waited`: the app may have held it without a
+ * connection until its time was over – it goes now, not never.
+ */
+function sendTime(deps: AppDeps, sendAt: string, waited: boolean): Date {
   const at = new Date(sendAt);
   const now = deps.clock.now().getTime();
   if (Number.isNaN(at.getTime())) throw badRequest('Diesen Zeitpunkt gibt es nicht.');
-  if (at.getTime() <= now) throw badRequest('Dieser Zeitpunkt ist schon vorbei.');
+  if (at.getTime() <= now) {
+    if (waited) return new Date(now);
+    throw badRequest('Dieser Zeitpunkt ist schon vorbei.');
+  }
   if (at.getTime() > now + MAX_SCHEDULE_DAYS * 86_400_000)
     throw badRequest('Höchstens ein Jahr im Voraus.');
   return at;
@@ -104,22 +110,59 @@ async function retake(deps: AppDeps, row: ChatScheduledRow) {
     .where(and(inArray(attachmentRows.id, ids), eq(attachmentRows.userId, row.userId)));
 }
 
+/** One's message of that id, planned or out already – `null`: none yet. */
+async function plannedAs(
+  deps: AppDeps,
+  userId: string,
+  id: string,
+  { channelId, sendAt }: { channelId: string; sendAt: string },
+): Promise<ChatScheduled | null> {
+  const [row] = await deps.db.select().from(chatScheduled).where(eq(chatScheduled.id, id));
+  if (row) {
+    if (row.userId !== userId || row.channelId !== channelId) throw scheduledNotFound();
+    return (await toScheduled(deps, [row]))[0]!;
+  }
+  const [out] = await deps.db.select().from(chatMessages).where(eq(chatMessages.id, id));
+  if (!out) return null;
+  if (out.userId !== userId || out.channelId !== channelId) throw scheduledNotFound();
+  return {
+    id,
+    channelId,
+    text: out.text,
+    attachments: [],
+    replyTo: out.replyTo,
+    sendAt,
+    state: 'sending',
+    error: null,
+    agent: null,
+  };
+}
+
 /**
- * Plans a message: checked as if sent now, its files taken.
+ * Plans a message: checked as if sent now, its files taken. `id`: the app's own – sent again, the
+ * first answer lost, it is planned once.
  */
 export async function scheduleMessage(
   deps: AppDeps,
   userId: string,
   channelId: string,
-  input: { text: string; attachments?: readonly string[]; replyTo?: string; sendAt: string },
+  input: {
+    id?: string | undefined;
+    text: string;
+    attachments?: readonly string[];
+    replyTo?: string;
+    sendAt: string;
+  },
   /** An AI plans it (`chat_scheduled.plain_links`). */
   plainLinks = false,
 ): Promise<ChatScheduled> {
+  const known = input.id && (await plannedAs(deps, userId, input.id, { ...input, channelId }));
+  if (known) return known;
   const text = input.text.trim();
   const wanted = input.attachments ?? [];
   if (!text && wanted.length === 0) throw badRequest('Schreib etwas.');
   const { row: channel } = await checkPost(deps, userId, channelId, input.replyTo);
-  const sendAt = sendTime(deps, input.sendAt);
+  const sendAt = sendTime(deps, input.sendAt, !!input.id);
   const now = deps.clock.now();
   const files: Attachment[] = await claimAttachments(
     deps.db,
@@ -131,7 +174,7 @@ export async function scheduleMessage(
   const [row] = await deps.db
     .insert(chatScheduled)
     .values({
-      id: crypto.randomUUID(),
+      id: input.id ?? crypto.randomUUID(),
       workspaceId: channel.workspaceId,
       channelId: channel.id,
       userId,

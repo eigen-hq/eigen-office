@@ -106,6 +106,20 @@ function layUnsent(queryClient: QueryClient, over: readonly string[]) {
   }
 }
 
+/**
+ * A list asked for with the server out of reach, nothing of it ever kept: begun empty, so what is
+ * done to it now shows. Else what is there – `undefined`: not read yet, it is laid over once it is.
+ */
+export function heldList<T>(
+  queryClient: QueryClient,
+  queryKey: readonly unknown[],
+): T[] | undefined {
+  // Not `onlineManager`: loaded without a connection, the page believes it has one.
+  const { data, error } = queryClient.getQueryState<T[]>(queryKey) ?? {};
+  if (data) return data;
+  return error instanceof ApiError && sendOutcome(error) === 'unreachable' ? [] : undefined;
+}
+
 /** Every answer read has what waits laid over it before anyone sees it. */
 export function watchUnsent(queryClient: QueryClient): void {
   queryClient.getQueryCache().subscribe((event) => {
@@ -189,7 +203,7 @@ function sending<Args, Input extends object, Answer>(
     // Its own key: TanStack hands one on its way the hook's new options otherwise.
     mutationKey: ['unsent', kind.name, kind.scope(args)],
     scope: { id: `unsent ${kind.scope(args)}` },
-    // Without a connection it waits (others are refused at once: `createQueryClient`).
+    // Without a connection it waits – as every other change does, only that one is not kept.
     networkMode: 'online',
     onMutate: (input) => {
       const known = entries.get(input) as Unsent<Args, Input> | undefined;

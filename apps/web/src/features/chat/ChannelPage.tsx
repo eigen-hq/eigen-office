@@ -14,6 +14,7 @@ import {
 } from '@slider/shared';
 import {
   isPending,
+  isWithdrawn,
   messagesOf,
   newPendingId,
   tellTypingInChat,
@@ -357,38 +358,38 @@ export function Conversation({
     setReplyingTo(null);
   };
   // Refused: said, the words and files back into the field.
-  const sendLater = (text: string, attachments: Attachment[], at: Date) =>
-    schedule
+  const sendLater = (text: string, attachments: Attachment[], at: Date) => {
+    const answered = replying;
+    setReplyingTo(null);
+    return schedule
       .mutateAsync({
+        id: crypto.randomUUID(),
         text,
         attachments,
-        replyTo: replying?.id,
-        sendAt: at,
-        pendingId: newPendingId(),
+        replyTo: answered?.id,
+        sendAt: at.toISOString(),
       })
       .then(
-        () => {
-          setReplyingTo(null);
-          return true;
-        },
+        () => true,
         (error: Error) => {
-          fail(error);
+          // Taken back before it went: nothing to put back.
+          if (isWithdrawn(error)) return true;
+          if (openChannel.current === channelId) setReplyingTo((now) => now ?? answered);
           return false;
         },
       );
-  const editPlanned = (one: ChatScheduled) =>
-    void unplan.mutateAsync(one).then((was) => {
-      const standing = draftOf(channelId).trim();
-      const text = standing ? `${standing}\n${was.text}` : was.text;
-      // Kept as the draft too: gone from the server, it must not go with a reload – nor with
-      // another conversation picked meanwhile.
-      setDraft(channelId, text, { kind: 'conversation', workspaceId });
-      if (openChannel.current !== channelId) return;
-      setRefill({ text });
-      attach.restore(was.attachments);
-      const answered = was.replyTo && messages.find((each) => each.id === was.replyTo);
-      if (answered) setReplyingTo(answered);
-    }, fail);
+  };
+  const editPlanned = (one: ChatScheduled) => {
+    unplan(one);
+    const standing = draftOf(channelId).trim();
+    const text = standing ? `${standing}\n${one.text}` : one.text;
+    // Kept as the draft too: no longer planned, it must not go with a reload.
+    setDraft(channelId, text, { kind: 'conversation', workspaceId });
+    setRefill({ text });
+    attach.restore(one.attachments);
+    const answered = one.replyTo && messages.find((each) => each.id === one.replyTo);
+    if (answered) setReplyingTo(answered);
+  };
   const reply = (message: ChatMessage) => {
     setReplyingTo(message);
     toField();
@@ -618,10 +619,9 @@ export function Conversation({
                     <div ref={composerRef} className="flex shrink-0 flex-col gap-1.5">
                       <ScheduledLines
                         planned={planned.data ?? []}
-                        // Per call, not mutate()'s callbacks: those answer only the latest of two quick ones.
-                        onSendNow={(one) => void sendNow.mutateAsync(one).catch(fail)}
+                        onSendNow={({ id }) => sendNow.mutate({ id })}
                         onEdit={editPlanned}
-                        onDelete={(one) => void unplan.mutateAsync(one).catch(fail)}
+                        onDelete={unplan}
                       />
                       {replying && (
                         <ReplyBar message={replying} onCancel={() => setReplyingTo(null)} />

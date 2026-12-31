@@ -437,8 +437,8 @@ export interface ChatScheduled {
   agent: { id: string; title: string } | null;
 }
 
-/** „Später senden“: a message as `chatPostSchema`, and when it goes. */
-export const chatScheduleSchema = chatPostSchema.extend({
+/** „Später senden“: a message as `chatSendSchema`, and when it goes. */
+export const chatScheduleSchema = chatSendSchema.extend({
   sendAt: z.iso.datetime({ offset: true }),
 });
 

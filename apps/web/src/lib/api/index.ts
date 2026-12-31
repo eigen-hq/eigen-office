@@ -19,6 +19,6 @@ export { waitingPage } from './waiting-pages';
 export * from './chat';
 export * from './mail';
 export * from './todos';
-export { restoreUnsent, watchUnsent } from './unsent';
+export { isWithdrawn, restoreUnsent, watchUnsent } from './unsent';
 export * from './calendar';
 export * from './attachments';

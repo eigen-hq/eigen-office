@@ -42,11 +42,16 @@ import { calendarChanged } from './calendar';
 import {
   changeUnsent,
   discardUnsent,
+  goneIsDone,
+  heldList,
+  isRestored,
+  unsentChange,
   unsentKind,
   useUnsent,
   waitingUnsent,
   withdrawUnsent,
 } from './unsent';
+import { draftOf, setDraft } from '../drafts';
 import type { Unsent } from '../kept-unsent';
 import { showToast } from '../toast';
 
@@ -559,119 +564,118 @@ export function useChatScheduled(workspaceId: string, channelId: string) {
   });
 }
 
-function patchScheduled(
-  queryClient: QueryClient,
-  workspaceId: string,
-  channelId: string,
-  change: (list: ChatScheduled[]) => ChatScheduled[],
-) {
-  queryClient.setQueryData<ChatScheduled[]>(chatKeys.scheduled(workspaceId, channelId), (list) =>
-    change(list ?? []),
-  );
-}
-
 const byTime = (a: ChatScheduled, b: ChatScheduled) => a.sendAt.localeCompare(b.sendAt);
 
-/** What is on its way to the server to be planned, by its row's `pending:` id. */
-const planning = new Map<string, Promise<ChatScheduled>>();
-/** The server's id of a planned message – one just planned is waited for, the server knows no other. */
-const plannedId = async (planned: ChatScheduled) =>
-  (await (planning.get(planned.id) ?? planned)).id;
+/** In the conversation's own line: what is planned goes to the server before it is taken back. */
+const chatLine = ({ channelId }: ChangeArgs) => `chat ${channelId}`;
 
-export function useScheduleChatMessage(workspaceId: string, channelId: string) {
-  const queryClient = useQueryClient();
-  return useMutation({
-    mutationKey: inChannel(channelId, 'schedule'),
-    mutationFn: ({
-      text,
-      attachments,
-      replyTo,
-      sendAt,
-      pendingId,
-    }: {
-      text: string;
-      attachments: Attachment[];
-      replyTo?: string;
-      sendAt: Date;
-      pendingId: string;
-    }) => {
-      const made = api.post<ChatScheduled>(`/chat/channels/${channelId}/scheduled`, {
-        text,
-        attachments: attachments.map((one) => one.id),
-        ...(replyTo ? { replyTo } : {}),
-        sendAt: sendAt.toISOString(),
-      });
-      planning.set(pendingId, made);
-      return made;
-    },
-    onMutate: ({ text, attachments, replyTo, sendAt, pendingId }) =>
-      patchScheduled(queryClient, workspaceId, channelId, (list) =>
-        [
-          ...list,
-          {
-            id: pendingId,
-            channelId,
-            text,
-            attachments,
-            replyTo: replyTo ?? null,
-            sendAt: sendAt.toISOString(),
-            state: 'waiting' as const,
-            error: null,
-            agent: null,
-          },
-        ].sort(byTime),
-      ),
-    onSuccess: (planned, { pendingId }) =>
-      patchScheduled(queryClient, workspaceId, channelId, (list) =>
-        // Its row gone by now: taken back or sent meanwhile, or the list read anew from the server.
-        list.some((one) => one.id === pendingId)
-          ? [...list.filter((one) => one.id !== pendingId && one.id !== planned.id), planned].sort(
-              byTime,
-            )
-          : list,
-      ),
-    onError: (_error, { pendingId }) =>
-      patchScheduled(queryClient, workspaceId, channelId, (list) =>
-        list.filter((one) => one.id !== pendingId),
-      ),
-  });
+function patchScheduled(
+  queryClient: QueryClient,
+  { workspaceId, channelId }: ChangeArgs,
+  change: (list: ChatScheduled[]) => ChatScheduled[],
+) {
+  const key = chatKeys.scheduled(workspaceId, channelId);
+  const list = heldList<ChatScheduled>(queryClient, key);
+  if (list) queryClient.setQueryData(key, change(list));
+}
+const settleScheduled = (queryClient: QueryClient, { workspaceId, channelId }: ChangeArgs) =>
+  void queryClient.invalidateQueries({ queryKey: chatKeys.scheduled(workspaceId, channelId) });
+
+interface PlanInput {
+  /** The message's own, from the start. */
+  id: string;
+  text: string;
+  attachments: Attachment[];
+  replyTo?: string | undefined;
+  sendAt: string;
 }
 
-/** „Löschen“, „Bearbeiten“ (what it was comes back, to be put into the field): gone at once. */
+const chatPlan = unsentChange<ChangeArgs, PlanInput, ChatScheduled>({
+  name: 'chat-plan',
+  over: ['chat'],
+  scope: chatLine,
+  idOf: ({ id }) => id,
+  send: ({ args: { channelId }, input: { attachments, ...input } }) =>
+    api.post<ChatScheduled>(`/chat/channels/${channelId}/scheduled`, {
+      ...input,
+      attachments: attachments.map((one) => one.id),
+    }),
+  show: (queryClient, { args, input: { replyTo, ...input } }) =>
+    patchScheduled(queryClient, args, (list) =>
+      list.some((one) => one.id === input.id)
+        ? list
+        : [
+            ...list,
+            {
+              ...input,
+              channelId: args.channelId,
+              replyTo: replyTo ?? null,
+              state: 'waiting' as const,
+              error: null,
+              agent: null,
+            },
+          ].sort(byTime),
+    ),
+  placed: (queryClient, { args }, planned) =>
+    patchScheduled(queryClient, args, (list) =>
+      list.map((one) => (one.id === planned.id ? planned : one)).sort(byTime),
+    ),
+  settle: settleScheduled,
+  undone: (_queryClient, { id, args: { workspaceId, channelId }, input: { text } }) => {
+    // Refused after a reload: the field it was typed into is gone, so its words are the draft.
+    if (!isRestored(id) || !text) return;
+    const standing = draftOf(channelId).trim();
+    setDraft(channelId, standing ? `${standing}\n${text}` : text, {
+      kind: 'conversation',
+      workspaceId,
+    });
+  },
+});
+
+export const useScheduleChatMessage = (workspaceId: string, channelId: string) =>
+  useUnsent(chatPlan, { workspaceId, channelId });
+
+const chatUnplan = unsentChange<ChangeArgs, { id: string }>({
+  name: 'chat-unplan',
+  over: ['chat'],
+  scope: chatLine,
+  send: ({ input: { id } }) => goneIsDone(api.delete(`/chat/scheduled/${id}`)),
+  show: (queryClient, { args, input: { id } }) =>
+    patchScheduled(queryClient, args, (list) => list.filter((one) => one.id !== id)),
+  settle: settleScheduled,
+});
+
+/**
+ * „Löschen“, „Bearbeiten“: gone at once. One still waiting here does not go any more – asked of
+ * the server all the same: it may have it, only its answer lost.
+ */
 export function useDeleteChatScheduled(workspaceId: string, channelId: string) {
-  const queryClient = useQueryClient();
-  return useMutation({
-    mutationKey: inChannel(channelId, 'unplan'),
-    mutationFn: async (planned: ChatScheduled) =>
-      api.delete<ChatScheduled>(`/chat/scheduled/${await plannedId(planned)}`),
-    onMutate: (planned) =>
-      patchScheduled(queryClient, workspaceId, channelId, (list) =>
-        list.filter((one) => one.id !== planned.id),
-      ),
-    onError: (_error, planned) =>
-      planning.has(planned.id)
-        ? queryClient.invalidateQueries({ queryKey: chatKeys.scheduled(workspaceId, channelId) })
-        : patchScheduled(queryClient, workspaceId, channelId, (list) =>
-            [...list.filter((one) => one.id !== planned.id), planned].sort(byTime),
-          ),
-  });
+  const { mutate } = useUnsent(chatUnplan, { workspaceId, channelId });
+  return ({ id }: Pick<ChatScheduled, 'id'>) => {
+    withdrawUnsent(id);
+    mutate({ id });
+  };
 }
 
-/** „Jetzt senden“, „Erneut senden“: out of the line at once; refused, back with why. */
-export function useSendChatScheduledNow(workspaceId: string, channelId: string) {
-  const queryClient = useQueryClient();
-  return useMutation({
-    mutationKey: inChannel(channelId, 'send-planned'),
-    mutationFn: async (planned: ChatScheduled) =>
-      api.post<void>(`/chat/scheduled/${await plannedId(planned)}/send`, {}),
-    onMutate: (planned) =>
-      patchScheduled(queryClient, workspaceId, channelId, (list) =>
-        list.filter((one) => one.id !== planned.id),
-      ),
-    onSettled: () =>
-      queryClient.invalidateQueries({ queryKey: chatKeys.scheduled(workspaceId, channelId) }),
-  });
-}
+const chatPlanSend = unsentChange<ChangeArgs, { id: string }>({
+  name: 'chat-plan-send',
+  over: ['chat'],
+  scope: chatLine,
+  // Not there any more: sent the first time, the answer lost, or by the server's own round.
+  send: ({ input: { id } }) => goneIsDone(api.post<void>(`/chat/scheduled/${id}/send`, {})),
+  // In sight („Wird gesendet …“) until it is out.
+  show: (queryClient, { args, input: { id } }) =>
+    patchScheduled(queryClient, args, (list) =>
+      list.map((one) => (one.id === id ? { ...one, state: 'sending' as const, error: null } : one)),
+    ),
+  placed: (queryClient, { args, input: { id } }) =>
+    patchScheduled(queryClient, args, (list) => list.filter((one) => one.id !== id)),
+  settle: settleScheduled,
+});
+
+/** „Jetzt senden“, „Erneut senden“: refused, it stands there again with why. */
+export const useSendChatScheduledNow = (workspaceId: string, channelId: string) =>
+  useUnsent(chatPlanSend, { workspaceId, channelId });
 
 /** „Löschen“ on a message that was not sent: it goes, from this browser alone. */
 export function useDiscardFailedSend(workspaceId: string, channelId: string) {
@@ -1167,32 +1171,32 @@ export function usePinChat(workspaceId: string) {
   });
 }
 
+const chatMute = unsentChange<{ workspaceId: string }, { id: string; muted: boolean }>({
+  name: 'chat-mute',
+  over: ['chat'],
+  scope: ({ workspaceId }) => `chat-mute ${workspaceId}`,
+  send: ({ input: { id, muted } }) =>
+    api.put<{ muted: boolean }>(`/chat/channels/${id}/muted`, { muted }),
+  show: (queryClient, { args: { workspaceId }, input: { id, muted } }) => {
+    patchChannel(queryClient, workspaceId, id, (channel) => ({ ...channel, muted }));
+    // The open conversation's menu says it too.
+    queryClient.setQueryData<Pages>(chatKeys.messages(workspaceId, id), (data) =>
+      data
+        ? {
+            ...data,
+            pages: data.pages.map((page) => ({ ...page, channel: { ...page.channel, muted } })),
+          }
+        : data,
+    );
+  },
+  settle: (queryClient, { workspaceId }) =>
+    void queryClient.invalidateQueries({ queryKey: chatKeys.home(workspaceId) }),
+  undone: (queryClient, { args: { workspaceId }, input: { id } }) =>
+    void queryClient.invalidateQueries({ queryKey: chatKeys.messages(workspaceId, id) }),
+});
+
 /** „Stummschalten“ / „Laut schalten“: at once in the side bar; a refusal puts it back. */
-export function useMuteChatChannel(workspaceId: string) {
-  const queryClient = useQueryClient();
-  return useMutation({
-    scope: { id: `chat-mute:${workspaceId}` },
-    mutationFn: ({ id, muted }: { id: string; muted: boolean }) =>
-      api.put<{ muted: boolean }>(`/chat/channels/${id}/muted`, { muted }),
-    onMutate: async ({ id, muted }) => {
-      await queryClient.cancelQueries({ queryKey: chatKeys.home(workspaceId) });
-      patchChannel(queryClient, workspaceId, id, (channel) => ({ ...channel, muted }));
-      // The open conversation's menu says it too.
-      queryClient.setQueryData<Pages>(chatKeys.messages(workspaceId, id), (data) =>
-        data
-          ? {
-              ...data,
-              pages: data.pages.map((page) => ({ ...page, channel: { ...page.channel, muted } })),
-            }
-          : data,
-      );
-    },
-    onError: (_error, { id }) => {
-      void queryClient.invalidateQueries({ queryKey: chatKeys.home(workspaceId) });
-      void queryClient.invalidateQueries({ queryKey: chatKeys.messages(workspaceId, id) });
-    },
-  });
-}
+export const useMuteChatChannel = (workspaceId: string) => useUnsent(chatMute, { workspaceId });
 
 /**
  * „Als ungelesen markieren“ (its last message by someone else new again) or „Als gelesen
