@@ -379,6 +379,19 @@ what was not sent):
   - Mails (`mail-reply`, `mail-new` in `lib/api/mail.ts`; `newMailId` in the schemas) stand in „Postausgang“,
     „Rückgängig“ gives them back as a draft. Two sends of one at once: the second gets 429 and tries again.
     New attachments need the server, the text does not.
+  - Kinds with `unsentChange` (`show` lays the change over what is held, again over every answer read under
+    `over`, so it must be repeatable; `settle` asks anew once the line is through): events made, changed, deleted
+    (`calendar.ts`); files renamed, moved, deleted (`cloud.ts`); mails read, archived, put off, spam, deleted
+    (`mail.ts`); comments, projects, milestones (`todos.ts`); planned messages, muting (`chat.ts`).
+  - Taken back while it waits: `withdrawUnsent` **and** the deletion sent – the server may have it, only its
+    answer lost; `goneIsDone` takes the 404. What is given a new thing at once needs the app's own id in the
+    same `scope`.
+  - Not `mutateAsync().then(…)` for what follows on the page: without a connection it answers after hours, after a
+    reload never. And not `onlineManager.isOnline()`: a page loaded without a connection says `true`
+    (`navigator.onLine`, or the query's error – `heldList`).
+  - A time that passed while it waited: a planned message goes at once (`sendTime`), a mail put off comes back.
+  - Seen only once online: a new series' later dates, a series' new time on its other dates, „Papierkorb“, the
+    counts of Post.
 - **New pages** (`features/pages/lib/make-page.ts`, `lib/api/waiting-pages.ts`): the server out of reach,
   `useCreatePage` keeps the page as `KeptPage` with `make` (place, title). Lists, the page's own reads,
   rename, move and delete go by that (`versionId: null` tells one). Back online: the file made under the app's
@@ -391,7 +404,9 @@ what was not sent):
   lineage on the server (its kept state lost) still drops what is unsent. The server must refuse
   typing into a deleted page (`PageLive.update` asks for the file; the right to write is believed for 30 s).
 
-Not kept: files and uploads, agents' chats. Check: `bun run e2e:bundle` (`08-bundle`) – under Vite there is no
+Not kept: files and uploads, new folders, „Papierkorb“ (restore, empty), copies, pins, stars, colours, covers, labels
+and rules of Post, calendars themselves, shares, members, agents and their chats – such a change waits in the
+tab's memory alone (TanStack's paused mutation) and is gone with a reload. Check: `bun run e2e:bundle` (`08-bundle`) – under Vite there is no
 worker. A Playwright route that answers itself does so offline too: let it abort meanwhile.
 
 ## Language – German or English (2026-12-28, the user's call)
