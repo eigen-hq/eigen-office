@@ -98,7 +98,9 @@ export function CallTile({
     <div
       className={cn(
         'relative overflow-hidden rounded-lg bg-muted',
-        speaking ? 'ring-2 ring-green-600' : 'ring-1 ring-border',
+        // Within its edge and over the picture: outside it stood out over the page's head.
+        speaking &&
+          'after:pointer-events-none after:absolute after:inset-0 after:rounded-lg after:ring-2 after:ring-green-600 after:ring-inset',
         className,
       )}
     >

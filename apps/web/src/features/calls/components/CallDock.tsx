@@ -284,20 +284,18 @@ export function CallDock({ call, look }: { call: CallState; look: CallLook }) {
         <div className={cn('flex min-h-0 flex-1 gap-2', large && 'flex-col lg:flex-row')}>
           <div
             className={cn(
-              'relative flex-1 overflow-hidden rounded-lg bg-muted ring-1 ring-border',
+              'relative flex-1 overflow-hidden rounded-lg bg-muted',
               large ? 'min-h-0' : 'min-h-40',
             )}
           >
             {screen}
           </div>
           {large && (
-            <div className="flex shrink-0 gap-1.5 overflow-auto p-px lg:w-56 lg:flex-col">
-              {tiles}
-            </div>
+            <div className="flex shrink-0 gap-1.5 overflow-auto lg:w-56 lg:flex-col">{tiles}</div>
           )}
         </div>
       ) : rung.length > 0 && !large ? (
-        <div className="flex min-h-40 flex-1 flex-col items-center justify-center gap-2 rounded-lg bg-muted ring-1 ring-border">
+        <div className="flex min-h-40 flex-1 flex-col items-center justify-center gap-2 rounded-lg bg-muted">
           {ringing}
         </div>
       ) : many ? (
@@ -329,7 +327,7 @@ export function CallDock({ call, look }: { call: CallState; look: CallLook }) {
         >
           {tiles}
           {rung.length > 0 && (
-            <div className="flex min-h-0 flex-col items-center justify-center gap-2 rounded-lg bg-muted ring-1 ring-border">
+            <div className="flex min-h-0 flex-col items-center justify-center gap-2 rounded-lg bg-muted">
               {ringing}
             </div>
           )}
