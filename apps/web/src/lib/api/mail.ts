@@ -36,7 +36,7 @@ import {
   useQueryClient,
   type QueryClient,
 } from '@tanstack/react-query';
-import { api, apiRequest, uploadWithProgress } from '../api-client';
+import { api, ApiError, apiRequest, uploadWithProgress } from '../api-client';
 import {
   coverFileOf,
   keepCover,
@@ -61,6 +61,7 @@ import {
   unsentKind,
   useUnsent,
   waitingUnsent,
+  takeBackUnsent,
   withdrawUnsent,
 } from './unsent';
 import { said, t } from '@/lib/i18n';
@@ -1050,7 +1051,14 @@ export function useDeleteMailThreads(workspaceId: string) {
       const waits = waitingIn(target.threadId, target.messageId);
       if (!waits) mutate(target);
       // One still waiting here never goes: now, not once there is a connection again.
-      else if (!withdrawUnsent(waits.id)) showToast(UNDER_WAY, 'danger');
+      else
+        takeBackUnsent(waits.id, () => outOfOutbox(waits)).then(
+          (gone) => {
+            if (!gone) showToast(UNDER_WAY, 'danger');
+            mailsWait(queryClient, workspaceId);
+          },
+          (error: Error) => showToast(error.message, 'danger'),
+        );
     }
     mailsWait(queryClient, workspaceId);
   };
@@ -1357,11 +1365,28 @@ interface MailTakenBack extends MailRecipients {
   forward?: { threadId: string; messageId: string };
 }
 
-/** Taken back before it left this browser. */
-function takeBackWaiting(queryClient: QueryClient, workspaceId: string, waits: WaitingMail) {
-  const gone = withdrawUnsent(waits.id);
+const takeOut = (threadId: string, messageId: string) =>
+  apiRequest<MailTakenBack>(`/mail/threads/${threadId}/messages/${messageId}/outbox`, {
+    method: 'DELETE',
+  });
+
+/** One waiting here that the server may have as well, its answer lost; `null`: it has not. */
+const outOfOutbox = (waits: WaitingMail) =>
+  takeOut(threadOf(waits), waits.id).catch((error: unknown) => {
+    if (error instanceof ApiError && error.status === 404) return null;
+    throw error;
+  });
+
+/** Taken back before it left this browser – or, the server having it already, before it left there. */
+async function takeBackWaiting(
+  queryClient: QueryClient,
+  workspaceId: string,
+  waits: WaitingMail,
+): Promise<MailTakenBack> {
+  const gone = await takeBackUnsent(waits.id, () => outOfOutbox(waits));
   mailsWait(queryClient, workspaceId);
   if (!gone) throw new Error(UNDER_WAY);
+  if (gone.there) return gone.there;
   const { input } = waits;
   return {
     text: input.text,
@@ -1384,9 +1409,7 @@ export function useTakeBackMail(workspaceId: string) {
     mutationFn: async ({ threadId, messageId }: { threadId: string; messageId: string }) => {
       const waits = waitingIn(threadId, messageId);
       if (waits) return takeBackWaiting(queryClient, workspaceId, waits);
-      return apiRequest<MailTakenBack>(`/mail/threads/${threadId}/messages/${messageId}/outbox`, {
-        method: 'DELETE',
-      });
+      return takeOut(threadId, messageId);
     },
     onMutate: ({ threadId, messageId }) => {
       const key = mailKeys.thread(workspaceId, threadId);
@@ -1459,6 +1482,7 @@ const mailFileKept = unsentChange<{ accountId: string }, MailUpload, MailUpload>
   scope: () => 'attachments',
   idOf: ({ id }) => id,
   fileOf: ({ id }) => id,
+  keepsRefused: true,
   send: async ({ args: { accountId }, input: { id, name } }) => {
     const file = await unsentFile(id);
     return uploadMailFile(accountId, id, file, () => {}).catch((error: unknown) => {

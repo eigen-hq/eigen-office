@@ -64,7 +64,10 @@ const emojiAdd = unsentChange<InWorkspace, { name: string; fileId: string; by: s
     if (!url) return;
     patchEmoji(queryClient, args, (emojis) =>
       emojis.some((each) => each.name === name || each.former?.includes(name))
-        ? emojis
+        ? // From before a reload: that page's address of the picture is gone with it.
+          emojis.map((each) =>
+            each.name === name && each.url.startsWith('blob:') ? { ...each, url } : each,
+          )
         : [...emojis, { name, url, by, canDelete: true }],
     );
   },

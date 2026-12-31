@@ -376,6 +376,11 @@ what was not sent):
   - Edits, reactions, pins and deletions of messages go in the conversation's scope, after the message itself.
     One still waiting is changed or taken back before it goes (`changeUnsent`, `withdrawUnsent`; not while its
     request is on its way, `flying`).
+  - `tried` on an entry: sent before, its answer lost – the server may have it. Changing it here alone does nothing
+    then: an edit goes behind it (`maybeSent`), a deletion is sent as well, a mail is taken out of the server's outbox
+    first (`takeBackUnsent`; without a connection that is refused, never guessed).
+  - A file refused (`keepsRefused` with `fileOf`) keeps its bytes; what names it is not sent without it, and sent
+    again takes it along (`refusedFiles`). A 503 without the API's JSON is the proxy's (`ApiError.fromProxy`): out of reach.
   - Mails (`mail-reply`, `mail-new` in `lib/api/mail.ts`; `newMailId` in the schemas) stand in „Postausgang“,
     „Rückgängig“ gives them back as a draft. Two sends of one at once: the second gets 429 and tries again.
   - Kinds with `unsentChange` (`show` lays the change over what is held, again over every answer read under

@@ -20,15 +20,15 @@ const SERVER_ERROR_TRIES = 5;
 
 /**
  * The server there but unable just now (503). Mostly gone a moment later – but a request the
- * server keeps failing on would be tried forever: tried this often in all (backing off, about a
- * minute and a half), then taken for its answer for good – refused with why, nothing kept of it
+ * server keeps failing on would be tried forever: tried this often in all (backing off, a good
+ * minute or less), then taken for its answer for good – refused with why, nothing kept of it
  * on the server.
  */
 const BUSY_TRIES = 8;
 
 /**
  * No connection (status 0, or a timeout: 408), or a proxy in between without its server (502,
- * 504): out of reach, sent again later however long it takes. The server there but busy – too
+ * 504, a 503 of its own): out of reach, sent again later however long it takes. The server there but busy – too
  * many at once (429), or unable just now (503) – is tried again the same way,
  * but it answered: not out of reach. A 503 only up to `BUSY_TRIES`, an internal error (500) up to
  * `SERVER_ERROR_TRIES` (`tries`: the server's failed answers, this one included). The session ran out (401), or another account was signed in
@@ -43,6 +43,7 @@ export function sendOutcome(error: unknown, tries = 1): SendOutcome {
     return 'signedOut';
   }
   if (status === 0 || status === 408 || status === 502 || status === 504) return 'unreachable';
+  if (status === 503 && (error as { fromProxy?: unknown }).fromProxy === true) return 'unreachable';
   if (status === 429) return 'retry';
   if (status === 503) return tries < BUSY_TRIES ? 'retry' : 'refused';
   if (status === 500) return tries < SERVER_ERROR_TRIES ? 'retry' : 'refused';

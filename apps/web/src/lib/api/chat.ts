@@ -53,7 +53,8 @@ import { todosChanged } from './todos';
 import { calendarChanged } from './calendar';
 import {
   changeUnsent,
-  discardUnsent,
+  discardWithFiles,
+  maybeSent,
   goneIsDone,
   heldList,
   isRestored,
@@ -813,7 +814,7 @@ export const useSendChatScheduledNow = (workspaceId: string, channelId: string) 
 export function useDiscardFailedSend(workspaceId: string, channelId: string) {
   const queryClient = useQueryClient();
   return (pendingId: string) => {
-    discardUnsent(pendingId.slice(PENDING.length));
+    discardWithFiles(pendingId.slice(PENDING.length));
     setFailed(pendingId, null);
     dropMessage(queryClient, workspaceId, channelId, (each) => each.id === pendingId);
   };
@@ -970,7 +971,9 @@ export function useChangeChatMessage(workspaceId: string, channelId: string, me:
   return {
     edit: (message: ChatMessage, text: string) => {
       const id = ownId(message.id);
-      const waits = isPending(message) && changeUnsent<PostArgs, PostInput>(id, { text });
+      // Sent already perhaps, only its answer lost: as it was then, the change goes behind it.
+      const waits =
+        isPending(message) && !maybeSent(id) && changeUnsent<PostArgs, PostInput>(id, { text });
       if (waits) placeMessage(queryClient, workspaceId, channelId, pendingMessage(waits));
       else edit({ id, text });
     },
@@ -980,9 +983,9 @@ export function useChangeChatMessage(workspaceId: string, channelId: string, me:
       pin({ id: ownId(message.id), pinned: !message.pinned, by: me.name }),
     remove: (message: ChatMessage) => {
       const id = ownId(message.id);
-      if (isPending(message) && withdrawUnsent(id))
-        dropMessage(queryClient, workspaceId, channelId, (each) => each.id === message.id);
-      else remove({ id });
+      const waits = isPending(message) && withdrawUnsent(id);
+      if (waits) dropMessage(queryClient, workspaceId, channelId, (each) => each.id === message.id);
+      if (!waits || waits.tried) remove({ id });
     },
   };
 }

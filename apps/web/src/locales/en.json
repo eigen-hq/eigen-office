@@ -1987,6 +1987,7 @@
   "… (gekürzt, die ganze Mail ist länger)": "… (shortened, the whole mail is longer)",
   "Ohne Verbindung warten nur Dateien bis {{size}} – lade sie hoch, sobald du online bist.": "Without a connection only files up to {{size}} can wait – upload it once you are online.",
   "Den Bereich „{{name}}“ gibt es schon.": "There is already an area “{{name}}”.",
+  "Im Browser ist kein Platz: Lass diese Seite offen, bis alles gesendet ist.": "The browser has no room: keep this page open until everything is sent.",
   "„{{name}}“ kann ohne Verbindung nicht warten: Im Browser ist kein Platz.": "“{{name}}” cannot wait without a connection: the browser has no room.",
   "Eine Datei ist nicht mehr da: Der Browser hat sie gelöscht.": "A file is no longer there: the browser deleted it.",
   "„{{name}}“ liegt jetzt in deinen Dateien: Den Ort gibt es nicht mehr.": "“{{name}}” is now in your files: its place no longer exists."

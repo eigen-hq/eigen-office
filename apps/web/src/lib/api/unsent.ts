@@ -69,7 +69,10 @@ export const unsentChange = <Args, Input extends object, Answer = unknown>({
   undone,
   quiet,
   ...kind
-}: Pick<UnsentKind<Args, Input, Answer>, 'name' | 'scope' | 'idOf' | 'fileOf' | 'send' | 'show'> & {
+}: Pick<
+  UnsentKind<Args, Input, Answer>,
+  'name' | 'scope' | 'idOf' | 'fileOf' | 'keepsRefused' | 'send' | 'show'
+> & {
   over: readonly string[];
   /** Puts the server's answer where it belongs. */
   placed?: (queryClient: QueryClient, entry: Unsent<Args, Input>, answer: Answer) => void;
@@ -81,24 +84,38 @@ export const unsentChange = <Args, Input extends object, Answer = unknown>({
   quiet?: (input: Input, id: string) => boolean;
 }) => {
   const line = kind.scope;
+  /** What its line asks for anew at its end: each kind's own, once. */
+  const asks = (queryClient: QueryClient, args: Args) => {
+    const at = line(args);
+    const due = owed.get(at) ?? new Map<string, () => void>();
+    owed.set(
+      at,
+      due.set(kind.name, () => settle(queryClient, args)),
+    );
+    if ([...waiting.values()].some((each) => each.refused === undefined && lineOf(each) === at))
+      return;
+    owed.delete(at);
+    due.forEach((ask) => ask());
+  };
   return unsentKind<Args, Input, Answer>({
     ...kind,
     sent: (queryClient, entry, answer) => {
       placed?.(queryClient, entry, answer);
       layUnsent(queryClient, kind.over);
-      const waits = [...waiting.values()].some(
-        (each) =>
-          each.refused === undefined && kinds.get(each.kind)?.scope(each.args) === line(entry.args),
-      );
-      if (!waits) settle(queryClient, entry.args);
+      asks(queryClient, entry.args);
     },
     refused: (queryClient, entry, error) => {
       if (!quiet?.(entry.input, entry.id)) showToast(error.message, 'danger');
       undone?.(queryClient, entry);
       settle(queryClient, entry.args);
+      asks(queryClient, entry.args);
     },
   });
 };
+
+/** Lines not through yet, with what is to be asked for anew once they are. */
+const owed = new Map<string, Map<string, () => void>>();
+const lineOf = (entry: Unsent) => kinds.get(entry.kind)?.scope(entry.args);
 
 /** Deleted, or not there any more: deleted the first time, the answer lost. */
 export const goneIsDone = (deleting: Promise<unknown>) =>
@@ -156,6 +173,15 @@ export const waitingUnsent = (): readonly Unsent[] => [...waiting.values()];
 /** With a request on its way just now: what becomes of it is not known. */
 const flying = new Set<string>();
 
+/** Being taken back on the server just now (`takeBackUnsent`): not sent again meanwhile. */
+const heldBack = new Set<string>();
+
+/** Sent before and not answered: the server may have it as it was. */
+export const maybeSent = (id: string): boolean => {
+  const entry = waiting.get(id);
+  return !!entry?.tried && entry.refused === undefined;
+};
+
 /** Taken back before it went: nobody is told, nothing is shown of it. */
 class WithdrawnError extends Error {}
 export const isWithdrawn = (error: unknown): boolean => error instanceof WithdrawnError;
@@ -173,7 +199,10 @@ export function changeUnsent<Args, Input extends object>(
   return entry;
 }
 
-/** Takes back what waits, never sent then; `null`: it is on its way just now, or gone. */
+/**
+ * Takes back what waits, never sent then; `null`: it is on its way just now, or gone. The server may
+ * have it all the same (`tried`): that is the caller's to undo.
+ */
 export function withdrawUnsent<Args, Input>(id: string): Unsent<Args, Input> | null {
   const entry = waiting.get(id) as Unsent<Args, Input> | undefined;
   if (!entry || flying.has(id)) return null;
@@ -181,28 +210,82 @@ export function withdrawUnsent<Args, Input>(id: string): Unsent<Args, Input> | n
   return entry;
 }
 
+/**
+ * Takes back what must not go out twice: from the server first (`undo`, `null`: it is not there),
+ * where it may have it. Throws where that cannot be asked – it waits on then. `null`: it is on its
+ * way just now, or gone.
+ */
+export async function takeBackUnsent<T>(
+  id: string,
+  undo: () => Promise<T | null>,
+): Promise<{ there: T | null } | null> {
+  const entry = waiting.get(id);
+  if (!entry || flying.has(id) || heldBack.has(id)) return null;
+  if (!entry.tried) {
+    discardUnsent(id);
+    return { there: null };
+  }
+  heldBack.add(id);
+  try {
+    const there = await undo();
+    discardUnsent(id);
+    return { there };
+  } finally {
+    heldBack.delete(id);
+  }
+}
+
 let last = 0;
 /** Now – later than the one before, made within the same millisecond. */
 const nextAt = () => (last = Math.max(last + 1, Date.now()));
 
+let full = false;
 function keep(entry: Unsent) {
   waiting.set(entry.id, entry);
   const account = currentAccount();
-  if (account) keepUnsent(account, entry);
+  if (!account || keepUnsent(account, entry) || full) return;
+  // Said once: with a connection it is through in a moment.
+  full = true;
+  showToast(
+    t('Im Browser ist kein Platz: Lass diese Seite offen, bis alles gesendet ist.'),
+    'danger',
+  );
 }
 
-/** Sent, or thrown away: not kept any more. */
-export function discardUnsent(id: string): void {
+/** Sent, or thrown away: not kept any more. `fileStays`: refused, its bytes may go once more. */
+export function discardUnsent(id: string, fileStays = false): void {
   const entry = waiting.get(id);
   waiting.delete(id);
   failures.delete(id);
   const account = currentAccount();
   if (account) dropUnsent(account, id);
   const file = entry && kinds.get(entry.kind)?.fileOf?.(entry.input as object);
-  if (account && file) dropFile(account, file);
+  if (account && file && !fileStays) dropFile(account, file);
+  lines.delete(id);
   through.get(id)?.forEach((go) => go());
   through.delete(id);
 }
+
+/** The files it names that were refused: their bytes are here still, it is not whole without them. */
+const refusedFiles = (input: object): Unsent[] => {
+  const files = [...waiting.values()].filter(
+    (each) => each.refused !== undefined && kinds.get(each.kind)?.fileOf,
+  );
+  if (files.length === 0) return [];
+  const named = JSON.stringify(input);
+  return files.filter((each) => named.includes(each.id));
+};
+
+/** One refused thrown away by hand, the files it brought with it. */
+export function discardWithFiles(id: string): void {
+  const entry = waiting.get(id);
+  if (entry) refusedFiles(entry.input as object).forEach((file) => discardUnsent(file.id));
+  discardUnsent(id);
+}
+
+/** Whether one of these files waits here still: what names it goes behind it, not past it. */
+export const filesWait = (files: readonly { id: string }[] = []): boolean =>
+  files.some(({ id }) => waiting.has(id));
 
 /** Who waits for an entry to be gone: sent, refused, thrown away. */
 const through = new Map<string, (() => void)[]>();
@@ -238,12 +321,22 @@ const pageNamed = (input: object): string | undefined => {
 async function namedFirst(entry: Unsent): Promise<void> {
   while (pageNamed(entry.input as object)) await soon();
   const named = JSON.stringify([entry.args, entry.input]);
+  const account = currentAccount();
   await untilSent(
-    [...waiting.values()]
-      .filter((each) => each.at < entry.at && named.includes(each.id))
+    // Another tab's too.
+    [...waiting.values(), ...(account ? keptUnsent(account) : [])]
+      .filter(
+        (each) =>
+          each.at < entry.at &&
+          named.includes(each.id) &&
+          // Taken over from a tab that is gone it stands behind this one: it would wait forever.
+          (!lines.has(each.id) || lines.get(each.id) !== lines.get(entry.id)),
+      )
       .map((each) => each.id),
   );
 }
+/** By entry: the line it is sent in (`scope`). */
+const lines = new Map<string, string>();
 
 /**
  * Keeps a file's bytes for the entry that brings it (`fileOf`): before the entry is made, for
@@ -282,14 +375,17 @@ function sending<Args, Input extends object, Answer>(
   page?: string,
 ): UseMutationOptions<Answer, Error, Input> {
   const entryOf = (input: Input) => entries.get(input) as Unsent<Args, Input>;
+  const line = `unsent ${page ? `page:${page}` : kind.scope(args)}`;
   return {
     // Its own key: TanStack hands one on its way the hook's new options otherwise.
     mutationKey: ['unsent', kind.name, kind.scope(args)],
-    scope: { id: `unsent ${page ? `page:${page}` : kind.scope(args)}` },
+    scope: { id: line },
     // Without a connection it waits; every other change fails at once (`app/query-client.ts`).
     networkMode: 'online',
     onMutate: (input) => {
       const known = entries.get(input) as Unsent<Args, Input> | undefined;
+      // Its files first, once more.
+      if (!known) refusedFiles(input).forEach((file) => sendUnsentAgain(queryClient, file.id));
       const entry = known ?? {
         id: kind.idOf?.(input) ?? crypto.randomUUID(),
         kind: kind.name,
@@ -299,6 +395,7 @@ function sending<Args, Input extends object, Answer>(
         input,
       };
       entries.set(input, entry);
+      lines.set(entry.id, line);
       holdTab();
       // Sent again, it is the latest.
       waiting.delete(entry.id);
@@ -308,15 +405,28 @@ function sending<Args, Input extends object, Answer>(
     mutationFn: async (input) => {
       const entry = entryOf(input);
       if (waiting.has(entry.id)) await namedFirst(entry);
+      while (heldBack.has(entry.id)) await soon();
       if (!waiting.has(entry.id)) throw new WithdrawnError();
+      const [missing] = refusedFiles(input);
+      if (missing) throw new Error(missing.refused);
       flying.add(entry.id);
+      // Written down before it goes: the page may be gone before the answer.
+      if (navigator.onLine && !entry.tried) {
+        entry.tried = true;
+        keep(entry);
+      }
       try {
         return await kind.send(entry);
       } catch (error) {
         const tries = (failures.get(entry.id) ?? 0) + 1;
         // Anything but an answer of the server's is a fault of ours: not tried forever.
         const outcome = error instanceof ApiError ? sendOutcome(error, tries) : 'refused';
-        if (outcome === 'retry') failures.set(entry.id, tries);
+        // Too many at once (429) is no failure.
+        if (outcome === 'retry' && (error as ApiError).status !== 429)
+          failures.set(entry.id, tries);
+        // Said no, in so many words: it is not there.
+        if (outcome === 'refused' && error instanceof ApiError && error.status < 500)
+          entry.tried = false;
         const said = error instanceof Error ? error : new Error(String(error));
         outcomes.set(said, outcome);
         throw said;
@@ -341,9 +451,10 @@ function sending<Args, Input extends object, Answer>(
       const entry = entryOf(input);
       const account = currentAccount();
       const kept = !account || isKeptUnsent(account, entry.id);
-      discardUnsent(entry.id);
       // Signed out meanwhile, nothing of it is written again.
-      if (kind.keepsRefused && kept) keep({ ...entry, refused: error.message });
+      const stays = !!kind.keepsRefused && kept;
+      discardUnsent(entry.id, stays);
+      if (stays) keep({ ...entry, refused: error.message });
       kind.refused(queryClient, entry, error);
     },
   };
@@ -441,6 +552,10 @@ function go(queryClient: QueryClient, entry: Unsent): void {
 export function sendUnsentAgain(queryClient: QueryClient, id: string): void {
   const entry = waiting.get(id);
   if (entry?.refused === undefined) return;
+  // Its files first.
+  refusedFiles(entry.input as object).forEach((file) => {
+    if (file.id !== id) sendUnsentAgain(queryClient, file.id);
+  });
   const { refused: _, ...again } = entry;
   // The latest: nothing of its line that names it may wait for it.
   go(queryClient, { ...again, at: nextAt() });

@@ -17,6 +17,8 @@ export class ApiError extends Error {
     message: string,
     /** A mailbox not let in: where its check stopped, what the server said. */
     readonly mailCheck?: MailCheckFailure,
+    /** Said by a proxy in front of the API, not by the API itself. */
+    readonly fromProxy = false,
   ) {
     super(message);
     this.name = 'ApiError';
@@ -52,6 +54,8 @@ function proxyError(status: number): ApiError {
       status,
       'internal',
       t('Der Server ist gerade nicht erreichbar. Bitte versuche es gleich noch einmal.'),
+      undefined,
+      true,
     );
   }
   return new ApiError(status, 'internal', FALLBACK_MESSAGE);

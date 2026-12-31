@@ -15,6 +15,8 @@ export interface Unsent<Args = unknown, Input = unknown> {
   tab: string;
   args: Args;
   input: Input;
+  /** Sent before, what became of it not known: the server may have it, only its answer lost. */
+  tried?: boolean;
   /** The server's answer for good: why not. It waits for „Erneut senden“ or „Löschen“. */
   refused?: string;
 }
@@ -43,11 +45,14 @@ function keys(prefix: string): string[] {
   }
 }
 
-export const keepUnsent = (account: string, entry: Unsent) =>
-  writeJson(keyOf(account, entry.id), entry);
-
 export const isKeptUnsent = (account: string, id: string) =>
   readString(keyOf(account, id)) !== null;
+
+/** Says whether it is kept: the browser may have no room. */
+export function keepUnsent(account: string, entry: Unsent): boolean {
+  writeJson(keyOf(account, entry.id), entry);
+  return isKeptUnsent(account, entry.id);
+}
 
 export const dropUnsent = (account: string, id: string) => writeString(keyOf(account, id), null);
 

@@ -19,7 +19,7 @@ import { api, unreachableError } from '../api-client';
 import { cloudKeys } from './cloud';
 import { chatKeys, withUnsentAgent } from './chat';
 import { queryKeys } from './keys';
-import { goneIsDone, startUnsent, unsentChange, useUnsent } from './unsent';
+import { filesWait, goneIsDone, startUnsent, unsentChange, useUnsent } from './unsent';
 import { t } from '../i18n';
 import { orWait } from '../outbox';
 
@@ -331,6 +331,10 @@ function giveOrder(
   return Promise.resolve({ agent, chatId: order.id });
 }
 
+/** An order sent now – or kept: the server out of reach, or a file of it waiting here still. */
+const orBehind = <T>(order: AgentOrder, send: () => Promise<T>, wait: () => Promise<T>) =>
+  filesWait(order.attachments) ? wait() : orWait(send, wait);
+
 /** A new agent with its order: its owner's alone, in no area. */
 export function useOrderCloudAgent(workspaceId: string) {
   const queryClient = useQueryClient();
@@ -347,7 +351,8 @@ export function useOrderCloudAgent(workspaceId: string) {
         fresh: true,
         author,
       };
-      const { agent } = await orWait(
+      const { agent } = await orBehind(
+        order,
         async () => {
           const given = await sendOrder(workspaceId, order);
           queryClient.setQueryData(cloudAgentKeys.one(workspaceId, id), given.agent);
@@ -432,7 +437,8 @@ export function useOrderStandingAgent(workspaceId: string) {
         fresh: false,
         author,
       };
-      return orWait(
+      return orBehind(
+        order,
         async () => {
           if (own) await sendAgentMade(workspaceId, own);
           const given = await sendOrder(workspaceId, order);

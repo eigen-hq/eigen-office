@@ -48,6 +48,8 @@ const attachmentKept = unsentChange<{ workspaceId: string }, Attachment, Attachm
   scope: () => 'attachments',
   idOf: ({ id }) => id,
   fileOf: ({ id }) => id,
+  // It may be all there is of it (a recording): what it is on brings it once more.
+  keepsRefused: true,
   send: async ({ args: { workspaceId }, input: { id, name } }) => {
     const file = await unsentFile(id);
     return uploadAttachment(workspaceId, id, file, () => {}).catch((error: unknown) => {
