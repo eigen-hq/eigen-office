@@ -2301,7 +2301,9 @@ list is asked anew each time „Zuletzt“ opens.
   never `getSelection()`); any emoji as a reaction (`chat_reactions.kind` is the emoji itself since 0222,
   `isEmoji`). The picker's names and search words are ours, not a CDN's:
   `apps/web/public/emoji/18/{de,en}` (emojibase-data, trimmed) – new data goes into a new folder number
-  (`emojibaseUrl` in `components/ui/emoji-picker.tsx`), frimousse keeps it in localStorage.
+  (`lib/emoji-source.ts`), frimousse keeps it in localStorage. Picker and data are fetched ahead (`emoji-ahead.ts`), and the
+  `Fold` `waits` for the first rows (`onShown`): frimousse works them out in an idle moment, up to 100 ms later – they popped
+  up in a box half open.
   „Gelesen“ under one's last message: `ChatMessagePage.reads` + the live event `read`.
   „Weiterleiten“ (`POST /chat/messages/:id/forward`, `chat_messages.forwarded`, 0224): files
   are copied, names in it call nobody, same workspace only; a mail's „Weiterleiten“ › „Per Chat …“

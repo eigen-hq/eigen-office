@@ -21,6 +21,7 @@ import { useEmojiData } from './emoji-data';
 export default function EmojiRows({
   own,
   tools,
+  onShown,
   onPick,
   onClose,
 }: {
@@ -28,6 +29,8 @@ export default function EmojiRows({
   own: boolean;
   /** Its place in the tools' row – `null` while it folds away. */
   tools: HTMLElement | null;
+  /** They stand there: what they are in may unfold. */
+  onShown: () => void;
   onPick: (emoji: string) => void;
   onClose: () => void;
 }) {
@@ -72,7 +75,7 @@ export default function EmojiRows({
           <AddEmoji workspaceId={workspace.id} onClose={() => setAdding(false)} onNotify={notify} />
         </div>
       ) : (
-        <EmojiPickerRows ref={rowsRef} />
+        <EmojiPickerRows ref={rowsRef} onShown={onShown} />
       )}
       {tools &&
         createPortal(
@@ -92,7 +95,15 @@ export default function EmojiRows({
               />
             )}
             <EmojiPickerActiveName />
-            {own && <AddOwnEmoji adding={adding} onChange={setAdding} />}
+            {own && (
+              <AddOwnEmoji
+                adding={adding}
+                onChange={(next) => {
+                  setAdding(next);
+                  if (next) onShown();
+                }}
+              />
+            )}
           </>,
           tools,
         )}

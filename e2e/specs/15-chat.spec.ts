@@ -75,7 +75,21 @@ test('Messages: a message is formatted, answered with its quote, found from the 
   const smiley = fieldTools.getByRole('button', { name: 'Emoji' });
   const emojiRows = page.getByRole('group', { name: 'Emoji' });
   const emojiSearch = page.getByRole('searchbox', { name: 'Emoji suchen' });
-  await smiley.click();
+  // Closed again before they are drawn, then opened: they unfold with the emoji in them, never empty.
+  await smiley.evaluate((button: HTMLElement) => button.click());
+  await smiley.evaluate((button: HTMLElement) => button.click());
+  await expect(emojiSearch).toHaveCount(0);
+  const unfoldedEmpty = await smiley.evaluate(async (button: HTMLElement) => {
+    button.click();
+    for (let frame = 0; frame < 300; frame++) {
+      await new Promise(requestAnimationFrame);
+      const rows = document.querySelector('[role=group][aria-label=Emoji]');
+      const height = rows?.parentElement?.getBoundingClientRect().height ?? 0;
+      if (height > 1) return !rows?.querySelector('[role=row] [role=gridcell]');
+    }
+    return 'never unfolded';
+  });
+  expect(unfoldedEmpty).toBe(false);
   await expect(emojiSearch).toBeFocused();
   await expect(formats).toBeHidden();
   await expect

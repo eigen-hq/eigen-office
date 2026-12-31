@@ -1,10 +1,15 @@
 import { useMemo } from 'react';
 import { defaultEmojiDataResolver, type EmojiDataResolver } from 'frimousse';
 import { useOwnEmoji } from '@/lib/workspace-emoji';
-import { t } from '@/lib/i18n';
+import { EMOJI_SOURCE } from '@/lib/emoji-source';
+import { language, t } from '@/lib/i18n';
 
 /** The own ones' category: before all of the system's (0 and up). */
 const OWN = -1;
+
+/** Fetches the emoji ahead of the picker, which then finds them at hand (frimousse keeps them). */
+export const loadEmojiData = () =>
+  defaultEmojiDataResolver(language, { emojibaseUrl: EMOJI_SOURCE });
 
 /**
  * What the emoji picker reads (`resolveEmojiData`), once as it opens – other own ones, a new picker

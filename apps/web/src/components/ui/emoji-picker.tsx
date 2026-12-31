@@ -1,4 +1,4 @@
-import type * as React from 'react';
+import * as React from 'react';
 import {
   EmojiPicker as EmojiPickerPrimitive,
   type EmojiPickerListCategoryHeaderProps,
@@ -6,6 +6,7 @@ import {
   type EmojiPickerListRowProps,
 } from 'frimousse';
 import { EmojiMark } from '@/components/own-emoji';
+import { EMOJI_SOURCE } from '@/lib/emoji-source';
 import { language, t } from '@/lib/i18n';
 import { cn } from '@/lib/utils';
 import { MagnifyingGlassIcon } from '@phosphor-icons/react';
@@ -28,7 +29,7 @@ function EmojiPicker({
       )}
       data-slot="emoji-picker"
       locale={language}
-      emojibaseUrl="/emoji/18"
+      emojibaseUrl={EMOJI_SOURCE}
       {...props}
     />
   );
@@ -118,11 +119,21 @@ function EmojiPickerContent({
   );
 }
 
+/** Told once there is something to see: frimousse works its rows out only when the browser is idle. */
+const RowsShown = React.createContext<(() => void) | undefined>(undefined);
+function Shown() {
+  const onShown = React.use(RowsShown);
+  React.useLayoutEffect(() => onShown?.(), [onShown]);
+  return null;
+}
+
 /** A row as a tool bar's: small icon buttons 4px apart, 36px from one row to the next. */
 function EmojiPickerWideRow({ children, ...props }: EmojiPickerListRowProps) {
   return (
     <div {...props} className="gap-1 pt-0.5 pb-1.5" data-slot="emoji-picker-row">
       {children}
+      {/* Not frimousse's hidden row to measure by, which has no role. */}
+      {props.role === 'row' && <Shown />}
     </div>
   );
 }
@@ -135,30 +146,37 @@ function EmojiPickerNoHeader({ category: _, ...props }: EmojiPickerListCategoryH
 /** The emoji alone, in rows as wide as what they stand in (`columns` on the picker), without their categories' names. */
 function EmojiPickerRows({
   className,
+  onShown,
   ...props
-}: React.ComponentProps<typeof EmojiPickerPrimitive.Viewport>) {
+}: React.ComponentProps<typeof EmojiPickerPrimitive.Viewport> & {
+  /** The rows – or that there are none – are drawn. */
+  onShown?: () => void;
+}) {
   return (
-    <EmojiPickerPrimitive.Viewport
-      className={cn('relative flex-1 outline-hidden', className)}
-      data-slot="emoji-picker-viewport"
-      {...props}
-    >
-      <EmojiPickerPrimitive.Empty
-        className="absolute inset-0 flex items-center justify-center text-sm text-muted-foreground"
-        data-slot="emoji-picker-empty"
+    <RowsShown value={onShown}>
+      <EmojiPickerPrimitive.Viewport
+        className={cn('relative flex-1 outline-hidden', className)}
+        data-slot="emoji-picker-viewport"
+        {...props}
       >
-        {t('Nichts gefunden.')}
-      </EmojiPickerPrimitive.Empty>
-      <EmojiPickerPrimitive.List
-        className="select-none"
-        components={{
-          Row: EmojiPickerWideRow,
-          Emoji: EmojiPickerEmoji,
-          CategoryHeader: EmojiPickerNoHeader,
-        }}
-        data-slot="emoji-picker-list"
-      />
-    </EmojiPickerPrimitive.Viewport>
+        <EmojiPickerPrimitive.Empty
+          className="absolute inset-0 flex items-center justify-center text-sm text-muted-foreground"
+          data-slot="emoji-picker-empty"
+        >
+          {t('Nichts gefunden.')}
+          <Shown />
+        </EmojiPickerPrimitive.Empty>
+        <EmojiPickerPrimitive.List
+          className="select-none"
+          components={{
+            Row: EmojiPickerWideRow,
+            Emoji: EmojiPickerEmoji,
+            CategoryHeader: EmojiPickerNoHeader,
+          }}
+          data-slot="emoji-picker-list"
+        />
+      </EmojiPickerPrimitive.Viewport>
+    </RowsShown>
   );
 }
 

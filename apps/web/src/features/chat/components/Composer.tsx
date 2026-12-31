@@ -1,8 +1,7 @@
 import { FIELD_BARE } from '@/lib/field-ground';
 import {
   Fragment,
-  lazy,
-  Suspense,
+  useCallback,
   useEffect,
   useEffectEvent,
   useLayoutEffect,
@@ -59,6 +58,8 @@ import { markupTrim } from '../lib/markup';
 import { Autocomplete } from 'react-aria-components';
 import { ListBox, ListBoxItem, ListBoxSeparator } from '@/components/ui/list-box';
 import { AutocompleteEditor } from '@/components/ui/autocomplete-editor';
+import { loadEmoji } from './reactions/emoji-ahead';
+import { EmojiRows } from './reactions/LazyEmojiRows';
 import { RichField } from './LazyRichField';
 import { MailTimeLine } from './mail/MailTimeLine';
 import { rowSizes } from '@/lib/page-row';
@@ -97,8 +98,6 @@ import {
 } from '@phosphor-icons/react';
 import { SQUARE_AVATAR } from '@/lib/avatar-shape';
 import { t } from '@/lib/i18n';
-
-const EmojiRows = lazy(() => import('./reactions/EmojiRows'));
 
 const SUGGESTIONS = 8;
 /** On „Senden“ while the message waits for a file still going up. */
@@ -289,6 +288,9 @@ export function Composer({
   const [pickedRow, setPickedRow] = useState<HTMLElement | null>(null);
   // The emoji over the tools' row, which has their search then (the user, 2026-12-31).
   const [emojis, setEmojis] = useState(false);
+  // Their rows are drawn: only then do they unfold, or the emoji came into a box already open.
+  const [emojisShown, setEmojisShown] = useState(false);
+  const showEmojis = useCallback(() => setEmojisShown(true), []);
   const [emojiTools, setEmojiTools] = useState<HTMLElement | null>(null);
   // A voice message: the mic records right in the field (`VoiceMemoBar`, as a comment's reply) –
   // the memo is the message. Sent, it goes up as a file, and the message goes once it is there.
@@ -379,6 +381,10 @@ export function Composer({
   const toolsFade = useFade();
   // They go with the tools – not as one only scrolls: the page would jump under the finger.
   if (emojis && (!atField.focused || voice || filming)) setEmojis(false);
+  // Their button shows now: what it opens is fetched before one gets there, if it was not ahead.
+  useEffect(() => {
+    if (atField.focused) loadEmoji();
+  }, [atField.focused]);
   const closeEmojis = () => {
     setEmojis(false);
     focusField();
@@ -843,7 +849,7 @@ export function Composer({
       )}
     >
       {/* Three rows of the page's grid, the messages going up with them (the user, 2026-12-31). */}
-      <Fold open={emojis}>
+      <Fold open={emojis} waits={!emojisShown} onClosed={() => setEmojisShown(false)}>
         <div
           role="group"
           aria-label={t('Emoji')}
@@ -853,18 +859,17 @@ export function Composer({
             if (!isTextTarget(event.target)) event.preventDefault();
           }}
         >
-          <Suspense>
-            <EmojiRows
-              own={ownEmoji}
-              tools={emojiTools}
-              onPick={(emoji) => {
-                setEmojis(false);
-                // An own one is words here: a space ends it.
-                putEmoji(ownEmojiName(emoji) ? `${emoji} ` : emoji);
-              }}
-              onClose={closeEmojis}
-            />
-          </Suspense>
+          <EmojiRows
+            own={ownEmoji}
+            tools={emojiTools}
+            onShown={showEmojis}
+            onPick={(emoji) => {
+              setEmojis(false);
+              // An own one is words here: a space ends it.
+              putEmoji(ownEmojiName(emoji) ? `${emoji} ` : emoji);
+            }}
+            onClose={closeEmojis}
+          />
         </div>
       </Fold>
       {/* A row high whichever stands in it: the tools make way for the format bar, whose buttons are

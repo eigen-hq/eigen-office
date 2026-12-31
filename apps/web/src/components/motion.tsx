@@ -277,10 +277,12 @@ function useFold(
  * open at its first show, it unfolds from the top – for what one just asked for, never a page's list
  * as the page opens: that stands at once (the user, 2026-12-26). `onClosed`: once it has gone to no
  * height. `rises`: it stands at the page's foot and comes up from the window's edge, what is over it
- * going up with it – as a phone's camera does, so without a fade.
+ * going up with it – as a phone's camera does, so without a fade. `waits`: open, but what is in it is
+ * not drawn yet – it is there already, folded, and unfolds as that ends, never empty.
  */
 export function Fold({
   open,
+  waits = false,
   appear = false,
   rises = false,
   onClosed,
@@ -288,6 +290,7 @@ export function Fold({
   children,
 }: {
   open: boolean;
+  waits?: boolean;
   appear?: boolean;
   rises?: boolean;
   onClosed?: () => void;
@@ -295,13 +298,19 @@ export function Fold({
   children: ReactNode;
 }) {
   const box = useRef<HTMLDivElement>(null);
+  const unfolds = open && !waits;
   const [shown, setShown] = useState(open);
+  const [unfolded, setUnfolded] = useState(unfolds);
   if (open && !shown) setShown(true);
-  useFold(() => box.current, open, {
+  if (unfolds && !unfolded) setUnfolded(true);
+  // Closed while it still waited: nothing to fold.
+  if (!open && shown && !unfolded) setShown(false);
+  useFold(() => box.current, unfolds, {
     appear,
     rises,
     onClosed: () => {
       setShown(false);
+      setUnfolded(false);
       onClosed?.();
     },
   });

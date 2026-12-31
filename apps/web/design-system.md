@@ -39,7 +39,7 @@ only what moves and when; duration („Einstellungen“ → Darstellung → „A
 and „Bewegung reduzieren“ are settled there:
 
 - **Aufklappen** – from no height to its own and back, its gap growing and going with it: `Fold` around
-  a block (a reply's draft, a group's rows), `FoldMark` in a list's row or header (`of="row"|"parent"`).
+  a block (a reply's draft, a group's rows; `waits` until what is in it is drawn), `FoldMark` in a list's row or header (`of="row"|"parent"`).
   A page's list stands at once as the page opens, it does not unfold (the user, 2026-12-26).
   `rises`: at the page's foot, up from the window's edge without a fade, what is over it going up with it (a thread's
   camera on a computer; the user, 2026-12-29).
