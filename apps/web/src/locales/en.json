@@ -1187,6 +1187,7 @@
   "Mail nicht gefunden": "Mail not found",
   "Mail schreiben": "Write a mail",
   "Mail von {{nameOf}} {{value}}": "Mail from {{nameOf}} {{value}}",
+  "Mail weiterleiten": "Forward mail",
   "Mails": "Mails",
   "Mails abrufen": "Fetch mails",
   "Mails durchsuchen": "Search mails",
@@ -1478,7 +1479,9 @@
   "Pause": "Pause",
   "Pausieren (Leertaste)": "Pause (space)",
   "PDF": "PDF",
+  "Per Chat …": "By chat …",
   "Per Link geteilt": "Shared by link",
+  "Per Mail": "By mail",
   "Per Mail senden": "Send by mail",
   "Person": "Person",
   "Person aus dem Workspace": "Person in the workspace",
@@ -1982,5 +1985,6 @@
   "Marmor": "Marble",
   "Strömung": "Flow",
   "---------- Weitergeleitete Nachricht ----------": "---------- Forwarded message ----------",
-  "Die Sprache lässt sich erst nach dem Anruf oder der Aufnahme wechseln.": "The language can only be changed after the call or the recording."
+  "Die Sprache lässt sich erst nach dem Anruf oder der Aufnahme wechseln.": "The language can only be changed after the call or the recording.",
+  "… (gekürzt, die ganze Mail ist länger)": "… (shortened, the whole mail is longer)"
 }

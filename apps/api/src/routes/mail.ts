@@ -1,6 +1,7 @@
 import { Hono, type Context } from 'hono';
 import { bodyLimit } from 'hono/body-limit';
 import {
+  chatForwardSchema,
   mailAccountInputSchema,
   mailAccountPatchSchema,
   mailReplySchema,
@@ -72,6 +73,7 @@ import {
   readMailThread,
   removeMailCalendars,
   unreadMailThread,
+  forwardMailToChat,
   replyMail,
   sendMailAgain,
   takeBackMail,
@@ -132,6 +134,8 @@ export function mailRoutes(deps: AppDeps) {
   const mails = fixedWindow({ limit: 60, windowMs: 60 * 60 * 1000, clock: deps.clock });
   const sending = (c: Context, userId: string) =>
     assertWithinLimit(c, mails.hit(userId), 'Zu viele Mails auf einmal. Bitte warte ein wenig.');
+  // Mails passed on into a chat: as many as messages are written there (`routes/chat.ts`).
+  const passed = fixedWindow({ limit: 120, windowMs: 60 * 1000, clock: deps.clock });
   // Files put on mails being written: plenty for a day's mail, not a store.
   const uploads = fixedWindow({ limit: 300, windowMs: 60 * 60 * 1000, clock: deps.clock });
   // Each firm's logo not kept yet is a lookup in DNS and on its site: a full list's worth an hour.
@@ -581,6 +585,18 @@ export function mailRoutes(deps: AppDeps) {
         sending(c, userId);
         const input = await readJson(c, mailReplySchema);
         return c.json(await replyMail(deps, userId, c.req.param('threadId'), input), 201);
+      })
+      // „Weiterleiten“ › „Per Chat“: a mail into a conversation.
+      .post('/mail/threads/:threadId/messages/:messageId/chat', viewer, async (c) => {
+        const userId = me(c);
+        const { channelId, text } = await readJson(c, chatForwardSchema);
+        assertWithinLimit(
+          c,
+          passed.hit(userId),
+          'Zu viele Nachrichten auf einmal. Bitte warte ein wenig.',
+        );
+        const from = { threadId: c.req.param('threadId'), messageId: c.req.param('messageId') };
+        return c.json(await forwardMailToChat(deps, userId, from, channelId, text), 201);
       })
       // The outbox: a mail taken back before it goes (its words come back), or sent again.
       .delete('/mail/threads/:threadId/messages/:messageId/outbox', viewer, async (c) =>

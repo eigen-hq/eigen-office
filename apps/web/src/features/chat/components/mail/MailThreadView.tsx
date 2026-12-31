@@ -80,9 +80,14 @@ import {
 } from '../../lib/mail';
 import { addressRefusal } from '../../lib/mail-address';
 import { signatureText } from '../../lib/mail-signature';
-import { forwardedText, replySubject as reSubject } from '../../lib/mail-forward';
+import {
+  forwardedChatText,
+  forwardedText,
+  replySubject as reSubject,
+} from '../../lib/mail-forward';
 import { MAIL_SUBJECT, PAGE_HEADER } from '../../lib/title';
 import { Composer } from '../Composer';
+import { ForwardDialog } from '../ForwardDialog';
 import { MessageList } from '../MessageList';
 import { LinkedText } from '../LinkedText';
 import { MailAvatar } from './MailAvatar';
@@ -125,6 +130,7 @@ import {
   ArrowBendDoubleUpLeftIcon,
   ArrowUUpLeftIcon,
   ArrowUUpRightIcon,
+  ChatCircleIcon,
   EnvelopeSimpleIcon,
   ArrowsInLineVerticalIcon,
   AlarmIcon,
@@ -1138,6 +1144,8 @@ export function MailThreadView({ threadId }: { threadId: string }) {
   const labelAction = useMailLabelAction(workspaceId, ui.notify);
   // A mail passed on or taken back over a new mail already begun: asked first, this goes on once yes.
   const [replacing, setReplacing] = useState<(() => void) | null>(null);
+  // „Weiterleiten“ › „Per Chat …“: the mail, while one picks where it goes.
+  const [forwarding, setForwarding] = useState<MailMessage | null>(null);
   // Where the draft's clip and AI stand: its head's button group (`Composer`'s `headTools`).
   const [headTools, setHeadTools] = useState<HTMLElement | null>(null);
   // Where its format bar stands: the column's bottom rows, in line with its head.
@@ -1400,25 +1408,24 @@ export function MailThreadView({ threadId }: { threadId: string }) {
     if (!asChat) setReplying(true);
     focusReply();
   };
+  /** Who a mail passed on says it is from. */
+  const forwardedFrom = (message: MailMessage) =>
+    message.outgoing ? ui.me.name : mailPersonLine(message.from);
   // Passed on: a new mail from this mailbox with its words (and its attachments along).
   const forwardMail = (message: MailMessage) => {
     const key = draftKeys.newMail(workspaceId);
     const go = () => {
-      setDraft(
-        key,
-        forwardedText(message, message.outgoing ? ui.me.name : mailPersonLine(message.from)),
-        {
-          kind: 'mail-new',
-          workspaceId,
-          accountId: thread.account.id,
-          to: '',
-          cc: '',
-          bcc: '',
-          subject: forwardSubject(message.subject || thread.subject),
-          forward:
-            message.attachments.length > 0 ? { threadId: thread.id, messageId: message.id } : null,
-        },
-      );
+      setDraft(key, forwardedText(message, forwardedFrom(message)), {
+        kind: 'mail-new',
+        workspaceId,
+        accountId: thread.account.id,
+        to: '',
+        cc: '',
+        bcc: '',
+        subject: forwardSubject(message.subject || thread.subject),
+        forward:
+          message.attachments.length > 0 ? { threadId: thread.id, messageId: message.id } : null,
+      });
       void navigate(`${ui.mailThreadPath(NEW_MAIL)}${search}`);
     };
     if (hasWords(draftFor(key))) setReplacing(() => go);
@@ -1450,6 +1457,19 @@ export function MailThreadView({ threadId }: { threadId: string }) {
             label: t('Weiterleiten'),
             icon: <ArrowUUpRightIcon />,
             onSelect: () => forwardMail(message),
+            // As a mail or into a chat (the user, 2026-12-31); F stays the mail.
+            submenu: [
+              {
+                label: t('Per Mail'),
+                icon: <EnvelopeSimpleIcon />,
+                onSelect: () => forwardMail(message),
+              },
+              {
+                label: t('Per Chat …'),
+                icon: <ChatCircleIcon />,
+                onSelect: () => setForwarding(message),
+              },
+            ],
           },
           // One's own: „Erinnern, wenn keine Antwort kommt“ – its times, or one typed in.
           ...(message.outgoing
@@ -2063,6 +2083,13 @@ export function MailThreadView({ threadId }: { threadId: string }) {
             setDeleting(false);
             discardDraft();
           }}
+        />
+      )}
+      {forwarding && (
+        <ForwardDialog
+          mail={{ threadId, messageId: forwarding.id }}
+          text={forwardedChatText(forwarding, forwardedFrom(forwarding))}
+          onClose={() => setForwarding(null)}
         />
       )}
       {deleting && deleting !== 'draft' && (

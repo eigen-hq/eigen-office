@@ -1,4 +1,4 @@
-import { mailPersonLine, type MailMessage } from '@slider/shared';
+import { mailPersonLine, MAX_MESSAGE_LENGTH, type MailMessage } from '@slider/shared';
 import { formatDateTime } from '@/lib/format';
 import { t } from '@/lib/i18n';
 
@@ -26,4 +26,22 @@ export function forwardedText(message: MailMessage, from: string) {
       : null,
   ].filter((line) => line !== null);
   return `\n\n${head.join('\n')}\n\n${message.text}`;
+}
+
+/**
+ * A mail passed on into a chat: who wrote it and when, then what it said – its subject stands over
+ * the message by itself. Longer than a message may be, it is cut, and says so.
+ */
+export function forwardedChatText(message: MailMessage, from: string) {
+  const text = [
+    t('Von: {{from}}', { from }),
+    t('Datum: {{datetime}}', { datetime: formatDateTime(message.sentAt) }),
+    '',
+    message.text.trim(),
+  ]
+    .join('\n')
+    .trim();
+  if (text.length <= MAX_MESSAGE_LENGTH) return text;
+  const cut = t('… (gekürzt, die ganze Mail ist länger)');
+  return `${text.slice(0, MAX_MESSAGE_LENGTH - cut.length - 2).trimEnd()}\n\n${cut}`;
 }

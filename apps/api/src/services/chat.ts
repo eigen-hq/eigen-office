@@ -1637,18 +1637,44 @@ export async function forwardMessage(
   const [source] = await deps.db.select().from(chatMessages).where(eq(chatMessages.id, messageId));
   if (!source || source.deletedAt || source.callId) throw messageNotFound();
   const { row: from } = await seen(deps, userId, source.channelId, true);
+  return passOn(deps, userId, channelId, {
+    workspaceId: from.workspaceId,
+    text,
+    // Passed on, an AI's words stay an AI's.
+    plainLinks: source.plainLinks || source.ai || source.agentId !== null,
+    files: () => copyAttachments(deps, source.attachments, userId),
+  });
+}
+
+/**
+ * Something passed on into a conversation the caller may write in, of the same workspace – a
+ * message, or a mail (`mail`: its subject, said above its words). `files` makes the copies that go
+ * along, asked for only once it may go there; not sent, they are gone again.
+ */
+export async function passOn(
+  deps: AppDeps,
+  userId: string,
+  channelId: string,
+  what: {
+    workspaceId: string;
+    text: string;
+    plainLinks: boolean;
+    mail?: ChatMessageMail;
+    files: () => Promise<Attachment[]>;
+  },
+): Promise<ChatMessage> {
   const { row } = await checkPost(deps, userId, channelId);
-  if (row.workspaceId !== from.workspaceId)
+  if (row.workspaceId !== what.workspaceId)
     throw badRequest('Weiterleiten geht nur im selben Workspace.');
-  const files = await copyAttachments(deps, source.attachments, userId);
-  if (!text.trim() && files.length === 0) throw badRequest('Hier gibt es nichts weiterzuleiten.');
+  const files = await what.files();
+  if (!what.text.trim() && files.length === 0)
+    throw badRequest('Hier gibt es nichts weiterzuleiten.');
   const { message, people } = await append(
     deps,
     row,
-    // Passed on, an AI's words stay an AI's.
-    { userId, plainLinks: source.plainLinks || source.ai || source.agentId !== null },
-    text,
-    null,
+    { userId, plainLinks: what.plainLinks },
+    what.text,
+    what.mail ?? null,
     null,
     [],
     null,

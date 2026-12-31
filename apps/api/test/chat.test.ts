@@ -1558,6 +1558,35 @@ describe('Chat – the workspace’s messages', () => {
     expect(pdf).toMatchObject({ name: 'Plan.pdf', type: 'application/pdf' });
     const bytes = await send('GET', `/mail/threads/${offer.id}/attachments/${pdf?.id}`);
     expect(new TextDecoder().decode(await bytes.arrayBuffer())).toBe('%PDF-1.4\n');
+    // „Weiterleiten“ › „Per Chat“: one's own mail alone, only where one writes – under its subject,
+    // its file a copy the other one may load.
+    const intoChat = (channelId: string, cookie?: string) =>
+      send(
+        'POST',
+        `/mail/threads/${offer.id}/messages/${offer.messages[0]?.id}/chat`,
+        { channelId, text: 'Von: Kunde\n\nBitte um ein Angebot.' },
+        cookie,
+      );
+    expect((await intoChat(withMia.id, mia.cookie)).status).toBe(404);
+    expect((await intoChat(crypto.randomUUID())).status).toBe(404);
+    const mailed = await ok<ChatMessage>(intoChat(withMia.id), 201);
+    expect(mailed).toMatchObject({
+      text: 'Von: Kunde\n\nBitte um ein Angebot.',
+      forwarded: true,
+      plainLinks: true,
+      mail: { subject: offer.messages[0]?.subject },
+      author: { id: ctx.ownerId },
+      attachments: [{ name: 'Plan.pdf', type: 'application/pdf' }],
+    });
+    const mailedFile = mailed.attachments?.[0]?.id ?? '';
+    expect(mailedFile).not.toBe(pdf?.id);
+    const miasCopy = await ctx.request(`/api/attachments/${mailedFile}`, {
+      headers: { cookie: mia.cookie },
+    });
+    expect(await miasCopy.text()).toBe('%PDF-1.4\n');
+    // Out of the way of what follows, its file with it.
+    await ok(send('DELETE', `/chat/messages/${mailed.id}`));
+    await ctx.deps.db.delete(chatMessages).where(eq(chatMessages.id, mailed.id));
     // The kept attachment counts toward the workspace's storage – as the files put on messages do.
     const uploaded = (
       await ctx.deps.db

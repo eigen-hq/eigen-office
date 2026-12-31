@@ -79,12 +79,16 @@ async function cloudReferences(
   return seen;
 }
 
-/** Puts a file up for something being written in the workspace – it waits, the writer's own. */
+/**
+ * Puts a file up for something being written in the workspace – it waits, the writer's own.
+ * `taken`: it is on something sent right away (a mail's file passed on into a chat).
+ */
 export async function uploadAttachment(
   deps: AppDeps,
   userId: string,
   workspaceId: string,
   file: { name: string; type: string; bytes: Uint8Array },
+  { taken = false }: { taken?: boolean } = {},
 ): Promise<Attachment> {
   await requireRole(deps.db, workspaceId, userId);
   if (file.bytes.byteLength === 0) throw badRequest('Diese Datei ist leer.');
@@ -101,6 +105,7 @@ export async function uploadAttachment(
   const name = fileName(file.name);
   await assertClean(deps, userId, name, file.bytes);
   await deps.storage.put(key, file.bytes);
+  const now = deps.clock.now();
   try {
     await deps.db.insert(attachments).values({
       id,
@@ -110,7 +115,8 @@ export async function uploadAttachment(
       type,
       size: file.bytes.byteLength,
       key,
-      createdAt: deps.clock.now(),
+      takenAt: taken ? now : null,
+      createdAt: now,
     });
   } catch (error) {
     await deleteBlobs(deps, storageBlobs([key]));

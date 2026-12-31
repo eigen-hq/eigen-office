@@ -2300,7 +2300,9 @@ list is asked anew each time „Zuletzt“ opens.
   (`emojibaseUrl` in `components/ui/emoji-picker.tsx`), frimousse keeps it in localStorage.
   „Gelesen“ under one's last message: `ChatMessagePage.reads` + the live event `read`.
   „Weiterleiten“ (`POST /chat/messages/:id/forward`, `chat_messages.forwarded`, 0224): files
-  are copied, names in it call nobody, same workspace only. „Anpinnen“
+  are copied, names in it call nobody, same workspace only; a mail's „Weiterleiten“ › „Per Chat …“
+  (`POST /mail/threads/:id/messages/:messageId/chat`, `forwardMailToChat`) goes the same way (`passOn`),
+  its files through the malware scanner. „Anpinnen“
   (`PUT /chat/messages/:id/pin`, `chat_messages.pinned_at/by`, 0225; not `/chat/pins`, which
   pins conversations in the side bar): for everyone there, by whoever may write, agent chats too;
   `PinnedLines` over the messages, all of them with the latest page (`ChatMessagePage.pins`),

@@ -1,5 +1,6 @@
 import { deleteEach } from './delete-each';
 import type {
+  ChatMessage,
   MailboxCovers,
   LinkedMailAccount,
   MailAccount,
@@ -1197,6 +1198,21 @@ export function useTakeBackMail(workspaceId: string) {
     onSettled: () => queryClient.invalidateQueries({ queryKey: mailKeys.all(workspaceId) }),
   });
 }
+
+/** „Weiterleiten“ › „Per Chat“: a mail into a conversation, by its words; its files go along. */
+export const useForwardMailToChat = () =>
+  useMutation({
+    mutationFn: ({
+      threadId,
+      messageId,
+      ...input
+    }: {
+      threadId: string;
+      messageId: string;
+      channelId: string;
+      text: string;
+    }) => api.post<ChatMessage>(`/mail/threads/${threadId}/messages/${messageId}/chat`, input),
+  });
 
 /** A mail that did not go: out again right away – on its way at once. */
 export function useSendMailAgain(workspaceId: string) {

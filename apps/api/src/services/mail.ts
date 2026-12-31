@@ -36,6 +36,8 @@ import {
   withSignature,
 } from '@slider/shared';
 import type {
+  Attachment,
+  ChatMessage,
   LinkedMailAccount,
   MailAccount,
   MailAccountInput,
@@ -101,9 +103,9 @@ import { ruleDomain } from './mail-domains';
 import { senderRule } from './mail-rules';
 import { pushPlaces } from './mail-snooze';
 import { markedSignature } from '@eigen/mail-parts';
-import { postFromMail, chatLive } from './chat';
+import { passOn, postFromMail, chatLive } from './chat';
 import { deleteBlobs, storageBlobs } from './blob-deletions';
-import { fileName } from './attachments';
+import { deleteAttachments, fileName, uploadAttachment } from './attachments';
 import {
   fetchMailImage,
   INLINE_IMAGE_TYPES,
@@ -3424,6 +3426,43 @@ async function copiedAttachments(
     copies.push({ id, name: one.name, type: one.type, size: one.size, key });
   }
   return copies;
+}
+
+/**
+ * „Weiterleiten“ › „Per Chat“: one's own mail into a conversation of the workspace one may write
+ * in, as its words (`text`) under its subject. Its files are copied, each through the malware
+ * scanner as an uploaded one; one whose bytes are gone is left out.
+ */
+export async function forwardMailToChat(
+  deps: AppDeps,
+  userId: string,
+  from: { threadId: string; messageId: string },
+  channelId: string,
+  text: string,
+): Promise<ChatMessage> {
+  const { account, row } = await ownMessage(deps, userId, from.threadId, from.messageId);
+  const { workspaceId } = account;
+  return passOn(deps, userId, channelId, {
+    workspaceId,
+    text,
+    plainLinks: true,
+    mail: { subject: row.subject },
+    files: async () => {
+      const copies: Attachment[] = [];
+      try {
+        for (const { key, name, type } of row.attachments) {
+          const bytes = await deps.storage.get(key);
+          if (!bytes?.byteLength) continue;
+          const file = { name, type, bytes };
+          copies.push(await uploadAttachment(deps, userId, workspaceId, file, { taken: true }));
+        }
+      } catch (error) {
+        await deleteAttachments(deps, copies);
+        throw error;
+      }
+      return copies;
+    },
+  });
 }
 
 // ── Files put on a mail being written ───────────────────────────────────────────────────────

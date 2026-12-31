@@ -1,7 +1,7 @@
 import { useState, type ReactNode } from 'react';
 import { searchFold, type AccountAuthor, type ChatChannel, type ChatMessage } from '@slider/shared';
 import { Autocomplete } from 'react-aria-components';
-import { useForwardChatMessage, useOpenChatDirect } from '@/lib/api';
+import { useForwardChatMessage, useForwardMailToChat, useOpenChatDirect } from '@/lib/api';
 import { UserAvatar } from '@/components/user-avatar';
 import { Dialog, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { InputGroup, InputGroupAddon, InputGroupInput } from '@/components/ui/input-group';
@@ -16,22 +16,28 @@ type Target = { id: string; name: string; mark: ReactNode } & (
   { channel: ChatChannel } | { person: AccountAuthor }
 );
 
+/** What is passed on: a message, or a mail („Weiterleiten“ › „Per Chat …“). */
+type Forwarded =
+  | { message: ChatMessage; mail?: undefined }
+  | { mail: { threadId: string; messageId: string }; message?: undefined };
+
 /**
- * „Weiterleiten …“: which conversation a message goes to – those one writes in, the latest first,
+ * „Weiterleiten …“: which conversation a message or a mail goes to – those one writes in, the latest first,
  * then everyone one has not written with yet. A pick sends it.
  */
 export function ForwardDialog({
   message,
+  mail,
   text,
   onClose,
-}: {
-  message: ChatMessage;
+}: Forwarded & {
   /** Its words as they read. */
   text: string;
   onClose: () => void;
 }) {
   const ui = useChat();
   const forward = useForwardChatMessage();
+  const forwardMail = useForwardMailToChat();
   const open = useOpenChatDirect(ui.workspace.id);
   const [query, setQuery] = useState('');
   const channels = allChannels(ui.home)
@@ -62,7 +68,8 @@ export function ForwardDialog({
     try {
       const channel =
         'channel' in target ? target.channel : await open.mutateAsync(target.person.id);
-      await forward.mutateAsync({ id: message.id, channelId: channel.id, text });
+      if (mail) await forwardMail.mutateAsync({ ...mail, channelId: channel.id, text });
+      else await forward.mutateAsync({ id: message.id, channelId: channel.id, text });
     } catch (error) {
       ui.notify((error as Error).message, 'danger');
     }
@@ -76,7 +83,7 @@ export function ForwardDialog({
       }}
     >
       <DialogHeader>
-        <DialogTitle>{t('Nachricht weiterleiten')}</DialogTitle>
+        <DialogTitle>{mail ? t('Mail weiterleiten') : t('Nachricht weiterleiten')}</DialogTitle>
       </DialogHeader>
       <Autocomplete inputValue={query} onInputChange={setQuery}>
         <TextField aria-label={t('Personen und Chats suchen')}>
