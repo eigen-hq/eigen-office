@@ -150,7 +150,8 @@ so einen Rahmen“): `input`, `textarea`, `input-group`, `date-field`, `select`'
 (`tag-group`) take their ground from `lib/field-ground.ts` – shadcn's `input` colour, a step stronger under the pointer,
 another while typed in; that alone shows the focus. In a side panel a field has no ground till the pointer or the
 caret is there, its words level with the rows' (`FIELD_IN_PANEL`); an `input-group` keeps it (a search, a chat's
-field). A field in a frame of its own: `FIELD_BARE`, never `border-0 bg-transparent` by hand. Buttons, menus, tabs and
+field). A name on „Umbenennen“ is no field to look at: the same line, only that it can be typed (`ui/title-input`; the
+user, 2026-12-31). A field in a frame of its own: `FIELD_BARE`, never `border-0 bg-transparent` by hand. Buttons, menus, tabs and
 `select`'s trigger keep shadcn's ring (keyboard only), an invalid field its red one. Re-adding one of these files with
 `npx shadcn add` brings line and ring back: take them out again.
 

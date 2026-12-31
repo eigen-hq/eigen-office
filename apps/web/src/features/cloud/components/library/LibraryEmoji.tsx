@@ -105,12 +105,13 @@ export function LibraryEmoji({
           ...(renaming === idOf(emoji) && {
             naming: {
               label: t('Name des Emoji'),
-              value: emoji.name,
-              maxLength: MAX_EMOJI_NAME,
+              // Between its colons, which stay where they are.
+              mark: [1, emoji.name.length + 1],
+              maxLength: MAX_EMOJI_NAME + 2,
               onDone: (typed: string | null) => {
                 setRenaming(null);
                 // Capitals and spaces are put right, not refused.
-                const next = emojiNameOf(typed ?? '');
+                const next = emojiNameOf((typed ?? '').replace(/^:|:$/g, ''));
                 if (next && next !== emoji.name)
                   rename.mutate(
                     { name: emoji.name, next },

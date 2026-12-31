@@ -113,7 +113,6 @@ export function MailboxTitle({ view }: { view: MailViewState }) {
         account={open}
         shown={labelOf(open)}
         onDone={() => setRenaming(null)}
-        className="w-auto max-w-full field-sizing-content"
       />
     );
   if (several)

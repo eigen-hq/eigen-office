@@ -357,18 +357,12 @@ export function TodoTitle({ area = null }: { area?: CloudArea | null }) {
       )}
       {(projectPlace || everywhere) &&
         (naming === 'rename' && project ? (
-          <ProjectNameField
-            key={project.id}
-            project={project}
-            onDone={() => setNaming(null)}
-            className="w-56 self-center"
-          />
+          <ProjectNameField key={project.id} project={project} onDone={() => setNaming(null)} />
         ) : naming === 'new' ? (
           <NewProjectField
             areaId={placeIdOf(target)}
             onMade={setProject}
             onDone={() => setNaming(null)}
-            className="w-56 self-center"
           />
         ) : (
           <DropdownMenuTrigger>

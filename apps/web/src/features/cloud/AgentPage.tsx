@@ -191,7 +191,7 @@ function AgentPane() {
       <header style={giveWay.style} className={cn(PAGE_HEADER, giveWay.className)}>
         {mark}
         <div className="flex min-w-0 flex-1">
-          {naming ?? <h1 className={MAIL_SUBJECT}>{name}</h1>}
+          <h1 className={MAIL_SUBJECT}>{naming ?? name}</h1>
         </div>
         <div className="flex shrink-0 items-center">
           {actions}

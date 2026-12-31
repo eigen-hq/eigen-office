@@ -3,7 +3,7 @@ import { Collection, GridListLoadMoreItem } from 'react-aria-components';
 import { gridSelectionProps } from '@/hooks/use-grid-selection';
 import type { MenuAction } from '@/components/action-menu';
 import { GridList } from '@/components/ui/grid-list';
-import { Input } from '@/components/ui/input';
+import { TitleInput } from '@/components/ui/title-input';
 import { usePagePicks } from '../CloudPage';
 import {
   PictureTile,
@@ -26,8 +26,8 @@ interface LibraryTile {
   /** „Umbenennen“ is on: the name is a field where it stands, as a file's. */
   naming?: {
     label: string;
-    /** What is typed over, where that is not the tile's whole name. */
-    value?: string;
+    /** What of the name is marked to be typed over (`[from, to]`), where that is not all of it. */
+    mark?: [number, number];
     maxLength: number;
     /** Done: with the new name, or `null` – it stays as it was. */
     onDone: (name: string | null) => void;
@@ -125,11 +125,7 @@ function Tile({
         <div className={TILE_CAPTION}>
           <div className={TILE_WORDS}>
             {tile.naming ? (
-              <TileNameInput
-                name={tile.naming.value ?? tile.name}
-                {...tile.naming}
-                onNamed={item.pick}
-              />
+              <TileNameInput name={tile.name} {...tile.naming} onNamed={item.pick} />
             ) : (
               <span title={tile.name} className="truncate text-sm text-foreground">
                 {tile.name}
@@ -146,6 +142,7 @@ function Tile({
 function TileNameInput({
   name,
   label,
+  mark,
   maxLength,
   onDone,
   onNamed,
@@ -160,7 +157,9 @@ function TileNameInput({
   const settled = useRef(false);
   useEffect(() => {
     ref.current?.focus();
-    ref.current?.select();
+    ref.current?.setSelectionRange(...(mark ?? [0, name.length]));
+    // Only when the field appears: the name it starts with.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
   const finish = (next: string | null) => {
     if (settled.current) return;
@@ -177,7 +176,7 @@ function TileNameInput({
     finish(next && next !== name ? next : null);
   };
   return (
-    <Input
+    <TitleInput
       ref={ref}
       value={typed}
       onChange={(event) => setTyped(event.target.value)}
@@ -195,6 +194,7 @@ function TileNameInput({
       onPointerDown={(event) => event.stopPropagation()}
       maxLength={maxLength}
       aria-label={label}
+      className="w-full text-sm text-foreground"
     />
   );
 }

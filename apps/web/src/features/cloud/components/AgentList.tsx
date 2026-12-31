@@ -166,7 +166,11 @@ function AgentRow({ agent, selection, open }: AgentItemProps) {
         </span>
         {renaming ? (
           <span {...itemFieldProps} className="flex min-w-0 flex-1">
-            <AgentTitleInput agent={agent} onDone={() => setRenaming(false)} />
+            <AgentTitleInput
+              agent={agent}
+              onDone={() => setRenaming(false)}
+              className="w-full text-sm font-medium text-foreground"
+            />
           </span>
         ) : (
           <span className="truncate text-sm font-medium text-foreground">{agent.title}</span>

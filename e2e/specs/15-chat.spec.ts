@@ -255,7 +255,7 @@ test('Messages: a message is formatted, answered with its quote, found from the 
   await emojis.getByText(':grünes-licht:').click({ button: 'right' });
   await page.getByRole('menuitem', { name: 'Umbenennen' }).click();
   const renamed = emojis.getByRole('textbox', { name: 'Name des Emoji' });
-  await expect(renamed).toHaveValue('grünes-licht');
+  await expect(renamed).toHaveValue(':grünes-licht:');
   await renamed.fill('Los gehts');
   await renamed.press('Enter');
   await expect(emojis.getByText(':los-gehts:')).toBeVisible();

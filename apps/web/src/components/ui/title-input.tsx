@@ -3,8 +3,9 @@ import { cn } from '@/lib/utils';
 import { composeRenderProps, Input as InputPrimitive } from 'react-aria-components';
 
 /**
- * A heading typed where it stands (a page's title): it reads as the heading around it – its font,
- * size and colour, no box – and is as wide as its words (the user, 2026-12-25).
+ * A name typed where it stands – a page's title, a row's or tile's on „Umbenennen“: it reads as the
+ * words around it – their font, size and colour, no box, no ground (the user, 2026-12-31: „einfach die
+ * gleiche Zeile, nur bearbeitbar“) – and is as wide as its words (the user, 2026-12-25).
  */
 function TitleInput({ className, ...props }: React.ComponentProps<typeof InputPrimitive>) {
   return (

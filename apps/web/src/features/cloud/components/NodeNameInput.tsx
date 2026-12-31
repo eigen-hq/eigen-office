@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import { cloudBaseName, cloudNameSchema, type CloudNode } from '@slider/shared';
 import { cn } from '@/lib/utils';
 import { useCloud } from '../hooks/useCloud';
-import { Input } from '@/components/ui/input';
+import { TitleInput } from '@/components/ui/title-input';
 import { said, t } from '@/lib/i18n';
 
 /**
@@ -74,7 +74,7 @@ export function NodeNameInput({
   };
 
   return (
-    <Input
+    <TitleInput
       ref={ref}
       value={name}
       onChange={(event) => setName(event.target.value)}

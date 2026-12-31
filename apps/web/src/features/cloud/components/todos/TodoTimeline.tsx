@@ -68,7 +68,7 @@ import {
 } from './timeline';
 import { Button } from '@/components/ui/button';
 import { InlineButton } from '@/components/ui/link';
-import { Input } from '@/components/ui/input';
+import { TitleInput } from '@/components/ui/title-input';
 import { InputGroup, InputGroupAddon, InputGroupInput } from '@/components/ui/input-group';
 import { ConfirmDialog } from '@/components/confirm-dialog';
 import { ActionMenu } from '@/components/action-menu';
@@ -1416,7 +1416,7 @@ function MilestoneLine({
       {lead}
       <FlagIcon className="size-3.5 shrink-0 text-muted-foreground" />
       {naming && milestone ? (
-        <Input
+        <TitleInput
           autoFocus
           value={name}
           maxLength={MAX_MILESTONE_NAME}
@@ -1430,7 +1430,7 @@ function MilestoneLine({
               setNaming(false);
             }
           }}
-          className="min-w-0 flex-1"
+          className="flex-1 text-sm font-medium text-foreground"
         />
       ) : (
         <InlineButton

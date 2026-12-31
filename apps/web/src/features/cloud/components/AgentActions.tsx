@@ -12,7 +12,7 @@ import { useAgentPicture } from '../hooks/useAgentPicture';
 import { useCloud } from '../hooks/useCloud';
 import { useAgentShare } from './AgentShare';
 import type { CloudPicks } from './CloudPage';
-import { Input } from '@/components/ui/input';
+import { TitleInput } from '@/components/ui/title-input';
 import { ConfirmDialog } from '@/components/confirm-dialog';
 import { ActionContextMenu, ActionMenu, type MenuAction } from '@/components/action-menu';
 import { PencilSimpleIcon, TrashIcon } from '@phosphor-icons/react';
@@ -126,9 +126,12 @@ export function useAgentPicks(agents: readonly CloudAgentSummary[]): {
 export function AgentTitleInput({
   agent,
   onDone,
+  className,
 }: {
   agent: Pick<CloudAgentSummary, 'id' | 'title'>;
   onDone: () => void;
+  /** In a row: its name's size and weight – in a title it has the title's. */
+  className?: string;
 }) {
   const ui = useCloud();
   const rename = useRenameCloudAgent(ui.workspace.id);
@@ -142,14 +145,14 @@ export function AgentTitleInput({
     );
   }, onDone);
   return (
-    <Input
+    <TitleInput
       {...field}
       value={title}
       onChange={(event) => setTitle(event.target.value)}
       onClick={(event) => event.stopPropagation()}
       maxLength={CLOUD_AGENT_TITLE_MAX}
       aria-label={t('Name des Agenten')}
-      className="w-full min-w-0"
+      className={className}
     />
   );
 }

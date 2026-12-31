@@ -657,12 +657,7 @@ function MailboxRow({
     <CoverRow id={account.id} textValue={label} {...menu.props} cover={cover} isOpen={isOpen}>
       <span className="flex h-8 pointer-coarse:h-9 min-w-0 flex-1 items-center gap-2 text-sm">
         {renaming ? (
-          <MailboxNameInput
-            account={account}
-            shown={label}
-            onDone={onRenamed}
-            className="mx-0 w-full max-w-80 ring-inset"
-          />
+          <MailboxNameInput account={account} shown={label} onDone={onRenamed} className="w-full" />
         ) : (
           <span className="shrink-0 truncate">{label}</span>
         )}

@@ -327,6 +327,7 @@ function KeptGroup({
                 <AgentTitleInput
                   agent={{ id: agent.id, title: kept.name }}
                   onDone={() => setRenaming(false)}
+                  className="w-full text-sm font-medium text-foreground"
                 />
               </span>
             ) : (

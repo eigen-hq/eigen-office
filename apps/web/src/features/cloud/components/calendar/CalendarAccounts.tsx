@@ -8,7 +8,7 @@ import {
 } from '@/lib/api';
 import { useRenameField } from '@/hooks/use-rename-field';
 import { ConfirmDialog } from '@/components/confirm-dialog';
-import { Input } from '@/components/ui/input';
+import { TitleInput } from '@/components/ui/title-input';
 import { TrashIcon } from '@phosphor-icons/react';
 import { useCloud } from '../../hooks/useCloud';
 import { t } from '@/lib/i18n';
@@ -83,14 +83,14 @@ export function ConnectionNameInput({
     );
   }, onDone);
   return (
-    <Input
+    <TitleInput
       {...field}
       value={name}
       onChange={(event) => setName(event.target.value)}
       maxLength={MAX_MAILBOX_LABEL}
       placeholder={account.address}
       aria-label={t('Name des Kontos')}
-      className="w-full max-w-80 min-w-0"
+      className="w-full font-semibold"
     />
   );
 }

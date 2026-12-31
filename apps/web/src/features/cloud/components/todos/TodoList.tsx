@@ -71,7 +71,7 @@ import { isTodoDraft, useNewTodo } from './useNewTodo';
 import { Button } from '@/components/ui/button';
 import { Collapsible, CollapsibleTrigger } from '@/components/ui/collapsible';
 import { TextField } from '@/components/ui/text-field';
-import { Input } from '@/components/ui/input';
+import { TitleInput } from '@/components/ui/title-input';
 import { InputGroup, InputGroupAddon, InputGroupInput } from '@/components/ui/input-group';
 import { ChoiceGroup } from '@/components/choice-group';
 import { DropdownMenu, DropdownMenuTrigger } from '@/components/ui/dropdown-menu';
@@ -1165,12 +1165,10 @@ export function NewProjectField({
   areaId,
   onMade,
   onDone,
-  className,
 }: {
   areaId: string | null;
   onMade: (projectId: string) => void;
   onDone: () => void;
-  className?: string;
 }) {
   const ui = useCloud();
   const create = useCreateProject(ui.workspace.id);
@@ -1181,7 +1179,7 @@ export function NewProjectField({
     setName('');
   };
   return (
-    <Input
+    <TitleInput
       ref={ref}
       value={name}
       maxLength={MAX_PROJECT_NAME}
@@ -1204,7 +1202,6 @@ export function NewProjectField({
           (error: Error) => ui.notify(error.message, 'danger'),
         );
       }}
-      className={className}
     />
   );
 }
@@ -1213,11 +1210,9 @@ export function NewProjectField({
 export function ProjectNameField({
   project,
   onDone,
-  className,
 }: {
   project: TodoProject;
   onDone: () => void;
-  className?: string;
 }) {
   const ui = useCloud();
   const rename = useUpdateProject(ui.workspace.id);
@@ -1237,7 +1232,7 @@ export function ProjectNameField({
     );
   };
   return (
-    <Input
+    <TitleInput
       ref={ref}
       value={name}
       maxLength={MAX_PROJECT_NAME}
@@ -1253,7 +1248,6 @@ export function ProjectNameField({
         event.preventDefault();
         stop(true);
       }}
-      className={className}
     />
   );
 }

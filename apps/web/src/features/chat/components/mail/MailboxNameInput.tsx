@@ -2,9 +2,8 @@ import { useState } from 'react';
 import { MAX_MAILBOX_LABEL, mailboxDefaultLabel, type MailAccount } from '@slider/shared';
 import { useRenameMailAccount } from '@/lib/api';
 import { useRenameField } from '@/hooks/use-rename-field';
-import { cn } from '@/lib/utils';
 import { useChat } from '../../hooks/useChat';
-import { Input } from '@/components/ui/input';
+import { TitleInput } from '@/components/ui/title-input';
 import { t } from '@/lib/i18n';
 
 /**
@@ -38,15 +37,14 @@ export function MailboxNameInput({
   }, onDone);
 
   return (
-    <Input
+    <TitleInput
       {...field}
       value={name}
       onChange={(event) => setName(event.target.value)}
       maxLength={MAX_MAILBOX_LABEL}
       placeholder={mailboxDefaultLabel(account)}
       aria-label={t('Name des Postfachs')}
-      // shadcn's input as it ships, where the name stood.
-      className={cn('w-full min-w-0', className)}
+      className={className}
     />
   );
 }
