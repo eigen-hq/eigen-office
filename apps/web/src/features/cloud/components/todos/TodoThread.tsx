@@ -7,7 +7,7 @@ import {
   type TodoPriority,
   type TodoStatus,
 } from '@slider/shared';
-import { RobotIcon, TrashIcon } from '@phosphor-icons/react';
+import { PersonSimpleTaiChiIcon, TrashIcon } from '@phosphor-icons/react';
 import { ConfirmDialog } from '@/components/confirm-dialog';
 import { PanelBody } from '@/components/panel';
 import { Button } from '@/components/ui/button';
@@ -125,7 +125,7 @@ export function TodoThread({
     ) : who ? (
       <UserAvatar author={who} size="sm" />
     ) : (
-      <RobotIcon className="size-5" />
+      <PersonSimpleTaiChiIcon className="size-5" />
     );
   /** „Du hast …“, „Anna hat …“. */
   const sentence = (who: Author | null, agent: { title: string } | null, what: string) => {

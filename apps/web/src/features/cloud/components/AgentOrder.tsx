@@ -13,7 +13,7 @@ import { keptAgents, OWN_AGENT } from '../lib/agents';
 import { AgentAvatar } from './AgentAvatar';
 import { AgentComposer } from './AgentComposer';
 import { Picker, PickItem, PickList } from './todos/TodoList';
-import { CaretDownIcon, ListPlusIcon, RobotIcon } from '@phosphor-icons/react';
+import { CaretDownIcon, ListPlusIcon, PersonSimpleTaiChiIcon } from '@phosphor-icons/react';
 import { t } from '@/lib/i18n';
 
 /*
@@ -105,7 +105,7 @@ function AgentPicker({ ordering }: { ordering: Ordering }) {
       disabled={false}
       trigger={
         <>
-          {fresh ? <RobotIcon /> : to && <AgentAvatar id={to.agentId} />}
+          {fresh ? <PersonSimpleTaiChiIcon /> : to && <AgentAvatar id={to.agentId} />}
           <span className="truncate">{name}</span>
           <CaretDownIcon data-icon="inline-end" />
         </>
@@ -134,7 +134,7 @@ function AgentPicker({ ordering }: { ordering: Ordering }) {
             </ListBoxSection>
           ))}
           <ListBoxSeparator />
-          <PickItem id={NEW_AGENT} label={t('Neuer Agent')} icon={<RobotIcon />} />
+          <PickItem id={NEW_AGENT} label={t('Neuer Agent')} icon={<PersonSimpleTaiChiIcon />} />
         </PickList>
       )}
     </Picker>

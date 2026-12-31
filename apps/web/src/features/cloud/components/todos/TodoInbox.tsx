@@ -26,7 +26,7 @@ import {
   MagnifyingGlassIcon,
   PencilSimpleIcon,
   PlusIcon,
-  RobotIcon,
+  PersonSimpleTaiChiIcon,
   TicketIcon,
   TrashIcon,
   UserIcon,
@@ -1226,7 +1226,7 @@ function BoardCard({ todo }: { todo: Todo }) {
           {todo.assignees.length > 0 ? (
             <AssigneeFaces todo={todo} />
           ) : (
-            todo.assigneeAgent && <RobotIcon className="size-4 shrink-0" />
+            todo.assigneeAgent && <PersonSimpleTaiChiIcon className="size-4 shrink-0" />
           )}
         </ItemFooter>
       </Item>
@@ -1322,7 +1322,7 @@ function TodoInboxRow({
         ) : (
           todo.assigneeAgent && (
             <>
-              <RobotIcon className="size-4 shrink-0" />
+              <PersonSimpleTaiChiIcon className="size-4 shrink-0" />
               <span className="truncate">{todo.assigneeAgent.title}</span>
             </>
           )

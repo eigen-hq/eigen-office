@@ -90,7 +90,7 @@ import {
   LayoutIcon,
   MagnifyingGlassIcon,
   PlusIcon,
-  RobotIcon,
+  PersonSimpleTaiChiIcon,
   UserIcon,
   UserMinusIcon,
   XIcon,
@@ -748,7 +748,7 @@ export function WhoPicker({
               ) : todo.assigneeAgent ? (
                 <AgentAvatar id={todo.assigneeAgent.id} />
               ) : (
-                <RobotIcon />
+                <PersonSimpleTaiChiIcon />
               )}
             </PanelMark>
           )}
@@ -807,7 +807,11 @@ export function WhoPicker({
           >
             {/* Made for one the server has. */}
             {makes && todo.number > 0 && (
-              <PickItem id={NEW_AGENT} label={t('Neuer Agent')} trailing={<RobotIcon />} />
+              <PickItem
+                id={NEW_AGENT}
+                label={t('Neuer Agent')}
+                trailing={<PersonSimpleTaiChiIcon />}
+              />
             )}
             {todo.assigneeAgent && (
               <PickItem id={NO_AGENT} label={t('Kein Agent')} icon={<XIcon />} />

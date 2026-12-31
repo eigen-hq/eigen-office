@@ -6,7 +6,7 @@ import {
   ChatCircleIcon,
   EnvelopeSimpleIcon,
   PencilSimpleIcon,
-  RobotIcon,
+  PersonSimpleTaiChiIcon,
   type Icon as PhosphorIcon,
 } from '@phosphor-icons/react';
 import { t } from '@/lib/i18n';
@@ -25,7 +25,7 @@ export const summary = (draft: Draft) =>
 export const DRAFT_KINDS = [
   { value: 'all', label: t('Alle'), icon: PencilSimpleIcon },
   { value: 'chats', label: t('Chats'), icon: ChatCircleIcon },
-  { value: 'agents', label: t('Agenten'), icon: RobotIcon },
+  { value: 'agents', label: t('Agenten'), icon: PersonSimpleTaiChiIcon },
   { value: 'mails', label: t('Mails'), icon: EnvelopeSimpleIcon },
 ] as const satisfies readonly { value: string; label: string; icon: PhosphorIcon }[];
 export type DraftKind = (typeof DRAFT_KINDS)[number]['value'];
