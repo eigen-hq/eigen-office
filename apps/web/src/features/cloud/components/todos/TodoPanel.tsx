@@ -17,7 +17,6 @@ import {
   ChatCircleIcon,
   CheckIcon,
   EnvelopeSimpleIcon,
-  HashIcon,
   ListChecksIcon,
   PencilSimpleLineIcon,
   ProhibitIcon,
@@ -252,6 +251,7 @@ function TodoDetail({
     >
       <PanelHead
         title={todo.title}
+        number={todoNumber(todo)}
         typed={
           todo.canEdit ? (
             <PanelTitleInput
@@ -525,14 +525,14 @@ function Facts({ todo, onChange }: { todo: Todo; onChange: (change: TodoChange) 
             )}
           </PanelMarked>
         )}
-        <PanelMarked label={t('Angelegt von')} mark={<PencilSimpleLineIcon className={MARK} />}>
+        <PanelMarked
+          label={t('Angelegt von')}
+          mark={<PencilSimpleLineIcon className={MARK} />}
+          wide
+        >
           <span className="truncate" title={formatDateTime(todo.createdAt)}>
             {maker} | {formatRelativeTime(todo.createdAt)}
           </span>
-        </PanelMarked>
-        {/* There from the start: the panel does not grow under the pointer as a new one is made. */}
-        <PanelMarked label={t('Nummer')} mark={<HashIcon className={MARK} />}>
-          {todo.number > 0 ? todo.number : t('Noch keine Nummer')}
         </PanelMarked>
       </PanelMarks>
     </PickerLook>

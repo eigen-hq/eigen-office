@@ -29,6 +29,7 @@ export function PanelHead({
   id,
   typed,
   mark,
+  number,
   closeLabel,
   onClose,
   children,
@@ -41,6 +42,8 @@ export function PanelHead({
   typed?: ReactNode;
   /** In front of the name: a face, 24px. */
   mark?: ReactNode;
+  /** In front of the name, quieter: what it is counted as („#12“). */
+  number?: string;
   closeLabel?: string | undefined;
   onClose: () => void;
   /** Before the ✕: a search. */
@@ -49,6 +52,11 @@ export function PanelHead({
   return (
     <header className={cn('page-head flex shrink-0 items-center gap-2 pr-3 pl-4', rowHeightClass)}>
       {mark && <span className={rowMarkClass}>{mark}</span>}
+      {number && (
+        <span className="shrink-0 text-lg font-semibold text-muted-foreground tabular-nums">
+          {number}
+        </span>
+      )}
       {/* „…“ only at its start: scrolled, the browsers leave out what it stood for. */}
       <h2
         // Another one starts at its start.
