@@ -70,6 +70,8 @@ export const mailKeys = {
   /** What a search finds (in one mailbox, or all) – under `threads`, told as the list is. */
   search: (workspaceId: string, query: string, accountId: string) =>
     ['chat', workspaceId, 'mail', 'threads', 'search', accountId, query] as const,
+  /** Every conversation read so far – over `thread`. */
+  openThreads: (workspaceId: string) => ['chat', workspaceId, 'mail', 'thread'] as const,
   thread: (workspaceId: string, threadId: string) =>
     ['chat', workspaceId, 'mail', 'thread', threadId] as const,
   /** How many mails lie in the Posteingang (or „Archiv“) – under `threads`, told as the list is. */

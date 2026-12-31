@@ -262,6 +262,8 @@ export interface MailMessage {
   outgoing: boolean;
   /** One's own: its reminder waiting („Erinnern, wenn keine Antwort kommt“), until then. */
   remindAt?: string;
+  /** Pinned atop the list by the one asking (`GET /mail/threads/:id`), as its row. */
+  pinnedAt?: string | null;
   auth: MailAuth;
   attachments: MailAttachment[];
   /**
@@ -387,8 +389,6 @@ export interface MailThreadSummary {
   reminded?: boolean;
   /** When its person pinned it („Anpinnen“, `chatPinSchema`): atop its list, the latest first. */
   pinnedAt?: string | null;
-  /** A row per mail: when its conversation as a whole was pinned („Verlauf anpinnen“). */
-  threadPinnedAt?: string | null;
 }
 
 /**
@@ -484,8 +484,6 @@ export interface MailThread {
   id: string;
   account: { id: string; address: string };
   subject: string;
-  /** Pinned atop the list by the one asking (`GET /mail/threads/:id`), as its row. */
-  pinnedAt?: string | null;
   /** Everyone on it but the mailbox itself, colleagues with their `userId`. */
   people: MailPerson[];
   spam: boolean;

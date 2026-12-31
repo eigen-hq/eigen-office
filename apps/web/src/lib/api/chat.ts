@@ -1106,22 +1106,26 @@ export function usePinChat(workspaceId: string) {
           },
       );
     } else if (kind === 'mail-message') {
-      // One mail of a conversation (a row per mail): its row alone.
+      // One mail of a conversation (a row per mail): its row alone – and the open mail's menu.
       updateMailLists(queryClient, workspaceId, (list) =>
         list.map((each) => (each.messageId === id ? { ...each, pinnedAt } : each)),
       );
-    } else {
-      updateMailLists(queryClient, workspaceId, (list) =>
-        list.map((each) =>
-          each.id === id
-            ? { ...each, pinnedAt, ...(each.messageId && { threadPinnedAt: pinnedAt }) }
-            : each,
-        ),
+      queryClient.setQueriesData<MailThread>(
+        { queryKey: mailKeys.openThreads(workspaceId) },
+        (thread) =>
+          thread?.messages.some((each) => each.id === id)
+            ? {
+                ...thread,
+                messages: thread.messages.map((each) =>
+                  each.id === id ? { ...each, pinnedAt } : each,
+                ),
+              }
+            : thread,
       );
-      // The open mail's menu says it too.
-      queryClient.setQueryData<MailThread>(
-        mailKeys.thread(workspaceId, id),
-        (thread) => thread && { ...thread, pinnedAt },
+    } else {
+      // A conversation of mails in the side bar.
+      updateMailLists(queryClient, workspaceId, (list) =>
+        list.map((each) => (each.id === id && !each.messageId ? { ...each, pinnedAt } : each)),
       );
     }
   };

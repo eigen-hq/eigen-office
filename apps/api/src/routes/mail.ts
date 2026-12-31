@@ -357,7 +357,7 @@ export function mailRoutes(deps: AppDeps) {
           'mail',
           threads.map((thread) => thread.id),
         );
-        // A row per mail: pinned itself, or its conversation as a whole.
+        // A row per mail: pinned itself (its conversation's pin is the side bar's, `mailGroupsOf`).
         const mailPins = await pinnedAtOf(
           deps.db,
           userId,
@@ -367,11 +367,7 @@ export function mailRoutes(deps: AppDeps) {
         return c.json(
           threads.map((thread) =>
             thread.messageId
-              ? {
-                  ...thread,
-                  pinnedAt: mailPins.get(thread.messageId) ?? pins.get(thread.id) ?? null,
-                  threadPinnedAt: pins.get(thread.id) ?? null,
-                }
+              ? { ...thread, pinnedAt: mailPins.get(thread.messageId) ?? null }
               : { ...thread, pinnedAt: pins.get(thread.id) ?? null },
           ),
         );
@@ -474,9 +470,20 @@ export function mailRoutes(deps: AppDeps) {
       .get('/mail/threads/:threadId', viewer, async (c) => {
         const userId = me(c);
         const thread = await getMailThread(deps, userId, c.req.param('threadId'));
-        // Pinned or not, for its menu (as its row in the list).
-        const pins = await pinnedAtOf(deps.db, userId, 'mail', [thread.id]);
-        return c.json({ ...thread, pinnedAt: pins.get(thread.id) ?? null });
+        // Which of its mails are pinned, for its menu (as their rows in the list).
+        const pins = await pinnedAtOf(
+          deps.db,
+          userId,
+          'mail-message',
+          thread.messages.map((message) => message.id),
+        );
+        return c.json({
+          ...thread,
+          messages: thread.messages.map((message) => ({
+            ...message,
+            pinnedAt: pins.get(message.id) ?? null,
+          })),
+        });
       })
       .post('/mail/threads/:threadId/read', viewer, async (c) => {
         // `?mail=`: that mail alone (a row per mail).

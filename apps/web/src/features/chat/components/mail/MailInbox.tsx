@@ -391,7 +391,7 @@ function withThreadMails(
       files: undefined,
       label: null,
       labelSet: false,
-      pinnedAt: null,
+      pinnedAt: message.pinnedAt ?? null,
       snoozedUntil: undefined,
       reminded: undefined,
       moreTo: undefined,
@@ -1443,20 +1443,10 @@ export function MailInbox({
               const actions: MenuAction[] = pending
                 ? [removal]
                 : [
-                    // That mail alone (a row per mail); the whole conversation by its own entry.
+                    // That mail alone; an answer to it comes in pinned (`pinAnswer`).
                     thread.messageId
                       ? pinAction('mail-message', thread.messageId, thread.pinnedAt)
                       : pinAction('mail', thread.id, thread.pinnedAt),
-                    ...(thread.messageId
-                      ? [
-                          {
-                            ...pinAction('mail', thread.id, thread.threadPinnedAt),
-                            label: thread.threadPinnedAt
-                              ? t('Verlauf lösen')
-                              : t('Verlauf anpinnen'),
-                          },
-                        ]
-                      : []),
                     // As a mail program: read or new again, its row bold at once.
                     unreadAction(unread, (again) =>
                       (again ? unreadAgain : read).mutate(target, { onError: fail }),

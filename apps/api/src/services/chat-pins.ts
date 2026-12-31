@@ -1,4 +1,4 @@
-import { and, eq, inArray } from 'drizzle-orm';
+import { and, desc, eq, inArray, ne } from 'drizzle-orm';
 import { notFound } from '../http/errors';
 import type { ChatPin, ChatPinKind } from '@slider/shared';
 import type { Executor } from '../db/client';
@@ -94,4 +94,29 @@ export async function pinChat(
     );
   }
   return { pinnedAt };
+}
+
+/**
+ * A mail came into a conversation: pinned too where the one it follows is – the pinned one waited
+ * for it (the user, 2026-12-31). It does while no other mail came in after it; one's own do not
+ * count. An older mail pinned stays alone.
+ */
+export async function pinAnswer(
+  deps: AppDeps,
+  userId: string,
+  { threadId, messageId }: { threadId: string; messageId: string },
+) {
+  const before = await deps.db
+    .select({ outgoing: mailMessages.outgoing, pinnedAt: chatPins.pinnedAt })
+    .from(mailMessages)
+    .leftJoin(chatPins, and(eq(chatPins.messageId, mailMessages.id), eq(chatPins.userId, userId)))
+    .where(and(eq(mailMessages.threadId, threadId), ne(mailMessages.id, messageId)))
+    .orderBy(desc(mailMessages.sentAt), desc(mailMessages.id));
+  const lastIn = before.findIndex((one) => !one.outgoing);
+  const waiting = lastIn < 0 ? before : before.slice(0, lastIn + 1);
+  if (!waiting.some((one) => one.pinnedAt)) return;
+  await deps.db
+    .insert(chatPins)
+    .values({ id: crypto.randomUUID(), userId, messageId, pinnedAt: deps.clock.now() })
+    .onConflictDoNothing();
 }

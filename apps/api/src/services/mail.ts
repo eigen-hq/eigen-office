@@ -104,6 +104,7 @@ import { senderRule } from './mail-rules';
 import { pushPlaces } from './mail-snooze';
 import { markedSignature } from '@eigen/mail-parts';
 import { passOn, postFromMail, chatLive } from './chat';
+import { pinAnswer } from './chat-pins';
 import { deleteBlobs, storageBlobs } from './blob-deletions';
 import { deleteAttachments, fileName, uploadAttachment } from './attachments';
 import {
@@ -1813,6 +1814,8 @@ export async function ingestMail(
             sql`(${mailMessages.snoozedUntil} is not null or ${mailMessages.wokeAt} is not null)`,
           ),
         );
+    if (added && arrives && !older && !outgoing)
+      await pinAnswer(deps, account.userId, { threadId, messageId: added.id });
     // New in the inbox, not on the mailbox's first read: its rules answer it, pass it on
     // (`mail-auto`) – in the background, the round goes on.
     if (added && !older && !outgoing && !spam && mail.folder === 'inbox' && account.lastSyncAt) {

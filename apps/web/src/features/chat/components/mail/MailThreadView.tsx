@@ -1559,6 +1559,7 @@ export function MailThreadView({ threadId }: { threadId: string }) {
   const snoozed: Snoozable = openedOwn
     ? { threadId, messageId: openedMail, outgoing: true }
     : { threadId, messageId: several && openedListed ? openedMail : undefined };
+  const pinnable = thread.messages.find((one) => one.id === pickedMail) ?? latestMail;
   const replyKeys = latestMail
     ? {
         // E as a mail program's „Erledigt“ (the user, 2026-12-20: inbox zero).
@@ -1582,14 +1583,12 @@ export function MailThreadView({ threadId }: { threadId: string }) {
     );
   const actions: MenuAction[] = [
     ...(latestMail ? actionsFor(latestMail) : []),
-    // Several mails: the head's actions are the opened mail's (`?mail=`, else the newest), each
-    // with one for the whole conversation (the user, 2026-12-20); pinned is the conversation.
-    several
-      ? {
-          ...pinAction('mail', thread.id, thread.pinnedAt),
-          label: thread.pinnedAt ? t('Verlauf lösen') : t('Verlauf anpinnen'),
-        }
-      : pinAction('mail', thread.id, thread.pinnedAt),
+    // Several mails: the head's actions are the opened mail's (`?mail=`, else the newest), some
+    // with one for the whole conversation (the user, 2026-12-20). Pinned is that mail alone (the
+    // user, 2026-12-31).
+    ...(pinnable && !isPendingMail(pinnable)
+      ? [pinAction('mail-message', pinnable.id, pinnable.pinnedAt)]
+      : []),
     // New again: it stays open and new, as a chat (the user, 2026-12-26), its row bold in the list.
     unreadAction(isNew, (again) =>
       (again ? unreadAgain : read).mutate(markTarget, { onError: fail }),

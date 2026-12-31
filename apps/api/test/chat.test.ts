@@ -1849,6 +1849,7 @@ describe('Chat – the workspace’s messages', () => {
       'AW: Angebot Messestand',
       'Angebot Messestand',
     ]);
+    const first = rows.find((row) => row.subject === 'Angebot Messestand');
     const [oneRow, otherRow] = rows;
     // As many rows as mails asked for: the newest mails, not the newest conversations' all.
     expect(
@@ -1875,8 +1876,58 @@ describe('Chat – the workspace’s messages', () => {
       send('POST', '/chat/pins', { kind: 'mail-message', id: oneRow?.messageId, pinned: false }),
     );
     expect(await pinnedOf(oneRow)).toBeNull();
+    // An answer comes in pinned where the mail it follows is – one's own between do not count –,
+    // not where another came in since (the user, 2026-12-31).
+    const [offerBefore] = await ctx.deps.db
+      .select()
+      .from(mailThreads)
+      .where(eq(mailThreads.id, offer.id));
+    const pinMail = (id: string | undefined, pinned: boolean) =>
+      ok(send('POST', '/chat/pins', { kind: 'mail-message', id, pinned }));
+    const answers: string[] = [];
+    const answer = async (name: string) => {
+      const sentAt = new Date(ctx.deps.clock.now().getTime() + (answers.length + 1) * 60_000);
+      const { raw } = mail('Kunde <kunde@acme.com>', 'AW: Angebot Messestand', 'Noch etwas.', [
+        `Message-ID: <${name}@acme.com>`,
+        'In-Reply-To: <k1@acme.com>',
+      ]);
+      await ingestMail(ctx.deps, accountRow as never, {
+        folder: 'inbox',
+        uid: 9300 + answers.length,
+        raw: new TextEncoder().encode(
+          new TextDecoder().decode(raw).replace(/^Date: .*$/m, `Date: ${sentAt.toUTCString()}`),
+        ),
+      });
+      const [row] = await ctx.deps.db
+        .select({ id: mailMessages.id })
+        .from(mailMessages)
+        .where(eq(mailMessages.messageId, `<${name}@acme.com>`));
+      answers.push(row!.id);
+      return row!.id;
+    };
+    const offerPins = async () =>
+      (await ok<MailThread>(send('GET', `/mail/threads/${offer.id}`))).messages
+        .filter((each) => each.pinnedAt)
+        .map((each) => each.id);
+    await pinMail(first?.messageId, true);
+    const p1 = await answer('p1');
+    expect(await offerPins()).toEqual([first?.messageId]);
+    await pinMail(first?.messageId, false);
+    await pinMail(p1, true);
+    await ctx.deps.db
+      .update(mailMessages)
+      .set({ outgoing: true })
+      .where(eq(mailMessages.id, await answer('p2')));
+    expect(await offerPins()).toEqual([p1, answers[1]]);
+    await pinMail(answers[1], false);
+    const p3 = await answer('p3');
+    expect(await offerPins()).toEqual([p1, p3]);
+    await pinMail(p3, false);
+    await answer('p4');
+    expect(await offerPins()).toEqual([p1]);
+    await ctx.deps.db.delete(mailMessages).where(inArray(mailMessages.id, answers));
+    await ctx.deps.db.update(mailThreads).set(offerBefore!).where(eq(mailThreads.id, offer.id));
     // Spam alone: the first mail leaves for a conversation of its own, which is spam.
-    const first = rows.find((row) => row.subject === 'Angebot Messestand');
     await ok(
       send('POST', `/mail/threads/${offer.id}/spam?mail=${first?.messageId}`, { spam: true }),
       204,
