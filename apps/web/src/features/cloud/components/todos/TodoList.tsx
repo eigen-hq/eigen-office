@@ -46,6 +46,7 @@ import { CLOUD_TODO_PARAM, SIDE_PANEL_PARAMS } from '@/lib/routes';
 import { useContextMenuAt } from '../../hooks/useContextMenuAt';
 import { canUseAgents } from '@/features/workspaces';
 import { Autocomplete } from 'react-aria-components';
+import { PanelMark } from '@/components/panel';
 import { SELECT_ID } from '@/components/ui/grid-list';
 import { ListBox, ListBoxItem } from '@/components/ui/list-box';
 import { cn } from '@/lib/utils';
@@ -81,8 +82,10 @@ import { areaPeople, placeIdOf } from '../../lib/areas';
 import { AvatarStack, UserAvatar } from '@/components/user-avatar';
 import { Separator } from '@/components/ui/separator';
 import {
+  CalendarBlankIcon,
   CaretRightIcon,
   FlagIcon,
+  HourglassIcon,
   LayoutIcon,
   MagnifyingGlassIcon,
   PlusIcon,
@@ -303,8 +306,7 @@ const dayFormat = new Intl.DateTimeFormat(locale, {
   month: 'short',
   year: 'numeric',
 });
-const dayWords = (day: string | null) =>
-  day ? dayFormat.format(new Date(`${day}T12:00:00`)) : t('Kein Datum');
+const dayWords = (day: string) => dayFormat.format(new Date(`${day}T12:00:00`));
 
 /**
  * What a to-do and an agent share as an item of their list (GridList), picked as a file is: its
@@ -597,8 +599,16 @@ export function StatusPicker({
       icon={!labelled}
       trigger={
         <>
-          <StatusMark status={todo.status} triage={inInbox(todo, ui.userId)} />
-          {labelled && <span>{TODO_STATUS_LABELS[todo.status]}</span>}
+          {labelled ? (
+            <>
+              <PanelMark>
+                <StatusMark status={todo.status} triage={inInbox(todo, ui.userId)} />
+              </PanelMark>
+              <span>{TODO_STATUS_LABELS[todo.status]}</span>
+            </>
+          ) : (
+            <StatusMark status={todo.status} triage={inInbox(todo, ui.userId)} />
+          )}
         </>
       }
     >
@@ -640,7 +650,9 @@ export function PriorityPicker({
       disabled={!todo.canEdit}
       trigger={
         <>
-          <PriorityMark priority={todo.priority} />
+          <PanelMark>
+            <PriorityMark priority={todo.priority} />
+          </PanelMark>
           <span>{TODO_PRIORITY_LABELS[todo.priority]}</span>
         </>
       }
@@ -713,8 +725,6 @@ export function WhoPicker({
   const area = ui.home?.areas.find((each) => each.id === todo.areaId);
   const newAgent = useNewTodoAgent(ui.workspace.id);
   const makes = canUseAgents(ui.workspace);
-  // In a panel's row its name stands before it: „Niemand“ rather than what it is, and no empty face.
-  const named = useContext(PickerLook) === 'value';
   const label = part === 'agent' ? todo.assigneeAgent?.title : assigneeNames(todo);
   const assigned = todo.assignees.map((each) => each.id);
   const candidates = peopleFor(todo, people, area, ui.home?.areas ?? [], ui.userId);
@@ -728,16 +738,21 @@ export function WhoPicker({
       className={!label ? 'text-muted-foreground' : undefined}
       trigger={
         <>
-          {part === 'agent'
-            ? todo.assigneeAgent && <AgentAvatar id={todo.assigneeAgent.id} />
-            : label && <AssigneeFaces todo={todo} />}
-          {!label && !named && (
-            <span className="flex size-5 items-center justify-center rounded-full border border-dashed border-muted-foreground text-muted-foreground">
-              <UserIcon className="size-3 shrink-0" />
-            </span>
+          {part === 'person' && label ? (
+            <AssigneeFaces todo={todo} />
+          ) : (
+            <PanelMark>
+              {part === 'person' ? (
+                <UserIcon />
+              ) : todo.assigneeAgent ? (
+                <AgentAvatar id={todo.assigneeAgent.id} />
+              ) : (
+                <RobotIcon />
+              )}
+            </PanelMark>
           )}
           <span className="truncate">
-            {label || (part === 'agent' ? t('Kein Agent') : named ? t('Niemand') : t('Zuständig'))}
+            {label || (part === 'agent' ? t('Kein Agent') : t('Niemand'))}
           </span>
         </>
       }
@@ -832,7 +847,7 @@ export function DuePicker({
       className={
         overdue ? 'text-destructive' : todo.dueOn ? 'text-foreground' : 'text-muted-foreground'
       }
-      trigger={dayWords(todo.dueOn)}
+      trigger={todo.dueOn ? dayWords(todo.dueOn) : t('Nicht fällig')}
     >
       {(close) => (
         <DueCalendar
@@ -865,7 +880,14 @@ export function StartPicker({
       }
       disabled={!todo.canEdit}
       className={todo.startOn ? 'text-foreground' : 'text-muted-foreground'}
-      trigger={dayWords(todo.startOn)}
+      trigger={
+        <>
+          <PanelMark>
+            <CalendarBlankIcon />
+          </PanelMark>
+          {todo.startOn ? dayWords(todo.startOn) : t('Kein Beginn')}
+        </>
+      }
     >
       {(close) => (
         <DueCalendar
@@ -907,6 +929,9 @@ export function MilestonePicker({
       className={todo.milestone ? 'text-foreground' : 'text-muted-foreground'}
       trigger={
         <>
+          <PanelMark>
+            <FlagIcon />
+          </PanelMark>
           <span className="truncate">{todo.milestone?.name ?? t('Kein Meilenstein')}</span>
           {todo.milestone?.dueOn && (
             <span className="shrink-0 text-xs text-muted-foreground tabular-nums">
@@ -1045,11 +1070,19 @@ export function BlockedByPicker({
       disabled={!todo.canEdit}
       className={blockers.length ? 'text-foreground' : 'text-muted-foreground'}
       trigger={
-        <span className="truncate">
-          {blockers.length === 1
-            ? `${todoNumber(blockers[0]!)} ${blockers[0]!.title}`.trim()
-            : names || t('Nichts')}
-        </span>
+        <>
+          <PanelMark>
+            <HourglassIcon />
+          </PanelMark>
+          <span className="truncate">
+            {t('Wartet auf {{value}}', {
+              value:
+                blockers.length === 1
+                  ? `${todoNumber(blockers[0]!)} ${blockers[0]!.title}`.trim()
+                  : names || t('nichts'),
+            })}
+          </span>
+        </>
       }
     >
       {(close) => (
@@ -1227,21 +1260,18 @@ export function ProjectPicker({
   const create = useCreateProject(ui.workspace.id);
   const [name, setName] = useState('');
   const label = todo.project?.name ?? NO_PROJECT;
-  const named = useContext(PickerLook) === 'value';
   return (
     <Picker
       wide
-      fluid={named}
+      fluid
       label={t('Projekt: {{label}}', { label })}
       disabled={!todo.canEdit}
-      className={named && !todo.project ? 'text-muted-foreground' : undefined}
+      className={!todo.project ? 'text-muted-foreground' : undefined}
       trigger={
         <>
-          {!named && (
-            <span className="flex size-5 shrink-0 items-center justify-center">
-              <LayoutIcon className="size-4 shrink-0" />
-            </span>
-          )}
+          <PanelMark>
+            <LayoutIcon />
+          </PanelMark>
           <span className="truncate">{label}</span>
         </>
       }
@@ -1317,9 +1347,7 @@ export function PlacePicker({
       label={t('Ort: {{value}}', { value: here ? here.name : MINE })}
       disabled={!todo.canEdit}
     >
-      <span className="flex size-5 shrink-0 items-center justify-center">
-        {here ? <AreaMark area={here} /> : <MeAvatar />}
-      </span>
+      <PanelMark>{here ? <AreaMark area={here} /> : <MeAvatar />}</PanelMark>
       <span className="truncate">{here ? here.name : MINE}</span>
     </PickerButton>
   );

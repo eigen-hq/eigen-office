@@ -159,7 +159,9 @@ thing's own name, typed there with `PanelTitleInput`, ✕ at the end), `PanelTab
 `PanelFact` (what it is | what this one has; `control` for a field, picker or switch), parts under a line that names
 them (`PanelSection`, rows `PanelRow`, words `PanelNote`), last `PanelFoot` with `PanelTool`s, deleting apart at the
 right. All on the row grid. No cards, no line under the head, no box round a value, no „…“ menu for „Löschen“ alone.
-A to-do's pickers in it: `PickerLook` `value`.
+A to-do's pickers in it: `PickerLook` `value`. Many facts at once (a to-do's; the user, 2026-12-31) stand close:
+`PanelMarks`, two `PanelMarked` to a row, each led by its mark in place of its name (`PanelMark`, level with the rows'
+marks below), what belongs together in one (start – due); empty ones say what is missing („Kein Projekt“).
 
 **The picked tab's mark glides** (the user, 2026-12-19): `tabs` looks as shadcn ships it, only its ground
 (default) and underline (line) are React Aria's `SelectionIndicator`. Re-adding `tabs` with

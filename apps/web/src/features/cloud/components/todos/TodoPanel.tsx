@@ -12,11 +12,15 @@ import {
   type TodoSource,
 } from '@slider/shared';
 import {
+  ArrowElbowLeftUpIcon,
   ArrowSquareOutIcon,
   ChatCircleIcon,
   CheckIcon,
   EnvelopeSimpleIcon,
+  HashIcon,
   ListChecksIcon,
+  PencilSimpleLineIcon,
+  ProhibitIcon,
   TicketIcon,
   TrashIcon,
   XCircleIcon,
@@ -47,9 +51,10 @@ import { ConfirmDialog } from '@/components/confirm-dialog';
 import { PanelPresence, TabSlide } from '@/components/motion';
 import {
   PanelBody,
-  PanelFact,
   PanelFoot,
   PanelHead,
+  PanelMarked,
+  PanelMarks,
   PanelSection,
   PanelTabs,
   PanelTitleInput,
@@ -370,6 +375,9 @@ function TodoDetail({
   );
 }
 
+/** A fact's mark: quieter than what it stands for. */
+const MARK = 'size-4 text-muted-foreground';
+
 const SOURCE_CLASS = cn('mr-2 flex min-w-0 items-center gap-1.5', rowHeightClass);
 
 /**
@@ -386,7 +394,7 @@ function MessageSource({
 }) {
   const chat = useChatOrNull();
   const channel = chat?.channel(source.channelId);
-  if (!chat || !channel) return <span>{t('Nachricht')}</span>;
+  if (!chat || !channel) return <span>{t('Aus einer Nachricht')}</span>;
   const beside = source.threadId
     ? `${CLOUD_THREAD_PARAM}=${encodeURIComponent(source.threadId)}`
     : `${CLOUD_TODO_PARAM}=${encodeURIComponent(todoId)}`;
@@ -396,13 +404,12 @@ function MessageSource({
       routerOptions={{ state: { message: source.messageId, todo: todoId } }}
       className={SOURCE_CLASS}
     >
-      <ChatCircleIcon className="size-4 shrink-0" />
-      {t('Nachricht')}
+      {t('Aus einer Nachricht')}
     </Link>
   );
 }
 
-/** What is set for it, a row each, and where it comes from. */
+/** What is set for it, two to a row, and where it comes from. */
 function Facts({ todo, onChange }: { todo: Todo; onChange: (change: TodoChange) => void }) {
   const ui = useCloud();
   const shown = useShownTodo();
@@ -432,84 +439,102 @@ function Facts({ todo, onChange }: { todo: Todo; onChange: (change: TodoChange) 
     : (author ?? t('Unbekannt'));
   return (
     <PickerLook value="value">
-      {parent && (
-        <PanelFact label={t('Gehört zu')} control>
-          {open(parent, `#${parent.number} ${parent.title}`)}
-        </PanelFact>
-      )}
-      <PanelFact label={t('Status')} control>
-        <StatusPicker todo={todo} onChange={onChange} labelled />
-      </PanelFact>
-      <PanelFact label={t('Priorität')} control>
-        <PriorityPicker todo={todo} onChange={onChange} />
-      </PanelFact>
-      <PanelFact label={t('Zuständig')} control>
-        <WhoPicker todo={todo} onChange={onChange} part="person" />
-      </PanelFact>
-      {agentShown && (
-        <PanelFact label={t('Agent')} control>
-          <WhoPicker todo={todo} onChange={onChange} part="agent" />
-        </PanelFact>
-      )}
-      <PanelFact label={t('Beginn')} control>
-        <StartPicker todo={todo} onChange={onChange} />
-      </PanelFact>
-      <PanelFact label={t('Fällig')} control>
-        <DuePicker todo={todo} onChange={onChange} />
-      </PanelFact>
-      <PanelFact label={t('Meilenstein')} control>
-        <MilestonePicker todo={todo} onChange={onChange} />
-      </PanelFact>
-      <PanelFact label={t('Wartet auf')} control>
-        <BlockedByPicker todo={todo} onChange={onChange} />
-      </PanelFact>
-      {waiting.length > 0 && (
-        <PanelFact label={t('Blockiert')} control>
-          {waiting.map((each) =>
-            open(each, waiting.length === 1 ? `#${each.number} ${each.title}` : `#${each.number}`),
-          )}
-        </PanelFact>
-      )}
-      <PanelFact label={t('Ort')} control>
-        <PlacePicker todo={todo} onChange={onChange} />
-      </PanelFact>
-      <PanelFact label={t('Projekt')} control>
-        <ProjectPicker todo={todo} onChange={onChange} />
-      </PanelFact>
-      <PanelFact label={t('Angelegt von')}>
-        <span title={formatDateTime(todo.createdAt)}>
-          {maker} | {formatRelativeTime(todo.createdAt)}
-        </span>
-      </PanelFact>
-      {todo.source && (
-        <PanelFact label={t('Quelle')} control>
-          {todo.source.kind === 'mail' && (
-            <Link
-              href={`${routes.cloudMail(ui.workspace.id)}/${todo.source.threadId}`}
-              className={SOURCE_CLASS}
-            >
-              <EnvelopeSimpleIcon className="size-4 shrink-0" />
-              {t('Mail')}
-            </Link>
-          )}
-          {todo.source.kind === 'message' && (
-            <MessageSource source={todo.source} todoId={todo.id} />
-          )}
-          {todo.source.kind === 'mail' && todo.source.url && (
-            <Link
-              href={todo.source.url}
-              target="_blank"
-              rel="noreferrer noopener"
-              className={SOURCE_CLASS}
-            >
-              <ArrowSquareOutIcon className="size-4 shrink-0" />
-              <span className="truncate">{todo.source.label ?? t('Öffnen')}</span>
-            </Link>
-          )}
-        </PanelFact>
-      )}
-      {/* Its row from the start: the panel does not grow under the pointer as a new one is made. */}
-      <PanelFact label={t('Nummer')}>{todoNumber(todo) || t('Noch keine')}</PanelFact>
+      <PanelMarks>
+        {parent && (
+          <PanelMarked label={t('Gehört zu')} mark={<ArrowElbowLeftUpIcon className={MARK} />} wide>
+            {open(parent, `#${parent.number} ${parent.title}`)}
+          </PanelMarked>
+        )}
+        <PanelMarked label={t('Status')}>
+          <StatusPicker todo={todo} onChange={onChange} labelled />
+        </PanelMarked>
+        <PanelMarked label={t('Priorität')}>
+          <PriorityPicker todo={todo} onChange={onChange} />
+        </PanelMarked>
+        <PanelMarked label={t('Zuständig')} wide={!agentShown}>
+          <WhoPicker todo={todo} onChange={onChange} part="person" />
+        </PanelMarked>
+        {agentShown && (
+          <PanelMarked label={t('Agent')}>
+            <WhoPicker todo={todo} onChange={onChange} part="agent" />
+          </PanelMarked>
+        )}
+        <PanelMarked label={t('Beginn und Fälligkeit')} wide>
+          <StartPicker todo={todo} onChange={onChange} />
+          <span aria-hidden className="text-muted-foreground">
+            –
+          </span>
+          <DuePicker todo={todo} onChange={onChange} />
+        </PanelMarked>
+        <PanelMarked label={t('Ort')}>
+          <PlacePicker todo={todo} onChange={onChange} />
+        </PanelMarked>
+        <PanelMarked label={t('Projekt')}>
+          <ProjectPicker todo={todo} onChange={onChange} />
+        </PanelMarked>
+        <PanelMarked label={t('Meilenstein')}>
+          <MilestonePicker todo={todo} onChange={onChange} />
+        </PanelMarked>
+        <PanelMarked label={t('Wartet auf')}>
+          <BlockedByPicker todo={todo} onChange={onChange} />
+        </PanelMarked>
+        {waiting.length > 0 && (
+          <PanelMarked label={t('Blockiert')} mark={<ProhibitIcon className={MARK} />} wide>
+            <span>{t('Blockiert')}</span>
+            {waiting.map((each) =>
+              open(
+                each,
+                waiting.length === 1 ? `#${each.number} ${each.title}` : `#${each.number}`,
+              ),
+            )}
+          </PanelMarked>
+        )}
+        {todo.source && (
+          <PanelMarked
+            label={t('Quelle')}
+            mark={
+              todo.source.kind === 'mail' ? (
+                <EnvelopeSimpleIcon className={MARK} />
+              ) : (
+                <ChatCircleIcon className={MARK} />
+              )
+            }
+            wide
+          >
+            {todo.source.kind === 'mail' && (
+              <Link
+                href={`${routes.cloudMail(ui.workspace.id)}/${todo.source.threadId}`}
+                className={SOURCE_CLASS}
+              >
+                {t('Aus einer Mail')}
+              </Link>
+            )}
+            {todo.source.kind === 'message' && (
+              <MessageSource source={todo.source} todoId={todo.id} />
+            )}
+            {todo.source.kind === 'mail' && todo.source.url && (
+              <Link
+                href={todo.source.url}
+                target="_blank"
+                rel="noreferrer noopener"
+                className={SOURCE_CLASS}
+              >
+                <ArrowSquareOutIcon className="size-4 shrink-0" />
+                <span className="truncate">{todo.source.label ?? t('Öffnen')}</span>
+              </Link>
+            )}
+          </PanelMarked>
+        )}
+        <PanelMarked label={t('Angelegt von')} mark={<PencilSimpleLineIcon className={MARK} />}>
+          <span className="truncate" title={formatDateTime(todo.createdAt)}>
+            {maker} | {formatRelativeTime(todo.createdAt)}
+          </span>
+        </PanelMarked>
+        {/* There from the start: the panel does not grow under the pointer as a new one is made. */}
+        <PanelMarked label={t('Nummer')} mark={<HashIcon className={MARK} />}>
+          {todo.number > 0 ? todo.number : t('Noch keine Nummer')}
+        </PanelMarked>
+      </PanelMarks>
     </PickerLook>
   );
 }

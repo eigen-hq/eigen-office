@@ -151,6 +151,52 @@ export function PanelFact({
   );
 }
 
+/**
+ * Many facts close together (the user, 2026-12-31: a to-do's): two to a row, each led by its mark
+ * in place of its name (`PanelMarked`).
+ */
+export function PanelMarks({ children }: { children: ReactNode }) {
+  return <div className="grid grid-cols-2 gap-x-3 gap-y-1">{children}</div>;
+}
+
+/** Where such a fact's mark stands: level with the marks of the rows below (`rowMarkClass`). */
+export function PanelMark({ children }: { children: ReactNode }) {
+  return <span className="flex w-6 shrink-0 items-center justify-center">{children}</span>;
+}
+
+/**
+ * One of them: its mark, then what this one has – `label` says under the pointer and to a reader
+ * what it is. A picker brings its mark in its button. `wide`: the whole row.
+ */
+export function PanelMarked({
+  label,
+  mark,
+  wide = false,
+  children,
+}: {
+  label: string;
+  mark?: ReactNode;
+  wide?: boolean;
+  children: ReactNode;
+}) {
+  return (
+    <div
+      role="group"
+      aria-label={label}
+      title={label}
+      className={cn(
+        'flex min-w-0 items-center gap-1.5 text-sm text-foreground',
+        rowMinHeightClass,
+        PAGE_ROW_INSET,
+        wide && 'col-span-2 flex-wrap',
+      )}
+    >
+      {mark && <PanelMark>{mark}</PanelMark>}
+      {children}
+    </div>
+  );
+}
+
 /** The line that names a part (`PanelSection`), one row high. */
 export function PanelSectionLine({ title, count }: { title: string; count?: ReactNode }) {
   return (
