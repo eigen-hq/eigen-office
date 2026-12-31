@@ -412,6 +412,9 @@ function pushWaiting(
   })().catch((error: unknown) => deps.log.warn(`Web Push for a to-do: ${String(error)}`));
 }
 
+/** What stands under what in a workspace changes one at a time. */
+const treeKey = (workspaceId: string) => `todo-tree:${workspaceId}`;
+
 export async function createTodo(
   deps: AppDeps,
   userId: string,
@@ -467,6 +470,11 @@ export async function createTodo(
     try {
       // Its files taken with it, in one go: refused, neither the to-do nor a file is left taken.
       const row = await deps.db.transaction(async (tx) => {
+        // Its to-do moved meanwhile, it may stand too deep or elsewhere: asked again, one at a time.
+        if (input.parentId) {
+          await advisoryXactLock(tx, treeKey(workspaceId));
+          await checkParent(tx, null, place, input.parentId);
+        }
         const files = input.attachments?.length
           ? await claimAttachments(tx, now, userId, workspaceId, input.attachments)
           : [];
@@ -726,7 +734,7 @@ export async function updateTodo(
       ...(replaced ? [linkKey(row)] : []),
       ...placedAnew.map(({ child }) => linkKey(child)),
       // Two at once never stand under each other (A under B, B under A).
-      ...(change.parentId ? [`todo-tree:${row.workspaceId}`] : []),
+      ...(change.parentId ? [treeKey(row.workspaceId)] : []),
     ]);
     for (const key of [...locks].sort()) await advisoryXactLock(tx, key);
     if (change.parentId) await checkParent(tx, row.id, place, change.parentId);

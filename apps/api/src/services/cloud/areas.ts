@@ -23,7 +23,8 @@ import { ApiError, badRequest, forbidden } from '../../http/errors';
 import { ownerAuthor } from '../../authors';
 import { fileBlobs } from './blobs';
 import { deleteBlobs } from '../blob-deletions';
-import { RANK, atLeast, stillMembers } from '../workspaces/roles';
+import type { Executor } from '../../db/client';
+import { RANK, atLeast, lockWorkspaceRow, stillMembers } from '../workspaces/roles';
 import {
   AREA_HEAD,
   areaNotFound,
@@ -215,7 +216,8 @@ export async function toAreaDtos(
       parentId: above?.access || (closed && above?.known) ? row.parentId : null,
       // The workspace's own is called as the workspace is (`cloudContext` reads that).
       name: (row.root && ctx.areas.get(row.id)?.row.name) || row.name,
-      description: row.description,
+      // The words of its people, who may say in them what it is about.
+      description: closed ? '' : row.description,
       color: row.color,
       visibility: row.visibility,
       root: row.root,
@@ -564,18 +566,18 @@ export async function deleteArea(deps: AppDeps, userId: string, areaId: string):
 
 /**
  * What an admin may not say of a private area they are not in (the user, 2026-12-31): name themself
- * for it while anyone is in it – or in one under it that opens with it –, nor leave it without
- * anyone, which would be the way round that.
+ * for it while anyone is in it – or in one under it that opens with it –, nor take out all who are
+ * in it now, which would be the way round that (others in their place too).
  */
 async function assertStaysTheirs(
-  deps: CloudDeps,
+  tx: Executor,
   userId: string,
   row: CloudAreaRow,
   wanted: ReadonlyMap<string, unknown>,
 ): Promise<void> {
   const [{ rows, isMember }, members] = await Promise.all([
-    areasWithPeople(deps.db, row.workspaceId),
-    deps.db
+    areasWithPeople(tx, row.workspaceId),
+    tx
       .select({ userId: workspaceMembers.userId })
       .from(workspaceMembers)
       .where(eq(workspaceMembers.workspaceId, row.workspaceId)),
@@ -592,11 +594,13 @@ async function assertStaysTheirs(
     }
     return;
   }
-  const stays = others.some((each) =>
-    seesArea(rows, row, each, (id) => (id === row.id ? wanted.has(each) : isMember(each)(id))),
+  const stays = others.some(
+    (each) =>
+      seesArea(rows, row, each, isMember(each)) &&
+      seesArea(rows, row, each, (id) => (id === row.id ? wanted.has(each) : isMember(each)(id))),
   );
   if (!stays && someoneIn(row)) {
-    throw badRequest('Mindestens eine Person muss im Bereich bleiben.');
+    throw badRequest('Mindestens eine Person von jetzt muss im Bereich bleiben.');
   }
 }
 
@@ -614,9 +618,11 @@ export async function setAreaMembers(
   if (inWorkspace.size !== wanted.size) {
     throw badRequest('In einen Bereich kommen nur Personen aus dem Workspace.');
   }
-  if (ctx.areas.get(areaId)?.known) await assertStaysTheirs(deps, userId, row, wanted);
   const now = deps.clock.now();
   const gone = await deps.db.transaction(async (tx) => {
+    // One at a time, as who is in the workspace: nobody comes in between the question and the change.
+    await lockWorkspaceRow(tx, row.workspaceId);
+    if (ctx.areas.get(areaId)?.known) await assertStaysTheirs(tx, userId, row, wanted);
     const current = await tx
       .select()
       .from(cloudAreaMembers)

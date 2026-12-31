@@ -1814,7 +1814,7 @@ export async function ingestMail(
             sql`(${mailMessages.snoozedUntil} is not null or ${mailMessages.wokeAt} is not null)`,
           ),
         );
-    if (added && arrives && !older && !outgoing)
+    if (added && arrives && !spam && !older && !outgoing)
       await pinAnswer(deps, account.userId, { threadId, messageId: added.id });
     // New in the inbox, not on the mailbox's first read: its rules answer it, pass it on
     // (`mail-auto`) – in the background, the round goes on.

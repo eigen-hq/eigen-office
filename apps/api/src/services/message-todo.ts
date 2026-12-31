@@ -1,6 +1,8 @@
 import { isOpenTodo, MAX_TODO_TITLE, messageLine, type Todo } from '@slider/shared';
 import { z } from 'zod';
+import { eq } from 'drizzle-orm';
 import { runInBackground } from '../background-work';
+import { todos } from '../db/schema';
 import type { AppDeps } from '../deps';
 import { aiLimits } from '../http/ai-limits';
 import { ApiError } from '../http/errors';
@@ -74,6 +76,8 @@ export async function todoFromMessage(
   const { message, channel } = found;
   const from: From = { userId: message.userId, agentId: message.agentId };
   const title = messageLine(message) || 'Nachricht';
+  // Sent again, the first answer lost: there, and the AI on it already.
+  const [known] = await deps.db.select({ id: todos.id }).from(todos).where(eq(todos.id, id));
   const todo = await createTodo(
     deps,
     userId,
@@ -91,6 +95,7 @@ export async function todoFromMessage(
       },
     },
   );
+  if (known) return todo;
   runInBackground(deps, () =>
     nameTodo(deps, userId, todo, found, from).catch((error: unknown) => {
       // Deleted meanwhile: nothing left to name.
@@ -143,8 +148,6 @@ async function nameTodo(
   found: InTalk,
   from: From,
 ): Promise<void> {
-  // Sent twice, or named already.
-  if (todo.title !== (messageLine(found.message) || 'Nachricht')) return;
   const { connection } = await workspaceAiConnection(deps, todo.workspaceId, 'quick');
   if (!connection || !aiLimits(deps).messageTodos.hit(userId).allowed) return;
   const answer = answerSchema.parse(

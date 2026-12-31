@@ -1427,11 +1427,26 @@ describe('To-dos', () => {
       expect((await ok<Todo>(make(wish.id, taskId), 201)).number).toBe(task.number);
       expect((await make(wish.id, crypto.randomUUID(), vera.cookie)).status).toBe(404);
       expect((await send('GET', `/todos/${taskId}`, undefined, anna.cookie)).status).toBe(404);
-      // Not in its sender's export either, who does not see it.
-      const hers = await JSZip.loadAsync(
-        await (await ctx.request('/api/me/export', { cookie: anna.cookie })).arrayBuffer(),
+      // Not in its sender's export either, who does not see it – nor once it lies in an area
+      // closed to them.
+      const hers = async () => {
+        const res = await ctx.request('/api/me/export', { cookie: anna.cookie });
+        const zip = await JSZip.loadAsync(await res.arrayBuffer());
+        return zip.file('todos.json')?.async('string');
+      };
+      expect(await hers()).not.toContain(taskId);
+      const closed = await ok<{ id: string }>(
+        send('POST', `/workspaces/${ctx.workspaceId}/cloud/areas`, {
+          name: 'Vertraulich',
+          color: 'cyan',
+          visibility: 'members',
+        }),
+        201,
       );
-      expect(await hers.file('todos.json')?.async('string')).not.toContain(taskId);
+      const inArea = crypto.randomUUID();
+      await ok<Todo>(make(wish.id, inArea), 201);
+      await ok(send('PATCH', `/todos/${inArea}`, { areaId: closed.id, title: 'Geheim' }));
+      expect(await hers()).not.toContain(inArea);
       // Declined it is dropped, not given back to who wrote the message.
       expect(await ok<Todo>(decline(taskId, {}))).toMatchObject({ status: 'canceled' });
 

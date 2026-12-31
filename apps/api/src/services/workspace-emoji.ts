@@ -122,7 +122,11 @@ export async function addWorkspaceEmoji(
   checkName(name);
   // In the workspace's folder: it goes with it.
   const key = `${blobKeys.workspacePrefix(workspaceId)}emoji/${id}.png`;
-  const [[same], [all]] = await Promise.all([
+  const [[known], [same], [all]] = await Promise.all([
+    deps.db
+      .select({ createdBy: workspaceEmoji.createdBy })
+      .from(workspaceEmoji)
+      .where(and(eq(workspaceEmoji.workspaceId, workspaceId), eq(workspaceEmoji.key, key))),
     deps.db
       .select({ key: workspaceEmoji.key })
       .from(workspaceEmoji)
@@ -132,7 +136,11 @@ export async function addWorkspaceEmoji(
       .from(workspaceEmoji)
       .where(eq(workspaceEmoji.workspaceId, workspaceId)),
   ]);
-  if (same?.key === key) return;
+  // Its picture lies there already, whatever it is called by now – another's is not drawn over.
+  if (known) {
+    if (known.createdBy !== userId) throw notFound('Dieses Emoji gibt es nicht (mehr).');
+    return;
+  }
   if (same) throw taken(name);
   if ((all?.count ?? 0) >= MAX_WORKSPACE_EMOJI)
     throw badRequest(`Mehr als ${MAX_WORKSPACE_EMOJI} eigene Emoji gehen nicht.`);
@@ -178,10 +186,13 @@ export async function renameWorkspaceEmoji(
   if (next === name) return;
   try {
     await deps.db.transaction(async (tx) => {
-      await tx
+      const renamed = await tx
         .update(workspaceEmoji)
-        .set({ name: next, former: [...row.former, name] })
-        .where(at);
+        .set({ name: next, former: [...new Set([...row.former, name])] })
+        .where(at)
+        .returning({ name: workspaceEmoji.name });
+      // Named otherwise or deleted at the same moment.
+      if (renamed.length === 0) throw notFound('Dieses Emoji gibt es nicht (mehr).');
       await claimName(tx, workspaceId, next);
       await tx
         .update(chatReactions)

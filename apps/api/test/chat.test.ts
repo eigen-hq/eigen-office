@@ -4962,6 +4962,8 @@ describe('Chat – the workspace’s messages', () => {
       ok<WorkspaceEmoji[]>(send('GET', emojiAt, undefined, cookie));
     const [annasView] = await emojiOf(anna.cookie);
     expect(annasView).toMatchObject({ name: 'grün-licht', by: 'Ben Krüger', canDelete: false });
+    // Its picture's id is in its address: nobody draws another over it.
+    expect(await addEmoji('anders', anna.cookie, undefined, greenId)).toBe(404);
     expect((await emojiOf(ben.cookie))[0]?.canDelete).toBe(true);
     const servedEmoji = await ctx.request(annasView!.url, { cookie: anna.cookie });
     expect(servedEmoji.headers.get('content-type')).toBe('image/png');

@@ -946,9 +946,11 @@ describe('Cloud – the workspace’s files', () => {
       await named(both),
       await named([both[0]!]),
       await named([]),
+      // Another in her place, to be taken out of the workspace next.
+      await named([{ userId: vera.user.id, title: null }]),
       await named([annaIn, { userId: vera.user.id, title: null }]),
       await named([annaIn]),
-    ]).toEqual([403, 403, 400, 200, 200]);
+    ]).toEqual([403, 403, 400, 400, 200, 200]);
     const [within] = await ctx.deps.db
       .insert(cloudAreas)
       .values({

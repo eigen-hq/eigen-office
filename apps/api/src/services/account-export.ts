@@ -672,12 +672,18 @@ async function buildExport(
     ),
   );
 
-  // To-dos: their own, and those they wrote in areas – not another's own made of their message.
-  const todoRows = await db
+  // To-dos: their own, and those they wrote in areas they see – not another's own made of their
+  // message, nor what became of it in an area that is closed to them.
+  const writtenTodos = await db
     .select()
     .from(todos)
     .where(or(eq(todos.ownerId, userId), and(eq(todos.createdBy, userId), isNull(todos.ownerId))))
     .orderBy(asc(todos.createdAt));
+  const todoRows: typeof writtenTodos = [];
+  for (const row of writtenTodos) {
+    const ctx = row.areaId ? await contextIn(row.workspaceId) : null;
+    if (!row.areaId || ctx?.areas.get(row.areaId)?.access) todoRows.push(row);
+  }
   const waits = todoRows.length
     ? await db
         .select()
