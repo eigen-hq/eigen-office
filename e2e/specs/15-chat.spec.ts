@@ -537,6 +537,38 @@ test('Messages: a message is formatted, answered with its quote, found from the 
   await bar.getByRole('link', { name: 'Team', exact: true }).click();
   await expect(page).toHaveURL(/\/dateien\/chat\/[^/]+$/);
 
+  // The chat's search goes to the word, not only to its message (the user, 2026-12-31): the newest one's
+  // as it is typed, the one clicked in the whole chat – marked there until the next click.
+  const lines = Array.from({ length: 40 }, (_, line) => `Zeile ${line}`);
+  await field.fill([...lines, 'Hier steht der Fundort', ...lines].join('\n'));
+  await field.press('Enter');
+  await field.fill('Danach');
+  await field.press('Enter');
+  await expect(page.locator('[data-message]').last()).toContainText('Danach');
+  const chatLog = page.getByRole('log');
+  const found = chatLog.getByText('Hier steht der Fundort');
+  // The words marked that are in sight between the head and the field.
+  const marked = () =>
+    page.evaluate(() => {
+      const list = document.querySelector('[role=log]')!.parentElement!.getBoundingClientRect();
+      const ranges = [...(CSS.highlights.get('chat-search') ?? [])] as Range[];
+      return ranges.map((range) => {
+        const { top, bottom } = range.getBoundingClientRect();
+        return `${String(range)} ${top > list.top && bottom < list.bottom - 60 ? 'in sight' : 'out of sight'}`;
+      });
+    });
+  await page.keyboard.press('ControlOrMeta+f');
+  const chatSearch = page.getByRole('searchbox', { name: 'Chat durchsuchen' });
+  await chatSearch.fill('fundort');
+  await expect(chatLog.getByText('Danach')).toHaveCount(0);
+  await expect.poll(marked).toEqual(['Fundort in sight']);
+  await found.click();
+  await expect(chatSearch).toHaveCount(0);
+  await expect(chatLog.getByText('Danach')).toHaveCount(1);
+  await expect.poll(marked).toEqual(['Fundort in sight']);
+  await found.click();
+  await expect.poll(marked).toEqual([]);
+
   // Agents are not in the side bar nor in „Team“ (the user, 2026-12-22): „Agenten“ lists
   // them, one opened stands beside the list with its chat.
   const made = await page.request.post(`/api/workspaces/${workspace!.id}/cloud/agents/own`);

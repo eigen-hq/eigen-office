@@ -1455,6 +1455,10 @@ the sizes in index.css.
 - „useCloud must be used below <CloudProvider>“ on an open page right after a file was saved (by `touch`
   alone, 2026-12-24) is Vite's swapping in the dev server, not the app: reload. Its safe area needs `viewport-fit=cover` (`index.html`): without it iOS says 0;
   with it `#root` keeps the sides clear of the camera when turned.
+- Safari paints no `::highlight` on text with `user-select: none`, and where a selectable part stands in one that is
+  not it paints that whole part (iOS 27.3 in the simulator, 2026-12-31): the chat's search marked nothing on a phone.
+  While words are marked (`MessageList`, `marked`) a message is selectable but for the finger on it (`:active`): held, iOS
+  selects nothing and the menu opens; `selectstart` cannot be prevented there, iOS does not send it.
 - A chat's field lies over its messages (the user, 2026-12-23): `MessageList foot`, sticky in the list's own
   scroller, the messages rolling on under it down to the window's foot; who writes stands under the last
   message (`after`), no line is kept free for it. In a side panel (`ThreadPanel`) `--app-foot` is 0; in the phone's sheet the room under its field.
