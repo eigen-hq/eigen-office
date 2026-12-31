@@ -10,5 +10,5 @@ export { useActiveWorkspace, useWorkspace } from './hooks/useWorkspace';
 export { useAgentAvatars } from './hooks/useAgentAvatars';
 export { canUseAgents, ROLE_LABELS } from './lib/roles';
 export { atLeast } from './lib/roles';
-export { DeleteEmoji, NewEmoji } from './components/EmojiSection';
+export { AddEmoji, DeleteEmoji, NewEmoji } from './components/EmojiSection';
 export { EMOJI_PICTURES } from './lib/emoji-pictures';

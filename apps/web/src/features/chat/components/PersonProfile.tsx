@@ -101,28 +101,26 @@ export function PersonProfile({
                 </span>
               </PanelNote>
             )}
-            <PanelSection title={t('Bereiche')}>
-              {profile.areas.length === 0 && (
-                <PanelNote>
-                  {own ? t('Du bist in keinem Bereich.') : t('In keinem Bereich, den du siehst.')}
-                </PanelNote>
-              )}
-              {profile.areas.map((area) => {
-                const channel = channelOf(area.id);
-                return (
-                  <PanelRow key={area.id} mark={<AreaMark area={area} />} more={area.title}>
-                    {channel ? (
-                      // As wide as the row leaves it: more to hit than its words.
-                      <TextLink href={ui.pathOf(channel)} className="block truncate">
-                        {area.name}
-                      </TextLink>
-                    ) : (
-                      area.name
-                    )}
-                  </PanelRow>
-                );
-              })}
-            </PanelSection>
+            {/* None to name is not „in none“: an Unterbereich open to all above is left out. */}
+            {profile.areas.length > 0 && (
+              <PanelSection title={t('Bereiche')}>
+                {profile.areas.map((area) => {
+                  const channel = channelOf(area.id);
+                  return (
+                    <PanelRow key={area.id} mark={<AreaMark area={area} />} more={area.title}>
+                      {channel ? (
+                        // As wide as the row leaves it: more to hit than its words.
+                        <TextLink href={ui.pathOf(channel)} className="block truncate">
+                          {area.name}
+                        </TextLink>
+                      ) : (
+                        area.name
+                      )}
+                    </PanelRow>
+                  );
+                })}
+              </PanelSection>
+            )}
           </>
         )}
       </PanelBody>

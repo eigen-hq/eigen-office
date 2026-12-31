@@ -175,7 +175,15 @@ function EmojiPickerActiveName() {
   );
 }
 
-function EmojiPickerFooter({ className, children, ...props }: React.ComponentProps<'div'>) {
+function EmojiPickerFooter({
+  className,
+  children,
+  note = t('Emoji wählen …'),
+  ...props
+}: React.ComponentProps<'div'> & {
+  /** What it says while no emoji is pointed or stepped to. */
+  note?: string;
+}) {
   return (
     <div
       className={cn(
@@ -196,7 +204,7 @@ function EmojiPickerFooter({ className, children, ...props }: React.ComponentPro
             </>
           ) : (
             <span className="ml-1.5 flex h-7 items-center truncate text-xs text-muted-foreground">
-              {t('Emoji wählen …')}
+              {note}
             </span>
           )
         }

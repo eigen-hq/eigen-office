@@ -21,6 +21,7 @@ import {
   users,
   workspaceInvites,
   workspaceMembers,
+  type CloudAreaRow,
   type CloudConnectionRow,
   type UserRow,
   headCovers,
@@ -29,7 +30,7 @@ import { badRequest, forbidden, notFound } from '../../http/errors';
 import { audienceShrank } from '../call-audience';
 import { keyOf } from '../mailbox-covers';
 import { maskEmail, shownEmail } from '../../authors';
-import { cloudContext, placeAreas } from '../cloud/context';
+import { areasWithPeople, cloudContext, placeAreas, seesArea } from '../cloud/context';
 import { attachmentsOf, unsentPlanFiles } from '../purge-attachments';
 import { departDecks } from './departure';
 import { atLeast, getRole, lockWorkspaceRow, RANK, requireRole } from './roles';
@@ -74,7 +75,9 @@ export async function listMembers(
 /**
  * The workspace's people as the caller may see them (the chats' „Kontakte“, a direct chat's column):
  * since when each is in it, their areas the caller sees (not the root; in the side bar's order,
- * with what they do there) and how to reach them. Colleagues (member and up, and oneself) see mail,
+ * with what they do there) and how to reach them. An Unterbereich only where it says something (the
+ * user, 2026-12-31): not to whom the area above opens it anyway („Wie darüber“, „Alle“), and a
+ * closed one only to who is in it – the workspace's admins too. Colleagues (member and up, and oneself) see mail,
  * phone and birthday; guests a masked address and neither – as `listMembers` masks. `personId`:
  * that one alone (404 when not a member).
  */
@@ -96,9 +99,21 @@ export async function workspacePeople(
     );
   if (personId && rows.length === 0)
     throw notFound('Diese Person ist nicht Mitglied des Workspace.');
+  const { rows: areaRows, isMember } = await areasWithPeople(db, workspaceId);
+  const above = (area: CloudAreaRow) => (area.parentId ? areaRows.get(area.parentId) : undefined);
+  /** In it as everyone of the area above is. */
+  const fromAbove = (area: CloudAreaRow, personId: string) => {
+    const parent = above(area);
+    return (
+      parent !== undefined &&
+      area.visibility !== 'members' &&
+      seesArea(areaRows, parent, personId, isMember(personId))
+    );
+  };
   // In the side bar's order.
   const seen = placeAreas(ctx)
-    .filter((area) => !area.row.root)
+    .filter(({ row }) => !row.root)
+    .filter(({ row }) => !above(row) || seesArea(areaRows, row, userId, isMember(userId)))
     .sort((a, b) => a.row.position - b.row.position || a.row.name.localeCompare(b.row.name, 'de'));
   const memberships =
     seen.length === 0 || rows.length === 0
@@ -141,7 +156,7 @@ export async function workspacePeople(
         role: member.role,
         joinedAt: member.createdAt.toISOString(),
         areas: seen
-          .filter((area) => theirs?.has(area.row.id))
+          .filter(({ row }) => theirs?.has(row.id) && !fromAbove(row, user.id))
           .map((area) => ({
             id: area.row.id,
             name: area.row.name,

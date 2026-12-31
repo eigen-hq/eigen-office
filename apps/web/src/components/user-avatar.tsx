@@ -1,5 +1,5 @@
 import type { Author } from '@slider/shared';
-import type { ReactNode } from 'react';
+import type { ComponentProps, ReactNode } from 'react';
 import { authorPicture } from '@/lib/author-picture';
 import { usePersonPicture } from '@/lib/people-pictures';
 import {
@@ -17,7 +17,8 @@ import { SQUARE_AVATAR } from '@/lib/avatar-shape';
 /** shadcn's three avatar sizes. */
 export type AvatarSize = 'sm' | 'default' | 'lg';
 
-interface AvatarProps {
+/** What else an avatar takes goes to its box: a tooltip's trigger hands it its ref and listeners. */
+interface AvatarProps extends Omit<ComponentProps<'div'>, 'children'> {
   /** With its `id`, a person's own picture shows (Konto › Profil) where they chose one. */
   author: Pick<Author, 'name' | 'color' | 'type'> & { id?: string };
   size?: AvatarSize;
@@ -53,6 +54,7 @@ export function UserAvatar({
   picture,
   children,
   className,
+  ...props
 }: AvatarProps) {
   const own = usePersonPicture(author.type === 'owner' ? author.id : undefined);
   const src = picture ?? own ?? authorPicture(author);
@@ -62,6 +64,7 @@ export function UserAvatar({
       // Square with round corners, as every mark (`SQUARE_AVATAR`; the user, 2026-12-19).
       className={cn('inline-flex', SQUARE_AVATAR, className)}
       title={nativeTitle ? author.name : undefined}
+      {...props}
     >
       {author.type === 'ai' ? (
         <AvatarFallback>
@@ -113,31 +116,37 @@ export function AvatarStack({
   const shown = authors.length === max + 1 ? authors.length : max;
   const visible = authors.slice(0, shown);
   const hidden = authors.slice(shown);
+  const rest = hidden.map((a) => a.name).join(', ');
+  const named = (name: string) => (interactive ? { role: 'img', 'aria-label': name } : {});
   if (authors.length === 0) return null;
 
   return (
     <AvatarGroup
       className={cn('items-center', className)}
-      role="img"
+      // Each with its own name: a group. As one picture what is in it would not be read out.
+      role={interactive ? 'group' : 'img'}
       aria-label={authors.map((a) => a.name).join(', ')}
     >
       {visible.map((author) => (
         <StackItem key={author.id} label={author.name} interactive={interactive}>
-          <UserAvatar author={author} size={size} nativeTitle={!interactive} />
+          <UserAvatar
+            author={author}
+            size={size}
+            nativeTitle={!interactive}
+            {...named(author.name)}
+          />
         </StackItem>
       ))}
       {hidden.length > 0 && (
-        <StackItem label={hidden.map((a) => a.name).join(', ')} interactive={interactive}>
-          <AvatarOverflow count={hidden.length} />
+        <StackItem label={rest} interactive={interactive}>
+          {/* The "+n" chip: shadcn's avatar group count. */}
+          <AvatarGroupCount className="rounded-[25%]" {...named(rest)}>
+            +{hidden.length}
+          </AvatarGroupCount>
         </StackItem>
       )}
     </AvatarGroup>
   );
-}
-
-/** The "+n" chip at the end of an avatar row (n people not shown): shadcn's avatar group count. */
-function AvatarOverflow({ count }: { count: number }) {
-  return <AvatarGroupCount className="rounded-[25%]">+{count}</AvatarGroupCount>;
 }
 
 /** Interactive: the name in a tooltip over each avatar (the "+n" chip lists the rest). */

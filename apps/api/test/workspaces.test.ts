@@ -249,6 +249,49 @@ describe('members', () => {
       email: 'mia@firma.de',
       areas: [{ id: 'area-open' }],
     });
+    // An Unterbereich everyone above is in anyway says nothing of one; one of its own people only
+    // to who is in it, the admins too.
+    const under = (
+      id: string,
+      visibility: 'parent' | 'workspace' | 'members',
+      parentId: string,
+    ) => ({
+      id,
+      workspaceId: ctx.workspaceId,
+      name: id,
+      color: 'green' as const,
+      visibility,
+      parentId,
+      position: 2,
+    });
+    await ctx.deps.db
+      .insert(cloudAreas)
+      .values([
+        under('sub-as-above', 'parent', 'area-open'),
+        under('sub-all', 'workspace', 'area-open'),
+        under('sub-more', 'parent', 'area-closed'),
+        under('sub-closed', 'members', 'area-open'),
+      ]);
+    await ctx.deps.db.insert(cloudAreaMembers).values([
+      ...['sub-as-above', 'sub-all', 'sub-more', 'sub-closed'].map((areaId) => ({
+        areaId,
+        userId: memberA.user.id,
+      })),
+      { areaId: 'sub-more', userId: colleague.user.id },
+    ]);
+    const areaIds = async (cookie: string, of?: string) => {
+      const seen = await profile(cookie, of);
+      return typeof seen === 'object' && seen.areas.map((area) => area.id);
+    };
+    expect(await areaIds(memberA.cookie)).toEqual(['area-open', 'area-closed', 'sub-closed']);
+    expect(await areaIds(boss.cookie)).toEqual(['area-open', 'area-closed']);
+    expect(await areaIds(colleague.cookie)).toEqual(['area-open']);
+    // Named for it without being in the area above: that is told.
+    expect(await areaIds(memberA.cookie, colleague.user.id)).toEqual(['sub-more']);
+    await ctx.deps.db
+      .insert(cloudAreaMembers)
+      .values({ areaId: 'sub-closed', userId: boss.user.id });
+    expect(await areaIds(boss.cookie)).toEqual(['area-open', 'area-closed', 'sub-closed']);
     // A guest sees the masked address as in the members' list, nothing else to reach them by.
     const seenByGuest = await profile(guest.cookie);
     expect(seenByGuest).toMatchObject({ email: 'm…a@firma.de', phone: null, birthday: null });

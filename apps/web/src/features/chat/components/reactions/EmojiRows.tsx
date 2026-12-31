@@ -6,8 +6,10 @@ import {
   EmojiPickerRows,
   EmojiPickerSearch,
 } from '@/components/ui/emoji-picker';
+import { AddEmoji } from '@/features/workspaces';
 import { rowSizes } from '@/lib/page-row';
 import { t } from '@/lib/i18n';
+import { useChat } from '../../hooks/useChat';
 import { AddOwnEmoji } from './AddOwnEmoji';
 import { useEmojiData } from './emoji-data';
 
@@ -30,6 +32,9 @@ export default function EmojiRows({
   onClose: () => void;
 }) {
   const { key, resolve } = useEmojiData({ own, parted: false });
+  const { workspace, notify } = useChat();
+  // „+“: the rows are the place to drop a picture for a new one (the user, 2026-12-31).
+  const [adding, setAdding] = useState(false);
   const rowsRef = useRef<HTMLDivElement>(null);
   const [columns, setColumns] = useState(1);
   useLayoutEffect(() => {
@@ -44,35 +49,50 @@ export default function EmojiRows({
     const watch = new ResizeObserver(measure);
     watch.observe(rows);
     return () => watch.disconnect();
-  }, [key]);
+  }, [key, adding]);
   return (
     <EmojiPicker
-      key={key}
+      // One added makes the picker anew (`key`), not the place it is added in: its name's field, still at it.
+      key={adding ? 'adding' : key}
       columns={columns}
       resolveEmojiData={resolve}
       onEmojiSelect={({ emoji }) => onPick(emoji)}
       className="w-full rounded-none bg-background"
+      // From the tools' row, too: React's events come from there through the portal.
+      onKeyDown={(event) => {
+        if (event.key !== 'Escape') return;
+        event.preventDefault();
+        event.stopPropagation();
+        if (adding) setAdding(false);
+        else onClose();
+      }}
     >
-      <EmojiPickerRows ref={rowsRef} />
+      {adding ? (
+        <div className="min-h-0 flex-1 pb-1">
+          <AddEmoji workspaceId={workspace.id} onClose={() => setAdding(false)} onNotify={notify} />
+        </div>
+      ) : (
+        <EmojiPickerRows ref={rowsRef} />
+      )}
       {tools &&
         createPortal(
           <>
-            <EmojiPickerSearch
-              autoFocus
-              // Not the message's form's: ↵ with nothing found would send it.
-              form=""
-              aria-label={t('Emoji suchen')}
-              placeholder={t('Emoji suchen …')}
-              className="h-full min-w-0 flex-1 border-b-0 px-1.5"
-              onKeyDown={(event) => {
-                if (event.key !== 'Escape') return;
-                event.preventDefault();
-                event.stopPropagation();
-                onClose();
-              }}
-            />
+            {adding ? (
+              <span className="min-w-0 flex-1 truncate px-1.5 text-sm text-muted-foreground">
+                {t('Eigenes Emoji hinzufügen')}
+              </span>
+            ) : (
+              <EmojiPickerSearch
+                autoFocus
+                // Not the message's form's: ↵ with nothing found would send it.
+                form=""
+                aria-label={t('Emoji suchen')}
+                placeholder={t('Emoji suchen …')}
+                className="h-full min-w-0 flex-1 border-b-0 px-1.5"
+              />
+            )}
             <EmojiPickerActiveName />
-            {own && <AddOwnEmoji onLeave={onClose} />}
+            {own && <AddOwnEmoji adding={adding} onChange={setAdding} />}
           </>,
           tools,
         )}
