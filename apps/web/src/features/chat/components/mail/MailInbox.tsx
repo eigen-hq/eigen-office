@@ -1401,7 +1401,19 @@ export function MailInbox({
               // Out of the inbox (inbox zero): the conversation by its entry.
               // Lying elsewhere (`withThreadMails`): not this folder's to tick off or put off.
               const target = targetOf(thread);
-              const moves = (isMirror(key) ? NO_MOVES : archiving).actions(target, folder);
+              // Ticked off (inbox zero, the user, 2026-12-20): to the archive; open, the
+              // next mail opens in its place.
+              const tickOff = () => {
+                // The whole conversation goes: open, any of its rows – the next opens.
+                const then = thread.id === view.threadId ? goOn() : undefined;
+                archiving.run(target, folder);
+                then?.();
+              };
+              const moves = (isMirror(key) ? NO_MOVES : archiving)
+                .actions(target, folder)
+                .map((action) =>
+                  action.label === t('Erledigt') ? { ...action, onSelect: tickOff } : action,
+                );
               // „Später“: until a time back in the Posteingang; open, the next mail opens.
               const later = (isMirror(key) ? NO_MOVES : snoozing).actions(
                 { ...target, outgoing: thread.outgoing, until: thread.snoozedUntil },
@@ -1447,8 +1459,8 @@ export function MailInbox({
                     unreadAction(unread, (again) =>
                       (again ? unreadAgain : read).mutate(target, { onError: fail }),
                     ),
-                    // „Erledigt“ has its tick in the row, so not again here (the user, 2026-12-20).
-                    ...moves.filter((action) => folder !== INBOX || action.label !== t('Erledigt')),
+                    // „Erledigt“ too, though its tick stands in the row (the user, 2026-12-31).
+                    ...moves,
                     ...later,
                     ...spamOrNot,
                     ...(thread.messageId && !thread.spam
@@ -1550,14 +1562,6 @@ export function MailInbox({
                   </span>
                 </>
               );
-              // Ticked off (inbox zero, the user, 2026-12-20): to the archive; open, the
-              // next mail opens in its place.
-              const tickOff = () => {
-                // The whole conversation goes: open, any of its rows – the next opens.
-                const then = thread.id === view.threadId ? goOn() : undefined;
-                archiving.run(target, folder);
-                then?.();
-              };
               const tick = folder === INBOX && !isMirror(key) && (
                 <Button
                   variant="ghost"
@@ -1590,14 +1594,7 @@ export function MailInbox({
                           .filter((action) => action.label === t('Kein Spam'))
                           .map((action) => swipeOf(action, 'green'))
                       : [
-                          ...moves.map((action) =>
-                            swipeOf(
-                              action.label === t('Erledigt')
-                                ? { ...action, onSelect: tickOff }
-                                : action,
-                              'green',
-                            ),
-                          ),
+                          ...moves.map((action) => swipeOf(action, 'green')),
                           // One's own is not put off, only reminded of: by its menu.
                           ...(thread.outgoing ? [] : later).map((action) =>
                             swipeOf(action, action.submenu ? 'blue' : 'green'),
