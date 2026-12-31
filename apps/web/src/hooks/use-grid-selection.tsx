@@ -90,7 +90,13 @@ export function useGridSelection(
     (id: string, all: readonly string[], apart: (id: string) => boolean) =>
       setPicked((was) => {
         const start = (was as { anchorKey?: string | null }).anchorKey ?? [...was][0];
-        if (start === undefined || apart(start) === apart(id)) return was;
+        if (start === undefined) return was;
+        if (apart(start) === apart(id)) {
+          // What a range picked in the other list goes: React Aria knows this one alone.
+          const here = [...was].filter((each) => apart(each) === apart(id));
+          if (here.length === was.size) return was;
+          return ariaSet ? new ariaSet(here, start, id) : new Set(here);
+        }
         const [from, to] = [all.indexOf(start), all.indexOf(id)];
         if (from < 0 || to < 0) return was;
         const range = all.slice(Math.min(from, to), Math.max(from, to) + 1);

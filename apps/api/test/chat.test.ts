@@ -1945,6 +1945,18 @@ describe('Chat – the workspace’s messages', () => {
       .where(eq(mailThreads.id, offer.id));
     const pinMail = (id: string | undefined, pinned: boolean) =>
       ok(send('POST', '/chat/pins', { kind: 'mail-message', id, pinned }));
+    // Older than the newest ones listed, a pinned one is there all the same.
+    await pinMail(otherRow?.messageId, true);
+    const newestAnd = await ok<MailThreadSummary[]>(
+      send('GET', `/workspaces/${ctx.workspaceId}/mail/threads?rows=mail&folder=inbox&limit=1`),
+    );
+    expect(newestAnd.map((row) => [row.messageId === otherRow?.messageId, !!row.pinnedAt])).toEqual(
+      [
+        [false, false],
+        [true, true],
+      ],
+    );
+    await pinMail(otherRow?.messageId, false);
     const answers: string[] = [];
     const answer = async (name: string) => {
       const sentAt = new Date(ctx.deps.clock.now().getTime() + (answers.length + 1) * 60_000);

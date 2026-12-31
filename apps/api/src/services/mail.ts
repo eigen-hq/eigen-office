@@ -52,6 +52,7 @@ import type {
 } from '@slider/shared';
 import {
   calendars,
+  chatPins,
   mailAccounts,
   mailMessages,
   mailThreads,
@@ -2306,6 +2307,18 @@ export async function listMailThreads(
           .limit(limit)
       : null;
   if (pickedMails?.length === 0) return [];
+  // The pinned ones of the folder, however old: they stand on top of it.
+  if (pickedMails?.length === limit) {
+    const pinned = await deps.db
+      .select({ id: mailMessages.id, threadId: mailMessages.threadId })
+      .from(chatPins)
+      .innerJoin(mailMessages, eq(mailMessages.id, chatPins.messageId))
+      .innerJoin(mailThreads, eq(mailThreads.id, mailMessages.threadId))
+      .innerJoin(mailAccounts, eq(mailAccounts.id, mailThreads.accountId))
+      .where(and(eq(chatPins.userId, userId), mine, mailLies));
+    const listed = new Set(pickedMails.map((one) => one.id));
+    pickedMails.push(...pinned.filter((one) => !listed.has(one.id)));
+  }
   const pickedThreads = pickedMails && [
     ...new Set(pickedMails.flatMap((one) => (one.threadId ? [one.threadId] : []))),
   ];

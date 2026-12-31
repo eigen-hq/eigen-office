@@ -418,13 +418,10 @@ function withThreadMails(
       reminded: undefined,
       moreTo: undefined,
     }));
-  // Each where its time puts it among the list's rows (the user, 2026-12-20); pinned stay on top.
-  const pinned = list.filter((each) => each.pinnedAt);
+  // Each where its time puts it among the list's rows (the user, 2026-12-20); pinned stay on top,
+  // in the order the page shows them (⇧ picks by it).
   return {
-    rows: [
-      ...pinned,
-      ...byDateOf([...list.filter((each) => !each.pinnedAt), ...others], oldestFirst),
-    ],
+    rows: pinnedFirst(byDateOf([...list, ...others], oldestFirst)),
     // Lying elsewhere: shown, not this folder's to tick off or put off.
     mirrors: new Set(others.map(rowKey)),
   };
