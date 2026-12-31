@@ -689,7 +689,7 @@ const MORE_TOOLS: McpTool[] = [
       parent: {
         type: 'string',
         description:
-          'Makes it a sub-task of this to-do (id or number), itself no sub-task: it stands in its place and has its person, priority, dates, project and milestone unless you say otherwise – and follows them as they change.',
+          'Makes it a sub-task of this to-do (id or number), which may be a sub-task itself – four levels in all, as epic, story, task, sub-task: it stands in its place and has its person, priority, dates, project and milestone unless you say otherwise – and follows them as they change.',
       },
     },
     ['title'],
@@ -717,7 +717,7 @@ const MORE_TOOLS: McpTool[] = [
       parent: {
         type: ['string', 'null'],
         description:
-          'The to-do it is a sub-task of (id or number) – one of the same place, itself no sub-task; null: none.',
+          'The to-do it is a sub-task of (id or number) – one of the same place, not one under it, four levels in all (epic, story, task, sub-task); null: none.',
       },
       inbox: {
         type: 'string',

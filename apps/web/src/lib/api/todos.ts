@@ -99,13 +99,21 @@ function following(child: Todo, was: Todo, now: Todo): Todo {
 }
 type Followed = 'assignees' | 'priority' | 'startOn' | 'dueOn' | 'project' | 'milestone';
 
-/** A list with a to-do as it is now, its sub-tasks gone along. */
+/** A list with a to-do as it is now, all under it gone along. */
 function withChanged(list: Todo[], now: Todo): Todo[] {
   const was = list.find((each) => each.id === now.id);
   if (!was) return list;
-  return list.map((each) =>
-    each.id === now.id ? now : each.parentId === now.id ? following(each, was, now) : each,
-  );
+  const changed = new Map([[now.id, now]]);
+  const goAlong = (before: Todo, after: Todo) => {
+    for (const child of list) {
+      if (child.parentId !== before.id || changed.has(child.id)) continue;
+      const next = following(child, before, after);
+      changed.set(child.id, next);
+      goAlong(child, next);
+    }
+  };
+  goAlong(was, now);
+  return list.map((each) => changed.get(each.id) ?? each);
 }
 
 const settle = (queryClient: QueryClient, workspaceId: string) => () => {

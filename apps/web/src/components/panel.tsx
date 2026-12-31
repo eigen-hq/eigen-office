@@ -152,15 +152,7 @@ export function PanelFact({
 }
 
 /** The line that names a part (`PanelSection`), one row high. */
-export function PanelSectionLine({
-  title,
-  count,
-  end,
-}: {
-  title: string;
-  count?: ReactNode;
-  end?: ReactNode;
-}) {
+export function PanelSectionLine({ title, count }: { title: string; count?: ReactNode }) {
   return (
     <div className={cn('flex items-center gap-2', rowHeightClass, PAGE_ROW_INSET)}>
       <Separator className="flex-1" />
@@ -169,7 +161,6 @@ export function PanelSectionLine({
         {count !== undefined && <span className="ml-2 font-mono tabular-nums">{count}</span>}
       </h3>
       <Separator className="flex-1" />
-      {end}
     </div>
   );
 }
@@ -178,18 +169,15 @@ export function PanelSectionLine({
 export function PanelSection({
   title,
   count,
-  end,
   children,
 }: {
   title: string;
   count?: ReactNode;
-  /** At the line's end: its „+“. */
-  end?: ReactNode;
   children?: ReactNode;
 }) {
   return (
     <section aria-label={title} className={pageRowsClass}>
-      <PanelSectionLine title={title} count={count} end={end} />
+      <PanelSectionLine title={title} count={count} />
       {children}
     </section>
   );

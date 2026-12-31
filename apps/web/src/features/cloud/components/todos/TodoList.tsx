@@ -292,56 +292,6 @@ export function Group({
   );
 }
 
-/**
- * A sub-task typed where it goes: Enter puts it in and stays for the next one; Esc, or leaving it
- * empty, closes it.
- */
-export function NewTodoRow({
-  placeholder,
-  onAdd,
-  onClose,
-}: {
-  placeholder: string;
-  onAdd: (title: string) => void;
-  onClose: () => void;
-}) {
-  const [title, setTitle] = useState('');
-  // Under the list, not in it: a field among the items would lose its keys to the list.
-  return (
-    <div>
-      <InputGroup>
-        <InputGroupAddon>
-          <PlusIcon />
-        </InputGroupAddon>
-        <InputGroupInput
-          autoFocus
-          value={title}
-          maxLength={300}
-          placeholder={placeholder}
-          aria-label={t('Neue Aufgabe')}
-          onChange={(event) => setTitle(event.target.value)}
-          onKeyDown={(event) => {
-            if (event.key === 'Escape') {
-              event.preventDefault();
-              // It alone: not the panel it may stand in.
-              event.stopPropagation();
-              onClose();
-            }
-            if (event.key !== 'Enter' || event.nativeEvent.isComposing) return;
-            const text = title.trim();
-            if (!text) return;
-            setTitle('');
-            onAdd(text);
-          }}
-          onBlur={() => {
-            if (!title.trim()) onClose();
-          }}
-        />
-      </InputGroup>
-    </div>
-  );
-}
-
 const dueFormat = new Intl.DateTimeFormat(locale, { day: 'numeric', month: 'short' });
 export const today = () => new Date().toLocaleDateString('sv-SE');
 export const dueLabel = (dueOn: string) => dueFormat.format(new Date(`${dueOn}T12:00:00`));

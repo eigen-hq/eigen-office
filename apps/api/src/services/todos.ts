@@ -5,6 +5,7 @@ import {
   followsParent,
   isOpenTodo,
   LEGACY_DEFAULT_PROJECT_NAME,
+  MAX_TODO_LEVELS,
   saysSame,
   staysWithOthers,
   TAKEN_IN,
@@ -646,7 +647,6 @@ export async function updateTodo(
   else if (replaced && change.milestoneId === undefined) milestoneId = null;
   // Moved elsewhere it leaves the one above it (sub-tasks stand where theirs does).
   const parentId = change.parentId !== undefined ? change.parentId : moved ? null : row.parentId;
-  if (change.parentId) await checkParent(deps.db, row.id, place, change.parentId);
   const status = change.status ?? row.status;
   const triage = change.triage ?? row.triage;
   const now = deps.clock.now();
@@ -673,7 +673,7 @@ export async function updateTodo(
   if (moved) note('area', row.areaId, place.areaId);
   else note('project', row.projectId, place.projectId);
   note('parent', row.parentId, parentId);
-  // Its sub-tasks go along in what they leave to it.
+  // Its sub-tasks go along in what they leave to it, theirs in what they leave to them.
   const after = {
     ...place,
     milestoneId,
@@ -684,8 +684,12 @@ export async function updateTodo(
     dueOn: change.dueOn !== undefined ? change.dueOn : row.dueOn,
   };
   const below: { child: TodoRow; set: Followed }[] = [];
-  for (const child of await deps.db.select().from(todos).where(eq(todos.parentId, row.id))) {
-    const set = followed(child, row, after);
+  const above = new Map([[row.id, { was: row, now: after }]]);
+  for (const child of await todosUnder(deps.db, row.id)) {
+    const its = above.get(child.parentId!);
+    // The one over it stays as it was.
+    if (!its) continue;
+    const set = followed(child, its.was, its.now);
     // Where one doing it (or its agent) would not see it: they do it no longer.
     if (moved && set.assigneeIds === undefined) {
       const still = await seeing(child.assigneeIds);
@@ -696,6 +700,7 @@ export async function updateTodo(
         set.assigneeAgentId = null;
     if (Object.keys(set).length === 0) continue;
     below.push({ child, set });
+    above.set(child.id, { was: child, now: { ...child, ...set } });
     if (set.priority !== undefined)
       note('priority', String(child.priority), String(set.priority), child.id);
     if (set.assigneeIds !== undefined) noteAssignees(child.assigneeIds, set.assigneeIds, child.id);
@@ -720,8 +725,11 @@ export async function updateTodo(
       ...(change.blockedBy !== undefined || replaced ? [linkKey(place)] : []),
       ...(replaced ? [linkKey(row)] : []),
       ...placedAnew.map(({ child }) => linkKey(child)),
+      // Two at once never stand under each other (A under B, B under A).
+      ...(change.parentId ? [`todo-tree:${row.workspaceId}`] : []),
     ]);
     for (const key of [...locks].sort()) await advisoryXactLock(tx, key);
+    if (change.parentId) await checkParent(tx, row.id, place, change.parentId);
     if (change.blockedBy !== undefined) await checkBlockers(tx, row, place, change.blockedBy);
     // The new files taken with it: refused, none is left taken by no to-do.
     let files = row.attachments;
@@ -779,8 +787,9 @@ export async function updateTodo(
         .where(eq(todos.id, child.id));
     // Taken in (or declined), its sub-tasks go with it: none stays behind in the „Eingang“, those
     // open planned or dropped as it is.
+    const under = row.triage !== triage ? (await todosUnder(tx, row.id)).map(({ id }) => id) : [];
     if (row.triage && !triage) {
-      const waiting = and(eq(todos.parentId, row.id), eq(todos.triage, true));
+      const waiting = and(inArray(todos.id, under), eq(todos.triage, true));
       if (status === 'backlog' || status === 'canceled')
         await tx
           .update(todos)
@@ -795,7 +804,7 @@ export async function updateTodo(
         .set({ triage: true, status: 'todo', completedAt: null, updatedAt: now })
         .where(
           and(
-            eq(todos.parentId, row.id),
+            inArray(todos.id, under),
             eq(todos.status, 'canceled'),
             eq(todos.completedAt, row.completedAt),
           ),
@@ -894,10 +903,7 @@ export async function declineTodo(
       .returning();
     if (!one) return null;
     // Its sub-tasks wait where it does; one the others do too stays theirs.
-    const below = await tx
-      .select({ id: todos.id, assigneeIds: todos.assigneeIds })
-      .from(todos)
-      .where(and(eq(todos.parentId, row.id), eq(todos.triage, true)));
+    const below = (await todosUnder(tx, row.id)).filter((each) => each.triage);
     for (const child of below) {
       const left = writer ? [] : without(child.assigneeIds);
       await tx
@@ -925,9 +931,21 @@ export async function declineTodo(
   return returned!;
 }
 
+/** All that stands under a to-do, however deep: its sub-tasks, then theirs – each after its own. */
+async function todosUnder(db: Executor, todoId: string): Promise<TodoRow[]> {
+  const found = new Map<string, TodoRow>();
+  for (let level = [todoId]; level.length > 0;) {
+    const next = await db.select().from(todos).where(inArray(todos.parentId, level));
+    const fresh = next.filter((each) => each.id !== todoId && !found.has(each.id));
+    for (const each of fresh) found.set(each.id, each);
+    level = fresh.map((each) => each.id);
+  }
+  return [...found.values()];
+}
+
 /**
- * That the one above is a to-do of its very area (or the same owner's), not itself, and none's
- * sub-task – one level deep; nor is the one becoming a sub-task one with sub-tasks of its own.
+ * That the one above is a to-do of its very area (or the same owner's), neither itself nor one
+ * under it, and that with what stands under it none is deeper than `MAX_TODO_LEVELS`.
  */
 async function checkParent(
   db: Executor,
@@ -943,15 +961,22 @@ async function checkParent(
     (!place.areaId && parent.ownerId !== place.ownerId)
   )
     throw badRequest('Eine Unteraufgabe steht dort, wo ihre Aufgabe steht.');
-  if (parent.parentId) throw badRequest('Eine Unteraufgabe hat keine eigenen Unteraufgaben.');
-  if (todoId) {
-    const [child] = await db
-      .select({ id: todos.id })
+  const under = todoId ? await todosUnder(db, todoId) : [];
+  if (under.some((each) => each.id === parentId))
+    throw badRequest('Eine Aufgabe steht nicht unter ihrer eigenen Unteraufgabe.');
+  // The levels down to it, then those it brings.
+  let levels = 2;
+  for (let over = parent.parentId; over && levels <= MAX_TODO_LEVELS; levels++) {
+    const [next] = await db
+      .select({ parentId: todos.parentId })
       .from(todos)
-      .where(eq(todos.parentId, todoId))
-      .limit(1);
-    if (child) throw badRequest('Eine Aufgabe mit Unteraufgaben wird selbst keine.');
+      .where(eq(todos.id, over));
+    over = next?.parentId ?? null;
   }
+  const depths = new Map([[todoId, 0]]);
+  for (const each of under) depths.set(each.id, (depths.get(each.parentId) ?? 0) + 1);
+  if (levels + Math.max(...depths.values()) > MAX_TODO_LEVELS)
+    throw badRequest('Aufgaben gehen höchstens vier Stufen tief.');
   return parent;
 }
 

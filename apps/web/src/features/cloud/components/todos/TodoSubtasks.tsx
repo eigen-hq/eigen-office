@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import { isOpenTodo, type Todo } from '@slider/shared';
+import { isOpenTodo, MAX_TODO_LEVELS, type Todo } from '@slider/shared';
 import { CaretDownIcon, CaretUpIcon } from '@phosphor-icons/react';
 import { Button } from '@/components/ui/button';
 import { itemControlProps } from '@/components/ui/grid-list';
@@ -30,6 +30,14 @@ function progressIn(todos: readonly Todo[]) {
 /** A to-do's sub-tasks, in the order its panel and the list show them. */
 export const subtasksOf = (todos: readonly Todo[], id: string) =>
   todos.filter((each) => each.parentId === id);
+
+/** Whether it may have sub-tasks: not on the lowest level. */
+export function takesSubtasks(todos: readonly Todo[], todo: Todo) {
+  let level = 1;
+  for (let over = todo.parentId; over && level < MAX_TODO_LEVELS; level++)
+    over = todos.find((each) => each.id === over)?.parentId ?? null;
+  return level < MAX_TODO_LEVELS;
+}
 
 /**
  * Which to-dos of a list show their sub-tasks under them: none at first (the user, 2026-12-26).

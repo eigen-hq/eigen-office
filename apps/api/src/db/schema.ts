@@ -2714,8 +2714,8 @@ export const todos = pgTable(
     }),
     completedAt: timestamptz('completed_at'),
     /**
-     * A sub-task of that one (Linear's sub-issues): of its very place, one level deep – a
-     * sub-task has none of its own. The one above moved, it goes along; deleted, it stands alone.
+     * A sub-task of that one (Linear's sub-issues): of its very place,
+     * `MAX_TODO_LEVELS` deep in all. The one above moved, it goes along; deleted, it stands alone.
      */
     parentId: text('parent_id').references((): AnyPgColumn => todos.id, { onDelete: 'set null' }),
     /**

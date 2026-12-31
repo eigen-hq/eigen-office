@@ -1066,11 +1066,15 @@ describe('To-dos', () => {
       assigneeIds: [anna.user.id],
     });
     expect(forAnna.triage).toBe(true);
-    // Sub-tasks: of its very place, one level deep.
+    // Sub-tasks: of its very place.
     // … waiting with its to-do in the „Eingang“, taken in with it.
     const step = await make({ title: 'Preise klären', areaId: sales.id, parentId: forAnna.id });
     expect(step).toMatchObject({ parentId: forAnna.id, triage: true });
-    for (const parentId of [mine.id, step.id])
+    // … four levels in all (epic, story, task, sub-task), never under one of its own.
+    const third = await make({ title: 'Rabatte', areaId: sales.id, parentId: step.id });
+    const fourth = await make({ title: 'Staffel', areaId: sales.id, parentId: third.id });
+    expect(fourth).toMatchObject({ parentId: third.id, triage: true });
+    for (const parentId of [mine.id, fourth.id])
       expect(
         (
           await send('POST', `/workspaces/${ctx.workspaceId}/todos`, {
@@ -1080,14 +1084,22 @@ describe('To-dos', () => {
           })
         ).status,
       ).toBe(400);
-    expect((await send('PATCH', `/todos/${forAnna.id}`, { parentId: step.id })).status).toBe(400);
+    for (const parentId of [forAnna.id, step.id, fourth.id])
+      expect((await send('PATCH', `/todos/${forAnna.id}`, { parentId })).status).toBe(400);
+    // Nor with what it brings along: two more under the third are one too many.
+    const brought = await make({ title: 'Paar', areaId: sales.id });
+    const broughtStep = await make({ title: 'Paar innen', areaId: sales.id, parentId: brought.id });
+    expect((await send('PATCH', `/todos/${brought.id}`, { parentId: third.id })).status).toBe(400);
+    await ok(send('PATCH', `/todos/${brought.id}`, { parentId: step.id }));
+    for (const { id } of [broughtStep, brought]) await ok(send('DELETE', `/todos/${id}`), 204);
     // Taken in, it leaves the „Eingang“; its thread tells what changed and by whom, and what was
     // said – a viewer says something too (sealed); only one's own is deleted, by oneself.
     const taken = await ok<Todo>(
       send('PATCH', `/todos/${forAnna.id}`, { triage: false, status: 'in_progress' }, anna.cookie),
     );
     expect(taken.triage).toBe(false);
-    expect((await ok<Todo>(send('GET', `/todos/${step.id}`))).triage).toBe(false);
+    for (const { id } of [step, third, fourth])
+      expect((await ok<Todo>(send('GET', `/todos/${id}`))).triage).toBe(false);
     const thread = await ok<TodoActivity[]>(
       send('POST', `/todos/${forAnna.id}/comments`, { body: ' Passt so ' }, vera.cookie),
       201,
@@ -1142,6 +1154,8 @@ describe('To-dos', () => {
       });
       const ownWay = await make({ title: 'Flug', ...under, assigneeIds: [], dueOn: '2027-02-01' });
       expect(ownWay).toMatchObject({ assignees: [], dueOn: '2027-02-01', priority: 2 });
+      // Its own sub-task goes along through it.
+      const deep = await make({ title: 'Teppich', areaId: sales.id, parentId: plain1.id });
       const change = (id: string, body: object) => ok<Todo>(send('PATCH', `/todos/${id}`, body));
       const read = (id: string) => ok<Todo>(send('GET', `/todos/${id}`));
       await change(fair.id, { dueOn: '2027-04-01', startOn: '2027-01-10', status: 'in_progress' });
@@ -1150,6 +1164,7 @@ describe('To-dos', () => {
         startOn: '2027-01-10',
         status: 'todo',
       });
+      expect(await read(deep.id)).toMatchObject({ dueOn: '2027-04-01', startOn: '2027-01-10' });
       expect(await read(ownWay.id)).toMatchObject({ dueOn: '2027-02-01', startOn: '2027-01-10' });
       await change(fair.id, { assigneeIds: [anna.user.id] });
       expect((await read(plain1.id)).assignees[0]?.id).toBe(anna.user.id);
@@ -1161,6 +1176,7 @@ describe('To-dos', () => {
         parentId: fair.id,
         assignees: [],
       });
+      expect(await read(deep.id)).toMatchObject({ areaId: null, parentId: plain1.id });
       expect((await send('GET', `/todos/${plain1.id}`, undefined, anna.cookie)).status).toBe(404);
       // Its agent it is given by who may give it, never by its to-do.
       expect((await change(fair.id, { assigneeAgentId: own })).assigneeAgent?.id).toBe(own);
@@ -1171,7 +1187,7 @@ describe('To-dos', () => {
         priority: 4,
         dueOn: '2027-04-01',
       });
-      for (const { id } of [plain1, ownWay, late, fair])
+      for (const { id } of [deep, plain1, ownWay, late, fair])
         await ok(send('DELETE', `/todos/${id}`), 204);
     }
 

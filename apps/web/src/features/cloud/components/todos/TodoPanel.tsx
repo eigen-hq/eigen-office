@@ -17,7 +17,6 @@ import {
   CheckIcon,
   EnvelopeSimpleIcon,
   ListChecksIcon,
-  PlusIcon,
   TicketIcon,
   TrashIcon,
   XCircleIcon,
@@ -59,6 +58,7 @@ import {
 import { SidePanel } from '@/components/side-panel';
 import { Button } from '@/components/ui/button';
 import { GridList, GridListItem, itemControlProps } from '@/components/ui/grid-list';
+import { Input } from '@/components/ui/input';
 import { Link } from '@/components/ui/link';
 import { UserAvatar } from '@/components/user-avatar';
 import {
@@ -77,7 +77,6 @@ import {
   BlockedByPicker,
   DuePicker,
   MilestonePicker,
-  NewTodoRow,
   PickerButton,
   PickerLook,
   PlacePicker,
@@ -90,7 +89,7 @@ import {
   WhoPicker,
 } from './TodoList';
 import { DeleteTodosDialog } from './TodoActions';
-import { subtasksOf } from './TodoSubtasks';
+import { SubtaskProgress, subtasksOf, takesSubtasks } from './TodoSubtasks';
 import { TodoThread } from './TodoThread';
 import {
   todoDraftListed,
@@ -578,36 +577,22 @@ function useReturned(todo: Todo) {
 
 /**
  * Its sub-tasks, as Linear's sub-issues: how far they are, each opened by a click, a new one typed in
- * under them. A sub-task has none of its own (one level deep), the one it belongs to is among its rows.
+ * under them. A sub-task has its own in turn, down to the lowest level (`takesSubtasks`); the one it
+ * belongs to is among its rows.
  */
 function Subtasks({ todo, draft }: { todo: Todo; draft: boolean }) {
   const ui = useCloud();
   const todos = useTodos(ui.workspace.id, null).data ?? [];
   const create = useCreateTodo(ui.workspace.id);
   const shown = useShownTodo();
-  const [adding, setAdding] = useState(false);
   const children = subtasksOf(todos, todo.id);
-  if (todo.parentId || (children.length === 0 && !todo.canEdit)) return null;
+  const canAdd = todo.canEdit && takesSubtasks(todos, todo);
+  if (children.length === 0 && !canAdd) return null;
   const done = children.filter((each) => !isOpenTodo(each.status)).length;
   return (
     <PanelSection
       title={t('Unteraufgaben')}
       count={children.length > 0 ? `${done}/${children.length}` : undefined}
-      end={
-        todo.canEdit && (
-          <Button
-            variant="ghost"
-            size="icon-sm"
-            aria-label={t('Unteraufgabe hinzufügen')}
-            title={t('Unteraufgabe hinzufügen')}
-            // Of one that is: the press itself leaves the title and makes it.
-            isDisabled={draft && !todo.title.trim()}
-            onPress={() => setAdding(true)}
-          >
-            <PlusIcon />
-          </Button>
-        )
-      }
     >
       {children.length > 0 && (
         <GridList
@@ -620,10 +605,10 @@ function Subtasks({ todo, draft }: { todo: Todo; draft: boolean }) {
           ))}
         </GridList>
       )}
-      {adding && (
-        <NewTodoRow
-          placeholder={t('Unteraufgabe hinzufügen …')}
-          onClose={() => setAdding(false)}
+      {canAdd && (
+        <NewSubtask
+          // Of one that is: leaving the title for it makes that one.
+          isDisabled={draft && !todo.title.trim()}
           onAdd={(title) =>
             create.mutate(
               {
@@ -638,6 +623,40 @@ function Subtasks({ todo, draft }: { todo: Todo; draft: boolean }) {
         />
       )}
     </PanelSection>
+  );
+}
+
+/**
+ * A new one typed where it goes, a row as the description's: Enter puts it in and stays for the
+ * next one, leaving it puts it in too.
+ */
+function NewSubtask({
+  isDisabled,
+  onAdd,
+}: {
+  isDisabled: boolean;
+  onAdd: (title: string) => void;
+}) {
+  const [title, setTitle] = useState('');
+  const add = () => {
+    const text = title.trim();
+    setTitle('');
+    if (text) onAdd(text);
+  };
+  // Under the list, not in it: a field among the items would lose its keys to the list.
+  return (
+    <Input
+      value={title}
+      maxLength={300}
+      disabled={isDisabled}
+      placeholder={t('Unteraufgabe hinzufügen …')}
+      aria-label={t('Unteraufgabe hinzufügen')}
+      onChange={(event) => setTitle(event.target.value)}
+      onBlur={add}
+      onKeyDown={(event) => {
+        if (event.key === 'Enter' && !event.nativeEvent.isComposing) add();
+      }}
+    />
   );
 }
 
@@ -658,6 +677,7 @@ function SubtaskRow({ todo }: { todo: Todo }) {
       >
         {todo.title}
       </span>
+      <SubtaskProgress todo={todo} />
       <span className="shrink-0 text-xs text-muted-foreground tabular-nums">#{todo.number}</span>
     </GridListItem>
   );

@@ -728,8 +728,14 @@ export function TodoInbox({
   };
   const under = (todo: Todo) => (nests ? subtasksOf(all, todo.id).filter(isUnder) : []);
   const top = list.filter((todo) => !isUnder(todo));
-  const withOpen = (here: readonly Todo[]) =>
-    here.flatMap((todo) => [todo, ...(subtasks.shown(todo.id) ? under(todo) : [])]);
+  // Theirs under them in turn; one folded takes all under it along.
+  const withOpen = (here: readonly Todo[], level = 0, leave = false): ListRow[] =>
+    here.flatMap((todo) => [
+      { todo, level, leave },
+      ...(subtasks.shown(todo.id)
+        ? withOpen(under(todo), level + 1, leave || subtasks.closing(todo.id))
+        : []),
+    ]);
   const waiting = ownFirst(top.filter(waits), ui.userId);
   const byStatus = (status: TodoStatus) =>
     top.filter((todo) => !waits(todo) && !archived(todo) && todo.status === status);
@@ -740,7 +746,7 @@ export function TodoInbox({
           ...waiting,
           ...LIST_ORDER.filter((status) => inbox.statuses.includes(status)).flatMap(byStatus),
           ...old,
-        ])
+        ]).map((row) => row.todo)
       : [];
   const { picks, dialog } = useTodoPicks(ordered);
   const selection = usePagePicks(picks) ?? undefined;
@@ -861,21 +867,21 @@ export function TodoInbox({
       })}
       onAction={(key) => openTodo(String(key))}
     >
-      {withOpen(here).map((todo) => (
+      {withOpen(here).map(({ todo, level, leave }) => (
         <TodoInboxRow
           key={todo.id}
           todo={todo}
           phone={phone}
           open={panel.id === todo.id}
           selection={selection}
-          {...(isUnder(todo)
-            ? { under: { appear: came.has(todo.id), leave: subtasks.closing(todo.parentId!) } }
-            : under(todo).length > 0 && {
-                fold: {
-                  open: subtasks.shown(todo.id) && !subtasks.closing(todo.id),
-                  onToggle: () => subtasks.toggle(todo.id, under(todo).length),
-                },
-              })}
+          level={level}
+          {...(level > 0 && { under: { appear: came.has(todo.id), leave } })}
+          {...(under(todo).length > 0 && {
+            fold: {
+              open: subtasks.shown(todo.id) && !subtasks.closing(todo.id),
+              onToggle: () => subtasks.toggle(todo.id, withOpen(under(todo)).length),
+            },
+          })}
           onPress={() => {
             // The one picked alone, closed since: React Aria sees the same pick and tells
             // nothing – the press opens it (as in Post).
@@ -1228,12 +1234,22 @@ function BoardCard({ todo }: { todo: Todo }) {
   );
 }
 
+/** A row of the list: how many stand over it, and whether it folds away. */
+interface ListRow {
+  todo: Todo;
+  level: number;
+  leave: boolean;
+}
+/** A mark's room (24px) more on each level (`MAX_TODO_LEVELS`). */
+const LEVEL_INSET = ['', 'pl-6', 'pl-12', 'pl-18'];
+
 /** One to-do as Post's row: its state as the mark, then its columns. */
 function TodoInboxRow({
   todo,
   phone,
   open: shownBeside,
   selection,
+  level,
   under,
   fold,
   onPress,
@@ -1243,6 +1259,8 @@ function TodoInboxRow({
   phone: boolean;
   /** Open beside the page. */
   open: boolean;
+  /** How many stand over it, one under the other. */
+  level: number;
   /** A sub-task under its to-do: growing in as that one opens, shrinking away as it closes. */
   under?: { appear: boolean; leave: boolean };
   /** It has sub-tasks to show under it. */
@@ -1273,9 +1291,11 @@ function TodoInboxRow({
         <StatusPicker todo={todo} onChange={change} />
       </span>
       <span className={cn('text-xs tabular-nums', quiet, COLUMNS.number)}>{todoNumber(todo)}</span>
-      {/* A sub-task's title one mark's room in: whose it is stands over it. The whole row's height,
+      {/* A sub-task's title one mark's room in, on each level: whose it is stands over it. The whole row's height,
           its button's room for a finger with it. */}
-      <span className={cn('flex items-center gap-2 self-stretch', COLUMNS.title, under && 'pl-6')}>
+      <span
+        className={cn('flex items-center gap-2 self-stretch', COLUMNS.title, LEVEL_INSET[level])}
+      >
         <span className={cn('truncate text-sm font-medium', tone)} title={todo.title}>
           {todo.title}
         </span>

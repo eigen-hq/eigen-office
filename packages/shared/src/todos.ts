@@ -166,7 +166,7 @@ export interface Todo {
   agent: { id: string; title: string } | null;
   /** Whether the caller may change it (an area they only view: not). */
   canEdit: boolean;
-  /** A sub-task of that one (of its place); one level deep. What it does not say itself is that one's (`followsParent`). */
+  /** A sub-task of that one (of its place), `MAX_TODO_LEVELS` deep in all. What it does not say itself is that one's (`followsParent`). */
   parentId: string | null;
   /**
    * In the „Eingang“ (Linear's triage) until taken in or declined: made by an agent, or by
@@ -194,7 +194,7 @@ const todoFields = {
   dueOn: day,
   /** One of its place's milestones; moved to another place, it leaves it. */
   milestoneId: z.string().min(1).max(100).nullable(),
-  /** A sub-task of that to-do (of its place, itself none's); `null`: stands alone. */
+  /** A sub-task of that to-do (of its place); `null`: stands alone. */
   parentId: z.string().min(1).max(100).nullable(),
 };
 
@@ -310,6 +310,12 @@ export const declinedTo = (
 
 /** What a to-do's field says: a value, or who does it (ids). */
 type Said = string | number | readonly string[] | null | undefined;
+
+/**
+ * How deep to-dos stand under each other, the one on top counted – epic, story, task, sub-task
+ * (the user, 2026-12-31).
+ */
+export const MAX_TODO_LEVELS = 4;
 
 /** Whether two values of a field say the same – people in whatever order. */
 export const saysSame = (a: Said, b: Said): boolean =>
