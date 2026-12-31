@@ -83,7 +83,7 @@ export async function addMailRule(
   deps: AppDeps,
   userId: string,
   threadId: string,
-  input: { kind: MailRuleKind; match: MailRuleMatch },
+  input: { id?: string; kind: MailRuleKind; match: MailRuleMatch },
 ): Promise<MailRuleAdded> {
   const { thread, account } = await ownThread(deps, userId, threadId);
   const address = await latestSender(deps, thread.id, account);
@@ -96,10 +96,16 @@ export async function addMailRule(
     throw badRequest('Das ist die Domain deines eigenen Postfachs.');
 
   const valueHash = emailHash(value);
+  // Sent again by an app that never got the answer: that rule, as it was asked for then.
+  const [known] = input.id
+    ? await deps.db.select().from(mailRules).where(eq(mailRules.id, input.id))
+    : [];
+  if (known && (known.userId !== userId || known.valueHash !== valueHash))
+    throw notFound('Diese Regel gibt es nicht.');
   const [row] = await deps.db
     .insert(mailRules)
     .values({
-      id: crypto.randomUUID(),
+      id: known ? crypto.randomUUID() : (input.id ?? crypto.randomUUID()),
       workspaceId: account.workspaceId,
       userId,
       kind: input.kind,

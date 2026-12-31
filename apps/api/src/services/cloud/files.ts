@@ -34,7 +34,16 @@ import {
 } from './context';
 import { isDeckKey } from './blobs';
 import { recordEvent } from './events';
-import { batch, ensurePath, insertFolder, nodeDto, placeKey, targetOf } from './nodes';
+import {
+  batch,
+  ensurePath,
+  insertFolder,
+  madeBefore,
+  nodeDto,
+  placeKey,
+  purgeRow,
+  targetOf,
+} from './nodes';
 import { scheduleThumbnail } from './pictures';
 import {
   assertDepth,
@@ -127,6 +136,8 @@ export const uploadSource = (bytes: Uint8Array, mimeType: string | null) => ({
 interface UploadInput {
   /** A new file's own id, where the app gave it one: there already, it is that one. */
   id?: string;
+  /** With `id`: where a file of its name lies there, that one's next version all the same. */
+  orVersion?: boolean;
   name: string;
   parentId?: string;
   areaId?: string;
@@ -242,7 +253,7 @@ export async function storeUpload(
         // Read again under the lock: another upload may have just added a version.
         const [fresh] = await tx.select().from(cloudNodes).where(eq(cloudNodes.id, existing.id));
         if (!fresh || fresh.deletedAt) throw nodeNotFound();
-        if (input.id) throw changedMeanwhile();
+        if (input.id && !input.orVersion) throw changedMeanwhile();
         const [current] = fresh.currentVersionId
           ? await tx
               .select()
@@ -415,6 +426,13 @@ export async function restoreVersion(
 ): Promise<CloudNode> {
   const { version, node, ctx, access } = await loadVersion(deps, userId, versionId);
   if (version.id === node.currentVersionId) return nodeDto(deps, ctx, node, access);
+  const [current] = await deps.db
+    .select()
+    .from(cloudVersions)
+    .where(eq(cloudVersions.id, node.currentVersionId ?? ''));
+  // Brought back a moment ago, the answer lost: not once more.
+  if (current?.restoredFrom === version.number && current.sha256 === version.sha256)
+    return nodeDto(deps, ctx, node, access);
   const now = deps.clock.now();
   const row = await deps.db.transaction(async (tx) => {
     const [last] = await tx
@@ -663,11 +681,11 @@ async function copyFile(
   place: Place,
   name: string,
   userId: string,
+  id: string = crypto.randomUUID(),
 ): Promise<CloudNodeRow> {
   const version = await versionToServe(deps, source);
   const data = await deps.storage.stream(version.storageKey);
   if (!data) throw nodeNotFound();
-  const id = crypto.randomUUID();
   const versionId = crypto.randomUUID();
   const key = blobKeys.cloudVersion(place.workspaceId, id, versionId);
   await putBlobStream(deps.storage, key, webStream(data));
@@ -722,9 +740,18 @@ async function copyFile(
 export async function copyNodes(
   deps: CloudDeps,
   userId: string,
-  input: { ids: string[]; parentId?: string | null; areaId?: string | null },
+  input: {
+    ids: string[];
+    parentId?: string | null;
+    areaId?: string | null;
+    /** The copies' own ids, by what they copy: there already, it was copied. */
+    made?: Record<string, string>;
+  },
 ): Promise<CloudBatchResult> {
   return batch(input.ids, async (id) => {
+    const madeId = input.made?.[id];
+    const before = await madeBefore(deps, userId, madeId);
+    if (before) return before;
     const { node, ctx } = await loadNode(deps, userId, id);
     const target = await targetOf(deps, ctx, input, node, userId);
     assertDepth(target);
@@ -733,25 +760,39 @@ export async function copyNodes(
     const name = cloudFreeName(node.name, nameKeys(siblings));
     let copy: CloudNodeRow;
     if (node.kind === 'file') {
-      copy = await copyFile(deps, node, target.place, name, userId);
+      copy = await copyFile(deps, node, target.place, name, userId, madeId);
       scheduleThumbnail(deps, copy.id);
     } else {
-      copy = await insertFolder(deps.db, target.place, name, userId, deps.clock.now(), node.app);
+      copy = await insertFolder(
+        deps.db,
+        target.place,
+        name,
+        userId,
+        deps.clock.now(),
+        node.app,
+        madeId,
+      );
       // Folder by folder, outermost first: each copy's children find their new parent.
       const copies = new Map([[node.id, copy]]);
-      for (const child of inside) {
-        const parent = copies.get(child.parentId ?? '');
-        if (!parent) continue;
-        const place = { ...placeOf(parent), parentId: parent.id };
-        if (child.kind === 'folder') {
-          copies.set(
-            child.id,
-            await insertFolder(deps.db, place, child.name, userId, deps.clock.now(), child.app),
-          );
-        } else {
-          const made = await copyFile(deps, child, place, child.name, userId);
-          scheduleThumbnail(deps, made.id);
+      try {
+        for (const child of inside) {
+          const parent = copies.get(child.parentId ?? '');
+          if (!parent) continue;
+          const place = { ...placeOf(parent), parentId: parent.id };
+          if (child.kind === 'folder') {
+            copies.set(
+              child.id,
+              await insertFolder(deps.db, place, child.name, userId, deps.clock.now(), child.app),
+            );
+          } else {
+            const made = await copyFile(deps, child, place, child.name, userId);
+            scheduleThumbnail(deps, made.id);
+          }
         }
+      } catch (error) {
+        // Asked for again, half of it would pass for all (`madeBefore`).
+        if (madeId) await purgeRow(deps, copy);
+        throw error;
       }
     }
     await recordEvent(

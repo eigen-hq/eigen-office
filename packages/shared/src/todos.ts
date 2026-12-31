@@ -92,7 +92,11 @@ export const projectChangeSchema = z.object({
 export type ProjectChange = z.infer<typeof projectChangeSchema>;
 
 /** What a project's page is made with: the first words typed into it, as Markdown. */
-export const projectPageInputSchema = z.object({ markdown: z.string() });
+export const projectPageInputSchema = z.object({
+  /** The page's, the app's own: made again after a lost answer, it is there once. */
+  id: z.uuid().optional(),
+  markdown: z.string(),
+});
 
 /**
  * A milestone – a point a place's to-dos lead to, by a date: one's own or an area's, as the
@@ -339,6 +343,8 @@ export const followsParent = (own: Said, before: Said): boolean =>
 
 /** Declined: why – needed where it goes back to who wrote it. */
 export const todoDeclineSchema = z.object({
+  /** The app's own: declined again after a lost answer, it was once. */
+  id: z.uuid().optional(),
   reason: z.string().trim().max(2_000).optional(),
 });
 

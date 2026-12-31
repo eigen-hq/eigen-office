@@ -82,8 +82,8 @@ export function todoRoutes(deps: AppDeps) {
     })
     .post('/todos/:todoId/decline', viewer, async (c) => {
       // Out of the „Eingang“: back to who wrote it, with the reason, or dropped.
-      const { reason } = await readJson(c, todoDeclineSchema);
-      return c.json(await declineTodo(deps, me(c), c.req.param('todoId'), reason));
+      const { id, reason } = await readJson(c, todoDeclineSchema);
+      return c.json(await declineTodo(deps, me(c), c.req.param('todoId'), reason, id));
     })
     .post('/todos/:todoId/agent', viewer, async (c) => {
       me(c);
@@ -142,8 +142,11 @@ export function todoRoutes(deps: AppDeps) {
     })
     .post('/todo-projects/:projectId/page', viewer, async (c) => {
       // Its „Übersicht“, made by what was first typed or drawn into it.
-      const { markdown } = await readJson(c, projectPageInputSchema, MAX_PAGE_BYTES);
-      return c.json(await writeProjectPage(deps, me(c), c.req.param('projectId'), markdown), 201);
+      const { id, markdown } = await readJson(c, projectPageInputSchema, MAX_PAGE_BYTES);
+      return c.json(
+        await writeProjectPage(deps, me(c), c.req.param('projectId'), markdown, id),
+        201,
+      );
     })
     .delete('/todo-projects/:projectId', viewer, async (c) => {
       await deleteProject(deps, me(c), c.req.param('projectId'));

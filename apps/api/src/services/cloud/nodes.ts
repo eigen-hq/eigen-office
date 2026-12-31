@@ -854,19 +854,52 @@ export async function setStar(
 
 // ── Folders, names ──────────────────────────────────────────────────────────
 
+/** What an app made under an id of its own and sends again: it never got the answer. */
+export async function madeBefore(
+  deps: CloudDeps,
+  userId: string,
+  id: string | undefined,
+): Promise<CloudNode | null> {
+  if (!id) return null;
+  const [known] = await deps.db
+    .select({ id: cloudNodes.id })
+    .from(cloudNodes)
+    .where(eq(cloudNodes.id, id));
+  if (!known) return null;
+  const { node, ctx, access } = await loadNode(deps, userId, id, 'edit');
+  return nodeDto(deps, ctx, node, access);
+}
+
 export async function createFolder(
   deps: CloudDeps,
   userId: string,
   workspaceId: string,
-  input: { name: string; numbered?: boolean; parentId?: string | null; areaId?: string | null },
+  input: {
+    /** Its own, where the app gave it one: there already, it is that one. */
+    id?: string;
+    name: string;
+    numbered?: boolean;
+    parentId?: string | null;
+    areaId?: string | null;
+  },
 ): Promise<CloudNode> {
   const ctx = await cloudContext(deps.db, workspaceId, userId);
+  const before = await madeBefore(deps, userId, input.id);
+  if (before) return before;
   const target = await resolveTarget(deps, ctx, input, 'edit');
   assertDepth(target);
   const siblings = await siblingsIn(deps.db, target.place);
   if (!input.numbered && findByName(siblings, input.name)) throw nameTaken(input.name);
   const name = cloudFreeName(input.name, nameKeys(siblings));
-  const row = await insertFolder(deps.db, target.place, name, userId, deps.clock.now());
+  const row = await insertFolder(
+    deps.db,
+    target.place,
+    name,
+    userId,
+    deps.clock.now(),
+    null,
+    input.id,
+  );
   await recordEvent(
     deps.db,
     { kind: 'folder_created', actorId: userId, node: row, workspaceId, name: row.name },
@@ -883,11 +916,12 @@ export async function insertFolder(
   userId: string | null,
   now: Date,
   app: CloudApp | null = null,
+  id: string = crypto.randomUUID(),
 ): Promise<CloudNodeRow> {
   const [row] = await db
     .insert(cloudNodes)
     .values({
-      id: crypto.randomUUID(),
+      id,
       workspaceId: place.workspaceId,
       areaId: place.areaId,
       // In someone's own files it is theirs, whoever made it there.
@@ -1274,6 +1308,15 @@ export async function restoreNodes(
   ids: string[],
 ): Promise<CloudBatchResult> {
   return batch(ids, async (id) => {
+    const [known] = await deps.db
+      .select({ deletedAt: cloudNodes.deletedAt })
+      .from(cloudNodes)
+      .where(eq(cloudNodes.id, id));
+    // Back already – asked for again, the answer lost: that is what was wanted.
+    if (known && !known.deletedAt) {
+      const back = await loadNode(deps, userId, id);
+      return nodeDto(deps, back.ctx, back.node, back.access);
+    }
     const { node, ctx, access } = await loadTrashed(deps, userId, id);
     let parentId = node.parentId;
     if (parentId) {
@@ -1329,6 +1372,15 @@ export async function purgeNodes(
 ): Promise<CloudBatchResult & { purged: string[] }> {
   const purged: string[] = [];
   const result = await batch(ids, async (id) => {
+    const [known] = await deps.db
+      .select({ id: cloudNodes.id })
+      .from(cloudNodes)
+      .where(eq(cloudNodes.id, id));
+    // Gone already – asked for again, the answer lost.
+    if (!known) {
+      purged.push(id);
+      return null;
+    }
     const { node, ctx, access } = await loadTrashed(deps, userId, id);
     // Deleted through a share: back it may come, gone for good only by whom it belongs to.
     const own = cloudAccessAtLeast(baseAccess(ctx, node), 'edit');
@@ -1390,14 +1442,21 @@ export async function purgeRow(
   );
 }
 
-/** „Papierkorb leeren“: everything the caller may delete for good. */
+/**
+ * „Papierkorb leeren“: everything the caller may delete for good – of `only`, where the app says
+ * what lay there as it was asked: sent later, what came in since stays.
+ */
 export async function emptyTrash(
   deps: CloudDeps,
   userId: string,
   workspaceId: string,
+  only?: readonly string[],
 ): Promise<{ purged: number; skipped: CloudBatchResult['skipped'] }> {
   const ctx = await cloudContext(deps.db, workspaceId, userId);
-  const rows = await trashedRoots(deps.db, workspaceId);
+  const seen = only && new Set(only);
+  const rows = (await trashedRoots(deps.db, workspaceId)).filter(
+    (row) => !seen || seen.has(row.id),
+  );
   let purged = 0;
   const skipped: CloudBatchResult['skipped'] = [];
   const rights = await trashRights(deps.db, ctx, rows, deps.clock.now());

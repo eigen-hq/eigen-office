@@ -14,6 +14,8 @@ import { MAX_MESSAGE_LENGTH, type ChatMessage } from './chat';
  */
 
 export const cloudAgentInputSchema = z.object({
+  /** The message's, the app's own: sent again after a lost answer, it stands there once. */
+  id: z.uuid().optional(),
   /** May stay empty where files are put on it. */
   text: z.string().trim().max(MAX_MESSAGE_LENGTH, 'Die Nachricht ist zu lang.'),
   /** Files put on it (`@slider/shared` attachments). */
@@ -33,6 +35,11 @@ export const cloudAgentShareSchema = z.object({
   shared: z.boolean(),
   areaId: z.string().min(1).max(100).nullable().optional(),
 });
+/** What something given to an agent is called: how it begins. */
+export function agentOrderTitle(text: string): string {
+  const line = text.trim().split('\n')[0] ?? '';
+  return line.length > 80 ? `${line.slice(0, 79).trimEnd()}…` : line;
+}
 /** An agent's name: what its chat is about, as a heading. */
 export const CLOUD_AGENT_TITLE_MAX = 60;
 /** A file of an agent's memory („Gedächtnis“), on its page: everyone who works with it sees it. */
@@ -68,6 +75,8 @@ export const cloudAgentTitleSchema = z.object({
     .min(1, 'Gib dem Agenten einen Namen.')
     .max(CLOUD_AGENT_TITLE_MAX, `Höchstens ${CLOUD_AGENT_TITLE_MAX} Zeichen.`),
 });
+/** `POST /workspaces/:id/cloud/agents/named`: `id` the app's own – made again, it is there once. */
+export const cloudAgentNamedSchema = cloudAgentTitleSchema.extend({ id: z.uuid().optional() });
 /**
  * `POST /workspaces/:id/cloud/agents`: the order, the area the new agent stands in and whether it
  * is given to that area's people (in none the workspace's) – an order written in an area or the
@@ -76,15 +85,21 @@ export const cloudAgentTitleSchema = z.object({
 export const cloudAgentOrderSchema = cloudAgentInputSchema
   .pick({ text: true, attachments: true })
   .extend({
+    /** The new agent's and its first message's, as {@link cloudAgentInputSchema}'s. */
+    id: z.uuid().optional(),
+    messageId: z.uuid().optional(),
     areaId: z.string().min(1).max(100).nullable().optional(),
     shared: z.boolean().optional(),
   });
 
 /** `POST /cloud/agents/:id/orders`: something to do, in a chat of its own with that agent. */
-export const cloudAgentNewOrderSchema = cloudAgentInputSchema.pick({
-  text: true,
-  attachments: true,
-});
+export const cloudAgentNewOrderSchema = cloudAgentInputSchema
+  .pick({ text: true, attachments: true })
+  .extend({
+    /** The new chat's and its first message's, as {@link cloudAgentInputSchema}'s. */
+    id: z.uuid().optional(),
+    messageId: z.uuid().optional(),
+  });
 /** `POST /workspaces/:id/cloud/agents/standing`: an area's agent (the workspace's: its root area's). */
 export const cloudAgentStandingSchema = z.object({ areaId: z.string().min(1).max(100) });
 /** The agent with the order's chat (`chatId`) and its messages. */

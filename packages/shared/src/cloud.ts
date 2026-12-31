@@ -312,6 +312,8 @@ export const OWN_AREA_NAME = 'Mein Bereich';
 export const TOP_PLACE_NAME = 'Ohne Bereich';
 /** `POST /workspaces/:id/cloud/areas`: with `parentId` an area under that one. */
 export const cloudAreaCreateSchema = cloudAreaInputSchema.extend({
+  /** Its own id, given by the app: sent again after a lost answer, it is there once. */
+  id: z.uuid().optional(),
   parentId: z.string().min(1).nullable().default(null),
   // Not said: at the top for the workspace, under an area as it (`parent`).
   visibility: cloudAreaVisibilitySchema.optional(),
@@ -487,6 +489,8 @@ const targetShape = {
 };
 
 export const cloudFolderInputSchema = z.object({
+  /** Its own id, given by the app: sent again after a lost answer, it is there once. */
+  id: z.uuid().optional(),
   name: cloudNameSchema,
   /** A name already there is counted on („Neuer Ordner 2“) instead of refused. */
   numbered: z.boolean().optional(),
@@ -501,11 +505,19 @@ export const cloudRenameInputSchema = z.object({
 
 const idsSchema = z.array(z.string().min(1)).min(1).max(CLOUD_MAX_BATCH);
 
-/** `POST /cloud/nodes/move` and `/copy`. */
+/** `POST /cloud/nodes/move`. */
 export const cloudMoveInputSchema = z.object({ ids: idsSchema, ...targetShape });
+
+/** `POST /cloud/nodes/copy`; `made`: the copies' own ids by what they copy (`cloudFolderInputSchema`). */
+export const cloudCopyInputSchema = cloudMoveInputSchema.extend({
+  made: z.record(z.string(), z.uuid()).optional(),
+});
 
 /** `POST /cloud/nodes/trash`, `/restore`, `/purge`. */
 export const cloudIdsInputSchema = z.object({ ids: idsSchema });
+
+/** `POST /workspaces/:id/cloud/trash/empty`: only these – what the caller saw lie there. */
+export const cloudEmptyTrashInputSchema = z.object({ ids: z.array(z.string().min(1)).optional() });
 
 /** What a batch did: the items as they are now, and those left out with the reason. */
 export const cloudBatchResultSchema = z.object({
@@ -549,9 +561,11 @@ export const inCloudNotes = (folders: readonly { name: string }[]) =>
 export const cloudUploadQuerySchema = z.object({
   /**
    * A new file's own id, given by the app: sent again after a lost answer, it is there once. Never
-   * a new version of another file (409 `cloud_conflict` where one of its name takes it).
+   * a new version of another file (409 `cloud_conflict` where one of its name takes it) – unless
+   * `orVersion`: put there without a connection, it is what it would have been with one.
    */
   id: z.uuid().optional(),
+  orVersion: z.enum(['1']).optional(),
   name: cloudNameSchema,
   parentId: z.string().min(1).optional(),
   areaId: z.string().min(1).optional(),

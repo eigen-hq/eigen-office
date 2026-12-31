@@ -109,6 +109,8 @@ export async function addWorkspaceEmoji(
   workspaceId: string,
   name: string,
   bytes: Uint8Array,
+  /** The app's own: added again after a lost answer, it is there once. */
+  id: string = crypto.randomUUID(),
 ): Promise<void> {
   await requireRole(
     deps.db,
@@ -118,9 +120,11 @@ export async function addWorkspaceEmoji(
     'Eigene Emoji fügen Mitglieder und Admins des Workspace hinzu.',
   );
   checkName(name);
+  // In the workspace's folder: it goes with it.
+  const key = `${blobKeys.workspacePrefix(workspaceId)}emoji/${id}.png`;
   const [[same], [all]] = await Promise.all([
     deps.db
-      .select({ name: workspaceEmoji.name })
+      .select({ key: workspaceEmoji.key })
       .from(workspaceEmoji)
       .where(and(eq(workspaceEmoji.workspaceId, workspaceId), eq(workspaceEmoji.name, name))),
     deps.db
@@ -128,12 +132,11 @@ export async function addWorkspaceEmoji(
       .from(workspaceEmoji)
       .where(eq(workspaceEmoji.workspaceId, workspaceId)),
   ]);
+  if (same?.key === key) return;
   if (same) throw taken(name);
   if ((all?.count ?? 0) >= MAX_WORKSPACE_EMOJI)
     throw badRequest(`Mehr als ${MAX_WORKSPACE_EMOJI} eigene Emoji gehen nicht.`);
   const drawn = await smallPng(bytes);
-  // In the workspace's folder: it goes with it.
-  const key = `${blobKeys.workspacePrefix(workspaceId)}emoji/${crypto.randomUUID()}.png`;
   await deps.storage.put(key, drawn);
   const kept = await deps.db
     .insert(workspaceEmoji)

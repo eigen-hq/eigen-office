@@ -3,6 +3,7 @@ import { z } from 'zod';
 import {
   cloudAgentChatRefSchema,
   cloudAgentInputSchema,
+  cloudAgentNamedSchema,
   cloudAgentNewOrderSchema,
   cloudAgentOrderSchema,
   cloudAgentShareSchema,
@@ -66,14 +67,19 @@ export function cloudAgentRoutes(deps: AppDeps) {
       })
       // One the person names and keeps, with nothing to do yet.
       .post('/workspaces/:id/cloud/agents/named', viewer, async (c) => {
-        const { title } = await readJson(c, cloudAgentTitleSchema);
-        return c.json(await namedCloudAgent(deps, c.var.viewer, c.req.param('id'), title), 201);
+        const { id, title } = await readJson(c, cloudAgentNamedSchema);
+        return c.json(await namedCloudAgent(deps, c.var.viewer, c.req.param('id'), title, id), 201);
       })
       .post('/workspaces/:id/cloud/agents', viewer, async (c) => {
-        const { text, attachments, areaId, shared } = await readJson(c, cloudAgentOrderSchema);
+        const { id, messageId, text, attachments, areaId, shared } = await readJson(
+          c,
+          cloudAgentOrderSchema,
+        );
         assertWithinLimit(c, asks.hit(c.var.viewer.author.id), TOO_MANY);
         return c.json(
           await createCloudAgent(deps, c.var.viewer, c.req.param('id'), {
+            id,
+            messageId,
             text,
             attachmentIds: attachments,
             areaId,
@@ -94,10 +100,12 @@ export function cloudAgentRoutes(deps: AppDeps) {
       })
       // „Auftrag“: something to do, in a chat of its own with this agent.
       .post('/cloud/agents/:agentId/orders', viewer, async (c) => {
-        const { text, attachments } = await readJson(c, cloudAgentNewOrderSchema);
+        const { id, messageId, text, attachments } = await readJson(c, cloudAgentNewOrderSchema);
         assertWithinLimit(c, asks.hit(c.var.viewer.author.id), TOO_MANY);
         return c.json(
           await orderCloudAgent(deps, c.var.viewer, c.req.param('agentId'), {
+            id,
+            messageId,
             text,
             attachmentIds: attachments,
           }),
@@ -105,10 +113,11 @@ export function cloudAgentRoutes(deps: AppDeps) {
         );
       })
       .post('/cloud/agents/:agentId/messages', viewer, async (c) => {
-        const { text, attachments, chatId, replyTo } = await readJson(c, cloudAgentInputSchema);
+        const { id, text, attachments, chatId, replyTo } = await readJson(c, cloudAgentInputSchema);
         assertWithinLimit(c, asks.hit(c.var.viewer.author.id), TOO_MANY);
         return c.json(
           await messageCloudAgent(deps, c.var.viewer, c.req.param('agentId'), {
+            messageId: id,
             text,
             chatId,
             attachmentIds: attachments,

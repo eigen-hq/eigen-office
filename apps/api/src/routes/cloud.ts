@@ -6,6 +6,8 @@ import {
   cloudAreaUpdateSchema,
   cloudExtension,
   cloudFileType,
+  cloudCopyInputSchema,
+  cloudEmptyTrashInputSchema,
   cloudFolderInputSchema,
   cloudIdsInputSchema,
   cloudListQuerySchema,
@@ -311,7 +313,14 @@ export function cloudRoutes(deps: AppDeps) {
         return sendArchive(c, deps, roots, roots.length === 1 && only ? only.name : 'Dateien');
       })
       .post('/workspaces/:id/cloud/trash/empty', viewer, async (c) =>
-        c.json(await emptyTrash(deps, user(c), c.req.param('id'))),
+        c.json(
+          await emptyTrash(
+            deps,
+            user(c),
+            c.req.param('id'),
+            (await readJson(c, cloudEmptyTrashInputSchema)).ids,
+          ),
+        ),
       )
 
       // ── Areas ──
@@ -360,7 +369,7 @@ export function cloudRoutes(deps: AppDeps) {
           deps,
           userId,
           c.req.param('id'),
-          { ...query, keepBoth: query.keepBoth === '1' },
+          { ...query, keepBoth: query.keepBoth === '1', orVersion: query.orVersion === '1' },
           {
             data: bodyOf(c.req.raw),
             size: Number.isSafeInteger(declared) && declared >= 0 ? declared : null,
@@ -380,7 +389,7 @@ export function cloudRoutes(deps: AppDeps) {
           aiLimits(deps).fileCopies.hit(userId),
           'Zu viele Kopien auf einmal. Bitte warte einen Moment.',
         );
-        const input = await readJson(c, cloudMoveInputSchema);
+        const input = await readJson(c, cloudCopyInputSchema);
         return c.json<CloudBatchResult>(await copyNodes(deps, userId, input));
       })
       .post('/cloud/nodes/trash', viewer, async (c) => {

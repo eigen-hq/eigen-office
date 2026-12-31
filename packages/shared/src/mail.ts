@@ -600,11 +600,16 @@ export interface MailSignature {
 }
 
 export const MAX_MAIL_SIGNATURE_NAME = 80;
-export const mailSignatureInputSchema = z.object({
+const mailSignatureFields = {
   name: z.string().trim().min(1, 'Gib der Signatur einen Namen.').max(MAX_MAIL_SIGNATURE_NAME),
   text: z.string().trim().max(MAX_MAIL_SIGNATURE),
+};
+/** `id`: its own, given by the app – sent again after a lost answer, it is there once. */
+export const mailSignatureInputSchema = z.object({
+  id: z.uuid().optional(),
+  ...mailSignatureFields,
 });
-export const mailSignaturePatchSchema = mailSignatureInputSchema.partial();
+export const mailSignaturePatchSchema = z.object(mailSignatureFields).partial();
 
 /**
  * What a mailbox does by itself with a mail that comes in (Einstellungen › Automatisch, the user,
@@ -653,7 +658,13 @@ export const MAIL_AUTO_AGAIN_DAYS = [0, 1, 4, 7] as const;
 
 export const MAX_MAIL_AUTO_TEXT = 5000;
 export const MAX_MAIL_AUTO_VALUE = 200;
+/** An answer's words, as a rule starts (one writes one's own). */
+export const MAIL_AUTO_FIRST_REPLY =
+  'Vielen Dank für Ihre Nachricht. Ich bin gerade nicht erreichbar und melde mich, sobald ich zurück bin.';
+
+/** `id`: its own, as a signature's (`mailSignatureInputSchema`). */
 export const mailAutoRuleInputSchema = z.object({
+  id: z.uuid().optional(),
   accountId: z.string().min(1).max(100),
   action: z.enum(['reply', 'forward']),
 });
@@ -737,7 +748,9 @@ const mailContactFields = {
   phone: z.string().trim().max(MAX_MAIL_CONTACT_FIELD),
   note: z.string().trim().max(MAX_MAIL_CONTACT_NOTE),
 };
+/** `id`: its own, as a signature's (`mailSignatureInputSchema`). */
 export const mailContactInputSchema = z.object({
+  id: z.uuid().optional(),
   ...mailContactFields,
   company: mailContactFields.company.default(''),
   phone: mailContactFields.phone.default(''),
@@ -886,6 +899,8 @@ export interface MailRule {
 
 /** `POST /mail/threads/:id/rule`: for the sender of its latest mail that came in. */
 export const mailRuleSchema = z.object({
+  /** Its own, given by the app – the rule there is for that sender keeps the one it has. */
+  id: z.uuid().optional(),
   kind: z.enum(MAIL_RULE_KINDS),
   match: z.enum(MAIL_RULE_MATCHES),
 });

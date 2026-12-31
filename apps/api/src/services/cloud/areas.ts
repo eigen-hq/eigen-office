@@ -286,11 +286,19 @@ export async function createArea(
   userId: string,
   workspaceId: string,
   given: Pick<CloudAreaRow, 'name' | 'description' | 'color' | 'parentId'> & {
+    /** Its own, where the app gave it one: there already, it is that one. */
+    id?: string | undefined;
     visibility?: CloudAreaVisibility | undefined;
     cover?: CoverBanner | undefined;
   },
 ): Promise<CloudArea> {
-  const { cover, ...said } = given;
+  const { cover, id = crypto.randomUUID(), ...said } = given;
+  if (given.id) {
+    const [known] = await deps.db.select().from(cloudAreas).where(eq(cloudAreas.id, given.id));
+    if (known && (known.workspaceId !== workspaceId || known.createdBy !== userId))
+      throw areaNotFound();
+    if (known) return areaNow(deps, userId, known);
+  }
   // A new area is seen by the whole workspace, a new Unterbereich by who sees its area (the user,
   // 2026-12-21); its people may be more.
   const input = {
@@ -326,7 +334,7 @@ export async function createArea(
   const [row] = await deps.db
     .insert(cloudAreas)
     .values({
-      id: crypto.randomUUID(),
+      id,
       workspaceId,
       ...input,
       position,
@@ -409,7 +417,7 @@ export async function deleteAreaCover(deps: AppDeps, userId: string, areaId: str
 /** `own`: one's own area may be loaded too – its name, words and colour are one's own to change. */
 async function loadArea(deps: CloudDeps, userId: string, areaId: string, own = false) {
   const [row] = await deps.db.select().from(cloudAreas).where(eq(cloudAreas.id, areaId));
-  if (!row) throw badRequest('Diesen Bereich gibt es nicht (mehr).');
+  if (!row) throw areaNotFound();
   const ctx = await cloudContext(deps.db, row.workspaceId, userId);
   if (own && row.personal && row.ownerId === userId) return { row, ctx };
   if (ctx.areas.get(areaId)?.access && row.personal) {

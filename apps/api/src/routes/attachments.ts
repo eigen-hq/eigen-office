@@ -5,6 +5,7 @@ import {
   isAudioAttachment,
   isVideoAttachment,
   MAX_VIDEO_ATTACHMENT_BYTES,
+  uploadIdSchema,
 } from '@slider/shared';
 import { viewerMiddleware, type ViewerEnv } from '../auth/viewer';
 import type { AppDeps } from '../deps';
@@ -63,11 +64,17 @@ export function attachmentRoutes(deps: AppDeps) {
           if (!(file instanceof File))
             throw badRequest('Bitte die Datei im Feld „file“ mitsenden.');
           return c.json(
-            await uploadAttachment(deps, me(c), c.req.param('workspaceId'), {
-              name: file.name,
-              type: file.type,
-              bytes: new Uint8Array(await file.arrayBuffer()),
-            }),
+            await uploadAttachment(
+              deps,
+              me(c),
+              c.req.param('workspaceId'),
+              {
+                name: file.name,
+                type: file.type,
+                bytes: new Uint8Array(await file.arrayBuffer()),
+              },
+              uploadIdSchema.parse(c.req.query()),
+            ),
             201,
           );
         },

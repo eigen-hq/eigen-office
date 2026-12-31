@@ -857,10 +857,18 @@ export async function declineTodo(
   userId: string,
   todoId: string,
   reason: string | undefined,
+  /** The app's own, its trace in the history has it: declined once, however often it is sent. */
+  id?: string,
 ): Promise<Todo> {
   const { row, ctx, access } = await loadTodo(deps, userId, todoId);
-  if (access !== 'edit') throw viewOnly();
   const [todo] = await toTodos(deps, ctx, [row]);
+  if (id) {
+    const [known] = await deps.db.select().from(todoEvents).where(eq(todoEvents.id, id));
+    // Nobody to give it back to, it was dropped: that leaves no trace of this id.
+    const dropped = !row.triage && row.status === 'canceled';
+    if (known?.todoId === row.id || dropped) return todo!;
+  }
+  if (access !== 'edit') throw viewOnly();
   // Given back already it waits in its writer's: declined again, it would be dropped there.
   if (!waitsFor(todo!, userId)) throw badRequest('Diese Aufgabe ist nicht mehr im Eingang.');
   const others = staysWithOthers(todo!, userId);
@@ -886,9 +894,9 @@ export async function declineTodo(
       refusedAs(() => false),
     ));
   if (!others && (!writer || !back)) {
-    const dropped = await updateTodo(deps, userId, todoId, { triage: false, status: 'canceled' });
+    const canceled = await updateTodo(deps, userId, todoId, { triage: false, status: 'canceled' });
     await say(deps.db);
-    return dropped;
+    return canceled;
   }
   if (writer && !words) throw badRequest(`Sag ${writer.name} bitte, warum du ablehnst.`);
   const without = (ids: readonly string[]) => ids.filter((id) => id !== userId);
@@ -912,7 +920,7 @@ export async function declineTodo(
         .where(eq(todos.id, child.id));
     }
     await tx.insert(todoEvents).values({
-      id: crypto.randomUUID(),
+      id: id ?? crypto.randomUUID(),
       todoId: row.id,
       actorId: userId,
       field: 'triage',
@@ -924,7 +932,7 @@ export async function declineTodo(
     return one;
   });
   // Another declined it or it was given on meanwhile: declined as it stands now.
-  if (!updated) return declineTodo(deps, userId, todoId, reason);
+  if (!updated) return declineTodo(deps, userId, todoId, reason, id);
   await tellTodos(deps, updated);
   pushWaiting(deps, userId, updated, { before: row, back: true });
   const [returned] = await toTodos(deps, ctx, [updated]);
@@ -1680,9 +1688,10 @@ export async function writeProjectPage(
   userId: string,
   projectId: string,
   markdown: string,
+  id?: string,
 ): Promise<CloudNode> {
   const { row } = await loadProject(deps, userId, projectId);
-  const node = await makeProjectPage(deps, userId, row, markdown);
+  const node = await makeProjectPage(deps, userId, row, markdown, id);
   await tellTodos(deps, row);
   return node;
 }

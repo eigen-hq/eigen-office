@@ -15,5 +15,9 @@ function idOf(words: string): string {
 export const ownAgentId = (workspaceId: string, userId: string) =>
   idOf(`own-agent:${workspaceId}:${userId}`);
 
+/** The id a direct conversation of two people gets (`key`: both, sorted). */
+export const directChatId = (workspaceId: string, key: string) =>
+  idOf(`direct:${workspaceId}:${key}`);
+
 /** The id an area's agent gets, unless one that was moved away still has it (`makeAreaAgent`). */
 export const areaAgentId = (areaId: string) => idOf(`area-agent:${areaId}`);

@@ -330,7 +330,7 @@ export function cloudTusRoutes(deps: AppDeps) {
             deps,
             userId,
             upload.workspaceId,
-            { ...query, keepBoth: query.keepBoth === '1' },
+            { ...query, keepBoth: query.keepBoth === '1', orVersion: query.orVersion === '1' },
             {
               data: createReadStream(store.file(upload.id)) as AsyncIterable<Uint8Array>,
               size: upload.size,

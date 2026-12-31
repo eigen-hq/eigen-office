@@ -88,9 +88,15 @@ export async function uploadAttachment(
   userId: string,
   workspaceId: string,
   file: { name: string; type: string; bytes: Uint8Array },
-  { taken = false }: { taken?: boolean } = {},
+  { taken = false, id = crypto.randomUUID() }: { taken?: boolean; id?: string } = {},
 ): Promise<Attachment> {
   await requireRole(deps.db, workspaceId, userId);
+  // Its own id, given by the app: sent again after a lost answer, it is there once.
+  const [known] = await deps.db.select().from(attachments).where(eq(attachments.id, id));
+  if (known) {
+    if (known.userId !== userId || known.workspaceId !== workspaceId) throw notThere();
+    return asAttachment(known);
+  }
   if (file.bytes.byteLength === 0) throw badRequest('Diese Datei ist leer.');
   if (file.bytes.byteLength > attachmentLimit(file.type)) {
     throw badRequest(
@@ -99,7 +105,6 @@ export async function uploadAttachment(
         : 'Diese Datei ist zu groß – höchstens 25 MB je Datei.',
     );
   }
-  const id = crypto.randomUUID();
   const key = `${blobKeys.workspacePrefix(workspaceId)}attachments/${id}`;
   const type = /^[\w.+-]+\/[\w.+-]+$/.test(file.type) ? file.type : 'application/octet-stream';
   const name = fileName(file.name);

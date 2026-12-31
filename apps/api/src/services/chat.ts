@@ -68,6 +68,7 @@ import {
 } from '../db/schema';
 import type { AppDeps } from '../deps';
 import { ApiError, badRequest, forbidden, isUniqueViolation, notFound } from '../http/errors';
+import { directChatId } from './agent-ids';
 import { plainLinksAfter } from './plain-links';
 import { claimAttachments, copyAttachments, deleteAttachments } from './attachments';
 import { attachmentsOf } from './purge-attachments';
@@ -894,6 +895,12 @@ export async function chatHome(
       .map((row) => channelDto(ctx, userId, row, look)),
     agents: chatAgents,
     people: [...people.values()].sort((a, b) => a.name.localeCompare(b.name)),
+    directIds: Object.fromEntries(
+      [...people.keys()]
+        .map((id) => [id, [userId, id].sort().join(':')] as const)
+        .filter(([, key]) => !own.some((row) => row.directKey === key))
+        .map(([id, key]) => [id, directChatId(workspaceId, key)]),
+    ),
   };
 }
 
@@ -1600,6 +1607,19 @@ export async function sendMessage(
   },
 ): Promise<ChatMessage> {
   const { id, text, attachments, replyTo, threadId } = input;
+  return once(deps, userId, channelId, id, () =>
+    postMessage(deps, userId, channelId, text, attachments, replyTo, id, threadId),
+  );
+}
+
+/** Posts under the id the app gave it – or answers with the message there under it already. */
+export async function once(
+  deps: AppDeps,
+  userId: string,
+  channelId: string,
+  id: string | undefined,
+  post: () => Promise<ChatMessage>,
+): Promise<ChatMessage> {
   const there = async () => {
     if (!id) return null;
     const [row] = await deps.db.select().from(chatMessages).where(eq(chatMessages.id, id));
@@ -1613,7 +1633,7 @@ export async function sendMessage(
   const known = await there();
   if (known) return known;
   try {
-    return await postMessage(deps, userId, channelId, text, attachments, replyTo, id, threadId);
+    return await post();
   } catch (error) {
     // Both at once: the other one was first.
     const meanwhile = isUniqueViolation(error) ? await there() : null;
@@ -1633,11 +1653,13 @@ export async function forwardMessage(
   messageId: string,
   channelId: string,
   text: string,
+  id?: string,
 ): Promise<ChatMessage> {
   const [source] = await deps.db.select().from(chatMessages).where(eq(chatMessages.id, messageId));
   if (!source || source.deletedAt || source.callId) throw messageNotFound();
   const { row: from } = await seen(deps, userId, source.channelId, true);
   return passOn(deps, userId, channelId, {
+    id,
     workspaceId: from.workspaceId,
     text,
     // Passed on, an AI's words stay an AI's.
@@ -1656,6 +1678,8 @@ export async function passOn(
   userId: string,
   channelId: string,
   what: {
+    /** The new message's, as {@link sendMessage}'s. */
+    id?: string | undefined;
     workspaceId: string;
     text: string;
     plainLinks: boolean;
@@ -1678,7 +1702,7 @@ export async function passOn(
     null,
     [],
     null,
-    undefined,
+    what.id,
     files,
   ).catch(async (error: unknown) => {
     await deleteAttachments(deps, files);
@@ -2250,8 +2274,15 @@ export async function createGroup(
   deps: AppDeps,
   userId: string,
   workspaceId: string,
-  input: { name: string; userIds: string[] },
+  input: { id?: string | undefined; name: string; userIds: string[] },
 ): Promise<ChatChannel> {
+  if (input.id) {
+    const [known] = await deps.db.select().from(chatChannels).where(eq(chatChannels.id, input.id));
+    if (known) {
+      const { row, ctx } = await seen(deps, userId, known.id);
+      return oneChannel(deps, ctx, userId, row);
+    }
+  }
   const ctx = await cloudContext(deps.db, workspaceId, userId);
   const wanted = [...new Set([userId, ...input.userIds])];
   if (wanted.length > MAX_CHAT_GROUP)
@@ -2264,7 +2295,7 @@ export async function createGroup(
     const [made] = await tx
       .insert(chatChannels)
       .values({
-        id: crypto.randomUUID(),
+        id: input.id ?? crypto.randomUUID(),
         workspaceId,
         kind: 'group',
         name: input.name.trim(),
@@ -2306,7 +2337,7 @@ export async function openDirect(
     const [channel] = await tx
       .insert(chatChannels)
       .values({
-        id: crypto.randomUUID(),
+        id: directChatId(workspaceId, directKey),
         workspaceId,
         kind: 'direct',
         directKey,

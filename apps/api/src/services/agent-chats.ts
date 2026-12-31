@@ -154,6 +154,8 @@ export async function keepAgentMessage(
   chat: Pick<AgentChatRow, 'id' | 'agentId'>,
   at: Date,
   message: {
+    /** The app's own, else a new one. */
+    id?: string | undefined;
     /** The person who wrote it. */
     userId?: string | null;
     /** The agent's answer; else the person's. */
@@ -165,7 +167,7 @@ export async function keepAgentMessage(
     replyTo?: string | null;
   },
 ): Promise<string> {
-  const id = crypto.randomUUID();
+  const id = message.id ?? crypto.randomUUID();
   await db.transaction(async (tx) => {
     const [bumped] = await tx
       .update(chatChannels)

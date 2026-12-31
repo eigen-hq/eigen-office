@@ -1,5 +1,6 @@
 import { and, asc, desc, eq, inArray, isNotNull, isNull, ne, or, sql } from 'drizzle-orm';
 import {
+  agentOrderTitle,
   AI_NAME,
   API_PREFIX,
   cloudExtension,
@@ -131,11 +132,6 @@ function touchHere(deps: AppDeps, agentId: string, author: Author, typingIn?: st
 
 const agentNotFound = () => notFound('Diesen Agenten gibt es nicht.');
 const NOT_YOURS = 'Das kann nur, wer den Agenten beauftragt hat.';
-
-const titleOf = (text: string) => {
-  const line = text.trim().split('\n')[0] ?? '';
-  return line.length > 80 ? `${line.slice(0, 79).trimEnd()}…` : line;
-};
 
 /**
  * Whether a person sees an agent: their own private one always; a conversation's own its people,
@@ -377,7 +373,7 @@ async function summaries(
       answer?.role === 'assistant' ? (answer.state ?? 'done') : 'open';
     return {
       id: chat.id,
-      title: chat.title ?? (titleOf(began.get(chat.id) ?? '') || 'Auftrag'),
+      title: chat.title ?? (agentOrderTitle(began.get(chat.id) ?? '') || 'Auftrag'),
       from: chat.from,
       state,
       said: answer?.role === 'assistant' ? summaryOf(answer.text || answer.error || '') : null,
@@ -587,7 +583,7 @@ const DESK_SHOWN = 60;
 
 /** What a chat is called: its name, the agent's for the first, else how it began. */
 const chatTitle = (agent: CloudAgentRow, chat: AgentChatRow, first: string | undefined) =>
-  chat.title ?? (chat.id === agent.id ? agent.title : titleOf(first ?? '') || 'Neuer Chat');
+  chat.title ?? (chat.id === agent.id ? agent.title : agentOrderTitle(first ?? '') || 'Neuer Chat');
 
 /**
  * The agent with its chats and desk; asking says the caller is there (the page asks on). Messages
@@ -724,6 +720,8 @@ export async function typingInCloudAgent(
 
 /** What a person writes to an agent. */
 interface Written {
+  /** The message's, the app's own. */
+  messageId?: string | undefined;
   text: string;
   /** Files the person put on it. */
   attachmentIds?: readonly string[];
@@ -740,7 +738,7 @@ async function write(
   viewer: Viewer,
   agent: PlacedAgent,
   chat: AgentChatRow,
-  { text, attachmentIds = [], replyTo }: Written,
+  { messageId, text, attachmentIds = [], replyTo }: Written,
 ) {
   if (!text.trim() && attachmentIds.length === 0) throw badRequest('Schreib etwas.');
   const userId = viewer.author.id;
@@ -753,7 +751,13 @@ async function write(
   }
   const now = deps.clock.now();
   const files = await claimAttachments(deps.db, now, userId, agent.workspaceId, attachmentIds);
-  await keepAgentMessage(deps.db, chat, now, { userId, text, attachments: files, replyTo });
+  await keepAgentMessage(deps.db, chat, now, {
+    id: messageId,
+    userId,
+    text,
+    attachments: files,
+    replyTo,
+  });
   await deps.db.update(cloudAgents).set({ updatedAt: now }).where(eq(cloudAgents.id, agent.id));
   // An area's agent's into the area; one's own (also one standing in an area) into one's own.
   await fileChatFiles(deps, userId, agent.workspaceId, agent.shared ? agent.areaId : null, files);
@@ -766,6 +770,8 @@ export async function createCloudAgent(
   viewer: Viewer,
   workspaceId: string,
   order: Written & {
+    /** The app's own. */
+    id?: string | undefined;
     areaId?: string | null;
     /** Given to its area's people (in none the workspace's) from the start, not its owner's alone. */
     shared?: boolean;
@@ -773,18 +779,19 @@ export async function createCloudAgent(
 ): Promise<CloudAgentDetail> {
   const userId = viewer.author.id;
   const { areaId = null, shared = false } = order;
+  if (order.id && (await isThere(deps, order.id))) return ownMade(deps, viewer, order.id);
   await membersWork(deps, workspaceId, userId);
   if (areaId) await areaToWorkIn(deps, workspaceId, userId, areaId);
   const now = deps.clock.now();
   const [row] = await deps.db
     .insert(cloudAgents)
     .values({
-      id: crypto.randomUUID(),
+      id: order.id ?? crypto.randomUUID(),
       workspaceId,
       userId,
       areaId,
       shared,
-      title: titleOf(order.text) || 'Agent',
+      title: agentOrderTitle(order.text) || 'Agent',
       createdAt: now,
       updatedAt: now,
     })
@@ -855,6 +862,18 @@ export async function ownCloudAgent(
     .where(and(eq(cloudAgents.id, id), eq(cloudAgents.userId, viewer.author.id)));
   if (found) return getCloudAgent(deps, viewer.author, id);
   return createIdleCloudAgent(deps, viewer, workspaceId, AI_NAME, null, { id });
+}
+
+/** An agent by the id the app gave it: made already, the answer lost. */
+const isThere = async (deps: AppDeps, id: string) =>
+  (await deps.db.select({ id: cloudAgents.id }).from(cloudAgents).where(eq(cloudAgents.id, id)))
+    .length > 0;
+
+/** The caller's own one made before under this id – nobody else's. */
+async function ownMade(deps: AppDeps, viewer: Viewer, id: string): Promise<CloudAgentDetail> {
+  const { userId } = await agentFor(deps, viewer.author.id, id);
+  if (userId !== viewer.author.id) throw agentNotFound();
+  return getCloudAgent(deps, viewer.author, id);
 }
 
 /** Who only looks or comments (`viewer`, `reviewer`) reads along; members and admins write. */
@@ -940,8 +959,11 @@ export async function namedCloudAgent(
   viewer: Viewer,
   workspaceId: string,
   title: string,
+  id?: string,
 ): Promise<CloudAgentDetail> {
+  if (id && (await isThere(deps, id))) return ownMade(deps, viewer, id);
   const row = await makeConversationAgent(deps, viewer, workspaceId, {
+    ...(id && { id }),
     title,
     shared: false,
     areaId: null,
@@ -971,11 +993,20 @@ export async function orderCloudAgent(
   deps: AppDeps,
   viewer: Viewer,
   agentId: string,
-  order: Written,
+  /** `id`: the new chat's, the app's own. */
+  { id, ...order }: Written & { id?: string | undefined },
 ): Promise<CloudAgentOrdered> {
   const row = await agentFor(deps, viewer.author.id, agentId);
   await membersWork(deps, row.workspaceId, viewer.author.id);
+  // Given already, the answer lost.
+  const [known] = id ? await agentChatsWhere(deps.db, eq(chatChannels.id, id)) : [];
+  if (known) {
+    if (known.agentId !== row.id || known.userId !== viewer.author.id)
+      throw notFound('Diesen Chat gibt es nicht.');
+    return { agent: await getCloudAgent(deps, viewer.author, row.id, known.id), chatId: known.id };
+  }
   const chat = await openAgentChat(deps.db, row, {
+    ...(id && { id }),
     userId: viewer.author.id,
     at: deps.clock.now(),
   });
@@ -997,7 +1028,14 @@ export async function messageCloudAgent(
 ): Promise<CloudAgentDetail> {
   const row = await agentFor(deps, viewer.author.id, agentId);
   await membersWork(deps, row.workspaceId, viewer.author.id);
-  await write(deps, viewer, row, await agentChat(deps.db, row, message.chatId), message);
+  const chat = await agentChat(deps.db, row, message.chatId);
+  // Said already, the answer lost.
+  const [known] = message.messageId
+    ? await agentMessagesWhere(deps.db, eq(chatMessages.id, message.messageId))
+    : [];
+  if (known && (known.chatId !== chat.id || known.userId !== viewer.author.id))
+    throw notFound('Diese Nachricht gibt es nicht (mehr).');
+  if (!known) await write(deps, viewer, row, chat, message);
   return getCloudAgent(deps, viewer.author, row.id, message.chatId);
 }
 

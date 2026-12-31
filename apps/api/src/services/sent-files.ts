@@ -226,6 +226,7 @@ export async function fileSentFile(
       userId,
       row.workspaceId,
       {
+        ...(input.id && { id: input.id }),
         name: attachment.name,
         keepBoth: true,
         ...(parentId ? { parentId } : areaId ? { areaId } : {}),

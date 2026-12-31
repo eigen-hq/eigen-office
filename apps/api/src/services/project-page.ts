@@ -61,15 +61,19 @@ export async function makeProjectPage(
   userId: string,
   row: TodoProjectRow,
   markdown: string,
+  /** The app's own: made with it before, that one it is. */
+  id?: string,
 ): Promise<CloudNode> {
   const taken = () =>
     new ApiError(409, 'cloud_conflict', 'Dieses Projekt hat inzwischen eine Übersicht.');
-  if (await pageOf(deps.db, row)) throw taken();
+  const there = await pageOf(deps.db, row);
+  if (there && there !== id) throw taken();
   const { node } = await storeUpload(
     deps,
     userId,
     row.workspaceId,
     {
+      ...(id && { id }),
       name: pageFileName(row.name),
       ...(row.areaId ? { areaId: row.areaId } : { path: CLOUD_NOTES_FOLDER }),
       keepBoth: true,

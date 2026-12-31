@@ -51,15 +51,28 @@ export async function createMailContact(
   deps: AppDeps,
   userId: string,
   workspaceId: string,
-  input: { name: string; address: string; company: string; phone: string; note: string },
+  {
+    id = crypto.randomUUID(),
+    ...input
+  }: {
+    id?: string;
+    name: string;
+    address: string;
+    company: string;
+    phone: string;
+    note: string;
+  },
 ): Promise<MailContact> {
   await cloudContext(deps.db, workspaceId, userId);
+  // Sent again by an app that never got the answer.
+  const [known] = await deps.db.select().from(mailContacts).where(eq(mailContacts.id, id));
+  if (known) return dto(await ownContact(deps, userId, id));
   const addressHash = emailHash(input.address);
   const now = deps.clock.now();
   const [made] = await deps.db
     .insert(mailContacts)
     .values({
-      id: crypto.randomUUID(),
+      id,
       workspaceId,
       userId,
       ...input,

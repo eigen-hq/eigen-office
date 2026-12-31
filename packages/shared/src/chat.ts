@@ -207,6 +207,8 @@ export interface ChatHome {
   agents: ChatAgent[];
   /** Everyone of the workspace, to start a conversation or a group with. */
   people: AccountAuthor[];
+  /** By person without one: the id a direct conversation with them gets – known before there is one. */
+  directIds?: Record<string, string>;
 }
 
 /**
@@ -408,6 +410,8 @@ export const chatSendSchema = chatPostSchema.extend({ id: z.uuid().optional() })
  * agent's without its marks), its files go along by themselves.
  */
 export const chatForwardSchema = z.object({
+  /** The new message's, as {@link chatSendSchema}'s. */
+  id: z.uuid().optional(),
   channelId: z.string().min(1),
   text: z.string().trim().max(MAX_MESSAGE_LENGTH),
 });
@@ -443,6 +447,8 @@ export const chatScheduleSchema = chatSendSchema.extend({
 });
 
 export const chatCreateGroupSchema = z.object({
+  /** The app's own: made again after a lost answer, it is there once. */
+  id: z.uuid().optional(),
   name: z.string().trim().max(MAX_CHAT_NAME).default(''),
   userIds: z.array(z.string().min(1)).min(1, 'Wähle mindestens eine Person.').max(MAX_CHAT_GROUP),
 });

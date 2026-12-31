@@ -110,10 +110,16 @@ describe('Calendars', () => {
     expect(veras.find((one) => one.areaId === sales.id)?.canEdit).toBe(false);
 
     // Sub-calendars: under one's own or an area's; they take its place, may be renamed, deleted.
-    const trips = await ok<Calendar>(
-      send('POST', '/calendars', { parentId: salesCal.id, name: ' Messen ', color: 'violet' }),
-      201,
-    );
+    const tripsInput = {
+      id: crypto.randomUUID(),
+      parentId: salesCal.id,
+      name: ' Messen ',
+      color: 'violet',
+    };
+    const trips = await ok<Calendar>(send('POST', '/calendars', tripsInput), 201);
+    // Made again under its id, the answer lost: there once.
+    const tripsAgain = await ok<Calendar>(send('POST', '/calendars', tripsInput), 201);
+    expect([trips.id, tripsAgain.id]).toEqual([tripsInput.id, tripsInput.id]);
     expect(trips).toMatchObject({
       kind: 'area',
       areaId: sales.id,

@@ -251,6 +251,12 @@ const group = (name: string, userIds: string[], cookie: string) =>
     send('POST', `/workspaces/${ctx.workspaceId}/chat/groups`, { name, userIds }, cookie),
     201,
   );
+/** Asked for twice under the app's own id (the first answer lost): there once, answered the same. */
+const askTwice = async <T extends { id: string }>(ask: () => Promise<Response>, status = 201) => {
+  const first = await ok<T>(ask(), status);
+  expect((await ok<T>(ask(), status)).id).toBe(first.id);
+  return first;
+};
 const page = (channelId: string, cookie?: string) =>
   ok<ChatMessagePage>(send('GET', `/chat/channels/${channelId}/messages`, undefined, cookie));
 const channelOf = (h: ChatHome, areaName: string) => {
@@ -481,11 +487,17 @@ describe('Chat – the workspace’s messages', () => {
     expect((await send('DELETE', `/chat/channels/${salesChannel.id}`)).status).toBe(400);
 
     // A group: its people only; any of them adds people, the last one out takes it along.
-    const lunch = await ok<ChatChannel>(
-      send('POST', `/workspaces/${ctx.workspaceId}/chat/groups`, { userIds: [anna.user.id] }),
-      201,
-    );
-    expect(lunch).toMatchObject({ kind: 'group', name: 'Anna' });
+    const lunchId = crypto.randomUUID();
+    const makeLunch = (cookie?: string) =>
+      send(
+        'POST',
+        `/workspaces/${ctx.workspaceId}/chat/groups`,
+        { id: lunchId, userIds: [anna.user.id] },
+        cookie,
+      );
+    const lunch = await askTwice<ChatChannel>(() => makeLunch());
+    expect(lunch).toMatchObject({ id: lunchId, kind: 'group', name: 'Anna' });
+    expect((await makeLunch(ben.cookie)).status).toBe(404);
     await write(lunch.id, 'Mittag?');
     expect((await home(anna.cookie)).groups[0]).toMatchObject({ id: lunch.id, unread: 1 });
     expect((await home(ben.cookie)).groups).toHaveLength(0);
@@ -539,11 +551,14 @@ describe('Chat – the workspace’s messages', () => {
     expect((await home(ben.cookie)).groups).toHaveLength(0);
     expect((await page(lunch.id, anna.cookie)).channel.agents).toEqual([]);
 
-    // Direct: one conversation per pair, from either side.
+    // Direct: one conversation per pair, from either side – its id known before there is one.
+    const directId = (await home()).directIds?.[anna.user.id];
+    expect((await home(anna.cookie)).directIds?.[ctx.ownerId]).toBe(directId);
     const toAnna = await ok<ChatChannel>(
       send('POST', `/workspaces/${ctx.workspaceId}/chat/direct`, { userId: anna.user.id }),
     );
     expect(toAnna).toMatchObject({
+      id: directId,
       kind: 'direct',
       name: 'Anna Lenz',
       person: { name: 'Anna Lenz' },
@@ -722,19 +737,21 @@ describe('Chat – the workspace’s messages', () => {
 
     // Files: up at once, waiting as one's own; sent, a message may be a file alone. Another's
     // waiting file is no one else's to send, a sent one not twice.
-    const attach = (file: File, cookie?: string) => {
+    const attach = (file: File, cookie?: string, id?: string) => {
       const form = new FormData();
       form.append('file', file);
-      return ctx.request(`/api/workspaces/${ctx.workspaceId}/attachments`, {
+      const own = id ? `?id=${id}` : '';
+      return ctx.request(`/api/workspaces/${ctx.workspaceId}/attachments${own}`, {
         method: 'POST',
         body: form,
         cookie,
       });
     };
-    const up = await ok<Attachment>(
-      attach(new File(['Zahlen 2026'], 'Plan.txt', { type: 'text/plain' })),
-      201,
+    const upId = crypto.randomUUID();
+    const up = await askTwice<Attachment>(() =>
+      attach(new File(['Zahlen 2026'], 'Plan.txt', { type: 'text/plain' }), undefined, upId),
     );
+    expect(up.id).toBe(upId);
     expect(up).toMatchObject({ name: 'Plan.txt', type: 'text/plain', size: 11 });
     const sendFile = (text: string, cookie?: string) =>
       send(
@@ -760,11 +777,15 @@ describe('Chat – the workspace’s messages', () => {
     expect(await (await ctx.request(`/api/attachments/${up.id}`)).text()).toBe('Zahlen 2026');
     // „Weiterleiten“: only what one sees, only where one writes; the file is a copy of its own, a
     // name in the words calls no one.
-    const forward = (channelId: string, text: string, cookie?: string) =>
-      send('POST', `/chat/messages/${withFile.id}/forward`, { channelId, text }, cookie);
+    const forward = (channelId: string, text: string, cookie?: string, id?: string) =>
+      send('POST', `/chat/messages/${withFile.id}/forward`, { id, channelId, text }, cookie);
     expect((await forward(salesChannel.id, 'Meins', anna.cookie)).status).toBe(404);
     expect((await forward(crypto.randomUUID(), 'Plan')).status).toBe(404);
-    const passed = await ok<ChatMessage>(forward(toAnna.id, 'Für @Anna'), 201);
+    const passedId = crypto.randomUUID();
+    const passed = await askTwice<ChatMessage>(() =>
+      forward(toAnna.id, 'Für @Anna', undefined, passedId),
+    );
+    expect((await page(toAnna.id)).messages.filter((each) => each.forwarded)).toHaveLength(1);
     expect(passed).toMatchObject({
       text: 'Für @Anna',
       forwarded: true,
@@ -936,9 +957,14 @@ describe('Chat – the workspace’s messages', () => {
       author: { name: 'Anna Lenz' },
       node: null,
     });
-    expect(
-      await ok(send('POST', `/chat/files/${annasFile.id}/place`, { areaId: null, parentId: null })),
-    ).toMatchObject({ name: 'Notiz.txt', place: 'Mein Bereich' });
+    // Filed again under the same id, the answer lost: one copy.
+    const filed = { id: crypto.randomUUID(), areaId: null, parentId: null };
+    for (let time = 0; time < 2; time++)
+      expect(await ok(send('POST', `/chat/files/${annasFile.id}/place`, filed))).toMatchObject({
+        nodeId: filed.id,
+        name: 'Notiz.txt',
+        place: 'Mein Bereich',
+      });
     expect(
       (await ok<SentFile[]>(send('GET', `/chat/channels/${toAnna.id}/files`)))[0]?.node?.place,
     ).toBe('Mein Bereich');
@@ -1575,16 +1601,17 @@ describe('Chat – the workspace’s messages', () => {
     expect(new TextDecoder().decode(await bytes.arrayBuffer())).toBe('%PDF-1.4\n');
     // „Weiterleiten“ › „Per Chat“: one's own mail alone, only where one writes – under its subject,
     // its file a copy the other one may load.
+    const mailedId = crypto.randomUUID();
     const intoChat = (channelId: string, cookie?: string) =>
       send(
         'POST',
         `/mail/threads/${offer.id}/messages/${offer.messages[0]?.id}/chat`,
-        { channelId, text: 'Von: Kunde\n\nBitte um ein Angebot.' },
+        { id: mailedId, channelId, text: 'Von: Kunde\n\nBitte um ein Angebot.' },
         cookie,
       );
     expect((await intoChat(withMia.id, mia.cookie)).status).toBe(404);
     expect((await intoChat(crypto.randomUUID())).status).toBe(404);
-    const mailed = await ok<ChatMessage>(intoChat(withMia.id), 201);
+    const mailed = await askTwice<ChatMessage>(() => intoChat(withMia.id));
     expect(mailed).toMatchObject({
       text: 'Von: Kunde\n\nBitte um ein Angebot.',
       forwarded: true,
@@ -2135,10 +2162,12 @@ describe('Chat – the workspace’s messages', () => {
       ok<MailSignature[]>(send('GET', `/workspaces/${ctx.workspaceId}/mail/signatures`));
     const [taken] = await signatures();
     expect(taken).toMatchObject({ text: 'Alt', mailboxes: [account.id] });
-    const short = await ok<MailSignature>(
-      send('POST', `/workspaces/${ctx.workspaceId}/mail/signatures`, { name: 'Kurz', text: 'LG' }),
-      201,
+    const shortInput = { id: crypto.randomUUID(), name: 'Kurz', text: 'LG' };
+    const short = await askTwice<MailSignature>(() =>
+      send('POST', `/workspaces/${ctx.workspaceId}/mail/signatures`, shortInput),
     );
+    expect(short.id).toBe(shortInput.id);
+    expect(await signatures()).toHaveLength(2);
     expect(
       await ok<MailAccount>(
         send('PATCH', `/mail/accounts/${account.id}`, { signatureId: short.id }),
@@ -2239,10 +2268,15 @@ describe('Chat – the workspace’s messages', () => {
     sent.splice(1);
     // A file put on the reply: its attachment once it goes – taken back, back on the field; used
     // once only; another person's mailbox takes none.
-    const putFile = (name: string, bytes: Uint8Array<ArrayBuffer>, cookie?: string) => {
+    const putFile = (
+      name: string,
+      bytes: Uint8Array<ArrayBuffer>,
+      cookie?: string,
+      id: string = crypto.randomUUID(),
+    ) => {
       const form = new FormData();
       form.append('file', new File([bytes], name, { type: 'application/pdf' }));
-      return ctx.request(`/api/mail/accounts/${account.id}/uploads`, {
+      return ctx.request(`/api/mail/accounts/${account.id}/uploads?id=${id}`, {
         method: 'POST',
         body: form,
         cookie,
@@ -2255,10 +2289,11 @@ describe('Chat – the workspace’s messages', () => {
     expect((await putFile('a.pdf', new TextEncoder().encode(EICAR))).status).toBe(422);
     ctx.deps.config.malwareScanUrl = null;
     await scanner.close();
-    const upload = await ok<{ id: string; name: string; size: number }>(
-      putFile('../Angebot\u0007.pdf', new Uint8Array([37, 80, 68, 70])),
-      201,
+    const uploadId = crypto.randomUUID();
+    const upload = await askTwice<{ id: string; name: string; size: number }>(() =>
+      putFile('../Angebot\u0007.pdf', new Uint8Array([37, 80, 68, 70]), undefined, uploadId),
     );
+    expect(upload.id).toBe(uploadId);
     expect([upload.name, upload.size]).toEqual(['Angebot.pdf', 4]);
     const attached = await ok<MailThread['messages'][number]>(
       send('POST', `/mail/threads/${offer.id}/reply`, {
@@ -3826,12 +3861,9 @@ describe('Chat – the workspace’s messages', () => {
     // answer a mail (the most fitting rule), one a sender in a while, none to a list or another
     // automatic answer; every fitting forward goes, answered to its sender; the mail stays unread.
     const autoRule = async (action: 'reply' | 'forward', patch: Record<string, unknown>) => {
-      const made = await ok<MailAutoRule>(
-        send('POST', `/workspaces/${ctx.workspaceId}/mail/auto-rules`, {
-          accountId: account.id,
-          action,
-        }),
-        201,
+      const input = { id: crypto.randomUUID(), accountId: account.id, action };
+      const made = await askTwice<MailAutoRule>(() =>
+        send('POST', `/workspaces/${ctx.workspaceId}/mail/auto-rules`, input),
       );
       return ok<MailAutoRule>(send('PATCH', `/mail/auto-rules/${made.id}`, patch));
     };
@@ -4686,7 +4718,8 @@ describe('Chat – the workspace’s messages', () => {
       send('PUT', '/push/subscription', { ...pushSub, endpoint: `${pushSub.endpoint}-r` }),
       204,
     );
-    await ok(send('POST', `/todos/${given.id}/decline`, { reason: 'Keine Zeit' }, ben.cookie));
+    const declined = { id: crypto.randomUUID(), reason: 'Keine Zeit' };
+    await askTwice(() => send('POST', `/todos/${given.id}/decline`, declined, ben.cookie), 200);
     await vi.waitFor(() => expect(pushed).toHaveLength(3));
     expect(readPush(2)).toMatchObject({
       title: expect.stringMatching(/ gibt dir eine Aufgabe zurück$/),
@@ -4890,14 +4923,16 @@ describe('Chat – the workspace’s messages', () => {
     // see-through parts; `:name:` reacts, unknown ones not. Whoever added it (or an admin) deletes
     // it, the reactions made with it go; who is not in the workspace sees none.
     const emojiAt = `/workspaces/${ctx.workspaceId}/emoji`;
-    const addEmoji = async (name: string, cookie: string, bytes?: Uint8Array) => {
+    const addEmoji = async (name: string, cookie: string, bytes?: Uint8Array, id = '') => {
       const body = new FormData();
       const picture = bytes ?? new Uint8Array(await createCanvas(40, 20).encode('png'));
       body.append('file', new File([picture.slice()], 'a.png'));
-      const path = `/api${emojiAt}/${encodeURIComponent(name)}`;
+      const path = `/api${emojiAt}/${encodeURIComponent(name)}?id=${id}`;
       return (await ctx.request(path, { method: 'PUT', body, cookie })).status;
     };
-    expect(await addEmoji('grün-licht', ben.cookie)).toBe(204);
+    const greenId = crypto.randomUUID();
+    for (let time = 0; time < 2; time++)
+      expect(await addEmoji('grün-licht', ben.cookie, undefined, greenId)).toBe(204);
     expect(await addEmoji('grün-licht', anna.cookie)).toBe(400);
     expect(await addEmoji('Groß', ben.cookie)).toBe(400);
     expect(await addEmoji('notiz', ben.cookie, new TextEncoder().encode('kein Bild'))).toBe(400);

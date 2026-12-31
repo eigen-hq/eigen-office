@@ -3457,10 +3457,12 @@ export async function forwardMailToChat(
   from: { threadId: string; messageId: string },
   channelId: string,
   text: string,
+  id?: string,
 ): Promise<ChatMessage> {
   const { account, row } = await ownMessage(deps, userId, from.threadId, from.messageId);
   const { workspaceId } = account;
   return passOn(deps, userId, channelId, {
+    id,
     workspaceId,
     text,
     plainLinks: true,
@@ -3491,13 +3493,19 @@ export async function uploadMailFile(
   userId: string,
   accountId: string,
   file: { name: string; type: string; bytes: Uint8Array },
+  { id = crypto.randomUUID() }: { id?: string } = {},
 ): Promise<MailUpload> {
   const account = await ownAccount(deps, userId, accountId);
+  // Its own id, given by the app: sent again after a lost answer, it is there once.
+  const [known] = await deps.db.select().from(mailUploads).where(eq(mailUploads.id, id));
+  if (known) {
+    if (known.accountId !== account.id) throw notFound('Diese Datei gibt es nicht mehr.');
+    return { id, name: known.name, type: known.type, size: known.size };
+  }
   if (file.bytes.byteLength === 0) throw badRequest('Diese Datei ist leer.');
   if (file.bytes.byteLength > MAX_MAIL_UPLOAD_BYTES) {
     throw badRequest('Diese Datei ist zu groß – höchstens 20 MB je Datei.');
   }
-  const id = crypto.randomUUID();
   const key = `mail/${account.id}/${id}`;
   const type = /^[\w.+-]+\/[\w.+-]+$/.test(file.type) ? file.type : 'application/octet-stream';
   const name = fileName(file.name);

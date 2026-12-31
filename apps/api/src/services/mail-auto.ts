@@ -3,6 +3,7 @@ import {
   bareSubject,
   escapeHtml,
   forwardSubject,
+  MAIL_AUTO_FIRST_REPLY,
   mailAutoRuleCoveredBy,
   mailPersonLine,
   markupHtml,
@@ -53,10 +54,6 @@ const dto = (row: MailAutoRuleRow): MailAutoRule => ({
   createdAt: row.createdAt.toISOString(),
 });
 
-/** An answer's words, as a rule starts (the user writes their own). */
-const FIRST_REPLY =
-  'Vielen Dank für Ihre Nachricht. Ich bin gerade nicht erreichbar und melde mich, sobald ich zurück bin.';
-
 /** One's own rule, its mailbox one's own in its workspace – or 404. */
 async function ownRule(deps: AppDeps, userId: string, ruleId: string) {
   const [row] = await deps.db.select().from(mailAutoRules).where(eq(mailAutoRules.id, ruleId));
@@ -104,20 +101,26 @@ export async function createMailAutoRule(
   deps: AppDeps,
   userId: string,
   workspaceId: string,
-  input: { accountId: string; action: MailAutoRule['action'] },
+  {
+    id = crypto.randomUUID(),
+    ...input
+  }: { id?: string; accountId: string; action: MailAutoRule['action'] },
 ): Promise<MailAutoRule> {
+  // Sent again by an app that never got the answer.
+  const [known] = await deps.db.select().from(mailAutoRules).where(eq(mailAutoRules.id, id));
+  if (known) return dto(await ownRule(deps, userId, id));
   const account = await ownAccount(deps, userId, input.accountId);
   if (account.workspaceId !== workspaceId) throw notFound('Dieses Postfach gibt es nicht.');
   const now = deps.clock.now();
   const [row] = await deps.db
     .insert(mailAutoRules)
     .values({
-      id: crypto.randomUUID(),
+      id,
       accountId: account.id,
       action: input.action,
       match: 'all',
       value: '',
-      text: input.action === 'reply' ? FIRST_REPLY : '',
+      text: input.action === 'reply' ? MAIL_AUTO_FIRST_REPLY : '',
       html: null,
       to: '',
       on: true,

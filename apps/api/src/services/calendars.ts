@@ -241,6 +241,13 @@ export async function createCalendar(
     await tellCalendar(deps, row);
     return toCalendar(ctx, row, await ownColorOf(deps, userId));
   }
+  const [known] = input.id
+    ? await deps.db.select().from(calendars).where(eq(calendars.id, input.id))
+    : [];
+  if (known) {
+    const { ctx, row } = await calendarToEdit(deps, userId, known.id);
+    return toCalendar(ctx, row, await ownColorOf(deps, userId));
+  }
   const { ctx, row: parent } = await calendarToEdit(deps, userId, input.parentId!);
   if (parent.mailAccountId) {
     throw forbidden('In den Kalendern eines Postfachs gibt es keine Unterkalender.');
@@ -257,7 +264,7 @@ export async function createCalendar(
   const [row] = await deps.db
     .insert(calendars)
     .values({
-      id: crypto.randomUUID(),
+      id: input.id ?? crypto.randomUUID(),
       workspaceId: parent.workspaceId,
       areaId: parent.areaId,
       ownerId: parent.areaId ? null : parent.ownerId,

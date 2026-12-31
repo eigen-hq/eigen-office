@@ -59,6 +59,9 @@ export const cloudReference = (node: {
  */
 export const attachmentIdsSchema = z.array(z.string().uuid()).max(MAX_ATTACHMENTS).default([]);
 
+/** An upload's own id (`?id=`), given by the app: sent again after a lost answer, it is there once. */
+export const uploadIdSchema = z.object({ id: z.uuid().optional() });
+
 /** Where a file's bytes are served (under `API_PREFIX`); `download`: saved, not shown. */
 export const attachmentPath = (id: string, download = false) =>
   `/attachments/${id}${download ? '?download=1' : ''}`;
@@ -103,6 +106,8 @@ export interface SentFile {
 
 /** „Ablegen“ / „Verschieben“: a folder (`parentId`), an area's top or one's own files (both `null`). */
 export const sentFilePlaceSchema = z.object({
+  /** Its file's, where it is filed anew – the app's own: sent again after a lost answer, it is one. */
+  id: z.uuid().optional(),
   areaId: z.string().min(1).max(100).nullable(),
   parentId: z.string().min(1).max(100).nullable(),
 });

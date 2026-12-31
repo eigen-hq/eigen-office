@@ -22,6 +22,7 @@ import {
   MAX_MAIL_UPLOAD_BYTES,
   type MailboxCover,
   type MailboxCovers,
+  uploadIdSchema,
 } from '@slider/shared';
 import { viewerMiddleware, type ViewerEnv } from '../auth/viewer';
 import type { AppDeps } from '../deps';
@@ -29,6 +30,7 @@ import { aiLimits } from '../http/ai-limits';
 import { ApiError, badRequest, notFound } from '../http/errors';
 import { assertWithinLimit, fixedWindow } from '../http/rate-limit';
 import { readJson } from '../http/validate';
+import { once } from '../services/chat';
 import {
   createMailContact,
   deleteMailContact,
@@ -454,11 +456,17 @@ export function mailRoutes(deps: AppDeps) {
           if (!(file instanceof File))
             throw badRequest('Bitte die Datei im Feld „file“ mitsenden.');
           return c.json(
-            await uploadMailFile(deps, me(c), c.req.param('accountId'), {
-              name: file.name,
-              type: file.type,
-              bytes: new Uint8Array(await file.arrayBuffer()),
-            }),
+            await uploadMailFile(
+              deps,
+              me(c),
+              c.req.param('accountId'),
+              {
+                name: file.name,
+                type: file.type,
+                bytes: new Uint8Array(await file.arrayBuffer()),
+              },
+              uploadIdSchema.parse(c.req.query()),
+            ),
             201,
           );
         },
@@ -596,14 +604,19 @@ export function mailRoutes(deps: AppDeps) {
       // „Weiterleiten“ › „Per Chat“: a mail into a conversation.
       .post('/mail/threads/:threadId/messages/:messageId/chat', viewer, async (c) => {
         const userId = me(c);
-        const { channelId, text } = await readJson(c, chatForwardSchema);
+        const { id, channelId, text } = await readJson(c, chatForwardSchema);
         assertWithinLimit(
           c,
           passed.hit(userId),
           'Zu viele Nachrichten auf einmal. Bitte warte ein wenig.',
         );
         const from = { threadId: c.req.param('threadId'), messageId: c.req.param('messageId') };
-        return c.json(await forwardMailToChat(deps, userId, from, channelId, text), 201);
+        return c.json(
+          await once(deps, userId, channelId, id, () =>
+            forwardMailToChat(deps, userId, from, channelId, text, id),
+          ),
+          201,
+        );
       })
       // The outbox: a mail taken back before it goes (its words come back), or sent again.
       .delete('/mail/threads/:threadId/messages/:messageId/outbox', viewer, async (c) =>

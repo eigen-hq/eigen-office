@@ -162,6 +162,8 @@ const timeZone = z.string().min(1).max(64);
 
 export const calendarInputSchema = z
   .object({
+    /** The app's own, for one under another: sent again after a lost answer, it is there once. */
+    id: z.uuid().optional(),
     /** Where it stands: under an area's, one's private or another sub-calendar … */
     parentId: z.string().min(1).max(100).optional(),
     /** … or in one's mail account, made at its provider. */

@@ -41,6 +41,7 @@ import {
   cloudConnections,
   cloudAreaMembers,
   cloudAreas,
+  cloudEvents,
   cloudNodes,
   cloudVersions,
   attachments,
@@ -284,6 +285,22 @@ describe('Cloud – the workspace’s files', () => {
     const beside = (await counted.json()) as CloudNode;
     expect(beside.name).toBe('angebote 2');
     await ctx.deps.db.delete(cloudNodes).where(eq(cloudNodes.id, beside.id));
+    // Its id given by the app, a folder and a copy are there once too, however often asked for.
+    const own = { id: crypto.randomUUID(), name: 'Angebote', numbered: true };
+    const twin = { ids: [own.id], made: { [own.id]: crypto.randomUUID() } };
+    for (let time = 0; time < 2; time++) {
+      const made = await post(`/workspaces/${ctx.workspaceId}/cloud/folders`, own);
+      expect((await made.json()) as CloudNode).toMatchObject({ id: own.id, name: 'Angebote 2' });
+      const copy = (await (await post('/cloud/nodes/copy', twin)).json()) as CloudBatchResult;
+      expect(copy).toMatchObject({
+        nodes: [{ id: twin.made[own.id], name: 'Angebote 3' }],
+        skipped: [],
+      });
+    }
+    for (const id of [own.id, twin.made[own.id]!]) {
+      await ctx.deps.db.delete(cloudEvents).where(eq(cloudEvents.nodeId, id));
+      await ctx.deps.db.delete(cloudNodes).where(eq(cloudNodes.id, id));
+    }
     const deep = await uploaded('Nord.pdf', '%PDF-1', { parentId: offers.id, path: '2026/Kunden' });
     const top = await list();
     expect(names(top)).toEqual([
@@ -638,6 +655,17 @@ describe('Cloud – the workspace’s files', () => {
         )
       ).status,
     ).toBe(403);
+    // Made again under the app's id, the answer lost: there once – and nobody else's to ask for.
+    const own = { id: crypto.randomUUID(), name: 'Einmal', color: 'red', visibility: 'members' };
+    const askArea = (cookie?: string) =>
+      post(`/workspaces/${ctx.workspaceId}/cloud/areas`, own, cookie);
+    for (let time = 0; time < 2; time++)
+      expect((await (await askArea()).json()) as CloudArea).toMatchObject({
+        id: own.id,
+        name: 'Einmal',
+      });
+    expect((await askArea(anna.cookie)).status).toBe(404);
+    await ctx.deps.db.delete(cloudAreas).where(eq(cloudAreas.id, own.id));
     // A colour of one's own is a hex colour, kept in lower case; anything else is refused.
     expect(sales.color).toBe('#ab12ef');
     expect(
@@ -1674,7 +1702,15 @@ describe('Cloud – the workspace’s files', () => {
       detail.chats.flatMap((chat) => chat.messages.map((each) => each.text));
 
     // An order is kept as its first message; nothing answers it, no AI is set up nor asked for.
-    const ordered = await post(agentsUrl, { text: 'Schreib einen Bericht' }, anna.cookie);
+    // Each asked for twice under the app's ids, as after a lost answer: there once.
+    const bericht = {
+      id: crypto.randomUUID(),
+      messageId: crypto.randomUUID(),
+      text: 'Schreib einen Bericht',
+    };
+    await post(agentsUrl, bericht, anna.cookie);
+    expect((await post(agentsUrl, bericht, ben.cookie)).status).toBe(404);
+    const ordered = await post(agentsUrl, bericht, anna.cookie);
     expect(ordered.status, await ordered.clone().text()).toBe(201);
     const agentId = ((await ordered.json()) as CloudAgentDetail).id;
     const messagesUrl = `/cloud/agents/${agentId}/messages`;
@@ -1690,9 +1726,19 @@ describe('Cloud – the workspace’s files', () => {
     expect((await post(agentsUrl, { text: '  ' }, anna.cookie)).status).toBe(400);
     expect(await listed(anna.cookie)).toHaveLength(1);
     // One more order is a chat of its own, open; what an agent answered before stays to be read.
-    const order = (await (
-      await post(`/cloud/agents/${agentId}/orders`, { text: 'Prüf die Zahlen' }, anna.cookie)
-    ).json()) as CloudAgentOrdered;
+    const zahlen = {
+      id: crypto.randomUUID(),
+      messageId: crypto.randomUUID(),
+      text: 'Prüf die Zahlen',
+    };
+    const orderNow = async () =>
+      (await (
+        await post(`/cloud/agents/${agentId}/orders`, zahlen, anna.cookie)
+      ).json()) as CloudAgentOrdered;
+    const order = await orderNow();
+    expect([order.chatId, (await orderNow()).chatId]).toEqual([zahlen.id, zahlen.id]);
+    // Asked for twice counts twice: a minute on, all of them may be asked again.
+    ctx.clock.advance(60_000);
     expect((await listed(anna.cookie))[0]?.orders).toMatchObject([
       { id: order.chatId, title: 'Prüf die Zahlen', state: 'open', said: null },
     ]);
@@ -2228,6 +2274,11 @@ describe('Cloud – the workspace’s files', () => {
       await post('/cloud/nodes/restore', { ids: [offers.id] })
     ).json()) as CloudBatchResult;
     expect(restored.nodes).toMatchObject([{ name: 'Angebote 2', deleted: null, fileCount: 1 }]);
+    // Asked for again, the answer lost: back it is, nothing to say.
+    expect(await (await post('/cloud/nodes/restore', { ids: [offers.id] })).json()).toMatchObject({
+      nodes: [{ name: 'Angebote 2', deleted: null }],
+      skipped: [],
+    });
     expect((await content(old.node.id)).status).toBe(200);
     expect(await deckDeleted()).toBeNull();
 
@@ -2254,6 +2305,11 @@ describe('Cloud – the workspace’s files', () => {
       purged: string[];
     };
     expect(gone.purged).toEqual([offers.id]);
+    expect(await (await post('/cloud/nodes/purge', { ids: [offers.id] })).json()).toEqual({
+      nodes: [],
+      purged: [offers.id],
+      skipped: [],
+    });
     // Gone for good is still told to a computer that was away meanwhile.
     expect((await changes(afterTrash.cursor)).removed.has(offers.id)).toBe(true);
     await ctx.deps.db.delete(cloudNodes).where(eq(cloudNodes.id, mine.node.id));
@@ -2295,8 +2351,11 @@ describe('Cloud – the workspace’s files', () => {
       [1, 'An den Vorstand', false],
     ]);
     expect(await (await content(keep.node.id, {}, `?v=${left[1]?.id}`)).text()).toBe('bleibt');
-    // „Papierkorb leeren“ clears what one may delete for good.
+    // „Papierkorb leeren“ clears what one may delete for good – of what one saw lie there.
     await post('/cloud/nodes/trash', { ids: [keep.node.id] });
+    expect(
+      await (await post(`/workspaces/${ctx.workspaceId}/cloud/trash/empty`, { ids: [] })).json(),
+    ).toEqual({ purged: 0, skipped: [] });
     expect(
       await (await post(`/workspaces/${ctx.workspaceId}/cloud/trash/empty`, {})).json(),
     ).toEqual({ purged: 1, skipped: [] });
@@ -2306,6 +2365,8 @@ describe('Cloud – the workspace’s files', () => {
     const file = await uploaded('Vertrag.txt', 'Fassung eins');
     await uploaded('Vertrag.txt', 'Fassung zwei');
     const before = (await detail(file.node.id)).versions;
+    await post(`/cloud/versions/${before[1]?.id}/restore`, {});
+    // Asked for again, the answer lost: brought back once.
     const back = await post(`/cloud/versions/${before[1]?.id}/restore`, {});
     expect((await back.json()) as CloudNode).toMatchObject({ versionCount: 3, sizeBytes: 12 });
     expect(await (await content(file.node.id)).text()).toBe('Fassung eins');

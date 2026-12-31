@@ -33,6 +33,7 @@ import {
   deleteMessage,
   editMessage,
   forwardMessage,
+  once,
   getThread,
   leaveGroup,
   listMessages,
@@ -325,10 +326,13 @@ export function chatRoutes(deps: AppDeps) {
       })
       /** „Weiterleiten“ into another conversation. */
       .post('/chat/messages/:messageId/forward', viewer, async (c) => {
-        const { channelId, text } = await readJson(c, chatForwardSchema);
+        const { id, channelId, text } = await readJson(c, chatForwardSchema);
         limitWrites(c, me(c).id);
+        const userId = me(c).id;
         return c.json(
-          await forwardMessage(deps, me(c).id, c.req.param('messageId'), channelId, text),
+          await once(deps, userId, channelId, id, () =>
+            forwardMessage(deps, userId, c.req.param('messageId'), channelId, text, id),
+          ),
           201,
         );
       })

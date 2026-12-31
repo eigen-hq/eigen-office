@@ -830,10 +830,16 @@ describe('To-dos', () => {
         (one) => one.id === id,
       )?.pageId;
     expect(fairProject.pageId).toBeNull();
-    const write = (id: string, markdown: string, cookie?: string) =>
-      send('POST', `/todo-projects/${id}/page`, { markdown }, cookie);
+    const write = (id: string, markdown: string, cookie?: string, pageId?: string) =>
+      send('POST', `/todo-projects/${id}/page`, { id: pageId, markdown }, cookie);
     expect((await write(fairProject.id, 'Nein', vera.cookie)).status).toBe(403);
-    const fairPage = await ok<CloudNode>(write(fairProject.id, 'Stand 12 in Halle 3.'), 201);
+    // Made again under its id, the answer lost: that one it is.
+    const fairPageId = crypto.randomUUID();
+    const writeFair = () =>
+      ok<CloudNode>(write(fairProject.id, 'Stand 12 in Halle 3.', undefined, fairPageId), 201);
+    const fairPage = await writeFair();
+    expect((await writeFair()).id).toBe(fairPage.id);
+    expect(fairPage.id).toBe(fairPageId);
     expect(fairPage).toMatchObject({ name: 'Messe.md', areaId: sales.id, app: 'pages' });
     expect((await write(fairProject.id, 'Zweite')).status).toBe(409);
     expect(await pageOf(fairProject.id)).toBe(fairPage.id);

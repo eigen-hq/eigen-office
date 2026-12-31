@@ -105,14 +105,17 @@ export async function createMailSignature(
   deps: AppDeps,
   userId: string,
   workspaceId: string,
-  input: { name: string; text: string },
+  { id = crypto.randomUUID(), ...input }: { id?: string; name: string; text: string },
 ): Promise<MailSignature> {
   await cloudContext(deps.db, workspaceId, userId);
+  // Sent again by an app that never got the answer.
+  const [known] = await deps.db.select().from(mailSignatures).where(eq(mailSignatures.id, id));
+  if (known) return dto(await ownSignature(deps, userId, id), []);
   const now = deps.clock.now();
   const [row] = await deps.db
     .insert(mailSignatures)
     .values({
-      id: crypto.randomUUID(),
+      id,
       workspaceId,
       userId,
       name: input.name,
