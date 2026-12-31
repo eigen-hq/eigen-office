@@ -2,6 +2,7 @@ import { useEffect, useRef } from 'react';
 import type { AccountAuthor } from '@slider/shared';
 import { cn } from '@/lib/utils';
 import type { VideoAttach } from '../lib/mesh';
+import { movingPart } from '../lib/moving';
 import { Badge } from '@/components/ui/badge';
 import { UserAvatar } from '@/components/user-avatar';
 import { MicrophoneSlashIcon } from '@phosphor-icons/react';
@@ -67,6 +68,7 @@ export function CallAudio({ stream }: { stream: MediaStream }) {
  * microphone in the corner; a green rim while they speak.
  */
 export function CallTile({
+  id,
   author,
   label,
   stream,
@@ -79,6 +81,8 @@ export function CallTile({
   bare = false,
   className,
 }: {
+  /** Whose: the tab's in the call. */
+  id: string;
   author: AccountAuthor;
   /** As shown under it (`Du` for oneself). */
   label: string;
@@ -96,6 +100,7 @@ export function CallTile({
 }) {
   return (
     <div
+      {...movingPart(id)}
       className={cn(
         'relative overflow-hidden rounded-lg bg-muted',
         // Within its edge and over the picture: outside it stood out over the page's head.

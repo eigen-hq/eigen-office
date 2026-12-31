@@ -1559,6 +1559,9 @@ the sizes in index.css.
   `RouterProvider` reads, not documented: look again after a React Router update. Going back, a page stands as far
   down as it was left. „useAccount must be used below <AccountGate>“ after editing these files is the dev server's
   hot swap: reload the page.
+  On every device a call goes from its place in the head (a phone's card) to its page and back the same way (the
+  user, 2026-12-31): `callMoves`, `data-page-move='call'`; what carries `movingPart(name)` goes along, each name once
+  on a page. Pictures of a view transition are not cut to their box by themselves: `overflow: clip`.
   Two things broke it unseen (2026-12-27): a page that writes itself into its own history entry as it comes
   (`useOpenedFrom`, a `replace` to the same address) set the direction back to none before the movement began – the
   next page then stood still as a picture for its whole time; such a `replace` leaves the direction alone now. And

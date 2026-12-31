@@ -81,6 +81,9 @@ and „Bewegung reduzieren“ are settled there:
   right, „Neu“ comes up from below; tabs and the bar's places change at once. Nothing to do at a place:
   `app/page-moves.ts` decides for every navigation, index.css moves. A button that leads back calls
   `pressedBack` (`PageBack` does).
+- **Anruf vergrößern** – on every device: a call's pictures and buttons go from the head to its own page
+  and back, the rest fades over. The same view transition (`page-moves.ts`, `callMoves`); what goes along
+  carries `movingPart(name)` (`features/calls/lib/moving.ts`), one name once on each page.
 - **Wischen** – in from one side, out to the other: `useWipe`; in a list only icon and text wipe, each
   inside its row – `WipeInFrames`, `useFrameWipe`.
 - **Liste wechseln** – a page's list for another place's („Dateien“): the first one, or one after an

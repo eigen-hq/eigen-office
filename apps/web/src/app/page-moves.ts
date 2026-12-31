@@ -16,9 +16,12 @@ import type { router as appRouter } from './router';
  * transition moves two pictures of the pages (index.css, „Seiten schieben“) – the page left is not
  * kept alive for it, it would read the next one's address. Which way is a matter of what lies in
  * what, not of the history: the button back is a step forward there.
+ *
+ * On every device a call goes from its place in the head to its own page and back (`callMoves`; the
+ * user, 2026-12-31): its pictures and buttons grow into their new places, the rest fades over.
  */
 
-type PageMove = 'forward' | 'back' | 'up' | 'down';
+type PageMove = 'forward' | 'back' | 'up' | 'down' | 'call';
 
 interface Page {
   /** The bar's place it lies in – unknown: a folder or a page can lie in several. */
@@ -94,12 +97,21 @@ function moveBetween(
   return how.replace && !from.makes ? null : 'forward';
 }
 
+/** A call's own page (`CallPage`), one below its conversation. */
+const CALL_PAGE = /\/anruf\/?$/;
+
+/** Into a call's page – from wherever it stood small –, back out of it, or up to its conversation. */
+function callMoves(from: string, to: string, back = false): boolean {
+  if (CALL_PAGE.test(from) === CALL_PAGE.test(to)) return false;
+  return CALL_PAGE.test(to) || back || to.startsWith(from.replace(CALL_PAGE, '/'));
+}
+
 type Way = { currentLocation: Location; nextLocation: Location };
 
-const moves = () =>
+const mayMove = () =>
   'startViewTransition' in document &&
-  window.matchMedia(NARROW_QUERY).matches &&
   !window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+const moves = () => mayMove() && window.matchMedia(NARROW_QUERY).matches;
 
 const runningMove = () =>
   (document as Document & { activeViewTransition?: ViewTransition | null }).activeViewTransition;
@@ -191,11 +203,11 @@ export function installPageMoves(router: typeof appRouter) {
     const path = typeof to === 'string' ? parsePath(to) : to;
     if (path?.pathname?.startsWith('/') || (path?.search && !path.pathname)) {
       const { location } = router.state;
-      const target = pageOf({
-        pathname: path.pathname ?? location.pathname,
-        search: path.search ?? '',
-      });
-      if (moves())
+      const pathname = path.pathname ?? location.pathname;
+      const target = pageOf({ pathname, search: path.search ?? '' });
+      // Hung up, its page is empty and passed on: nothing to move from.
+      if (mayMove() && !options?.replace && callMoves(location.pathname, pathname)) next = 'call';
+      else if (moves())
         next = moveBetween(here, target, { pressed, replace: !!options?.replace, steps: 0 });
     }
     return go(to, options);
@@ -214,8 +226,9 @@ export function installPageMoves(router: typeof appRouter) {
     const elsewhere = addressOf(location) !== addressOf(left);
     if (historyAction === 'POP') {
       const steps = historyIndex() - index;
-      next =
-        moves() && !moved ? moveBetween(here, to, { pressed: null, replace: false, steps }) : null;
+      if (moved) next = null;
+      else if (mayMove() && callMoves(left.pathname, location.pathname, true)) next = 'call';
+      else next = moves() ? moveBetween(here, to, { pressed: null, replace: false, steps }) : null;
     }
     const narrow = window.matchMedia(NARROW_QUERY).matches && elsewhere;
     if (narrow) keepScroll(addressOf(left));

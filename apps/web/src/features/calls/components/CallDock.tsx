@@ -2,6 +2,7 @@ import { type ReactNode, useState } from 'react';
 import type { CallState } from '@slider/shared';
 import { cn } from '@/lib/utils';
 import { useCalls } from '../CallProvider';
+import { movingPart } from '../lib/moving';
 import { callTitle } from '../lib/names';
 import { CallClock, CallControls, EnlargeCall, FloatCall } from './CallControls';
 import { CallTile, StreamVideo } from './CallTile';
@@ -142,6 +143,7 @@ export function CallDock({ call, look }: { call: CallState; look: CallLook }) {
               <CallTile
                 bare={bare}
                 key={me}
+                id={me}
                 author={self.author}
                 label={t('Du')}
                 stream={snap.local.camera ? snap.own.camera : null}
@@ -162,6 +164,7 @@ export function CallDock({ call, look }: { call: CallState; look: CallLook }) {
         return (
           <CallTile
             key={peer.peerId}
+            id={peer.peerId}
             author={peer.author}
             label={peer.author.name}
             stream={peer.camera ? (media?.camera ?? null) : null}
@@ -230,6 +233,7 @@ export function CallDock({ call, look }: { call: CallState; look: CallLook }) {
         className="pointer-events-auto relative min-h-0 flex-1 [container-type:size]"
       >
         <div
+          data-call-ground
           className="mx-auto flex h-[100cqh] max-w-[calc(100%-5rem)] gap-1 rounded-lg bg-background @2xl:max-w-[calc(100%-15rem)]"
           style={{
             width: sharer
@@ -239,7 +243,10 @@ export function CallDock({ call, look }: { call: CallState; look: CallLook }) {
         >
           {sharer ? (
             <>
-              <div className={cn('relative overflow-hidden rounded-lg bg-muted', tile)}>
+              <div
+                {...movingPart('screen')}
+                className={cn('relative overflow-hidden rounded-lg bg-muted', tile)}
+              >
                 {screen}
               </div>
               <div className="flex w-1/4 max-w-56 shrink-0 flex-col gap-1">
@@ -251,6 +258,7 @@ export function CallDock({ call, look }: { call: CallState; look: CallLook }) {
               {side.map((entry) => entry.render(tile))}
               {rung.length > 0 && (
                 <div
+                  {...movingPart('ringing')}
                   className={cn(
                     'flex flex-col items-center justify-center gap-2 rounded-lg bg-muted',
                     tile,
@@ -294,6 +302,7 @@ export function CallDock({ call, look }: { call: CallState; look: CallLook }) {
       {sharer ? (
         <div className={cn('flex min-h-0 flex-1 gap-2', large && 'flex-col lg:flex-row')}>
           <div
+            {...movingPart('screen')}
             className={cn(
               'relative flex-1 overflow-hidden rounded-lg bg-muted',
               large ? 'min-h-0' : 'min-h-40',
@@ -306,7 +315,10 @@ export function CallDock({ call, look }: { call: CallState; look: CallLook }) {
           )}
         </div>
       ) : rung.length > 0 && !large ? (
-        <div className="flex min-h-40 flex-1 flex-col items-center justify-center gap-2 rounded-lg bg-muted">
+        <div
+          {...movingPart('ringing')}
+          className="flex min-h-40 flex-1 flex-col items-center justify-center gap-2 rounded-lg bg-muted"
+        >
           {ringing}
         </div>
       ) : many ? (
@@ -338,7 +350,10 @@ export function CallDock({ call, look }: { call: CallState; look: CallLook }) {
         >
           {tiles}
           {rung.length > 0 && (
-            <div className="flex min-h-0 flex-col items-center justify-center gap-2 rounded-lg bg-muted">
+            <div
+              {...movingPart('ringing')}
+              className="flex min-h-0 flex-col items-center justify-center gap-2 rounded-lg bg-muted"
+            >
               {ringing}
             </div>
           )}

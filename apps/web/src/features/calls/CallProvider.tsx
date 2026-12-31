@@ -46,7 +46,7 @@ interface CallsUi {
   open: (call: CallState) => void;
   /** Opens the page of the call one is in: there it is large. */
   enlarge: () => void;
-  /** The call one is in while it stands in the page, small – not on its page, not floating. */
+  /** The call one is in while it stands in the page – not floating, not in a window of its own. */
   docked: CallState | null;
   /** Whether it stands in the head of its conversation, its buttons there too. */
   inHead: boolean;
@@ -288,7 +288,8 @@ export function CallProvider({
     () => ({
       snap,
       client,
-      docked,
+      // Also while its own page still goes: the head of the next one stands grown from the start.
+      docked: inPage,
       inHead,
       enlarge: () => {
         if (active) navigate(callPagePath(active));
@@ -304,7 +305,7 @@ export function CallProvider({
       dock: loose && placed ? () => setLoose(false) : null,
       open: (call) => navigate(callPath(call)),
     }),
-    [snap, client, docked, inHead, active, page, navigate, openWindow, loose, placed],
+    [snap, client, inPage, inHead, active, page, navigate, openWindow, loose, placed],
   );
 
   const ringingCards = incoming.map((call) => <IncomingCall key={call.id} call={call} />);

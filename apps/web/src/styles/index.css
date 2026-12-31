@@ -526,6 +526,45 @@ html[data-page-move='down']::view-transition-old(root) {
   z-index: 1;
   animation: page-down-out var(--page-move-ms) cubic-bezier(0.4, 0, 0.2, 1) both;
 }
+/* A call from the head to its own page and back, on every device: its pictures and its buttons go to
+   their places there, cut to their shape on the way, the page under them fades over. */
+html[data-page-move='call']:active-view-transition [data-call-part] {
+  view-transition-name: var(--call-part);
+}
+html[data-page-move='call']::view-transition-group(*) {
+  animation-timing-function: cubic-bezier(0.4, 0, 0.2, 1);
+}
+html[data-page-move='call']::view-transition-old(*),
+html[data-page-move='call']::view-transition-new(*) {
+  height: 100%;
+  overflow: clip;
+  object-fit: cover;
+  border-radius: var(--radius-lg);
+}
+/* The ground between its pictures would stay behind as they leave. */
+html[data-page-move='call']:active-view-transition [data-call-ground] {
+  background-color: transparent;
+}
+/* Its buttons (`CallControls`) over the pictures they pass. */
+html[data-page-move='call']::view-transition-group(call-mic),
+html[data-page-move='call']::view-transition-group(call-camera),
+html[data-page-move='call']::view-transition-group(call-share),
+html[data-page-move='call']::view-transition-group(call-add),
+html[data-page-move='call']::view-transition-group(call-leave) {
+  z-index: 1;
+}
+html[data-page-move='call']::view-transition-new(root) {
+  border-radius: 0;
+  animation: page-fade-in var(--page-move-ms) cubic-bezier(0.4, 0, 0.2, 1) both;
+}
+html[data-page-move='call']::view-transition-old(root) {
+  border-radius: 0;
+}
+@keyframes page-fade-in {
+  from {
+    opacity: 0;
+  }
+}
 @keyframes page-field-out {
   to {
     opacity: 0;

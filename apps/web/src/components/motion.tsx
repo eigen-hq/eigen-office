@@ -74,6 +74,8 @@ import { useMediaQuery } from '@/hooks/use-media-query';
  * - Seiten schieben: a phone's whole page comes in over the last one and goes off again, as in its
  *   own apps – which way is `app/page-moves.ts`, the movement itself index.css (the browser moves
  *   pictures of the pages, a view transition); as long as set, with this file's curve.
+ * - Anruf vergrößern: a call's pictures and buttons go from the head of its conversation to their places
+ *   on its own page and back, on every device – also `app/page-moves.ts` and index.css (`movingPart`).
  * - Wischen: a part comes in from one side and goes out to the other (`useWipe`) – in a list
  *   only what is in its rows (`WipeInFrames`, `useFrameWipe`).
  * - Liste wechseln: a page's list for another place's – column by column, each in its own frame; the
