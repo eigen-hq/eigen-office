@@ -41,11 +41,11 @@ test.describe('without a connection', () => {
   // The browser says itself what it could not reach.
   test.use({
     actionTimeout: 15_000,
-    // 404: the page deleted at the end. 409: a page left while it was brought, sent once more
+    // 404: the page deleted at the end; an event deleted once more, the first answer lost. 409: a page left while it was brought, sent once more
     // (`bringPage` expects it). One pattern: Playwright takes a list of two for a value
     // and its options.
     allowConsoleErrors: [
-      /ERR_INTERNET_DISCONNECTED|ERR_FAILED|status of 50[234]|status of 404 .*\/api\/(documents|cloud\/nodes)\/|status of 409 .*\/page\/adopt/,
+      /ERR_INTERNET_DISCONNECTED|ERR_FAILED|status of 50[234]|status of 404 .*\/api\/(documents|cloud\/nodes|calendar-events)\/|status of 409 .*\/page\/adopt/,
     ],
   });
 
@@ -302,7 +302,148 @@ test.describe('without a connection', () => {
       ),
     ).toEqual([]);
   });
+
+  test('what is changed without a connection stays so after a reload and goes as the server is back, once', async ({
+    page,
+    context,
+  }) => {
+    const [workspace] = (await (await page.request.get('/api/workspaces')).json()) as {
+      id: string;
+    }[];
+    const base = `/api/workspaces/${workspace!.id}`;
+    const at = `/w/${workspace!.id}/dateien`;
+    const get = async <T>(path: string) => (await (await page.request.get(path)).json()) as T;
+    const make = async <T>(path: string, data: unknown) => {
+      const answer = await page.request.post(path, { data });
+      expect(answer.ok(), await answer.text()).toBe(true);
+      return (await answer.json()) as T;
+    };
+    let offline = false;
+    const go = async (off: boolean) => {
+      offline = off;
+      await context.setOffline(off);
+    };
+    // The first answer to each kind of change gets lost, the server has it by then.
+    const lost = new Set<string>();
+    await context.route(/\/api\//, async (route) => {
+      if (offline) return route.abort('internetdisconnected');
+      const request = route.request();
+      const what = `${request.method()} ${new URL(request.url()).pathname
+        .replace(/[^/]*\d[^/]*/g, '*')
+        .replace(/^\/api\//, '')}`;
+      if (request.method() === 'GET' || !LOST.has(what) || lost.has(what)) return route.fallback();
+      lost.add(what);
+      await route.fetch();
+      await route.abort();
+    });
+    const panel = page.getByRole('complementary');
+    /** Seen once: what is seen is written down after a second. */
+    const see = async (path: string, words: string) => {
+      await page.goto(`${at}/${path}`);
+      await expect(page.getByText(words).first()).toBeVisible();
+      await page.waitForTimeout(1500);
+    };
+
+    // ── What there is ──
+    const calendars = await get<{ id: string; kind: string }[]>(`${base}/calendars`);
+    const own = calendars.find((one) => one.kind === 'private')!.id;
+    const today = new Date();
+    const day = (ahead: number) => {
+      const date = new Date(today.getFullYear(), today.getMonth(), today.getDate() + ahead, 12);
+      return date.toISOString().slice(0, 10);
+    };
+    const event = (title: string, more: object = {}) =>
+      make<{ id: string }>('/api/calendar-events', {
+        calendarId: own,
+        title,
+        allDay: true,
+        start: day(0),
+        end: day(1),
+        ...more,
+      });
+    const dentist = await event('Zahnarzt');
+    const dropped = await event('Fällt aus');
+    const round = await event('Runde', {
+      repeat: { freq: 'daily', interval: 1, until: day(2) },
+      timeZone: 'Europe/Berlin',
+    });
+
+    // With the service worker there it is all kept: each page once more.
+    await page.goto(at);
+    await page.evaluate(() => navigator.serviceWorker.ready.then(() => true));
+    await see('kalender?ansicht=agenda', 'Zahnarzt');
+    // The other pages' code is fetched when idle.
+    await page.waitForTimeout(6000);
+    await go(true);
+
+    // ── Calendar: one made and changed, one changed, one of a series twice, one deleted ──
+    const title = panel.getByLabel('Titel');
+    const name = async (words: string) => {
+      await title.fill(words);
+      await title.press('Enter');
+    };
+    await page.goto(`${at}/kalender?ansicht=agenda&termin=neu&neu-tag=${day(0)}`);
+    await name('Aus dem Zug');
+    // It waits, and is there already: typed on.
+    await expect(page.getByRole('complementary', { name: 'Termin', exact: true })).toBeVisible();
+    await name('Im Zug');
+    await expect(page.getByText('Im Zug')).toBeVisible();
+    await page.goto(`${at}/kalender?ansicht=agenda&termin=${dentist.id}`);
+    await name('Zahnarzt um neun');
+    await page.goto(`${at}/kalender?ansicht=agenda&termin=${encodeURIComponent(round.id)}`);
+    for (const words of ['Runde A', 'Runde B']) {
+      await name(words);
+      await page.getByRole('alertdialog').getByRole('button', { name: 'Ändern' }).click();
+      await expect(page.getByText(words)).toBeVisible();
+    }
+    await page.goto(`${at}/kalender?ansicht=agenda&termin=${dropped.id}`);
+    await panel.getByRole('button', { name: 'Löschen' }).click();
+    await page.getByRole('alertdialog').getByRole('button', { name: 'Löschen' }).click();
+    await expect(page.getByText('Fällt aus')).toHaveCount(0);
+    await page.goto(`${at}/kalender?ansicht=agenda`);
+    for (const words of ['Im Zug', 'Zahnarzt um neun', 'Runde B'])
+      await expect(page.getByText(words).first()).toBeVisible();
+    await expect(page.getByText('Fällt aus')).toHaveCount(0);
+    await shot(page, 'offline-calendar');
+
+    // ── Back ──
+    await go(false);
+    await expect
+      .poll(
+        async () =>
+          (
+            await get<{ title: string; start: string }[]>(
+              `${base}/calendar-events?from=${day(-1)}T00:00:00Z&to=${day(4)}T00:00:00Z`,
+            )
+          )
+            .map((one) => `${one.start} ${one.title}`)
+            .sort(),
+        { timeout: 60_000 },
+      )
+      .toEqual([
+        `${day(0)} Im Zug`,
+        `${day(0)} Runde B`,
+        `${day(0)} Zahnarzt um neun`,
+        `${day(1)} Runde`,
+        `${day(2)} Runde`,
+      ]);
+    expect([...lost].sort()).toEqual([...LOST].sort());
+    await expect
+      .poll(() =>
+        page.evaluate(() =>
+          Object.keys(localStorage).filter((key) => key.startsWith('slider.unsent:')),
+        ),
+      )
+      .toEqual([]);
+  });
 });
+
+/** Changes whose first answer gets lost in the test above: ids are `*`. */
+const LOST = new Set([
+  'POST calendar-events',
+  'PATCH calendar-events/*',
+  'DELETE calendar-events/*',
+]);
 
 /**
  * A mailbox as the server tells of it – the tests have no mail server – and what was sent to it.

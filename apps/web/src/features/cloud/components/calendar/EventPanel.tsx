@@ -13,8 +13,10 @@ import {
   useCalendarEvents,
   useCalendarPage,
   useCalendars,
+  newEventId,
   useCreateEvent,
   useDeleteEvent,
+  useHeldEvent,
   useTodos,
   useUpdateEvent,
 } from '@/lib/api';
@@ -222,10 +224,11 @@ export function EventPanel() {
             draft={shown.draft}
             calendars={calendars.data}
             onClose={shown.close}
-            onCreated={(event) => shown.toggle(event.id)}
+            onCreated={shown.toggle}
           />
         ) : (
           <ShownEvent
+            shownId={shown.id}
             found={event}
             calendars={calendars.data}
             onClose={shown.close}
@@ -306,11 +309,14 @@ function DayAgenda({
 
 /** The event itself; none where it could not be asked for. */
 function ShownEvent({
+  shownId,
   found,
   calendars,
   onClose,
   onMoved,
 }: {
+  /** The one asked for: the same form while the server gives it its own id. */
+  shownId: string;
   found: CalendarEvent | undefined;
   calendars: Calendar[];
   onClose: () => void;
@@ -325,7 +331,7 @@ function ShownEvent({
   if (!found) return null;
   return (
     <EventForm
-      key={found.id}
+      key={shownId}
       event={found}
       calendars={calendars}
       onClose={onClose}
@@ -362,10 +368,10 @@ function useEventById(
   const from = midnight(plus(around, -200)).toISOString();
   const to = midnight(plus(around, 200)).toISOString();
   const events = useCalendarEvents(workspaceId, from, to, id !== null);
-  const found = id ? events.data?.find((each) => each.id === id) : undefined;
+  const found = useHeldEvent(workspaceId, id);
   // Not among the days before, still there while these load (`keepPreviousData`): not gone yet.
-  const loading = id !== null && (events.isPending || (!found && events.isPlaceholderData));
-  return { event: id && events.data && !loading ? (found ?? null) : undefined, loading };
+  const loading = id !== null && !found && (events.isPending || events.isPlaceholderData);
+  return { event: found ?? (id && events.data && !loading ? null : undefined), loading };
 }
 
 function NewEventForm({
@@ -377,10 +383,11 @@ function NewEventForm({
   draft: NewEvent;
   calendars: Calendar[];
   onClose: () => void;
-  onCreated: (event: CalendarEvent) => void;
+  onCreated: (eventId: string) => void;
 }) {
   const ui = useCloud();
   const create = useCreateEvent(ui.workspace.id);
+  const [id] = useState(() => crypto.randomUUID());
   const source = useCalendarSource(calendars);
   const editable = calendars.filter((each) => each.canEdit);
   // In one source atop the page (`?quelle=`), one of its calendars: it stays in sight.
@@ -410,6 +417,19 @@ function NewEventForm({
     workspaceId: mailCalendar ? null : ui.workspace.id,
     onError: (message) => ui.notify(message, 'danger'),
   });
+  const created = () =>
+    onCreated(
+      newEventId(
+        id,
+        calendars.find((each) => each.id === fields.calendarId),
+      ),
+    );
+  // The server out of reach: it waits and is there already.
+  const waits = create.isPending && (create.isPaused || create.failureCount > 0);
+  useEffect(() => {
+    if (waits) created();
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- once it waits
+  }, [waits]);
   const put = () => {
     // Enter twice: one event.
     if (create.isPending) return;
@@ -421,17 +441,19 @@ function NewEventForm({
     writeString(lastCalendarKey(ui.workspace.id), fields.calendarId);
     create.mutate(
       {
+        id,
         calendarId: fields.calendarId,
         title,
         location: fields.location.trim(),
         notes: fields.notes,
         ...(fields.meeting && { meeting: fields.meeting }),
-        ...(attach.enabled && attach.ids.length > 0 && { attachments: attach.ids }),
+        ...(attach.enabled &&
+          attach.ids.length > 0 && { attachments: attach.ids, files: attach.ready }),
         ...(fields.repeat && !mailCalendar && { repeat: fields.repeat, timeZone: ownZone() }),
         ...when,
       },
       {
-        onSuccess: onCreated,
+        onSuccess: (event) => onCreated(event.id),
         onError: (error) => ui.notify(error.message, 'danger'),
       },
     );

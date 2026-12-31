@@ -727,6 +727,19 @@ export async function getEvent(
   return (await toEvents(deps, userId, () => access === 'edit', [row]))[0]!;
 }
 
+/**
+ * The one made under the app's own id before, its answer lost: sent again, it is there once –
+ * seen as any event is (`getEvent`), so another's one does not see stays not found.
+ */
+async function madeBefore(deps: AppDeps, userId: string, id: string | undefined) {
+  if (!id) return null;
+  const [row] = await deps.db
+    .select({ id: calendarEvents.id })
+    .from(calendarEvents)
+    .where(eq(calendarEvents.id, id));
+  return row ? getEvent(deps, userId, id) : null;
+}
+
 export async function createEvent(
   deps: AppDeps,
   userId: string,
@@ -734,12 +747,15 @@ export async function createEvent(
   /** Its notes are not the person's own words: an AI's, or from a mail. */
   { foreign = false }: { foreign?: boolean } = {},
 ): Promise<CalendarEvent> {
+  const known = await madeBefore(deps, userId, input.id);
+  if (known) return known;
   const { row: calendar } = await calendarToEdit(deps, userId, input.calendarId);
   if (calendar.mailAccountId) {
     if (input.attachments?.length) throw badRequest(MAIL_EVENT_FILES);
     if (input.repeat) throw badRequest(MAIL_SERIES);
     bounds(input);
     const made = await createMailEvent(deps, calendar, {
+      ...(input.id && { id: input.id }),
       title: input.title.trim(),
       ...linkInto(
         { location: input.location?.trim() ?? '', notes: input.notes ?? '' },
@@ -760,7 +776,7 @@ export async function createEvent(
   const [row] = await deps.db
     .insert(calendarEvents)
     .values({
-      id: crypto.randomUUID(),
+      id: input.id ?? crypto.randomUUID(),
       workspaceId: calendar.workspaceId,
       calendarId: calendar.id,
       title: input.title.trim(),
@@ -824,6 +840,7 @@ async function moveAcross(
     deps,
     userId,
     {
+      ...(change.newId && { id: change.newId }),
       calendarId: change.calendarId,
       title: change.title ?? event.title,
       location: change.location ?? event.location,
@@ -851,6 +868,8 @@ export async function updateEvent(
   change: CalendarEventChange,
   { foreign = false }: { foreign?: boolean } = {},
 ): Promise<CalendarEvent> {
+  const known = await madeBefore(deps, userId, change.newId);
+  if (known) return known;
   if (mailEventId(eventId)) {
     const { row, remoteId } = await mailEventToEdit(deps, userId, eventId, true);
     const event = await mailEventOf(deps, row, remoteId);
@@ -1025,13 +1044,14 @@ async function splitOff(
   event: CalendarEventRow,
   startsAt: Date,
   series: Partial<CalendarEventRow>,
+  newId: string = crypto.randomUUID(),
 ): Promise<CalendarEventRow> {
   const { id: _id, createdAt: _made, ...fields } = event;
   const [copy] = await deps.db
     .insert(calendarEvents)
     .values({
       ...fields,
-      id: crypto.randomUUID(),
+      id: newId,
       startsAt,
       endsAt: new Date(startsAt.getTime() + event.endsAt.getTime() - event.startsAt.getTime()),
       // Files stay the series' – a copy naming them would delete them with itself.
@@ -1061,7 +1081,8 @@ async function updateSeries(
   calendar: CalendarRow,
   at: number,
   scope: EventScope,
-  change: OwnChange,
+  /** `newId`: the split off one's – its own already as the change is made to it. */
+  { newId, ...change }: OwnChange,
 ): Promise<CalendarEvent> {
   const occurrence = occurrenceAt(event, at);
   if (!occurrence) throw eventNotFound();
@@ -1070,7 +1091,7 @@ async function updateSeries(
   if (scope === 'one') {
     if (change.repeat !== undefined) throw badRequest(ONE_REPEAT);
     if (change.attachments !== undefined) throw badRequest(SERIES_FILES);
-    const copy = await splitOff(deps, event, occurrence.startsAt, {});
+    const copy = await splitOff(deps, event, occurrence.startsAt, {}, newId);
     let made: CalendarEvent;
     try {
       made = await updateOwn(deps, userId, copy, calendar, change);
@@ -1086,10 +1107,13 @@ async function updateSeries(
   }
   if (scope === 'following' && at > event.startsAt.getTime() && repeat) {
     const later = event.exdates.filter((key) => Date.parse(key) > at);
-    const copy = await splitOff(deps, event, occurrence.startsAt, {
-      ...seriesColumns(repeat, { allDay: event.allDay, ...occurrence }, zone),
-      exdates: later,
-    });
+    const copy = await splitOff(
+      deps,
+      event,
+      occurrence.startsAt,
+      { ...seriesColumns(repeat, { allDay: event.allDay, ...occurrence }, zone), exdates: later },
+      newId,
+    );
     let made: CalendarEvent;
     try {
       made = await updateSeries(deps, userId, copy, calendar, at, 'all', change);

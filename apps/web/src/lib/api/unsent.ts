@@ -7,6 +7,7 @@ import {
 import { ApiError, currentAccount } from '../api-client';
 import { dropUnsent, isKeptUnsent, keepUnsent, keptUnsent, type Unsent } from '../kept-unsent';
 import { retryDelay, sendOutcome } from '../outbox';
+import { showToast } from '../toast';
 
 /*
  * What must not get lost on its way – messages, mails, changes to to-dos. TanStack's mutations
@@ -31,6 +32,12 @@ interface UnsentKind<Args, Input extends object, Answer> {
   refused: (queryClient: QueryClient, entry: Unsent<Args, Input>, error: Error) => void;
   /** Refused, it stays with why – until sent again or thrown away (`discardUnsent`). */
   keepsRefused?: boolean;
+  /**
+   * Shown by laying `show` over whatever of these is read (the start of their keys), kept from
+   * before or anew (`watchUnsent`) – doing it twice changes nothing. Without: its lists lay it
+   * themselves.
+   */
+  over?: readonly string[];
 }
 
 /** Every kind by its name, for what is found after a reload. */
@@ -41,6 +48,64 @@ export function unsentKind<Args, Input extends object, Answer>(
 ): UnsentKind<Args, Input, Answer> {
   kinds.set(kind.name, kind as unknown as UnsentKind<unknown, object, unknown>);
   return kind;
+}
+
+/**
+ * A change in the usual way: laid over what is read of `over` until the server has it, refused it
+ * says why – here: after a reload nobody else is there to (a toast said twice is one).
+ */
+export const unsentChange = <Args, Input extends object, Answer = unknown>({
+  placed,
+  settle,
+  ...kind
+}: Pick<UnsentKind<Args, Input, Answer>, 'name' | 'scope' | 'idOf' | 'send' | 'show'> & {
+  over: readonly string[];
+  /** Puts the server's answer where it belongs. */
+  placed?: (queryClient: QueryClient, entry: Unsent<Args, Input>, answer: Answer) => void;
+  /** Asks anew for what it changed: refused, or the last of its line through. */
+  settle: (queryClient: QueryClient, args: Args) => void;
+}) => {
+  const line = kind.scope;
+  return unsentKind<Args, Input, Answer>({
+    ...kind,
+    sent: (queryClient, entry, answer) => {
+      placed?.(queryClient, entry, answer);
+      layUnsent(queryClient, kind.over);
+      const waits = [...waiting.values()].some(
+        (each) =>
+          each.refused === undefined && kinds.get(each.kind)?.scope(each.args) === line(entry.args),
+      );
+      if (!waits) settle(queryClient, entry.args);
+    },
+    refused: (queryClient, entry, error) => {
+      showToast(error.message, 'danger');
+      settle(queryClient, entry.args);
+    },
+  });
+};
+
+/** Deleted, or not there any more: deleted the first time, the answer lost. */
+export const goneIsDone = (deleting: Promise<unknown>) =>
+  deleting.catch((error: unknown) => {
+    if (!(error instanceof ApiError && error.status === 404)) throw error;
+  });
+
+/** Lays what waits over what is held, in the order it was done. */
+function layUnsent(queryClient: QueryClient, over: readonly string[]) {
+  for (const entry of [...waiting.values()]) {
+    const kind = kinds.get(entry.kind);
+    if (kind?.over?.some((root) => over.includes(root)))
+      kind.show(queryClient, entry as Unsent<unknown, object>);
+  }
+}
+
+/** Every answer read has what waits laid over it before anyone sees it. */
+export function watchUnsent(queryClient: QueryClient): void {
+  queryClient.getQueryCache().subscribe((event) => {
+    if (waiting.size === 0 || event.type !== 'updated') return;
+    if (event.action.type !== 'success' || event.action.manual) return;
+    layUnsent(queryClient, [String(event.query.queryKey[0])]);
+  });
 }
 
 /** This tab's: on their way or refused, in the order they were made. */
@@ -113,6 +178,8 @@ function sending<Args, Input extends object, Answer>(
     // Its own key: TanStack hands one on its way the hook's new options otherwise.
     mutationKey: ['unsent', kind.name, kind.scope(args)],
     scope: { id: `unsent ${kind.scope(args)}` },
+    // Without a connection it waits (others are refused at once: `createQueryClient`).
+    networkMode: 'online',
     onMutate: (input) => {
       const known = entries.get(input) as Unsent<Args, Input> | undefined;
       const entry = known ?? {

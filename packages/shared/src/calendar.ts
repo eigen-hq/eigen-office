@@ -203,6 +203,8 @@ const fits = (event: { allDay?: boolean; start?: string; end?: string }) =>
 
 export const calendarEventInputSchema = z
   .object({
+    /** The app's own: sent again after a lost answer, the event is there once. */
+    id: z.uuid().optional(),
     ...eventFields,
     location: eventFields.location.optional(),
     notes: eventFields.notes.optional(),
@@ -228,6 +230,9 @@ export const calendarEventChangeSchema = z
     timeZone,
     /** One of a series: which of it (default this one; a series' own id: all). */
     scope: eventScopeSchema,
+    /** What a change makes anew (one out of its series, the following, moved to a mailbox's
+     * calendar or out of it) gets this id: sent again after a lost answer, it is there once. */
+    newId: z.uuid(),
   })
   .partial();
 export type CalendarEventChange = z.infer<typeof calendarEventChangeSchema>;

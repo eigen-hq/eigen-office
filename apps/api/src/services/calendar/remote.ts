@@ -58,9 +58,12 @@ export interface RemoteEvent {
 }
 
 /** An event's fields as written; days `YYYY-MM-DD` (end exclusive), times ISO instants. */
-export type RemoteEventFields = IcsFields;
+export interface RemoteEventFields extends IcsFields {
+  /** A new one's own id: sent again after a lost answer, it is there once. */
+  id?: string;
+}
 /** A change: any field; timing (`allDay`, `start`, `end`) whole or not at all. */
-export type RemoteEventChange = Partial<RemoteEventFields>;
+export type RemoteEventChange = Partial<IcsFields>;
 
 export interface CalendarSource {
   list(): Promise<RemoteCalendar[]>;
@@ -569,7 +572,7 @@ export function caldavSource(opts: {
     async create(remoteId, fields) {
       const base = await calendarUrl(remoteId);
       const folder = base.href.endsWith('/') ? base : new URL(`${base.href}/`);
-      const uid = crypto.randomUUID();
+      const uid = fields.id ?? crypto.randomUUID();
       const ics = newIcsEvent(uid, fields, now());
       const answer = await dav('PUT', new URL(`${uid}.ics`, folder), {
         body: ics,
@@ -577,6 +580,9 @@ export function caldavSource(opts: {
         headers: { 'If-None-Match': '*' },
         write: true,
       });
+      // Taken already: it is the one sent before, that answer lost.
+      const before = answer.status === 412 && fields.id ? await writer.get(remoteId, uid) : null;
+      if (before) return before;
       written(answer.status);
       const event = icsSingleEvent(ics)!;
       return { ...event, ...(answer.etag && { etag: answer.etag }) };

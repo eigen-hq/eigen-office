@@ -186,6 +186,20 @@ describe('Calendars', () => {
     expect(doctor.start).toBe('2027-04-13T06:30:00.000Z');
     expect(heard).toHaveLength(1);
     leave();
+    // Sent again under the app's own id, the first answer lost: there once; none of another's.
+    const again = {
+      id: crypto.randomUUID(),
+      calendarId: privateCal.id,
+      title: 'Aus dem Tunnel',
+      allDay: true,
+      start: '2026-02-02',
+      end: '2026-02-03',
+    };
+    const sent = await ok<CalendarEvent>(send('POST', '/calendar-events', again), 201);
+    expect(sent.id).toBe(again.id);
+    expect(await ok(send('POST', '/calendar-events', again), 201)).toEqual(sent);
+    expect((await send('POST', '/calendar-events', again, anna.cookie)).status).toBe(404);
+    await ok(send('DELETE', `/calendar-events/${again.id}`), 204);
     // Refused: end before start, a calendar one only views, one one does not see.
     expect(
       (
@@ -428,7 +442,7 @@ describe('Calendars', () => {
         writes.push(`create ${remoteId.split('/').at(-2)} ${fields.title}`);
         const made = {
           ...fields,
-          id: `new-${writes.length}`,
+          id: fields.id ?? `new-${writes.length}`,
           etag: '"1"',
         };
         atProvider.set(remoteId, [...inCalendar(remoteId), made]);
@@ -889,20 +903,24 @@ describe('Calendars', () => {
     expect((await eventOf(`${series}@20270322T080000Z`))?.title).toBe('Wochenrunde');
     expect(await eventOf(`${series}@20270323T080000Z`)).toBeNull();
     // This one alone: an event of its own (no files of the series), the series leaves it out.
-    const alone = await ok<CalendarEvent>(
-      send('PATCH', at('20270329T070000Z'), { title: 'Wochenrunde (Raum B)' }),
-    );
+    const roomB = { title: 'Wochenrunde (Raum B)', newId: crypto.randomUUID() };
+    const alone = await ok<CalendarEvent>(send('PATCH', at('20270329T070000Z'), roomB));
+    // Sent again, the first answer lost: the same one.
+    expect(alone.id).toBe(roomB.newId);
+    expect(await ok(send('PATCH', at('20270329T070000Z'), roomB))).toEqual(alone);
     expect(alone.id).not.toContain('@');
     expect(alone).toMatchObject({ start: '2027-03-29T07:00:00.000Z', attachments: [] });
     expect((await send('PATCH', at('20270405T070000Z'), { repeat: null })).status).toBe(400);
     // This and the ones after: a new series from it, an hour later; the old ends the day before.
-    const following = await ok<CalendarEvent>(
-      send('PATCH', at('20270405T070000Z'), {
-        scope: 'following',
-        start: '2027-04-05T10:00:00+02:00',
-        end: '2027-04-05T10:30:00+02:00',
-      }),
-    );
+    const fromHere = {
+      scope: 'following',
+      start: '2027-04-05T10:00:00+02:00',
+      end: '2027-04-05T10:30:00+02:00',
+      newId: crypto.randomUUID(),
+    };
+    const following = await ok<CalendarEvent>(send('PATCH', at('20270405T070000Z'), fromHere));
+    expect(following.seriesId).toBe(fromHere.newId);
+    expect(await ok(send('PATCH', at('20270405T070000Z'), fromHere))).toEqual(following);
     expect(following.seriesId).not.toBe(series);
     expect(following).toMatchObject({
       start: '2027-04-05T08:00:00.000Z',

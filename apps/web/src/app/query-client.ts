@@ -8,7 +8,7 @@ import {
 } from '@tanstack/react-query';
 import type { MeResponse } from '@slider/shared';
 import { ApiError, currentAccount, isStoredAnswer, signedInAs } from '@/lib/api-client';
-import { isGoneError, queryKeys } from '@/lib/api';
+import { isGoneError, queryKeys, watchUnsent } from '@/lib/api';
 import { dropRead, forgetReads, keepRead, keptRead, trimReads } from '@/lib/kept-reads';
 import { sendOutcome } from '@/lib/outbox';
 import { currentPath, routes } from '@/lib/routes';
@@ -190,5 +190,6 @@ export function createQueryClient(): QueryClient {
     },
   });
   offline.watch();
+  watchUnsent(client);
   return client;
 }

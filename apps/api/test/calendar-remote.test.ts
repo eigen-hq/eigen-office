@@ -270,6 +270,10 @@ describe('remote calendars', () => {
           ${'single-1'.includes(uid) && single ? resource('/dav/calendars/anna/work/b.ics', singleTag, single) : ''}
           </d:multistatus>`);
       }
+      // One of that id there already.
+      if (url === `${WORK}single-1.ics` && method === 'PUT') {
+        return new Response(null, { status: 412 });
+      }
       if (url === `${WORK}b.ics` && method === 'PUT') {
         if (headers.get('if-match') !== (race ?? singleTag)) {
           return new Response(null, { status: 412 });
@@ -391,6 +395,18 @@ describe('remote calendars', () => {
     race = '"10"';
     await expect(writer.update(WORK, 'single-1', { notes: 'x' })).rejects.toThrow(CONFLICT);
     race = undefined;
+    // Made once more under an id of ours, the answer lost: the one there is answered.
+    expect(
+      await writer.create(WORK, {
+        id: 'single-1',
+        title: 'Noch einmal',
+        location: '',
+        notes: '',
+        allDay: true,
+        start: '2026-10-21',
+        end: '2026-10-22',
+      }),
+    ).toMatchObject({ id: 'single-1', title: 'Neu, gleich; bald' });
     await writer.remove(WORK, 'single-1', '"8"');
     expect(writes.at(-1)).toMatchObject({ method: 'DELETE', url: `${WORK}b.ics` });
     expect(writes.at(-1)!.headers.get('if-match')).toBe('"8"');
