@@ -465,18 +465,20 @@ function FolderGlyph({ node }: { node: CloudNode }) {
   );
 }
 
-/** How wide the S on a folder's flap is for its height: of the same shape on tiles of every size. */
+/** How wide the S on a folder's back and flap is for its height: of the same shape on tiles of every size. */
 const SLOPE = 52 / 36;
 
 /**
- * The front of a folder as a file's: on the left it stands at full height, a soft S
+ * A folder's back or flap, as a file's: on the left it stands at full height, a soft S
  * (`SLOPE`) leads down to the right part, lower by `drop` (of its height) – no kink where it
- * leaves the top or meets the lower edge. Corners rounded by `radius` (a CSS length).
+ * leaves the top or meets the lower edge; `mirrored` the other way round. Corners rounded by
+ * `radius` (a CSS length).
  */
 function flapShape({
   radius,
   drop,
   tab,
+  mirrored = false,
   down = '0px',
   line = 0,
   rim = 0,
@@ -484,6 +486,8 @@ function flapShape({
   radius: string;
   drop: string;
   tab: string;
+  /** High on the right, low on the left. */
+  mirrored?: boolean;
   /** Its upper edge this much lower: the folder open. */
   down?: string;
   /** Only its upper edge, as a line this many px thick. */
@@ -493,11 +497,15 @@ function flapShape({
 }): string {
   const near = radius;
   const far = `100% - ${radius}`;
+  const point = (x: string, y: string) => `calc(${mirrored ? `100% - (${x})` : x}) calc(${y})`;
   const corner = (x: string, y: string, from: number, lower: number, inset: number) =>
     Array.from({ length: 5 }, (_, step) => {
       const angle = ((from + step * 22.5) * Math.PI) / 180;
       const reach = `(${radius} - ${inset}px)`;
-      return `calc(${x} + ${reach} * ${Math.cos(angle).toFixed(4)}) calc(${y} + ${reach} * ${Math.sin(angle).toFixed(4)} + ${lower}px)`;
+      return point(
+        `${x} + ${reach} * ${Math.cos(angle).toFixed(4)}`,
+        `${y} + ${reach} * ${Math.sin(angle).toFixed(4)} + ${lower}px`,
+      );
     });
   const top = (lower = 0, inset = 0) => [
     ...corner(near, `${near} + ${down}`, 180, lower, inset),
@@ -508,7 +516,10 @@ function flapShape({
       // Square to the slope, so a line is as thick there as elsewhere.
       const steep = (6 * t * (1 - t)) / SLOPE;
       const across = inset / Math.hypot(1, steep);
-      return `calc(${tab} + ${drop} * ${(SLOPE * t).toFixed(4)} - ${(across * steep).toFixed(2)}px) calc(${drop} * ${fallen.toFixed(4)} + ${(lower + across).toFixed(2)}px + ${down})`;
+      return point(
+        `${tab} + ${drop} * ${(SLOPE * t).toFixed(4)} - ${(across * steep).toFixed(2)}px`,
+        `${drop} * ${fallen.toFixed(4)} + ${(lower + across).toFixed(2)}px + ${down}`,
+      );
     }),
     ...corner(far, `${drop} + ${radius} + ${down}`, 270, lower, inset),
   ];
@@ -524,23 +535,30 @@ function flapShape({
   return `polygon(evenodd, ${[...outer, outer[0], ...inner, inner[0]].join(', ')})`;
 }
 /**
- * A tile's flap, its steps on the row grid (the user, 2026-12-24 and 25): its left part starts with
- * the first row, its right one with the second (`FLAP_STEP` lower), the name stands in the last.
+ * A tile's flap, its steps on the row grid (the user, 2026-12-24 and 25): its right part starts with
+ * the first row, its left one with the second (`FLAP_STEP` lower; the user, 2026-12-31: the step on
+ * the right), the name stands in the last.
  * Under two rows of picture its steps are smaller: open too, they end above the name.
  */
 const FLAP_STEP =
   'min(var(--row-height) + var(--spacing), (var(--tile-picture) + var(--spacing)) / 2)';
 /** As round as the folder's back (`rounded-lg`, shadcn's buttons and fields). */
 const FLAP_RADIUS = 'var(--radius-lg)';
+/** How wide the high part is, the flap's and the back's. */
+const FLAP_TAB = '34%';
 /** Shut, and open: a row lower, so its steps stand on the rows then too (the user, 2026-12-25). */
 const flapCut = (lines: { line?: number; rim?: number } = {}) => {
-  const shape = { radius: FLAP_RADIUS, drop: FLAP_STEP, tab: '34%', ...lines };
+  const shape = { radius: FLAP_RADIUS, drop: FLAP_STEP, tab: FLAP_TAB, mirrored: true, ...lines };
   return { shut: flapShape(shape), open: flapShape({ ...shape, down: FLAP_STEP }) };
 };
 const CARD_FLAP = flapCut();
 const CARD_FLAP_EDGE = flapCut({ line: 1 });
 /** Picked: a line around the flap alone, as thick as other tiles' (`selectedCardClass`). */
 const CARD_FLAP_RIM = flapCut({ rim: 2 });
+/** The folder's back: high on the left, where the flap is low, its step half as deep (the user, 2026-12-31). */
+const BACK_SHAPE = { radius: FLAP_RADIUS, drop: `${FLAP_STEP} / 2`, tab: FLAP_TAB };
+const CARD_BACK = flapShape(BACK_SHAPE);
+const CARD_BACK_EDGE = flapShape({ ...BACK_SHAPE, rim: 1 });
 /** What the flap is made of – opaque colours (the surfaces are see-through): the page's ground a step lighter, or the folder's colour a step towards the ground. */
 const FLAP_GROUND = (tinted: boolean) =>
   tinted
@@ -1023,7 +1041,7 @@ function Sheet({
 }
 
 /**
- * A folder as a folder, as a tile's picture: a round back – plain, or in the folder's colour – the
+ * A folder as a folder, as a tile's picture: a back with a step – plain, or in the folder's colour – the
  * newest files peeking out, and a frosted flap in front that blurs them – one guesses what is
  * inside. Under the pointer the flap goes down a row and the sheets rise and fan (`FolderPart`);
  * picked, or a file dragged over, it stays open.
@@ -1071,14 +1089,13 @@ function FolderBack({
       className="pointer-events-none absolute inset-0 -z-10"
       style={tint ? ({ '--folder': tint } as CSSProperties) : undefined}
     >
-      <span
-        ref={back}
-        className={cn(
-          'absolute inset-0 rounded-lg',
-          ground,
-          !tint && 'inset-ring inset-ring-border',
+      {/* Under the flap's high part, over the back's low one: else its glass showed the page there. */}
+      <FolderPart open={open} cut={CARD_FLAP} className={cn('absolute inset-0', ground)} />
+      <span ref={back} className={cn('absolute inset-0', ground)} style={{ clipPath: CARD_BACK }}>
+        {!tint && (
+          <span className="absolute inset-0 bg-border" style={{ clipPath: CARD_BACK_EDGE }} />
         )}
-      />
+      </span>
       {sheets(false)}
       {/* The flap, cut as a file’s front. */}
       <span className="absolute inset-0">
@@ -1332,8 +1349,8 @@ export function FolderTile({
   /** `FolderBack`'s. */
   of: string;
   /**
-   * An area's mark: in the row over the name (the user, 2026-12-27) – at its start, on the flap's
-   * high part, so it stands on it open and shut.
+   * An area's mark: in the row over the name, at its start (the user, 2026-12-27) – on the flap,
+   * on small tiles open over the files peeking out.
    */
   mark?: ReactNode;
   /** The name (`TileName`), an area's lock before it. */
