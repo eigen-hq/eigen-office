@@ -10,7 +10,7 @@ import {
 import type { Executor } from '../db/client';
 import { attachments, cloudNodes } from '../db/schema';
 import type { AppDeps } from '../deps';
-import { ApiError, badRequest } from '../http/errors';
+import { ApiError, badRequest, isUniqueViolation } from '../http/errors';
 import { blobKeys } from '../storage/blob-storage';
 import {
   deleteBlobs,
@@ -92,11 +92,14 @@ export async function uploadAttachment(
 ): Promise<Attachment> {
   await requireRole(deps.db, workspaceId, userId);
   // Its own id, given by the app: sent again after a lost answer, it is there once.
-  const [known] = await deps.db.select().from(attachments).where(eq(attachments.id, id));
-  if (known) {
+  const there = async () => {
+    const [known] = await deps.db.select().from(attachments).where(eq(attachments.id, id));
+    if (!known) return null;
     if (known.userId !== userId || known.workspaceId !== workspaceId) throw notThere();
     return asAttachment(known);
-  }
+  };
+  const before = await there();
+  if (before) return before;
   if (file.bytes.byteLength === 0) throw badRequest('Diese Datei ist leer.');
   if (file.bytes.byteLength > attachmentLimit(file.type)) {
     throw badRequest(
@@ -105,7 +108,8 @@ export async function uploadAttachment(
         : 'Diese Datei ist zu groß – höchstens 25 MB je Datei.',
     );
   }
-  const key = `${blobKeys.workspacePrefix(workspaceId)}attachments/${id}`;
+  // Not by its id: sent twice at once, the one refused below must not take the other's bytes along.
+  const key = `${blobKeys.workspacePrefix(workspaceId)}attachments/${crypto.randomUUID()}`;
   const type = /^[\w.+-]+\/[\w.+-]+$/.test(file.type) ? file.type : 'application/octet-stream';
   const name = fileName(file.name);
   await assertClean(deps, userId, name, file.bytes);
@@ -125,6 +129,9 @@ export async function uploadAttachment(
     });
   } catch (error) {
     await deleteBlobs(deps, storageBlobs([key]));
+    // Both at once: the other one was first.
+    const meanwhile = isUniqueViolation(error) ? await there() : null;
+    if (meanwhile) return meanwhile;
     throw error;
   }
   return { id, name, type, size: file.bytes.byteLength };

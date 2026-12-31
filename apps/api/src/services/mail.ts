@@ -3511,15 +3511,19 @@ export async function uploadMailFile(
   const name = fileName(file.name);
   await assertClean(deps, userId, name, file.bytes);
   await deps.storage.put(key, file.bytes);
-  await deps.db.insert(mailUploads).values({
-    id,
-    accountId: account.id,
-    name,
-    type,
-    size: file.bytes.byteLength,
-    key,
-    createdAt: deps.clock.now(),
-  });
+  // Both at once: the other one was first, with the same bytes.
+  await deps.db
+    .insert(mailUploads)
+    .values({
+      id,
+      accountId: account.id,
+      name,
+      type,
+      size: file.bytes.byteLength,
+      key,
+      createdAt: deps.clock.now(),
+    })
+    .onConflictDoNothing();
   return { id, name, type, size: file.bytes.byteLength };
 }
 

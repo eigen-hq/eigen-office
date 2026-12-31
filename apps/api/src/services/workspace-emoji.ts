@@ -144,6 +144,12 @@ export async function addWorkspaceEmoji(
     .onConflictDoNothing()
     .returning({ name: workspaceEmoji.name });
   if (kept.length === 0) {
+    const [other] = await deps.db
+      .select({ key: workspaceEmoji.key })
+      .from(workspaceEmoji)
+      .where(and(eq(workspaceEmoji.workspaceId, workspaceId), eq(workspaceEmoji.name, name)));
+    // Both at once: the other one was first, its picture is this one.
+    if (other?.key === key) return;
     await deps.storage.delete(key).catch(() => undefined);
     throw taken(name);
   }
