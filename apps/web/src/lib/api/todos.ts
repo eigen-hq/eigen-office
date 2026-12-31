@@ -22,12 +22,25 @@ import {
   type TodoProject,
 } from '@slider/shared';
 import { useCallback } from 'react';
-import { useMutation, useQuery, useQueryClient, type QueryClient } from '@tanstack/react-query';
+import {
+  onlineManager,
+  useMutation,
+  useQuery,
+  useQueryClient,
+  type QueryClient,
+} from '@tanstack/react-query';
 import { ApiError, api } from '../api-client';
 import { cloudKeys } from './cloud';
 import { cloudAgentKeys } from './cloud-agents';
 import { queryKeys } from './keys';
-import { unsentKind, useUnsent, waitingUnsent } from './unsent';
+import {
+  goneIsDone,
+  unsentChange,
+  unsentKind,
+  useUnsent,
+  waitingUnsent,
+  withdrawUnsent,
+} from './unsent';
 import type { Unsent } from '../kept-unsent';
 import { sendOutcome } from '../outbox';
 import { showToast } from '../toast';
@@ -133,6 +146,8 @@ export const todoNumber = ({ number }: Pick<Todo, 'number'>) => (number > 0 ? `#
 interface TodoArgs {
   workspaceId: string;
 }
+/** One line for all of it: a to-do's milestone is made before it is given that. */
+const todoLine = ({ workspaceId }: TodoArgs) => `todos ${workspaceId}`;
 interface TodoEdit {
   id: string;
   change: TodoChange;
@@ -299,7 +314,7 @@ const todoKind = <Input extends object, Answer>(
   unsentKind<TodoArgs, Input, Answer>({
     name,
     ...(idOf && { idOf }),
-    scope: ({ workspaceId }) => `todos ${workspaceId}`,
+    scope: todoLine,
     send,
     show: (queryClient, entry) =>
       eachList(queryClient, entry.args.workspaceId, (list, areaId) =>
@@ -520,29 +535,71 @@ export function useTodoActivity(workspaceId: string, todoId: string | null) {
  * Says something on a to-do: the thread as it stands then comes back; an agent called in it is at
  * work once the agents' list says so.
  */
-export function useAddTodoComment(workspaceId: string, todoId: string) {
-  const queryClient = useQueryClient();
-  return useMutation({
-    mutationFn: (body: string) => api.post<TodoActivity[]>(`/todos/${todoId}/comments`, { body }),
-    onSuccess: (thread) => {
-      queryClient.setQueryData(activityKeys.one(workspaceId, todoId), thread);
-      void queryClient.invalidateQueries({ queryKey: cloudAgentKeys.list(workspaceId) });
-    },
-  });
+interface CommentArgs extends TodoArgs {
+  todoId: string;
 }
+const settleComments = (queryClient: QueryClient, { workspaceId }: CommentArgs) =>
+  void queryClient.invalidateQueries({ queryKey: activityKeys.all(workspaceId) });
 
-/** One's own comment deleted: gone at once. */
+const todoComment = unsentChange<CommentArgs, { id: string; body: string }, TodoActivity[]>({
+  name: 'todo-comment',
+  over: ['todo-activity'],
+  scope: todoLine,
+  idOf: ({ id }) => id,
+  send: ({ args: { todoId }, input }) =>
+    api.post<TodoActivity[]>(`/todos/${todoId}/comments`, input),
+  show: (queryClient, { at, args: { workspaceId, todoId }, input: { id, body } }) =>
+    queryClient.setQueryData<TodoActivity[]>(
+      activityKeys.one(workspaceId, todoId),
+      // Never read yet and nobody there to ask: begun with it.
+      (thread = onlineManager.isOnline() ? undefined : []) =>
+        !thread || thread.some((one) => one.id === id)
+          ? thread
+          : [
+              ...thread,
+              {
+                kind: 'comment',
+                id,
+                author: queryClient.getQueryData<MeResponse>(queryKeys.me)?.viewer.author ?? null,
+                agent: null,
+                body,
+                mine: true,
+                createdAt: new Date(at).toISOString(),
+              },
+            ],
+    ),
+  placed: (queryClient, { args: { workspaceId, todoId } }, thread) => {
+    queryClient.setQueryData(activityKeys.one(workspaceId, todoId), thread);
+    void queryClient.invalidateQueries({ queryKey: cloudAgentKeys.list(workspaceId) });
+  },
+  settle: settleComments,
+});
+
+export const useAddTodoComment = (workspaceId: string, todoId: string) =>
+  useUnsent(todoComment, { workspaceId, todoId });
+
+const withoutComment = (queryClient: QueryClient, args: CommentArgs, id: string) =>
+  queryClient.setQueryData<TodoActivity[]>(
+    activityKeys.one(args.workspaceId, args.todoId),
+    (thread) => thread?.filter((one) => one.id !== id),
+  );
+const todoCommentDelete = unsentChange<CommentArgs, { id: string }>({
+  name: 'todo-comment-delete',
+  over: ['todo-activity'],
+  scope: todoLine,
+  send: ({ input: { id } }) => goneIsDone(api.delete(`/todo-comments/${id}`)),
+  show: (queryClient, { args, input: { id } }) => withoutComment(queryClient, args, id),
+  settle: settleComments,
+});
+
+/** One's own comment deleted: gone at once – one still waiting here never goes. */
 export function useDeleteTodoComment(workspaceId: string, todoId: string) {
   const queryClient = useQueryClient();
-  const key = activityKeys.one(workspaceId, todoId);
-  return useMutation({
-    mutationFn: (commentId: string) => api.delete(`/todo-comments/${commentId}`),
-    onMutate: (commentId) =>
-      queryClient.setQueryData<TodoActivity[]>(key, (thread) =>
-        thread?.filter((one) => one.id !== commentId),
-      ),
-    onSettled: () => queryClient.invalidateQueries({ queryKey: key }),
-  });
+  const { mutate } = useUnsent(todoCommentDelete, { workspaceId, todoId });
+  return (id: string) => {
+    if (withdrawUnsent(id)) withoutComment(queryClient, { workspaceId, todoId }, id);
+    else mutate({ id });
+  };
 }
 
 /**
@@ -563,8 +620,14 @@ function milestoneOf(queryClient: QueryClient, workspaceId: string, id: string |
     const found = list?.find((one) => one.id === id);
     if (found) return { id: found.id, name: found.name, dueOn: found.dueOn };
   }
-  return undefined;
+  // Just made, before the lists are there.
+  const made = madeHere<MilestoneInput>(milestoneCreate.name, id);
+  return made && { id: id!, name: made.name, dueOn: made.dueOn ?? null };
 }
+/** What was made here under that id and still waits. */
+const madeHere = <Input>(kind: string, id: string | null) =>
+  waitingUnsent().find((entry) => entry.kind === kind && entry.id === id)?.input as
+    Input | undefined;
 
 export function useMilestones(workspaceId: string, areaId: string | null = null) {
   return useQuery({
@@ -579,60 +642,100 @@ export function useMilestones(workspaceId: string, areaId: string | null = null)
 
 const updateMilestones = updates<TodoMilestone>(milestoneKeys.all);
 
-const settleMilestones = (queryClient: QueryClient, workspaceId: string) => () => {
+const settleMilestones = (queryClient: QueryClient, { workspaceId }: TodoArgs) => {
   void queryClient.invalidateQueries({ queryKey: milestoneKeys.all(workspaceId) });
   // Their to-dos carry name and date.
   void queryClient.invalidateQueries({ queryKey: todoKeys.all(workspaceId) });
 };
 
-export function useCreateMilestone(workspaceId: string) {
-  const queryClient = useQueryClient();
-  return useMutation({
-    mutationFn: (input: MilestoneInput) =>
-      api.post<TodoMilestone>(`/workspaces/${workspaceId}/todo-milestones`, input),
-    onSuccess: (milestone) =>
-      updateMilestones(queryClient, workspaceId, (list) =>
-        list.some((each) => each.id === milestone.id) ? list : [...list, milestone],
-      ),
-    onSettled: settleMilestones(queryClient, workspaceId),
-  });
+/** Puts one just made into the overview and its area's list. */
+function addTo<T extends { id: string; areaId: string | null }>(
+  queryClient: QueryClient,
+  key: readonly string[],
+  made: T,
+) {
+  for (const [each, list] of queryClient.getQueriesData<T[]>({ queryKey: key }))
+    if (
+      list &&
+      (each[2] === 'all' || each[2] === made.areaId) &&
+      !list.some(({ id }) => id === made.id)
+    )
+      queryClient.setQueryData(each, [...list, made]);
 }
+
+/** Under an id of our own: a to-do can be given it at once. */
+type Made<Input> = Input & { id: string };
+
+const milestoneCreate = unsentChange<TodoArgs, Made<MilestoneInput>, TodoMilestone>({
+  name: 'milestone-create',
+  over: ['todo-milestones'],
+  scope: todoLine,
+  idOf: ({ id }) => id,
+  send: ({ args: { workspaceId }, input }) =>
+    api.post<TodoMilestone>(`/workspaces/${workspaceId}/todo-milestones`, input),
+  show: (queryClient, { at, args: { workspaceId }, input }) =>
+    addTo<TodoMilestone>(queryClient, milestoneKeys.all(workspaceId), {
+      id: input.id,
+      workspaceId,
+      areaId: input.areaId ?? null,
+      projectId: input.projectId ?? null,
+      name: input.name,
+      dueOn: input.dueOn ?? null,
+      canEdit: true,
+      createdAt: new Date(at).toISOString(),
+    }),
+  placed: (queryClient, { args: { workspaceId } }, milestone) =>
+    updateMilestones(queryClient, workspaceId, (list) =>
+      list.map((each) => (each.id === milestone.id ? milestone : each)),
+    ),
+  settle: settleMilestones,
+});
+
+export const useCreateMilestone = (workspaceId: string) =>
+  useUnsent(milestoneCreate, { workspaceId });
+
+const milestoneUpdate = unsentChange<
+  TodoArgs,
+  { id: string; change: MilestoneChange },
+  TodoMilestone
+>({
+  name: 'milestone-update',
+  over: ['todo-milestones', 'todos'],
+  scope: todoLine,
+  send: ({ input: { id, change } }) => api.patch<TodoMilestone>(`/todo-milestones/${id}`, change),
+  show: (queryClient, { args: { workspaceId }, input: { id, change } }) => {
+    updateMilestones(queryClient, workspaceId, (list) =>
+      list.map((each) => (each.id === id ? { ...each, ...change } : each)),
+    );
+    updateLists(queryClient, workspaceId, (list) =>
+      list.map((each) =>
+        each.milestone?.id === id ? { ...each, milestone: { ...each.milestone, ...change } } : each,
+      ),
+    );
+  },
+  settle: settleMilestones,
+});
 
 /** Renamed or moved to another day – at once, on the timeline and on its to-dos. */
-export function useUpdateMilestone(workspaceId: string) {
-  const queryClient = useQueryClient();
-  return useMutation({
-    mutationFn: ({ id, change }: { id: string; change: MilestoneChange }) =>
-      api.patch<TodoMilestone>(`/todo-milestones/${id}`, change),
-    onMutate: ({ id, change }) => {
-      updateMilestones(queryClient, workspaceId, (list) =>
-        list.map((each) => (each.id === id ? { ...each, ...change } : each)),
-      );
-      updateLists(queryClient, workspaceId, (list) =>
-        list.map((each) =>
-          each.milestone?.id === id
-            ? { ...each, milestone: { ...each.milestone, ...change } }
-            : each,
-        ),
-      );
-    },
-    onSettled: settleMilestones(queryClient, workspaceId),
-  });
-}
+export const useUpdateMilestone = (workspaceId: string) =>
+  useUnsent(milestoneUpdate, { workspaceId });
 
-export function useDeleteMilestone(workspaceId: string) {
-  const queryClient = useQueryClient();
-  return useMutation({
-    mutationFn: (id: string) => api.delete(`/todo-milestones/${id}`),
-    onMutate: (id) => {
-      updateMilestones(queryClient, workspaceId, (list) => list.filter((each) => each.id !== id));
-      updateLists(queryClient, workspaceId, (list) =>
-        list.map((each) => (each.milestone?.id === id ? { ...each, milestone: null } : each)),
-      );
-    },
-    onSettled: settleMilestones(queryClient, workspaceId),
-  });
-}
+const milestoneDelete = unsentChange<TodoArgs, { id: string }>({
+  name: 'milestone-delete',
+  over: ['todo-milestones', 'todos'],
+  scope: todoLine,
+  send: ({ input: { id } }) => goneIsDone(api.delete(`/todo-milestones/${id}`)),
+  show: (queryClient, { args: { workspaceId }, input: { id } }) => {
+    updateMilestones(queryClient, workspaceId, (list) => list.filter((each) => each.id !== id));
+    updateLists(queryClient, workspaceId, (list) =>
+      list.map((each) => (each.milestone?.id === id ? { ...each, milestone: null } : each)),
+    );
+  },
+  settle: settleMilestones,
+});
+
+export const useDeleteMilestone = (workspaceId: string) =>
+  useUnsent(milestoneDelete, { workspaceId });
 
 /**
  * Projects (`services/todos.ts`): an area's plans beside its „Standard“ – one area's, or every
@@ -652,7 +755,8 @@ function projectOf(queryClient: QueryClient, workspaceId: string, id: string | n
     const found = list?.find((one) => one.id === id);
     if (found) return { id: found.id, name: found.name };
   }
-  return undefined;
+  const made = madeHere<ProjectInput>(projectCreate.name, id);
+  return made && { id: id!, name: made.name };
 }
 
 export function useProjects(workspaceId: string, areaId: string | null = null) {
@@ -668,45 +772,59 @@ export function useProjects(workspaceId: string, areaId: string | null = null) {
 
 const updateProjects = updates<TodoProject>(projectKeys.all);
 
-const settleProjects = (queryClient: QueryClient, workspaceId: string) => () => {
+const settleProjects = (queryClient: QueryClient, { workspaceId }: TodoArgs) => {
   void queryClient.invalidateQueries({ queryKey: projectKeys.all(workspaceId) });
   // Their to-dos carry the name; deleted, they and its milestones are „Standard“'s.
   void queryClient.invalidateQueries({ queryKey: todoKeys.all(workspaceId) });
   void queryClient.invalidateQueries({ queryKey: milestoneKeys.all(workspaceId) });
 };
 
-export function useCreateProject(workspaceId: string) {
-  const queryClient = useQueryClient();
-  return useMutation({
-    mutationFn: (input: ProjectInput) =>
-      api.post<TodoProject>(`/workspaces/${workspaceId}/todo-projects`, input),
-    onSuccess: (project) =>
-      updateProjects(queryClient, workspaceId, (list) =>
-        list.some((each) => each.id === project.id) ? list : [...list, project],
+const projectCreate = unsentChange<TodoArgs, Made<ProjectInput>, TodoProject>({
+  name: 'project-create',
+  over: ['todo-projects'],
+  scope: todoLine,
+  idOf: ({ id }) => id,
+  send: ({ args: { workspaceId }, input }) =>
+    api.post<TodoProject>(`/workspaces/${workspaceId}/todo-projects`, input),
+  show: (queryClient, { at, args: { workspaceId }, input }) =>
+    addTo<TodoProject>(queryClient, projectKeys.all(workspaceId), {
+      id: input.id,
+      workspaceId,
+      areaId: input.areaId ?? null,
+      name: input.name,
+      pageId: null,
+      canEdit: true,
+      createdAt: new Date(at).toISOString(),
+    }),
+  placed: (queryClient, { args: { workspaceId } }, project) =>
+    updateProjects(queryClient, workspaceId, (list) =>
+      list.map((each) => (each.id === project.id ? project : each)),
+    ),
+  settle: settleProjects,
+});
+
+export const useCreateProject = (workspaceId: string) => useUnsent(projectCreate, { workspaceId });
+
+const projectUpdate = unsentChange<TodoArgs, { id: string; change: ProjectChange }, TodoProject>({
+  name: 'project-update',
+  over: ['todo-projects', 'todos'],
+  scope: todoLine,
+  send: ({ input: { id, change } }) => api.patch<TodoProject>(`/todo-projects/${id}`, change),
+  show: (queryClient, { args: { workspaceId }, input: { id, change } }) => {
+    updateProjects(queryClient, workspaceId, (list) =>
+      list.map((each) => (each.id === id ? { ...each, ...change } : each)),
+    );
+    updateLists(queryClient, workspaceId, (list) =>
+      list.map((each) =>
+        each.project?.id === id ? { ...each, project: { ...each.project, ...change } } : each,
       ),
-    onSettled: settleProjects(queryClient, workspaceId),
-  });
-}
+    );
+  },
+  settle: settleProjects,
+});
 
 /** Renamed – at once, in its tab and on its to-dos. */
-export function useUpdateProject(workspaceId: string) {
-  const queryClient = useQueryClient();
-  return useMutation({
-    mutationFn: ({ id, change }: { id: string; change: ProjectChange }) =>
-      api.patch<TodoProject>(`/todo-projects/${id}`, change),
-    onMutate: ({ id, change }) => {
-      updateProjects(queryClient, workspaceId, (list) =>
-        list.map((each) => (each.id === id ? { ...each, ...change } : each)),
-      );
-      updateLists(queryClient, workspaceId, (list) =>
-        list.map((each) =>
-          each.project?.id === id ? { ...each, project: { ...each.project, ...change } } : each,
-        ),
-      );
-    },
-    onSettled: settleProjects(queryClient, workspaceId),
-  });
-}
+export const useUpdateProject = (workspaceId: string) => useUnsent(projectUpdate, { workspaceId });
 
 /** Its „Übersicht“ made by the first words on it – the lists know its page at once. */
 export function useMakeProjectPage(workspaceId: string) {
@@ -731,20 +849,22 @@ export function useMakeProjectPage(workspaceId: string) {
   );
 }
 
+const projectDelete = unsentChange<TodoArgs, { id: string }>({
+  name: 'project-delete',
+  over: ['todo-projects', 'todos', 'todo-milestones'],
+  scope: todoLine,
+  send: ({ input: { id } }) => goneIsDone(api.delete(`/todo-projects/${id}`)),
+  show: (queryClient, { args: { workspaceId }, input: { id } }) => {
+    updateProjects(queryClient, workspaceId, (list) => list.filter((each) => each.id !== id));
+    updateLists(queryClient, workspaceId, (list) =>
+      list.map((each) => (each.project?.id === id ? { ...each, project: null } : each)),
+    );
+    updateMilestones(queryClient, workspaceId, (list) =>
+      list.map((each) => (each.projectId === id ? { ...each, projectId: null } : each)),
+    );
+  },
+  settle: settleProjects,
+});
+
 /** Deleted: its to-dos and milestones stand in „Standard“ at once. */
-export function useDeleteProject(workspaceId: string) {
-  const queryClient = useQueryClient();
-  return useMutation({
-    mutationFn: (id: string) => api.delete(`/todo-projects/${id}`),
-    onMutate: (id) => {
-      updateProjects(queryClient, workspaceId, (list) => list.filter((each) => each.id !== id));
-      updateLists(queryClient, workspaceId, (list) =>
-        list.map((each) => (each.project?.id === id ? { ...each, project: null } : each)),
-      );
-      updateMilestones(queryClient, workspaceId, (list) =>
-        list.map((each) => (each.projectId === id ? { ...each, projectId: null } : each)),
-      );
-    },
-    onSettled: settleProjects(queryClient, workspaceId),
-  });
-}
+export const useDeleteProject = (workspaceId: string) => useUnsent(projectDelete, { workspaceId });

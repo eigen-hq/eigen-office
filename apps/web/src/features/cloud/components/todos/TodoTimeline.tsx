@@ -1510,9 +1510,7 @@ function MilestoneLine({
           confirmIcon={TrashIcon}
           onConfirm={() => {
             setDeleting(false);
-            remove
-              .mutateAsync(milestone.id)
-              .catch((error: Error) => ui.notify(error.message, 'danger'));
+            remove.mutate({ id: milestone.id });
           }}
         />
       )}
@@ -1570,7 +1568,7 @@ function NewMilestone({ areaId, projectId }: { areaId: string | null; projectId:
           const text = name.trim();
           setName('');
           create.mutate(
-            { name: text, areaId, projectId },
+            { id: crypto.randomUUID(), name: text, areaId, projectId },
             { onError: (error) => ui.notify(error.message, 'danger') },
           );
         }}

@@ -204,15 +204,9 @@ export function TodoThread({
           focusOnOpen={false}
           typeInto={false}
           onEscape={onClose}
-          onSend={(body) =>
-            add.mutateAsync(body).then(
-              () => true,
-              (error: Error) => {
-                fail(error);
-                return false;
-              },
-            )
-          }
+          onSend={(body) => {
+            add.mutate({ id: crypto.randomUUID(), body }, { onError: fail });
+          }}
         />
       </div>
       {deleting && (
@@ -224,7 +218,7 @@ export function TodoThread({
           onConfirm={() => {
             const id = deleting;
             setDeleting(null);
-            remove.mutate(id, { onError: fail });
+            remove(id);
           }}
         />
       )}

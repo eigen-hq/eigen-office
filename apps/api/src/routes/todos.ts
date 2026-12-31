@@ -98,8 +98,8 @@ export function todoRoutes(deps: AppDeps) {
       c.json(await listTodoActivity(deps, me(c), c.req.param('todoId'))),
     )
     .post('/todos/:todoId/comments', viewer, async (c) => {
-      const { body } = await readJson(c, todoCommentInputSchema);
-      await addTodoComment(deps, me(c), c.req.param('todoId'), body);
+      const { id, body } = await readJson(c, todoCommentInputSchema);
+      await addTodoComment(deps, me(c), c.req.param('todoId'), body, id);
       return c.json(await listTodoActivity(deps, me(c), c.req.param('todoId')), 201);
     })
     .delete('/todo-comments/:commentId', viewer, async (c) => {

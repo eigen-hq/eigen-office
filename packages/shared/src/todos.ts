@@ -75,7 +75,11 @@ export interface TodoProject {
   createdAt: string;
 }
 
+/** `id`: the app's own – sent again, the first answer lost, the one there is answered. */
+const madeIdShape = { id: z.uuid().optional() };
+
 export const projectInputSchema = z.object({
+  ...madeIdShape,
   name: z.string().trim().min(1).max(MAX_PROJECT_NAME),
   /** `null` or none: one's own. */
   areaId: z.string().min(1).max(100).nullish(),
@@ -113,6 +117,7 @@ const day = z
   .nullable();
 
 export const milestoneInputSchema = z.object({
+  ...madeIdShape,
   name: z.string().trim().min(1).max(MAX_MILESTONE_NAME),
   areaId: z.string().min(1).max(100).nullable().optional(),
   /** One of the area's projects; none: its „Standard“. */
@@ -343,6 +348,7 @@ export type TodoEventField =
 
 export const MAX_TODO_COMMENT = 10_000;
 export const todoCommentInputSchema = z.object({
+  ...madeIdShape,
   body: z.string().trim().min(1).max(MAX_TODO_COMMENT),
 });
 

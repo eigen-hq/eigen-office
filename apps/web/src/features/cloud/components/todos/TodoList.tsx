@@ -1006,16 +1006,14 @@ export function MilestonePicker({
                 const text = name.trim();
                 setName('');
                 close();
-                create
-                  .mutateAsync({
-                    name: text,
-                    areaId: todo.areaId,
-                    projectId: todo.project?.id ?? null,
-                  })
-                  .then(
-                    (made) => onChange({ milestoneId: made.id }),
-                    (error: Error) => ui.notify(error.message, 'danger'),
-                  );
+                const id = crypto.randomUUID();
+                create.mutate({
+                  id,
+                  name: text,
+                  areaId: todo.areaId,
+                  projectId: todo.project?.id ?? null,
+                });
+                onChange({ milestoneId: id });
               }}
             />
           </InputGroup>
@@ -1197,10 +1195,9 @@ export function NewProjectField({
         const text = name.trim();
         stop();
         if (!text) return;
-        create.mutateAsync({ name: text, areaId }).then(
-          (made) => onMade(made.id),
-          (error: Error) => ui.notify(error.message, 'danger'),
-        );
+        const id = crypto.randomUUID();
+        create.mutate({ id, name: text, areaId });
+        onMade(id);
       }}
     />
   );
@@ -1318,10 +1315,9 @@ export function ProjectPicker({
                 const text = name.trim();
                 setName('');
                 close();
-                create.mutateAsync({ name: text, areaId: todo.areaId }).then(
-                  (made) => onChange({ projectId: made.id }),
-                  (error: Error) => ui.notify(error.message, 'danger'),
-                );
+                const id = crypto.randomUUID();
+                create.mutate({ id, name: text, areaId: todo.areaId });
+                onChange({ projectId: id });
               }}
             />
           </InputGroup>

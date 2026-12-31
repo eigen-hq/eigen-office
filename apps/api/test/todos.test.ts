@@ -269,7 +269,9 @@ describe('To-dos', () => {
         each.kind === 'comment' ? [[each.agent?.title ?? each.author?.name, each.body]] : [],
       );
     // Named in the thread it is only named: the comment stands, nothing answers.
-    await ok(say(mine.id, '@Agent los'), 201);
+    const calling = { id: crypto.randomUUID(), body: '@Agent los' };
+    // Twice, the first answer lost: it stands once.
+    for (let i = 0; i < 2; i++) await ok(send('POST', `/todos/${mine.id}/comments`, calling), 201);
     const plan2 = await make({
       title: 'Präsentation bauen',
       areaId: sales.id,
@@ -630,10 +632,13 @@ describe('To-dos', () => {
       }),
       201,
     );
-    const taxYear = await ok<TodoMilestone>(
-      send('POST', `/workspaces/${ctx.workspaceId}/todo-milestones`, { name: 'Steuerjahr' }),
-      201,
-    );
+    // Made under the app's own id: sent again, the first answer lost, it is there once.
+    const taxYearInput = { id: crypto.randomUUID(), name: 'Steuerjahr' };
+    const makeTaxYear = (cookie?: string) =>
+      send('POST', `/workspaces/${ctx.workspaceId}/todo-milestones`, taxYearInput, cookie);
+    const taxYear = await ok<TodoMilestone>(makeTaxYear(), 201);
+    expect(await ok<TodoMilestone>(makeTaxYear(), 201)).toEqual(taxYear);
+    expect((await makeTaxYear(vera.cookie)).status).toBe(404);
     const [sealedName] = await ctx.deps.db
       .select({ raw: sql<string>`${todoMilestones.name}` })
       .from(todoMilestones)
@@ -836,10 +841,13 @@ describe('To-dos', () => {
       400,
     );
     // One's own have projects too – one's alone: another neither sees nor changes them.
-    const ownProject = await ok<TodoProject>(
-      send('POST', `/workspaces/${ctx.workspaceId}/todo-projects`, { name: 'Umzug' }),
-      201,
-    );
+    const ownInput = { id: crypto.randomUUID(), name: 'Umzug' };
+    const makeOwn = (cookie?: string) =>
+      send('POST', `/workspaces/${ctx.workspaceId}/todo-projects`, ownInput, cookie);
+    const ownProject = await ok<TodoProject>(makeOwn(), 201);
+    // Sent again, the first answer lost: there once – and another's id is nobody else's.
+    expect(await ok<TodoProject>(makeOwn(), 201)).toEqual(ownProject);
+    expect((await makeOwn(anna.cookie)).status).toBe(404);
     expect(ownProject).toMatchObject({ areaId: null, canEdit: true });
     expect(
       (

@@ -1098,10 +1098,16 @@ export async function addTodoComment(
   userId: string,
   todoId: string,
   body: string,
+  /** The app's own: sent again, the first answer lost, it is said once. */
+  id: string = crypto.randomUUID(),
 ): Promise<string> {
   const { row } = await loadTodo(deps, userId, todoId);
+  const [there] = await deps.db.select().from(todoComments).where(eq(todoComments.id, id));
+  if (there) {
+    if (there.authorId !== userId || there.todoId !== row.id) throw todoNotFound();
+    return id;
+  }
   const now = deps.clock.now();
-  const id = crypto.randomUUID();
   await deps.db.insert(todoComments).values({
     id,
     todoId: row.id,
@@ -1455,12 +1461,20 @@ export async function createMilestone(
   input: MilestoneInput,
 ): Promise<TodoMilestone> {
   const ctx = await cloudContext(deps.db, workspaceId, userId);
+  // Sent again, the first answer lost.
+  if (input.id) {
+    const [there] = await deps.db
+      .select()
+      .from(todoMilestones)
+      .where(eq(todoMilestones.id, input.id));
+    if (there) return toMilestone(ctx, (await loadMilestone(deps, userId, there.id)).row);
+  }
   const place = await placeIn(deps, ctx, input.areaId, input.projectId);
   const now = deps.clock.now();
   const [row] = await deps.db
     .insert(todoMilestones)
     .values({
-      id: crypto.randomUUID(),
+      id: input.id ?? crypto.randomUUID(),
       workspaceId,
       ...place,
       name: input.name.trim(),
@@ -1607,12 +1621,22 @@ export async function createProject(
   input: ProjectInput,
 ): Promise<TodoProject> {
   const ctx = await cloudContext(deps.db, workspaceId, userId);
+  // Sent again, the first answer lost.
+  if (input.id) {
+    const [there] = await deps.db.select().from(todoProjects).where(eq(todoProjects.id, input.id));
+    if (there) {
+      const [project] = await toProjects(deps, ctx, [
+        (await loadProject(deps, userId, there.id)).row,
+      ]);
+      return project!;
+    }
+  }
   const { areaId, ownerId } = placeOf(ctx, input.areaId);
   const now = deps.clock.now();
   const [row] = await deps.db
     .insert(todoProjects)
     .values({
-      id: crypto.randomUUID(),
+      id: input.id ?? crypto.randomUUID(),
       workspaceId,
       areaId,
       ownerId,

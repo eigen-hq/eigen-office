@@ -468,9 +468,10 @@ export function TodoTitle({ area = null }: { area?: CloudArea | null }) {
           onConfirm={() => {
             setDeleting(null);
             setProject(null);
-            remove.mutate(deleting.id, {
-              onError: (error) => ui.notify(error.message, 'danger'),
-            });
+            remove.mutate(
+              { id: deleting.id },
+              { onError: (error) => ui.notify(error.message, 'danger') },
+            );
           }}
         />
       )}
