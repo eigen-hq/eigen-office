@@ -1,44 +1,17 @@
-import { type ReactNode, useEffect, useEffectEvent, useState } from 'react';
+import { type ReactNode, useState } from 'react';
 import type { CallState } from '@slider/shared';
-import { useMembers } from '@/lib/api';
-import { overlayOpen } from '@/lib/overlays';
 import { cn } from '@/lib/utils';
 import { useCalls } from '../CallProvider';
-import { callTitle, duration } from '../lib/names';
+import { callTitle } from '../lib/names';
+import { CallClock, CallControls, EnlargeCall, FloatCall } from './CallControls';
 import { CallTile, StreamVideo } from './CallTile';
 import { Button } from '@/components/ui/button';
 import { InlineButton } from '@/components/ui/link';
 import { Badge } from '@/components/ui/badge';
 import { Card, CardContent } from '@/components/ui/card';
-import { ActionMenu, type MenuAction } from '@/components/action-menu';
 import { UserAvatar } from '@/components/user-avatar';
-import {
-  ArrowsInIcon,
-  ArrowsOutIcon,
-  ArrowSquareInIcon,
-  CaretLeftIcon,
-  CaretRightIcon,
-  MicrophoneIcon,
-  MicrophoneSlashIcon,
-  PhoneDisconnectIcon,
-  PictureInPictureIcon,
-  ScreencastIcon,
-  UserPlusIcon,
-  UsersIcon,
-  VideoCameraIcon,
-  VideoCameraSlashIcon,
-} from '@phosphor-icons/react';
+import { CaretLeftIcon, CaretRightIcon, UsersIcon } from '@phosphor-icons/react';
 import { t } from '@/lib/i18n';
-
-/** Ticks once a second while shown – the call's clock. */
-function useNow(): number {
-  const [now, setNow] = useState(() => Date.now());
-  useEffect(() => {
-    const timer = window.setInterval(() => setNow(Date.now()), 1000);
-    return () => window.clearInterval(timer);
-  }, []);
-  return now;
-}
 
 /** Most tiles shown at once when large: 4 × 4, the rest on further pages. */
 const PAGE = 16;
@@ -110,34 +83,23 @@ function speakerOf(entries: Entry[], me: string, spoke: ReadonlyMap<string, numb
 
 /**
  * How it shows: `head` (in the head of its conversation), `small` (in the list's column or floating),
- * `large` (over the content), `window` (its own).
+ * `page` (its own page, one below the conversation), `window` (its own).
  */
-type CallLook = 'head' | 'small' | 'large' | 'window';
+type CallLook = 'head' | 'small' | 'page' | 'window';
 
 /**
  * The call one is in. Small: its head, the pictures and the buttons in eight rows of the list it
  * stands in – with two one sees the other and oneself in the corner, a shared screen takes the
- * whole picture. Large: over the page's content, Esc makes it small. Its title opens the
- * conversation. Many people: small it shows who speaks and how many are there, large up to 4 × 4
- * at once – who spoke last on the first page, the others on further pages. In the head: the pictures
- * side by side over the page's tabs, the buttons in one bar on their lower edge; with more than four
- * those who spoke last.
+ * whole picture. Its title opens the conversation. In the head: the pictures side by side over the
+ * page's tabs, with more than four those who spoke last. On its page (`CallPage`): the pictures as
+ * large as they fit, up to 4 × 4 at once – who spoke last first, the others on further pages. Many
+ * people: small and in the head how many are there, too. Its buttons stand in the page's head in
+ * both (`CallControls`).
  */
 export function CallDock({ call, look }: { call: CallState; look: CallLook }) {
-  const { snap, client, open, setExpanded, float, dock } = useCalls();
-  const expanded = look === 'large';
+  const { snap, open, enlarge } = useCalls();
+  const large = look === 'page';
   const inHead = look === 'head';
-  const onEscape = useEffectEvent((event: KeyboardEvent) => {
-    if (!expanded || event.key !== 'Escape' || event.defaultPrevented || overlayOpen()) return;
-    // Taken: the page under it keeps what is picked or open there.
-    event.preventDefault();
-    setExpanded(false);
-  });
-  useEffect(() => {
-    window.addEventListener('keydown', onEscape, true);
-    return () => window.removeEventListener('keydown', onEscape, true);
-  }, []);
-  const now = useNow();
   const spoke = useSpokeAt(snap.speaking);
   const [page, setPage] = useState(0);
   // Away from the first page the order holds still: who speaks does not pull a tile off the page
@@ -150,9 +112,7 @@ export function CallDock({ call, look }: { call: CallState; look: CallLook }) {
   const me = snap.peerId;
   const self = call.peers.find((peer) => peer.peerId === me);
   const others = call.peers.filter((peer) => peer.peerId !== me);
-  const buttonSize = expanded ? 'icon-lg' : 'icon';
   const title = callTitle(call, snap.me);
-  const since = snap.active?.since ?? now;
   const waitingFor = others.length === 0 ? call.ringing : [];
   const rung = waitingFor
     .map((id) => call.people.find((person) => person.id === id))
@@ -188,8 +148,7 @@ export function CallDock({ call, look }: { call: CallState; look: CallLook }) {
                 mirrored
                 mic={snap.local.mic}
                 speaking={snap.speaking.has(me)}
-                nameOnTop={inHead}
-                big={expanded}
+                big={large}
                 className={className}
               />
             ),
@@ -209,9 +168,8 @@ export function CallDock({ call, look }: { call: CallState; look: CallLook }) {
             attach={peer.camera ? media?.attach?.camera : undefined}
             mic={peer.mic}
             speaking={snap.speaking.has(peer.peerId)}
-            nameOnTop={inHead}
             connecting={!media || (media.state !== 'connected' && media.state !== 'closed')}
-            big={expanded}
+            big={large}
             className={className}
           />
         );
@@ -219,8 +177,8 @@ export function CallDock({ call, look }: { call: CallState; look: CallLook }) {
     })),
   ];
   // Small with many: who speaks, and how many are there (a click shows everyone).
-  const many = !expanded && entries.length > SMALL_MOST;
-  const pages = expanded ? pagesOf(entries, me, heldSpoke ?? spoke) : [entries];
+  const many = !large && entries.length > SMALL_MOST;
+  const pages = large ? pagesOf(entries, me, heldSpoke ?? spoke) : [entries];
   const at = Math.min(page, pages.length - 1);
   // Back to one page (people left, the dock small): the next pages start at the first, live.
   if (pages.length === 1 && (page !== 0 || heldSpoke)) {
@@ -228,90 +186,14 @@ export function CallDock({ call, look }: { call: CallState; look: CallLook }) {
     setHeldSpoke(null);
   }
   const shown = many ? [speakerOf(entries, me, spoke)] : pages[at]!;
-  const tiles = shown.map((entry) => entry.render(tileClass(expanded, !!sharer)));
+  const tiles = shown.map((entry) => entry.render(tileClass(large, !!sharer)));
   // Small with one other: them, and oneself in the corner.
-  const other = !expanded && entries.length === 2 && self ? entries[1] : undefined;
+  const other = !large && entries.length === 2 && self ? entries[1] : undefined;
 
-  const clock = (
-    <>
-      <span className="shrink-0 text-xs text-muted-foreground tabular-nums">
-        {duration(now - since)}
-      </span>
-      {look !== 'window' && (
-        <Button
-          size="icon-xs"
-          aria-label={dock ? t('Andocken') : t('Frei schweben lassen')}
-          onPress={dock ?? float}
-          variant="ghost"
-          title={dock ? t('Andocken') : t('Frei schweben lassen')}
-        >
-          {dock ? <ArrowSquareInIcon /> : <PictureInPictureIcon />}
-        </Button>
-      )}
-      <Button
-        size="icon-xs"
-        aria-label={expanded ? t('Verkleinern') : t('Vergrößern')}
-        onPress={() => setExpanded(!expanded)}
-        variant="ghost"
-        title={expanded ? t('Verkleinern') : t('Vergrößern')}
-      >
-        {expanded ? <ArrowsInIcon /> : <ArrowsOutIcon />}
-      </Button>
-    </>
-  );
-  const controls = (
-    <>
-      <Button
-        size={buttonSize}
-        variant={snap.local.mic ? 'outline' : 'destructive'}
-        aria-label={snap.local.mic ? t('Stummschalten') : t('Mikrofon an')}
-        onPress={() => client.toggleMic()}
-        title={snap.local.mic ? t('Stummschalten') : t('Mikrofon an')}
-      >
-        {snap.local.mic ? <MicrophoneIcon /> : <MicrophoneSlashIcon />}
-      </Button>
-      <Button
-        size={buttonSize}
-        variant={snap.local.camera ? 'outline' : 'destructive'}
-        aria-label={snap.local.camera ? t('Kamera aus') : t('Kamera an')}
-        onPress={() => void client.toggleCamera()}
-        title={snap.local.camera ? t('Kamera aus') : t('Kamera an')}
-      >
-        {snap.local.camera ? <VideoCameraIcon /> : <VideoCameraSlashIcon />}
-      </Button>
-      <Button
-        size={buttonSize}
-        variant={snap.local.screen ? 'default' : 'outline'}
-        aria-label={snap.local.screen ? t('Teilen beenden') : t('Bildschirm teilen')}
-        onPress={() => void client.toggleScreen()}
-        title={snap.local.screen ? t('Teilen beenden') : t('Bildschirm teilen')}
-      >
-        <ScreencastIcon />
-      </Button>
-      {/* Its menu opens in the page, not in the call's own window. */}
-      {look !== 'window' && <AddToCall call={call} me={snap.me} size={buttonSize} />}
-      {expanded ? (
-        <Button variant="destructive" size="lg" onPress={() => void client.leave()}>
-          <PhoneDisconnectIcon data-icon="inline-start" />
-          {t('Auflegen')}
-        </Button>
-      ) : (
-        <Button
-          variant="destructive"
-          size={buttonSize}
-          aria-label={t('Auflegen')}
-          onPress={() => void client.leave()}
-          title={t('Auflegen')}
-        >
-          <PhoneDisconnectIcon />
-        </Button>
-      )}
-    </>
-  );
   const screen = sharer && (
     <>
       {sharer.stream && <StreamVideo stream={sharer.stream} attach={sharer.attach} fit="contain" />}
-      <Badge variant="secondary" className={cn('absolute left-1', inHead ? 'top-1' : 'bottom-1')}>
+      <Badge variant="secondary" className="absolute bottom-1 left-1">
         {sharer.name}
       </Badge>
     </>
@@ -320,12 +202,7 @@ export function CallDock({ call, look }: { call: CallState; look: CallLook }) {
     <>
       <div className="flex -space-x-2">
         {rung.map((person) => (
-          <UserAvatar
-            key={person.id}
-            author={person}
-            size={expanded ? 'lg' : 'default'}
-            nativeTitle
-          />
+          <UserAvatar key={person.id} author={person} size={large ? 'lg' : 'default'} nativeTitle />
         ))}
       </div>
       <p className="text-xs text-muted-foreground">{t('Klingelt …')}</p>
@@ -384,96 +261,90 @@ export function CallDock({ call, look }: { call: CallState; look: CallLook }) {
             </>
           )}
         </div>
-        <div className="absolute inset-x-1 bottom-1 flex justify-center">
-          <div className="flex items-center gap-1 rounded-lg bg-background p-1">
-            <span className="mx-1 size-2 shrink-0 rounded-full bg-green-600" aria-hidden />
-            {controls}
-            {clock}
-            {entries.length > side.length && (
-              <Button variant="ghost" onPress={() => setExpanded(true)} title={t('Alle zeigen')}>
-                <UsersIcon data-icon="inline-start" />
-                {entries.length} {t('im Anruf')}
-              </Button>
-            )}
-          </div>
+        <div className="absolute top-1 right-1 flex items-center gap-1">
+          <Badge variant="secondary" className="hidden @2xl:flex">
+            <CallClock />
+          </Badge>
+          {entries.length > side.length && (
+            <Button variant="secondary" size="xs" onPress={enlarge} title={t('Alle zeigen')}>
+              <UsersIcon data-icon="inline-start" />
+              {entries.length} {t('im Anruf')}
+            </Button>
+          )}
+          <FloatCall variant="secondary" />
+          <EnlargeCall variant="secondary" />
         </div>
       </section>
     );
   }
 
-  return (
-    <Card
-      role="region"
-      aria-label={t('Anruf: {{title}}', { title })}
-      size="sm"
-      className={cn('pointer-events-auto flex-1', expanded && 'min-h-0')}
-    >
-      <CardContent className={cn('flex flex-1 flex-col gap-2', expanded && 'min-h-0')}>
-        <header className="flex items-center gap-2">
-          <span className="size-2 shrink-0 rounded-full bg-green-600" aria-hidden />
-          <InlineButton
-            onPress={() => open(call)}
-            title={t('Zur Unterhaltung')}
-            className="min-w-0 flex-1 truncate text-left"
+  const pictures = (
+    <div className="relative flex min-h-0 flex-1 flex-col">
+      {sharer ? (
+        <div className={cn('flex min-h-0 flex-1 gap-2', large && 'flex-col lg:flex-row')}>
+          <div
+            className={cn(
+              'relative flex-1 overflow-hidden rounded-lg bg-muted ring-1 ring-border',
+              large ? 'min-h-0' : 'min-h-40',
+            )}
           >
-            {title}
-          </InlineButton>
-          {clock}
-        </header>
-
-        <div className="relative flex min-h-0 flex-1 flex-col">
-          {sharer ? (
-            <div className={cn('flex min-h-0 flex-1 gap-2', expanded && 'flex-col lg:flex-row')}>
-              <div
-                className={cn(
-                  'relative min-h-40 flex-1 overflow-hidden rounded-lg bg-background ring-1 ring-border',
-                  expanded && 'min-h-0',
-                )}
-              >
-                {screen}
-              </div>
-              {expanded && (
-                <div className="flex shrink-0 gap-1.5 overflow-auto lg:w-56 lg:flex-col">
-                  {tiles}
-                </div>
-              )}
-            </div>
-          ) : rung.length > 0 ? (
-            <div className="flex min-h-40 flex-1 flex-col items-center justify-center gap-2 rounded-lg bg-muted ring-1 ring-border">
-              {ringing}
-            </div>
-          ) : many ? (
-            <div className="relative flex min-h-40 flex-1 flex-col">
-              {tiles}
-              <Button
-                variant="secondary"
-                size="xs"
-                onPress={() => setExpanded(true)}
-                title={t('Alle zeigen')}
-                className="absolute right-1 bottom-1"
-              >
-                <UsersIcon data-icon="inline-start" />
-                {entries.length} {t('im Anruf')}
-              </Button>
-            </div>
-          ) : other ? (
-            <div className="relative flex min-h-40 flex-1 flex-col">
-              {other.render('flex-1')}
-              {entries[0]!.render('absolute right-1 bottom-1 aspect-video w-1/3 bg-card', true)}
-            </div>
-          ) : (
-            <div
-              className={cn(
-                'grid flex-1 auto-rows-fr gap-1.5',
-                expanded ? 'min-h-0' : 'min-h-40',
-                gridOf(tiles.length, expanded),
-              )}
-            >
+            {screen}
+          </div>
+          {large && (
+            <div className="flex shrink-0 gap-1.5 overflow-auto p-px lg:w-56 lg:flex-col">
               {tiles}
             </div>
           )}
         </div>
+      ) : rung.length > 0 && !large ? (
+        <div className="flex min-h-40 flex-1 flex-col items-center justify-center gap-2 rounded-lg bg-muted ring-1 ring-border">
+          {ringing}
+        </div>
+      ) : many ? (
+        <div className="relative flex min-h-40 flex-1 flex-col">
+          {tiles}
+          <Button
+            variant="secondary"
+            size="xs"
+            onPress={enlarge}
+            title={t('Alle zeigen')}
+            className="absolute right-1 bottom-1"
+          >
+            <UsersIcon data-icon="inline-start" />
+            {entries.length} {t('im Anruf')}
+          </Button>
+        </div>
+      ) : other ? (
+        <div className="relative flex min-h-40 flex-1 flex-col">
+          {other.render('flex-1')}
+          {entries[0]!.render('absolute right-1 bottom-1 aspect-video w-1/3 bg-card', true)}
+        </div>
+      ) : (
+        <div
+          className={cn(
+            'grid flex-1 auto-rows-fr gap-1.5',
+            large ? 'min-h-0' : 'min-h-40',
+            gridOf(tiles.length + (rung.length > 0 ? 1 : 0), large),
+          )}
+        >
+          {tiles}
+          {rung.length > 0 && (
+            <div className="flex min-h-0 flex-col items-center justify-center gap-2 rounded-lg bg-muted ring-1 ring-border">
+              {ringing}
+            </div>
+          )}
+        </div>
+      )}
+    </div>
+  );
 
+  if (large) {
+    return (
+      <section
+        aria-label={t('Anruf: {{title}}', { title })}
+        className="flex min-h-0 min-w-0 flex-1 flex-col gap-1"
+      >
+        {pictures}
         {pages.length > 1 && (
           <div className="flex items-center justify-center gap-1">
             <Button
@@ -501,70 +372,47 @@ export function CallDock({ call, look }: { call: CallState; look: CallLook }) {
             </Button>
           </div>
         )}
+      </section>
+    );
+  }
 
-        <div
-          className={cn('flex items-center', expanded ? 'justify-center gap-2' : 'justify-between')}
-        >
-          {controls}
-        </div>
+  return (
+    <Card
+      role="region"
+      aria-label={t('Anruf: {{title}}', { title })}
+      size="sm"
+      className="pointer-events-auto flex-1"
+    >
+      <CardContent className="flex flex-1 flex-col gap-2">
+        <header className="flex items-center gap-2">
+          <InlineButton
+            onPress={() => open(call)}
+            title={t('Zur Unterhaltung')}
+            className="min-w-0 flex-1 truncate text-left"
+          >
+            {title}
+          </InlineButton>
+          <CallClock />
+          {look !== 'window' && <FloatCall />}
+          <EnlargeCall />
+        </header>
+        {pictures}
+        {/* Its menu opens in the page, not in the call's own window. */}
+        <CallControls add={look !== 'window'} className="justify-between" />
       </CardContent>
     </Card>
   );
 }
 
-/** „Hinzufügen“: the workspace's members not in the call – the one picked is rung into it. */
-function AddToCall({
-  call,
-  me,
-  size,
-}: {
-  call: CallState;
-  me: string | null;
-  size: 'icon' | 'icon-lg';
-}) {
-  const { client } = useCalls();
-  const members = useMembers(call.workspaceId);
-  const inCall = new Set(call.peers.map((peer) => peer.author.id));
-  const actions: MenuAction[] = (members.data ?? [])
-    .filter((member) => member.userId !== me && !inCall.has(member.userId))
-    .sort((a, b) => a.name.localeCompare(b.name, 'de'))
-    .map((member) => {
-      const ringing = call.ringing.includes(member.userId);
-      return {
-        label: member.name,
-        key: member.userId,
-        icon: (
-          <UserAvatar
-            author={{ name: member.name, color: member.color, type: 'owner' }}
-            size="sm"
-          />
-        ),
-        onSelect: () => void client.invite(member.userId),
-        disabled: ringing,
-        title: ringing ? t('Klingelt gerade') : undefined,
-      };
-    });
-  if (actions.length === 0) return null;
-  return (
-    <ActionMenu
-      label={t('Hinzufügen')}
-      triggerIcon={UserPlusIcon}
-      triggerVariant="outline"
-      triggerSize={size}
-      actions={actions}
-    />
-  );
-}
-
-function tileClass(expanded: boolean, beside: boolean): string {
+function tileClass(large: boolean, beside: boolean): string {
   if (beside) return 'aspect-video w-40 shrink-0 lg:w-full';
-  return expanded ? 'min-h-0' : 'flex-1';
+  return large ? 'min-h-0' : 'flex-1';
 }
 
 /** Columns: alone one, two side by side, then a square-ish grid. */
-function gridOf(count: number, expanded: boolean): string {
+function gridOf(count: number, large: boolean): string {
   if (count <= 1) return 'grid-cols-1';
-  if (!expanded) return 'grid-cols-2';
+  if (!large) return 'grid-cols-2';
   if (count <= 2) return 'grid-cols-1 md:grid-cols-2';
   if (count <= 4) return 'grid-cols-2';
   if (count <= 9) return 'grid-cols-2 md:grid-cols-3';

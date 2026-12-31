@@ -77,7 +77,6 @@ export function CallTile({
   connecting,
   big = false,
   bare = false,
-  nameOnTop = false,
   className,
 }: {
   author: AccountAuthor;
@@ -92,8 +91,6 @@ export function CallTile({
   connecting?: boolean;
   /** Without the name in its corner – a small one, only read out. */
   bare?: boolean | undefined;
-  /** Its name in the upper corner: the call's buttons stand over the lower edge. */
-  nameOnTop?: boolean;
   big?: boolean;
   className?: string;
 }) {
@@ -112,20 +109,14 @@ export function CallTile({
           <UserAvatar author={author} size={big ? 'lg' : 'default'} />
         </div>
       )}
-      <Badge
-        variant="secondary"
-        className={cn('absolute inset-x-1', nameOnTop ? 'top-1' : 'bottom-1', bare && 'sr-only')}
-      >
+      <Badge variant="secondary" className={cn('absolute inset-x-1 bottom-1', bare && 'sr-only')}>
         {!mic && (
           <MicrophoneSlashIcon className="text-destructive" aria-label={t('Stumm')} role="img" />
         )}
         <span className="truncate">{label}</span>
       </Badge>
       {connecting && (
-        <Badge
-          variant="secondary"
-          className={cn('absolute', nameOnTop ? 'bottom-1 left-1' : 'top-1 right-1')}
-        >
+        <Badge variant="secondary" className="absolute top-1 left-1">
           {t('Verbindet …')}
         </Badge>
       )}

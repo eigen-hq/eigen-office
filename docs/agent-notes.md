@@ -3084,16 +3084,19 @@ agenda`, `?tag=` anchor, keys D W M J A, T, ← →): `entries.ts` turns events 
 - In the **head** of its own conversation (the user, 2026-12-31): on the direct chat's or group's page and on
   every tab of its area `CloudPage` gives it `CallHeadPlace` (`callHere`, by `tab.of`), the head eight rows high,
   path and name out of sight, the tabs under the pictures and usable. `CallDock look="head"`: up to four side by side
-  (of more those who spoke last), one bar with all buttons. The camera (`OnHeadStage`) goes before it, the call stands
+  (of more those who spoke last); its buttons (`CallControls`) at the end of the tabs' row on every tab, in
+  „Im Anruf“'s place, clock, float and enlarge on the pictures' upper right. The camera (`OnHeadStage`) goes before it, the call stands
   in the column meanwhile. Not on a phone. Everywhere else as follows. Testing it with others needs their accounts:
   in e2e add rows to `users`/`workspace_members` with the API stopped, then `x-dev-person` per browser context.
 - Where a call shows (the user, 2026-12-22): **small** over „Neue Gruppe“ / „Neuer Bereich“ in the
   list's column, eight rows high (`min-h-71`); on a page without that column at the foot of the
-  unfolded side bar; the bar folded, it **floats** in a window of its own. **Large** it lies over
-  the page's content only (side bar and column stay usable, the page under it is `inert`); Esc or
-  another page makes it small. The pages say where (`CallPlace` in `ColumnFrame` and
-  `CloudSidebar`, `CallPagePlace` in `CommunityLayout`), `CallProvider` puts the dock there with a
-  portal – it knows no route. The ringing card stands in the same place, else bottom right, 72 px
+  unfolded side bar; the bar folded, it **floats** in a window of its own. **Large** it is a page
+  of its own below the conversation (`CallPage`, `…/bereich/:id/anruf`, `…/chat/:id/anruf`; the user,
+  2026-12-31: „nicht wie ein Popup“): in the path, back and forward lead there, `CallControls` in its head;
+  not in that call (hung up, loaded anew) it passes on to the conversation. No green dot anywhere.
+  The pages say where (`CallPlace` in `ColumnFrame` and
+  `CloudSidebar`, `CallPagePlace` in `CallPage`), `CallProvider` puts the dock there with a
+  portal – it knows no route, it only goes to one (`enlarge`, its `navigate`). The ringing card stands in the same place, else bottom right, 72 px
   up. The own window is Document Picture-in-Picture (`useCallWindow`): the browser opens it only
   right after a click or a key; where there is none (Safari, Firefox, the Claude pane) or it is
   refused, a card floats over the page, pulled anywhere (`FloatingCall`). Opened by itself it goes

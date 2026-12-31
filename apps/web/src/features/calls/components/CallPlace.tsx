@@ -22,14 +22,7 @@ export function CallHeadPlace({ className }: { className?: string }) {
   return <div ref={useCallPlaceRef('head')} className={cn('flex flex-col', className)} />;
 }
 
-/** Over the page's content, as high as the window: a large call. Stands in a `relative` box. */
+/** On the call's own page (`CallPage`), all the room it has. */
 export function CallPagePlace() {
-  return (
-    <div className="pointer-events-none absolute inset-0 z-40">
-      <div
-        ref={useCallPlaceRef('page')}
-        className="sticky top-[max(0.5rem,var(--page-top))] flex h-[calc(100dvh-var(--app-foot)-max(0.5rem,var(--page-top))-0.5rem)]"
-      />
-    </div>
-  );
+  return <div ref={useCallPlaceRef('page')} className="flex min-h-0 min-w-0 flex-1" />;
 }

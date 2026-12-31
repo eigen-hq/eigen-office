@@ -21,6 +21,13 @@ export function callPath(call: CallState): string {
     : routes.cloudChat(call.workspaceId, call.channelId);
 }
 
+/** Its own page, one below the conversation. */
+export function callPagePath(call: CallState): string {
+  return call.areaId
+    ? routes.cloudAreaCall(call.workspaceId, call.areaId)
+    : routes.cloudChatCall(call.workspaceId, call.channelId);
+}
+
 /** `4:07`, `1:02:33` – how long one is in the call. */
 export function duration(ms: number): string {
   const total = Math.max(0, Math.floor(ms / 1000));

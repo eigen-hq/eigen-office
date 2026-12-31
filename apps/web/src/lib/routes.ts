@@ -44,8 +44,14 @@ export const routes = {
   /** An area's chat: its own channel, or another of its channels. */
   cloudAreaChat: (workspaceId: string, areaId: string, channelId?: string) =>
     `${place(workspaceId)}/bereich/${areaId}/chat${channelId ? `/${channelId}` : ''}`,
+  /** The call going on in an area, large: a page below its „Team“. */
+  cloudAreaCall: (workspaceId: string, areaId: string) =>
+    `${place(workspaceId)}/bereich/${areaId}/anruf`,
   /** A group or direct conversation, in Cloud. */
   cloudChat: (workspaceId: string, channelId: string) => `${place(workspaceId)}/chat/${channelId}`,
+  /** The call going on in it, large: a page below it. */
+  cloudChatCall: (workspaceId: string, channelId: string) =>
+    `${place(workspaceId)}/chat/${channelId}/anruf`,
   /** Where a conversation opens: an area's channels are its „Team“, people and groups their own. */
   cloudChatOf: (
     workspaceId: string,

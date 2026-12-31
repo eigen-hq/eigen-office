@@ -140,10 +140,10 @@ function JoinMeeting({ meeting }: { meeting: EventMeeting }) {
     );
   }
   if (!calls?.snap.me) return null;
-  const { snap, client, setExpanded } = calls;
+  const { snap, client, enlarge } = calls;
   if (snap.active?.channelId === meeting.channelId) {
     return (
-      <Button variant="secondary" onPress={() => setExpanded(true)}>
+      <Button variant="secondary" onPress={enlarge}>
         <PhoneIcon data-icon="inline-start" />
         {t('Im Anruf')}
       </Button>

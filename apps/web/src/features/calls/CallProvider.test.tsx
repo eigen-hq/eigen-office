@@ -7,7 +7,7 @@ import { api } from '@/lib/api-client';
 import { HAND_OVER_EVENT } from '@/lib/call-handover';
 import { queryKeys } from '@/lib/api/keys';
 import { CallProvider } from './CallProvider';
-import { CallPagePlace, CallPlace } from './components/CallPlace';
+import { CallHeadPlace, CallPagePlace, CallPlace } from './components/CallPlace';
 import type { CallsSnapshot } from './lib/call-client';
 import { Toaster } from '@/components/ui/sonner';
 
@@ -113,10 +113,11 @@ describe('CallProvider', () => {
     fake.snap = snapshot(call);
     // Named by the desktop app to take a call over from its other tab (`desktop/tabs.mjs`).
     window.name = 'slider-call:c1';
+    const navigate = vi.fn();
     // No <Router> on purpose: the provider sits around it in `App.tsx`.
     const app = (page: ReactNode) => (
       <QueryClientProvider client={queryClient}>
-        <CallProvider navigate={() => {}}>{page}</CallProvider>
+        <CallProvider navigate={navigate}>{page}</CallProvider>
         {/* Toasts show where the app mounts them (`App`). */}
         <Toaster />
       </QueryClientProvider>
@@ -148,7 +149,7 @@ describe('CallProvider', () => {
     );
     fireEvent.keyDown(document.activeElement!, { key: 'Escape' });
 
-    // Twenty in the call (through the server): small, who speaks and how many; large, 4 × 4 a page.
+    // Twenty in the call (through the server): small, who speaks and how many; on its page, 4 × 4 at once.
     const guests = Array.from({ length: 18 }, (_, i) => ({
       peerId: `p${i + 3}`,
       author: {
@@ -165,7 +166,10 @@ describe('CallProvider', () => {
     fake.snap = snapshot({ ...call, kind: 'group', peers: [...call.peers, ...guests] });
     act(() => fake.listeners.forEach((listener) => listener()));
     expect(screen.queryAllByText(/^Gast \d+$/)).toHaveLength(0);
+    // Large it is a page of its own, one below the conversation.
     fireEvent.click(screen.getByRole('button', { name: /20 im Anruf/ }));
+    expect(navigate).toHaveBeenLastCalledWith('/w/w1/dateien/chat/ch1/anruf');
+    rerender(app(<CallPagePlace />));
     expect(screen.getByText('1 / 2')).toBeTruthy();
     expect(screen.queryAllByText(/^Gast \d+$/)).toHaveLength(14);
     fireEvent.click(screen.getByRole('button', { name: 'Nächste Seite' }));
@@ -178,7 +182,7 @@ describe('CallProvider', () => {
     ]);
 
     // Small again: the dock in the corner plays who is heard (Anna).
-    fireEvent.click(screen.getByRole('button', { name: 'Verkleinern' }));
+    rerender(app(<p>Seite</p>));
     vi.spyOn(HTMLMediaElement.prototype, 'play').mockResolvedValue(undefined);
     fake.snap = {
       ...snapshot(call),
@@ -208,30 +212,25 @@ describe('CallProvider', () => {
         <CallPagePlace />
       </div>
     );
-    rerender(
-      app(
-        <>
-          {bar}
-          {page}
-          <div data-testid="column">
-            <CallPlace name="column" />
-          </div>
-        </>,
-      ),
+    const head = (
+      <div data-testid="head">
+        <CallHeadPlace />
+      </div>
     );
+    const column = (
+      <div data-testid="column">
+        <CallPlace name="column" />
+      </div>
+    );
+    const show = (...places: ReactNode[]) => rerender(app(<>{places}</>));
+    const keyed = { bar: <div key="bar">{bar}</div>, column: <div key="column">{column}</div> };
+    show(keyed.bar, keyed.column);
     expect(inPlace('column')).toBe(true);
-    rerender(
-      app(
-        <>
-          {bar}
-          {page}
-        </>,
-      ),
-    );
-    expect(inPlace('bar')).toBe(true);
-    fireEvent.click(screen.getByRole('button', { name: 'Vergrößern' }));
+    show(keyed.bar, keyed.column, <div key="head">{head}</div>);
+    expect(inPlace('head')).toBe(true);
+    show(keyed.bar, keyed.column, <div key="page">{page}</div>);
     expect(inPlace('page')).toBe(true);
-    fireEvent.keyDown(document.body, { key: 'Escape' });
+    show(keyed.bar);
     expect(inPlace('bar')).toBe(true);
     // No browser window of its own here: it floats over the page, and back.
     fireEvent.click(screen.getByRole('button', { name: 'Frei schweben lassen' }));

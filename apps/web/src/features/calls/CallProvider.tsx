@@ -4,6 +4,7 @@ import {
   use,
   useCallback,
   useEffect,
+  useEffectEvent,
   useLayoutEffect,
   useMemo,
   useRef,
@@ -32,7 +33,7 @@ import { FloatingCall } from './components/FloatingCall';
 import { IncomingCall } from './components/IncomingCall';
 import { hasCallWindow, useCallWindow } from './hooks/useCallWindow';
 import { CallClient, type CallsSnapshot } from './lib/call-client';
-import { callPath, callTitle } from './lib/names';
+import { callPagePath, callPath, callTitle } from './lib/names';
 import { CallPlacesContext, useCallPlaces } from './lib/places';
 import { ring, ringBack } from './lib/sounds';
 import { showToast } from '@/lib/toast';
@@ -43,11 +44,12 @@ interface CallsUi {
   client: CallClient;
   /** Opens a call's conversation (in Cloud). */
   open: (call: CallState) => void;
-  /** Large: over the page's content. */
-  expanded: boolean;
-  setExpanded: (expanded: boolean) => void;
-  /** The call one is in while it stands in the page, small – not large, not floating. */
+  /** Opens the page of the call one is in: there it is large. */
+  enlarge: () => void;
+  /** The call one is in while it stands in the page, small – not on its page, not floating. */
   docked: CallState | null;
+  /** Whether it stands in the head of its conversation, its buttons there too. */
+  inHead: boolean;
   /** Lets it float freely: in a window of its own, else (no such browser) over the page. */
   float: () => void;
   /** Back to its place in the page; `null` where it has none or stands there. */
@@ -108,7 +110,6 @@ export function CallProvider({
     queryClient.getQueryData<MeResponse>(queryKeys.me),
   );
   const userId = isPopup() ? null : (me?.user?.id ?? null);
-  const [expanded, setExpanded] = useState(false);
   const [places, setPlace] = useCallPlaces();
   const { own, open: openWindow } = useCallWindow();
   /** Let float over the page by hand, though it has a place there. */
@@ -174,11 +175,9 @@ export function CallProvider({
     window.addEventListener('pointerdown', wake, { capture: true, once: true });
     window.addEventListener('keydown', wake, { capture: true, once: true });
   }, [client, toTake, handOver]);
-  // A new call opens small.
   const [shownCall, setShownCall] = useState(callId);
   if (shownCall !== callId) {
     setShownCall(callId);
-    setExpanded(false);
     setLoose(false);
     setTurnedDown(false);
   }
@@ -239,10 +238,11 @@ export function CallProvider({
   );
 
   // Small it stands in the page: in the head of its own conversation (the user, 2026-12-31), else over
-  // „Neue Gruppe“ in the list's column, on a page without one at the side bar's foot. Neither there (the bar folded): it floats, in a window of its own where the
-  // browser has them (the user, 2026-12-22).
+  // „Neue Gruppe“ in the list's column, on a page without one at the side bar's foot. Neither there
+  // (the bar folded): it floats, in a window of its own where the browser has them (the user,
+  // 2026-12-22). Large it is a page of its own, one below the conversation (the user, 2026-12-31).
   const listPlace = places.column ?? places.bar;
-  const placed = !!(places.head ?? listPlace);
+  const placed = !!(places.head ?? places.page ?? listPlace);
   if (placed && turnedDown) setTurnedDown(false);
   const [had, setHad] = useState(own);
   if (had !== own) {
@@ -252,7 +252,7 @@ export function CallProvider({
       if (!placed) setTurnedDown(true);
     }
   }
-  const homeless = !!callId && !placed && !own && !expanded && !turnedDown;
+  const homeless = !!callId && !placed && !own && !turnedDown;
   useEffect(() => {
     if (!homeless || !hasCallWindow()) return;
     // From one page to the next the places go and come: only what stays away counts.
@@ -264,40 +264,52 @@ export function CallProvider({
     }, PLACE_GONE_MS);
     return () => window.clearTimeout(timer);
   }, [homeless, openWindow]);
-  const windowDone = !!own && (!callId || expanded || (byItself && placed));
+  const windowDone = !!own && (!callId || (byItself && placed));
   useEffect(() => {
     if (windowDone) own?.close();
   }, [windowDone, own]);
 
-  const docked = active && !expanded && !own && !loose ? active : null;
+  // Its page opened: it stands there, wherever it floated.
+  const { page } = places;
+  const [hadPage, setHadPage] = useState(page);
+  if (hadPage !== page) {
+    setHadPage(page);
+    if (page) setLoose(false);
+  }
+  const closeWindow = useEffectEvent(() => own?.close());
+  useEffect(() => {
+    if (page) closeWindow();
+  }, [page]);
+
+  const inPage = active && !own && !loose ? active : null;
+  const docked = page ? null : inPage;
+  const inHead = !!docked && !!places.head;
   const ui = useMemo<CallsUi>(
     () => ({
       snap,
       client,
       docked,
-      expanded,
-      setExpanded,
+      inHead,
+      enlarge: () => {
+        if (active) navigate(callPagePath(active));
+      },
       float: () => {
-        setExpanded(false);
+        // From its page back to the conversation: there is nothing left on it.
+        if (page && active) navigate(callPath(active));
         if (hasCallWindow()) {
           setByItself(false);
           void openWindow();
         } else setLoose(true);
       },
       dock: loose && placed ? () => setLoose(false) : null,
-      open: (call) => {
-        setExpanded(false);
-        navigate(callPath(call));
-      },
+      open: (call) => navigate(callPath(call)),
     }),
-    [snap, client, docked, expanded, navigate, openWindow, loose, placed],
+    [snap, client, docked, inHead, active, page, navigate, openWindow, loose, placed],
   );
 
   const ringingCards = incoming.map((call) => <IncomingCall key={call.id} call={call} />);
-  const large = expanded && !own;
   const inPlace = !!docked && placed;
-  const inHead = !!docked && !!places.head;
-  const floats = !!active && !large && !own && !inPlace;
+  const floats = !!active && !own && (loose || !placed);
   return (
     <Context value={ui}>
       <CallPlacesContext value={setPlace}>{children}</CallPlacesContext>
@@ -307,6 +319,7 @@ export function CallProvider({
           [...snap.remote].map(([peerId, media]) =>
             media.audio ? <CallAudio key={peerId} stream={media.audio} /> : null,
           )}
+        {inPage && page && createPortal(<CallDock call={inPage} look="page" />, page)}
         {docked && places.head && createPortal(<CallDock call={docked} look="head" />, places.head)}
         {listPlace &&
           ((inPlace && !inHead) || ringingCards.length > 0) &&
@@ -332,15 +345,6 @@ export function CallProvider({
             )}
           </div>
         )}
-        {active &&
-          large &&
-          (places.page ? (
-            createPortal(<CallDock call={active} look="large" />, places.page)
-          ) : (
-            <div className="fixed inset-3 top-[max(0.75rem,env(safe-area-inset-top))] z-50 flex sm:inset-6">
-              <CallDock call={active} look="large" />
-            </div>
-          ))}
         {active &&
           own &&
           createPortal(

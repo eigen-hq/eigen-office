@@ -26,27 +26,29 @@ function StartCall({ isDisabled, onPress }: { isDisabled: boolean; onPress: () =
 /**
  * In a conversation's header: „Anrufen“ – a direct conversation or a group rings at its people,
  * an area's channel opens a meeting its people join. While a call runs there: who is in it and
- * „Beitreten“; while one is in it oneself: „Im Anruf“ (the call grows).
+ * „Beitreten“; while one is in it oneself: „Im Anruf“ (opens its page).
  */
 export function CallButtons({ channel }: { channel: Pick<ChatChannel, 'id' | 'canWrite'> }) {
   const calls = useCallsOrNull();
   const inBar = useInBar();
   if (!calls?.snap.me) return null;
-  const { snap, client, setExpanded } = calls;
+  const { snap, client, enlarge, inHead } = calls;
   const running = [...snap.calls.values()].find((call) => call.channelId === channel.id);
   const busy = snap.joining !== null;
 
   if (snap.active?.channelId === channel.id) {
+    // Its own buttons stand there (`CallControls`).
+    if (inHead) return null;
     return inBar ? (
       <PageAction
         icon={<PhoneIcon />}
         label={t('Im Anruf')}
         word={t('Im Anruf')}
         on
-        onPress={() => setExpanded(true)}
+        onPress={enlarge}
       />
     ) : (
-      <Button variant="secondary" onPress={() => setExpanded(true)}>
+      <Button variant="secondary" onPress={enlarge}>
         <PhoneIcon data-icon="inline-start" />
         {t('Im Anruf')}
       </Button>

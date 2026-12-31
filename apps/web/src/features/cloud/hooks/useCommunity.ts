@@ -71,7 +71,7 @@ export function useCommunityOpen(): {
  * 2026-12-24) – and a folder in its files.
  */
 const WIDE_PAGES =
-  /\/(bereich\/[^/]+(\/(seite|dateien|aufgaben|agenten|chat(\/[^/]+)?))?|ordner\/[^/]+)\/?$/;
+  /\/(bereich\/[^/]+(\/(seite|dateien|aufgaben|agenten|anruf|chat(\/[^/]+)?))?|ordner\/[^/]+)\/?$/;
 
 /**
  * An area over the whole page, „Bereiche“'s column gone (the user, 2026-12-22) – one choice for all

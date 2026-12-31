@@ -144,7 +144,7 @@ function PersonTools({ userId, email }: { userId: string; email: string }) {
   const channel = ui.home?.direct.find((each) => each.person?.id === userId);
   // Beside their chat there is nothing to open.
   const inChat = !!channel && pathname === ui.pathOf(channel);
-  // A call as `CallButtons` has it: grown, joined or started, in the chat there is.
+  // A call as `CallButtons` has it: opened, joined or started, in the chat there is.
   const active = !!channel && calls?.snap.active?.channelId === channel.id;
   const running =
     !!channel &&
@@ -175,7 +175,7 @@ function PersonTools({ userId, email }: { userId: string; email: string }) {
           label={active ? t('Im Anruf') : running ? t('Beitreten') : t('Anrufen')}
           isDisabled={!active && calls.snap.joining !== null}
           onPress={() =>
-            active ? calls.setExpanded(true) : void calls.client.join(channel.id, { video: false })
+            active ? calls.enlarge() : void calls.client.join(channel.id, { video: false })
           }
         >
           <PhoneIcon />

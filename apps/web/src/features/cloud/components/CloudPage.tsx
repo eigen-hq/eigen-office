@@ -61,7 +61,7 @@ import { isOnControl } from '@/lib/marquee-select';
 import { useAccount } from '@/features/auth';
 import { cn } from '@/lib/utils';
 import { useHeadRide } from '@/hooks/use-head-ride';
-import { CallHeadPlace, useCallsOrNull } from '@/features/calls';
+import { CallControls, CallHeadPlace, useCallsOrNull } from '@/features/calls';
 import { useMediaQuery } from '@/hooks/use-media-query';
 import { SelectionBar, SelectionBarPlaceProvider } from '@/components/selection-bar';
 import { useGridSelection } from '@/hooks/use-grid-selection';
@@ -747,7 +747,7 @@ export function CloudPage({
   if (stageSize && !stageStands) setStageStands(true);
   const stageFade = useFade();
   // The call of this conversation stands there too, on all of an area's pages (the user, 2026-12-31) –
-  // over the tabs, which stay: a call goes on for long. The camera has the head before it.
+  // over the tabs, which stay, its buttons at their end: a call goes on for long. The camera has the head before it.
   const call = useCallsOrNull()?.docked;
   const callHere =
     coverPage &&
@@ -903,6 +903,7 @@ export function CloudPage({
             <div className="flex min-w-0 items-center pointer-coarse:min-h-9">
               {subtitle}
               {searchSlot}
+              {callHere && !stageSize && <CallControls className="pr-1.5 pl-2" />}
             </div>
           ) : (
             tabsRow

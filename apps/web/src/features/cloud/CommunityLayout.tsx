@@ -1,6 +1,5 @@
 import { useEffect, type ReactNode } from 'react';
-import { Outlet, useLocation } from 'react-router';
-import { CallPagePlace, useCallsOrNull } from '@/features/calls';
+import { Outlet } from 'react-router';
 import { useMediaQuery } from '@/hooks/use-media-query';
 import { cn } from '@/lib/utils';
 import { AreaContextMenu } from './components/AreaSettings';
@@ -41,7 +40,6 @@ function Community() {
   const shown = !!list;
   const beside = shown && !floats;
   const menu = useAreaMenu();
-  const callLarge = useLargeCall();
   const { setOn, setBeside } = useCommunityFloat();
   useEffect(() => {
     setOn(floats);
@@ -64,25 +62,12 @@ function Community() {
           </ColumnBeside>
         )}
         <div className={cn('relative', shown && 'min-w-0 flex-1')}>
-          <CallPagePlace />
-          {/* Under a large call nothing of the page takes a key or a click. */}
-          <div inert={callLarge}>
-            <CommunityPage beside={beside} />
-          </div>
+          <CommunityPage beside={beside} />
         </div>
       </div>
       <AreaContextMenu area={menu.area} at={menu.at} onClose={menu.close} />
     </>
   );
-}
-
-/** Whether a call lies over the page. Going to another page makes it small: one wants to see that. */
-function useLargeCall(): boolean {
-  const calls = useCallsOrNull();
-  const { pathname } = useLocation();
-  const setExpanded = calls?.setExpanded;
-  useEffect(() => setExpanded?.(false), [setExpanded, pathname]);
-  return !!calls?.expanded;
 }
 
 /** Between the column and the page, as between the side bar and the page, in px. */
