@@ -461,7 +461,7 @@ function Facts({ todo, onChange }: { todo: Todo; onChange: (change: TodoChange) 
         )}
         <PanelMarked label={t('Beginn und Fälligkeit')} wide>
           <StartPicker todo={todo} onChange={onChange} />
-          <span aria-hidden className="text-muted-foreground">
+          <span aria-hidden className="-ml-1 text-muted-foreground">
             –
           </span>
           <DuePicker todo={todo} onChange={onChange} />
