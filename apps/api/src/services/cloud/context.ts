@@ -113,7 +113,7 @@ type AreaShape = Pick<
  * (`parent`) – seeing the area it lies under (the user, 2026-12-21: a new Unterbereich is seen by
  * who sees its area; its own people see it besides, more than above may).
  */
-function seesArea(
+export function seesArea(
   rows: ReadonlyMap<string, AreaShape>,
   row: AreaShape,
   userId: string,

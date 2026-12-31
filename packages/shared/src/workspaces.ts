@@ -83,7 +83,7 @@ export type MeUser = z.infer<typeof meUserSchema>;
 /**
  * `GET /workspaces/:id/people/:userId`: a person of the workspace as a direct chat's „Profil“
  * shows them – since when they are in it, in which of its areas (only those the caller sees,
- * with what they do there) and how to reach them. Phone and birthday are the person's own
+ * with what they do there; no Unterbereich everyone of the area above is in) and how to reach them. Phone and birthday are the person's own
  * (Konto › Profil), the same in each of their workspaces.
  */
 export const workspacePersonSchema = z.object({
