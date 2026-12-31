@@ -4,7 +4,7 @@ import { PINNED_IN_SIGHT } from '../../lib/mail-rows';
 /**
  * The pinned mails over the others (the user, 2026-12-31): all of them at the list's start; scrolled, the
  * others go up under them till three are left in sight. Those stay, the rest is scrolled to in there. On
- * a ground of their own.
+ * a ground and in a line of their own; a lit row lies over both.
  *
  * It sticks as high as three rows; what is more hangs out of it, over room as high (`rest`) that goes up
  * with the list. So its lower edge is always where the others begin. Neither React Aria nor shadcn has
@@ -59,7 +59,7 @@ export function PinnedMails({
           style={{ paddingBottom: gap }}
           className="absolute inset-x-0 top-0 bg-background"
         >
-          <div className="no-scrollbar h-full overflow-y-auto rounded-md bg-muted/50">
+          <div className="no-scrollbar h-full overflow-y-auto rounded-md bg-muted/50 inset-ring inset-ring-border">
             <div ref={cut} className="overflow-hidden">
               <div ref={rows}>{children}</div>
             </div>
