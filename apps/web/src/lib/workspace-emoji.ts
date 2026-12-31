@@ -7,13 +7,15 @@ import { useSyncExternalStore } from 'react';
  */
 
 interface OwnEmoji {
-  /** Its picture by its name (without the colons), in the list's order. */
+  /** Its picture by its name (without the colons) – by its former ones too, for what was written then. */
   urls: ReadonlyMap<string, string>;
+  /** Their names now, in the list's order: those one can pick. */
+  names: readonly string[];
   /** Whether one may add another („Bibliothek“ › „Emojis“). */
   canAdd: boolean;
 }
 
-const NONE: OwnEmoji = { urls: new Map(), canAdd: false };
+const NONE: OwnEmoji = { urls: new Map(), names: [], canAdd: false };
 let current = NONE;
 const listeners = new Set<() => void>();
 

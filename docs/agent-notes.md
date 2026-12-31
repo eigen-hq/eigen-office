@@ -2322,7 +2322,7 @@ list is asked anew each time „Zuletzt“ opens.
   unread answers, `lastSeq` is what an open chat reads up to. A deleted message with answers stays
   as „Nachricht gelöscht“. Not in threads: „Später senden“, pins,
   quotes; no threads in agent chats and mails; drafts there stay in the browser. The workspace's own
-  emoji (`workspace_emoji`, 0227; deleted only in „Bibliothek“ › „Emojis“, added there or by the picker's „+“: its rows become a
+  emoji (`workspace_emoji`, 0227; deleted and named anew only in „Bibliothek“ › „Emojis“ (reactions go along, messages keep the name written and find it by `former`), added there or by the picker's „+“: its rows become a
   place to drop a picture on (`AddEmoji`, `ui/drop-zone.tsx`; the user, 2026-12-31) – while one shows, the chat takes no files (`useFileDrop`)): written `:name:` in the text and as
   `chat_reactions.kind`, a PNG of 128px drawn by us (a GIF stands still); drawn by
   `components/own-emoji.tsx` from the store `lib/workspace-emoji.ts`, unknown names stay words –

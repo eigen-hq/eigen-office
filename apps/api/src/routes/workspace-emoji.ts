@@ -1,15 +1,17 @@
 import { Hono } from 'hono';
-import type { WorkspaceEmoji } from '@slider/shared';
+import { workspaceEmojiRenameSchema, type WorkspaceEmoji } from '@slider/shared';
 import { viewerMiddleware, type ViewerEnv } from '../auth/viewer';
 import type { AppDeps } from '../deps';
+import { readJson } from '../http/validate';
 import {
   addWorkspaceEmoji,
   deleteWorkspaceEmoji,
   listWorkspaceEmoji,
+  renameWorkspaceEmoji,
 } from '../services/workspace-emoji';
 import { sentPicture, sizedPicture } from './user-pictures';
 
-/** A workspace's own emoji (`:name:`): listed, added with a picture in `file`, deleted. */
+/** A workspace's own emoji (`:name:`): listed, added with a picture in `file`, named anew, deleted. */
 export function workspaceEmojiRoutes(deps: AppDeps) {
   const viewer = viewerMiddleware(deps);
   return new Hono<ViewerEnv>()
@@ -23,6 +25,12 @@ export function workspaceEmojiRoutes(deps: AppDeps) {
       const bytes = await sentPicture(c, deps, userId);
       const { workspaceId, name } = c.req.param();
       await addWorkspaceEmoji(deps, userId, workspaceId, name, bytes);
+      return c.body(null, 204);
+    })
+    .patch('/workspaces/:workspaceId/emoji/:name', viewer, async (c) => {
+      const { name: next } = await readJson(c, workspaceEmojiRenameSchema);
+      const { workspaceId, name } = c.req.param();
+      await renameWorkspaceEmoji(deps, c.var.viewer.author.id, workspaceId, name, next);
       return c.body(null, 204);
     })
     .delete('/workspaces/:workspaceId/emoji/:name', viewer, async (c) => {

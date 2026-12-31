@@ -26,6 +26,8 @@ interface LibraryTile {
   /** „Umbenennen“ is on: the name is a field where it stands, as a file's. */
   naming?: {
     label: string;
+    /** What is typed over, where that is not the tile's whole name. */
+    value?: string;
     maxLength: number;
     /** Done: with the new name, or `null` – it stays as it was. */
     onDone: (name: string | null) => void;
@@ -123,7 +125,11 @@ function Tile({
         <div className={TILE_CAPTION}>
           <div className={TILE_WORDS}>
             {tile.naming ? (
-              <TileNameInput name={tile.name} {...tile.naming} onNamed={item.pick} />
+              <TileNameInput
+                name={tile.naming.value ?? tile.name}
+                {...tile.naming}
+                onNamed={item.pick}
+              />
             ) : (
               <span title={tile.name} className="truncate text-sm text-foreground">
                 {tile.name}

@@ -2973,6 +2973,8 @@ export const workspaceEmoji = pgTable(
       .notNull()
       .references(() => workspaces.id, { onDelete: 'cascade' }),
     name: text('name').notNull(),
+    /** Its names before (migration 0246): messages keep the `:name:` they were written with. */
+    former: jsonb('former').$type<string[]>().notNull().default([]),
     key: text('key').notNull(),
     createdBy: text('created_by').references(() => users.id, { onDelete: 'set null' }),
     createdAt: createdAt(),

@@ -345,8 +345,11 @@ export type ChatEvent =
   /** Someone read a conversation up to `seq`: „Gelesen“ under what one wrote. */
   | { type: 'read'; channelId: string; userId: string; seq: number }
   | { type: 'channels' }
-  /** One of the workspace's own emoji came, or went (`deleted`: its name) with its reactions. */
-  | { type: 'emoji'; deleted?: string }
+  /**
+   * One of the workspace's own emoji came, went (`deleted`: its name) with its reactions, or has
+   * another name (`renamed`), its reactions with it.
+   */
+  | { type: 'emoji'; deleted?: string; renamed?: { from: string; to: string } }
   | { type: 'agent'; agentId: string }
   /** Mail conversations changed (a mail came, one was read): the list is fetched anew. */
   | { type: 'mail'; threadId: string | null }
@@ -514,13 +517,18 @@ export function emojiCount(text: string): number {
 /** One of the workspace's own emoji. */
 export interface WorkspaceEmoji {
   name: string;
+  /** What it was called before: messages written then still show it. None: a list kept from before there were any. */
+  former?: string[];
   /** A link that runs out after hours: the list is asked again before. */
   url: string;
   /** Who added it; `null`: the account is gone. */
   by: string | null;
-  /** The caller may delete it: their own, or as admin. */
+  /** The caller may delete it and name it anew: their own, or as admin. */
   canDelete: boolean;
 }
+
+/** `PATCH /workspaces/:id/emoji/:name`: another name. */
+export const workspaceEmojiRenameSchema = z.object({ name: z.string() });
 
 export const MAX_WORKSPACE_EMOJI = 200;
 export const MAX_EMOJI_NAME = 32;

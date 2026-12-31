@@ -1,16 +1,19 @@
 import { useMemo, useState, type ReactNode } from 'react';
-import { searchFold, type WorkspaceEmoji } from '@slider/shared';
+import { emojiNameOf, MAX_EMOJI_NAME, searchFold, type WorkspaceEmoji } from '@slider/shared';
 import { DeleteEmoji } from '@/features/workspaces';
 import { useCopyToClipboard } from '@/hooks/use-copy-to-clipboard';
-import { useWorkspaceEmoji } from '@/lib/api';
+import { useRenameWorkspaceEmoji, useWorkspaceEmoji } from '@/lib/api';
 import { withCount } from '@/lib/format';
 import { FileBrowserSkeleton } from '../FileBrowser';
 import { Empty, LoadFailed } from '../Empty';
 import { useCloud } from '../../hooks/useCloud';
-import { CopyIcon, SmileyIcon, TrashIcon } from '@phosphor-icons/react';
+import { CopyIcon, PencilSimpleIcon, SmileyIcon, TrashIcon } from '@phosphor-icons/react';
 import { LibraryTiles } from './LibraryTiles';
 import { NoHits } from './NoHits';
 import { t } from '@/lib/i18n';
+
+/** Its own for as long as it is there, whatever its name: the picture's address, without its time limit. */
+const idOf = (emoji: WorkspaceEmoji) => emoji.url.split('?')[0]!;
 
 /** „Emojis“: the workspace's own – picked as files, a double click copies the name one types. */
 export function LibraryEmoji({
@@ -27,6 +30,9 @@ export function LibraryEmoji({
   const list = useWorkspaceEmoji(ui.workspace.id);
   const { copy } = useCopyToClipboard();
   const [deleting, setDeleting] = useState<readonly WorkspaceEmoji[] | null>(null);
+  const rename = useRenameWorkspaceEmoji(ui.workspace.id);
+  /** The one whose name is being typed anew. */
+  const [renaming, setRenaming] = useState<string | null>(null);
   const found = useMemo(() => {
     const needle = searchFold(query.trim());
     return (list.data ?? []).filter((emoji) => searchFold(emoji.name).includes(needle));
@@ -64,7 +70,7 @@ export function LibraryEmoji({
         label={t('Emojis')}
         items={found}
         query={query}
-        idOf={(emoji) => emoji.name}
+        idOf={idOf}
         several={(picked) => {
           const mine = deletable(picked);
           return [
@@ -91,11 +97,28 @@ export function LibraryEmoji({
           deletable(picked).length === picked.length ? () => setDeleting(picked) : undefined
         }
         tile={(emoji) => ({
-          id: emoji.name,
+          id: idOf(emoji),
           name: `:${emoji.name}:`,
           picture: (
             <img src={emoji.url} alt="" draggable={false} className="size-16 object-contain" />
           ),
+          ...(renaming === idOf(emoji) && {
+            naming: {
+              label: t('Name des Emoji'),
+              value: emoji.name,
+              maxLength: MAX_EMOJI_NAME,
+              onDone: (typed: string | null) => {
+                setRenaming(null);
+                // Capitals and spaces are put right, not refused.
+                const next = emojiNameOf(typed ?? '');
+                if (next && next !== emoji.name)
+                  rename.mutate(
+                    { name: emoji.name, next },
+                    { onError: (error) => ui.notify(error.message, 'danger') },
+                  );
+              },
+            },
+          }),
           actions: [
             {
               label: t('Namen kopieren'),
@@ -104,6 +127,11 @@ export function LibraryEmoji({
             },
             ...(emoji.canDelete
               ? [
+                  {
+                    label: t('Umbenennen'),
+                    icon: <PencilSimpleIcon />,
+                    onSelect: () => setRenaming(idOf(emoji)),
+                  },
                   {
                     label: t('Löschen'),
                     icon: <TrashIcon />,

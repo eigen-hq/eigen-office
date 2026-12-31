@@ -9,7 +9,16 @@ export function WorkspaceEmojiSync({ workspace }: { workspace: Workspace }) {
   const { data } = useWorkspaceEmoji(workspace.id);
   const canAdd = atLeast(workspace.role, 'member');
   useEffect(() => {
-    setOwnEmoji({ urls: new Map(data?.map((emoji) => [emoji.name, emoji.url])), canAdd });
+    const own = data ?? [];
+    setOwnEmoji({
+      // A name one has now goes before another's former one.
+      urls: new Map([
+        ...own.flatMap(({ former = [], url }) => former.map((name) => [name, url] as const)),
+        ...own.map(({ name, url }) => [name, url] as const),
+      ]),
+      names: own.map(({ name }) => name),
+      canAdd,
+    });
     return () => setOwnEmoji(null);
   }, [data, canAdd]);
   return null;

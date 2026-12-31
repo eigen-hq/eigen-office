@@ -284,11 +284,25 @@ function placeInThread(
 }
 
 /** Takes every reaction of a kind out of the conversations kept: its emoji was deleted. */
-export function dropReactions(queryClient: QueryClient, workspaceId: string, kind: string) {
+export const dropReactions = (queryClient: QueryClient, workspaceId: string, kind: string) =>
+  changeReactions(queryClient, workspaceId, kind, null);
+
+/** Those made with one emoji are with another now (an own one named anew) – `to` `null`: gone. */
+export function changeReactions(
+  queryClient: QueryClient,
+  workspaceId: string,
+  kind: string,
+  to: string | null,
+) {
   const has = (message: ChatMessage) => message.reactions?.some((each) => each.kind === kind);
-  const without = (message: ChatMessage): ChatMessage =>
+  const changed = (message: ChatMessage): ChatMessage =>
     has(message)
-      ? { ...message, reactions: message.reactions?.filter((each) => each.kind !== kind) }
+      ? {
+          ...message,
+          reactions: message.reactions?.flatMap((each) =>
+            each.kind !== kind ? each : to === null ? [] : { ...each, kind: to },
+          ),
+        }
       : message;
   // `undefined`: none in there, left as it is.
   queryClient.setQueriesData<Pages>({ queryKey: ['chat', workspaceId, 'messages'] }, (data) =>
@@ -297,15 +311,15 @@ export function dropReactions(queryClient: QueryClient, workspaceId: string, kin
           ...data,
           pages: data.pages.map((page) => ({
             ...page,
-            messages: page.messages.map(without),
-            pins: page.pins.map(without),
+            messages: page.messages.map(changed),
+            pins: page.pins.map(changed),
           })),
         }
       : undefined,
   );
   queryClient.setQueriesData<ChatThread>({ queryKey: ['chat', workspaceId, 'thread'] }, (thread) =>
     thread && [thread.root, ...thread.messages].some(has)
-      ? { ...thread, root: without(thread.root), messages: thread.messages.map(without) }
+      ? { ...thread, root: changed(thread.root), messages: thread.messages.map(changed) }
       : undefined,
   );
 }
@@ -1344,6 +1358,13 @@ export function useChatLive(
         case 'emoji':
           void emojiChanged(queryClient, workspaceId);
           if (event.deleted) dropReactions(queryClient, workspaceId, `:${event.deleted}:`);
+          if (event.renamed)
+            changeReactions(
+              queryClient,
+              workspaceId,
+              `:${event.renamed.from}:`,
+              `:${event.renamed.to}:`,
+            );
           break;
         case 'mail':
           mailChanged(queryClient, workspaceId, event.threadId);

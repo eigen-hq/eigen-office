@@ -17,8 +17,8 @@ export const loadEmojiData = () =>
  * else one after the other.
  */
 export function useEmojiData({ own, parted }: { own: boolean; parted: boolean }) {
-  const { urls } = useOwnEmoji();
-  const names = own ? [...urls.keys()].join(' ') : '';
+  const all = useOwnEmoji().names;
+  const names = own ? all.join(' ') : '';
   const resolve = useMemo<EmojiDataResolver>(
     () => async (locale, options) => {
       const data = await defaultEmojiDataResolver(locale, options);

@@ -69,6 +69,7 @@ import {
   chatChannels,
   chatDrafts,
   chatMessages,
+  chatReactions,
   chatScheduled,
   users,
   workspaceMembers,
@@ -4896,10 +4897,44 @@ describe('Chat – the workspace’s messages', () => {
         .status;
     expect(await ownKind(':gibts-nicht:')).toBe(400);
     expect(await ownKind(':grün-licht:')).toBe(200);
-    const emojiGone = (cookie: string) =>
-      send('DELETE', `${emojiAt}/${encodeURIComponent('grün-licht')}`, undefined, cookie);
+    // Named anew by whoever may delete it: its reactions go along, its former name stays known –
+    // until another one takes it.
+    const renameEmoji = async (from: string, name: string, cookie: string) =>
+      (await send('PATCH', `${emojiAt}/${encodeURIComponent(from)}`, { name }, cookie)).status;
+    expect(await addEmoji('party', ben.cookie)).toBe(204);
+    expect(await renameEmoji('grün-licht', 'los', anna.cookie)).toBe(403);
+    expect(await renameEmoji('grün-licht', 'party', ben.cookie)).toBe(400);
+    expect(await renameEmoji('grün-licht', 'Los!', ben.cookie)).toBe(400);
+    expect(await renameEmoji('gibts-nicht', 'los', ben.cookie)).toBe(404);
+    expect(await renameEmoji('grün-licht', 'los', ben.cookie)).toBe(204);
+    expect(await emojiOf(ben.cookie)).toMatchObject([
+      { name: 'los', former: ['grün-licht'] },
+      { name: 'party', former: [] },
+    ]);
+    expect(await ownKind(':grün-licht:')).toBe(400);
+    const kindsNow = async () =>
+      (
+        await ctx.deps.db
+          .select({ kind: chatReactions.kind })
+          .from(chatReactions)
+          .where(eq(chatReactions.messageId, reactMsg.id))
+      ).map((each) => each.kind);
+    expect(await kindsNow()).toContain(':los:');
+    expect(await kindsNow()).not.toContain(':grün-licht:');
+    expect(await renameEmoji('party', 'grün-licht', ben.cookie)).toBe(204);
+    expect(await emojiOf(ben.cookie)).toMatchObject([
+      { name: 'grün-licht', former: ['party'] },
+      { name: 'los', former: [] },
+    ]);
+    // Back to what it was called before: that is no former name of its own then.
+    expect(await renameEmoji('grün-licht', 'party', ben.cookie)).toBe(204);
+    expect((await emojiOf(ben.cookie))[1]).toMatchObject({ name: 'party', former: ['grün-licht'] });
+    const emojiGone = (cookie: string, name = 'los') =>
+      send('DELETE', `${emojiAt}/${encodeURIComponent(name)}`, undefined, cookie);
     expect((await emojiGone(anna.cookie)).status).toBe(403);
     expect((await emojiGone(ben.cookie)).status).toBe(204);
+    expect(await kindsNow()).not.toContain(':los:');
+    expect((await emojiGone(ben.cookie, 'party')).status).toBe(204);
     expect(await emojiOf(ben.cookie)).toEqual([]);
     // Its brand colours the same way: members add, who added one (or an admin) names and deletes it.
     const colorsAt = `/workspaces/${ctx.workspaceId}/colors`;

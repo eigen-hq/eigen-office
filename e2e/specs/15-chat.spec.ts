@@ -247,6 +247,22 @@ test('Messages: a message is formatted, answered with its quote, found from the 
   await expect(
     answer.getByRole('button', { name: ':grünes-licht: (1)' }).getByAltText(':grünes-licht:'),
   ).toBeVisible();
+  // „Umbenennen“ in „Bibliothek“, typed where the name stands: the reaction goes along, and what is
+  // written with the former name (the answer in the thread, below) still shows its picture.
+  const here = page.url();
+  await page.goto(`/w/${workspace!.id}/dateien/bibliothek?liste=emojis`);
+  const emojis = page.getByRole('grid', { name: 'Emojis' });
+  await emojis.getByText(':grünes-licht:').click({ button: 'right' });
+  await page.getByRole('menuitem', { name: 'Umbenennen' }).click();
+  const renamed = emojis.getByRole('textbox', { name: 'Name des Emoji' });
+  await expect(renamed).toHaveValue('grünes-licht');
+  await renamed.fill('Los gehts');
+  await renamed.press('Enter');
+  await expect(emojis.getByText(':los-gehts:')).toBeVisible();
+  await page.goto(here);
+  await expect(
+    answer.getByRole('button', { name: ':los-gehts: (1)' }).getByAltText(':los-gehts:'),
+  ).toBeVisible();
   // „Anpinnen“: a line above the conversation, for everyone, until „Lösen“.
   await answer.getByText('Ich bringe die').click({ button: 'right' });
   await page.getByRole('menuitem', { name: 'Anpinnen' }).click();
@@ -259,9 +275,10 @@ test('Messages: a message is formatted, answered with its quote, found from the 
   await answer.getByText('Ich bringe die').click({ button: 'right' });
   await page.getByRole('menuitem', { name: 'Im Thread antworten' }).click();
   const thread = page.getByRole('complementary', { name: 'Thread' });
-  await thread.getByRole('combobox').fill('Auch den Adapter');
+  await thread.getByRole('combobox').fill('Auch den Adapter :grünes-licht:');
   await page.keyboard.press('Enter');
   await expect(thread.getByText('Auch den Adapter')).toBeVisible();
+  await expect(thread.getByRole('img', { name: ':grünes-licht:' })).toBeVisible();
   await expect(page.getByRole('button', { name: /1 Antwort$/ })).toBeVisible();
   await expect(page.getByText('Auch den Adapter')).toHaveCount(1);
   // A to-do made of an answer: its thread takes the to-do's place and leads back to it, from there
@@ -273,7 +290,7 @@ test('Messages: a message is formatted, answered with its quote, found from the 
   await task.getByRole('link', { name: 'Nachricht' }).click();
   await expect(thread.getByText('Auch den Adapter')).toBeVisible();
   await thread.getByRole('button', { name: 'Zurück zur Aufgabe' }).click();
-  await expect(task.getByRole('textbox').first()).toHaveValue('Auch den Adapter');
+  await expect(task.getByRole('textbox').first()).toHaveValue('Auch den Adapter :grünes-licht:');
   await expect(thread).toBeHidden();
   await expect(task.getByRole('button', { name: 'Zu den Aufgaben' })).toBeVisible();
   await page.keyboard.press('Escape');
