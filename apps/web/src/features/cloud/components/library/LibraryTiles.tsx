@@ -13,14 +13,18 @@ import {
   usePickedItem,
   type CloudItems,
 } from '../FileBrowser';
+import { cn } from '@/lib/utils';
 import { t } from '@/lib/i18n';
 
 interface LibraryTile {
   id: string;
   /** Alone under the picture, no line under it, as a file's. */
   name: string;
-  /** In the middle of the tile's picture. */
-  picture: ReactNode;
+  /**
+   * In the middle of the tile's picture. A function: the name stands in it, the picture is the whole
+   * tile with no row under it – it is given the field while the name is typed anew.
+   */
+  picture: ReactNode | ((typed: ReactNode) => ReactNode);
   /** In its menu; the first is what a double click or Enter does. */
   actions: readonly MenuAction[];
   /** „Umbenennen“ is on: the name is a field where it stands, as a file's. */
@@ -114,26 +118,39 @@ function Tile({
     actions: () => tile.actions,
     selection,
   });
+  const whole = typeof tile.picture === 'function';
+  const typed = tile.naming && (
+    <TileNameInput
+      name={tile.name}
+      {...tile.naming}
+      onNamed={item.pick}
+      className={whole ? 'text-center' : ''}
+    />
+  );
   return (
     <PictureTile
       item={item}
       index={index}
       textValue={tile.name}
       onAction={() => tile.actions[0]?.onSelect()}
-      picture={<span className="flex size-full items-center justify-center">{tile.picture}</span>}
-      caption={
-        <div className={TILE_CAPTION}>
-          <div className={TILE_WORDS}>
-            {tile.naming ? (
-              <TileNameInput name={tile.name} {...tile.naming} onNamed={item.pick} />
-            ) : (
-              <span title={tile.name} className="truncate text-sm text-foreground">
-                {tile.name}
-              </span>
-            )}
-          </div>
-        </div>
+      picture={
+        <span className="flex size-full items-center justify-center">
+          {typeof tile.picture === 'function' ? tile.picture(typed) : tile.picture}
+        </span>
       }
+      {...(!whole && {
+        caption: (
+          <div className={TILE_CAPTION}>
+            <div className={TILE_WORDS}>
+              {typed ?? (
+                <span title={tile.name} className="truncate text-sm text-foreground">
+                  {tile.name}
+                </span>
+              )}
+            </div>
+          </div>
+        ),
+      })}
     />
   );
 }
@@ -146,8 +163,10 @@ function TileNameInput({
   maxLength,
   onDone,
   onNamed,
+  className,
 }: {
   name: string;
+  className: string;
   /** Ended with Enter or Escape: picked then, as a file (`NodeName`). */
   onNamed: () => void;
 } & NonNullable<LibraryTile['naming']>) {
@@ -194,7 +213,7 @@ function TileNameInput({
       onPointerDown={(event) => event.stopPropagation()}
       maxLength={maxLength}
       aria-label={label}
-      className="w-full text-sm text-foreground"
+      className={cn('w-full text-sm text-foreground', className)}
     />
   );
 }

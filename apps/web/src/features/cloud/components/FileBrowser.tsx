@@ -1289,8 +1289,8 @@ export function PictureTile({
   index: number;
   /** Out to the picture's edges. */
   picture: ReactNode;
-  /** The name's row (`TILE_CAPTION`). */
-  caption: ReactNode;
+  /** The name's row (`TILE_CAPTION`) – none: the name stands in the picture, as high as the whole tile. */
+  caption?: ReactNode;
   /** Its name for typing ahead, where `props` has none. */
   textValue?: string;
   /** A double click or Enter, where the list has none for it. */
@@ -1314,7 +1314,7 @@ export function PictureTile({
               data-file-picture={props.id}
               className={cn(
                 'relative overflow-hidden bg-muted',
-                TILE_PICTURE,
+                caption === undefined ? 'h-(--tile-height)' : TILE_PICTURE,
                 // Its edge on the picture, as a folder's: the tile is no wider for it.
                 selected
                   ? selectedCardClass

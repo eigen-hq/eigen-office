@@ -2339,7 +2339,8 @@ list is asked anew each time „Zuletzt“ opens.
   `CLOUD_SLIDE_TEMPLATES`, or marked „Als Vorlage verwenden“ in a presentation's menu: `cloud_nodes.template`, 0236, for
   everyone who sees the file, set by who may edit it, not carried onto a copy; what lies inside a folder shared with
   one is not listed). „Fonts“: font files the same way (scope `fonts`), then those installed on the server (`GET /fonts`, `services/installed-fonts.ts`: `/usr/share/fonts`,
-  on a Mac the repo's `fonts/google`). „Farben“: the brand's (`BRAND_COLOR_VALUES`, fixed), then `workspace_colors`
+  on a Mac the repo's `fonts/google`); a tile is the name set in
+  its font, each line as wide as the tile, no row for the name (`FontPoster`; the user, 2026-12-31). „Farben“: the brand's (`BRAND_COLOR_VALUES`, fixed), then `workspace_colors`
   (0230), rights as the workspace's emoji. „Icons“
   (Phosphor, MIT) and „Piktogramme“ (IBM Carbon, Apache 2.0): `features/icons/sets/*.json`, taken from
   the former icon library in the history (`97db06b29^`, with `scripts/icon-sets.ts` that built them).
