@@ -1,4 +1,4 @@
-import { Navigate, useParams } from 'react-router';
+import { Navigate, useNavigate, useParams } from 'react-router';
 import { DEFAULT_COVER, useChatOrNull } from '@/features/chat';
 import {
   CallClock,
@@ -8,16 +8,17 @@ import {
   useCallsOrNull,
 } from '@/features/calls';
 import { PageTools } from '@/features/workspaces';
+import { Button } from '@/components/ui/button';
 import { useMediaQuery } from '@/hooks/use-media-query';
 import { usePeopleCovers } from '@/lib/api';
+import { historySteps } from '@/lib/history';
 import { PHONE_QUERY } from '@/lib/path-end';
 import { routes } from '@/lib/routes';
 import { cn } from '@/lib/utils';
-import { AreaWideButton } from './components/AreaWideButton';
 import { CloudPage, FIELD_AT_FOOT, type Crumb } from './components/CloudPage';
 import { useCloud } from './hooks/useCloud';
 import { areaCover, areaTrail, withOwnArea } from './lib/areas';
-import { PhoneIcon } from '@phosphor-icons/react';
+import { ArrowsInIcon, PhoneIcon } from '@phosphor-icons/react';
 import { t } from '@/lib/i18n';
 
 /**
@@ -28,6 +29,7 @@ import { t } from '@/lib/i18n';
  */
 export function Component() {
   const { areaId, channelId = '' } = useParams();
+  const navigate = useNavigate();
   const ui = useCloud();
   const { workspace } = ui;
   const chatUi = useChatOrNull();
@@ -36,12 +38,10 @@ export function Component() {
   const snap = useCallsOrNull()?.snap;
   const call = snap?.active && snap.calls.get(snap.active.callId);
   const here = !!call && (areaId ? call.areaId === areaId : call.channelId === channelId);
-  if (!here && !snap?.joining) {
-    const to = areaId
-      ? routes.cloudAreaChat(workspace.id, areaId)
-      : routes.cloudChat(workspace.id, channelId);
-    return <Navigate to={to} replace />;
-  }
+  const conversation = areaId
+    ? routes.cloudAreaChat(workspace.id, areaId)
+    : routes.cloudChat(workspace.id, channelId);
+  if (!here && !snap?.joining) return <Navigate to={conversation} replace />;
 
   const areas = withOwnArea(ui.home) ?? [];
   const area = areas.find((each) => each.id === areaId);
@@ -53,10 +53,7 @@ export function Component() {
     ? area
       ? areaTrail(workspace.id, areas, area, 'chat')
       : []
-    : [
-        { label: t('Team') },
-        { label: name || t('Chat'), to: routes.cloudChat(workspace.id, channelId) },
-      ];
+    : [{ label: t('Team') }, { label: name || t('Chat'), to: conversation }];
   return (
     <CloudPage
       docTitle={name ? t('{{name}} | Anruf', { name }) : t('Anruf')}
@@ -78,7 +75,18 @@ export function Component() {
       actions={
         <>
           <FloatCall size="icon" />
-          <AreaWideButton />
+          {/* As „Zurück“, where „Vergrößern“ stood (the user, 2026-12-31). */}
+          <Button
+            variant="ghost"
+            size="icon"
+            aria-label={t('Verkleinern')}
+            title={t('Verkleinern')}
+            onPress={() =>
+              void (historySteps().back ? navigate(-1) : navigate(conversation, { replace: true }))
+            }
+          >
+            <ArrowsInIcon />
+          </Button>
         </>
       }
       nodes={[]}

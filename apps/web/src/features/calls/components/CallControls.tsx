@@ -37,31 +37,25 @@ export function CallClock() {
 }
 
 /** Lets the call float over everything, or puts it back into the page. */
-export function FloatCall({
-  variant = 'ghost',
-  size = 'icon-xs',
-}: {
-  variant?: 'ghost' | 'secondary';
-  size?: 'icon-xs' | 'icon';
-}) {
+export function FloatCall({ size = 'icon-xs' }: { size?: 'icon-xs' | 'icon' }) {
   const { float, dock } = useCalls();
   const label = dock ? t('Andocken') : t('Frei schweben lassen');
   return (
-    <Button size={size} aria-label={label} onPress={dock ?? float} variant={variant} title={label}>
+    <Button size={size} aria-label={label} onPress={dock ?? float} variant="ghost" title={label}>
       {dock ? <ArrowSquareInIcon /> : <PictureInPictureIcon />}
     </Button>
   );
 }
 
 /** Opens the call's own page. */
-export function EnlargeCall({ variant = 'ghost' }: { variant?: 'ghost' | 'secondary' }) {
+export function EnlargeCall({ size = 'icon-xs' }: { size?: 'icon-xs' | 'icon' }) {
   const { enlarge } = useCalls();
   return (
     <Button
-      size="icon-xs"
+      size={size}
       aria-label={t('Vergrößern')}
       onPress={enlarge}
-      variant={variant}
+      variant="ghost"
       title={t('Vergrößern')}
     >
       <ArrowsOutIcon />

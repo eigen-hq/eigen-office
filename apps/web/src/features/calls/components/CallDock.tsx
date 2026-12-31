@@ -219,8 +219,9 @@ export function CallDock({ call, look }: { call: CallState; look: CallLook }) {
     );
     const most = sharer ? 2 : SMALL_MOST;
     const side = entries.length > most ? entries.filter((entry) => recent.has(entry.key)) : entries;
-    // Never wider than a camera's picture is; the page's own picture stands to both sides, not between
-    // them: there it showed as a bright line.
+    // Never wider than a camera's picture is; the page's own picture stands to both sides – always as
+    // wide as the buttons on it, which have no ground of their own –, not between them: there it showed
+    // as a bright line.
     const tile = 'min-w-0 flex-1';
     const across = side.length + (rung.length > 0 ? 1 : 0);
     return (
@@ -229,7 +230,7 @@ export function CallDock({ call, look }: { call: CallState; look: CallLook }) {
         className="pointer-events-auto relative min-h-0 flex-1 [container-type:size]"
       >
         <div
-          className="mx-auto flex h-[100cqh] max-w-full gap-1 rounded-lg bg-background"
+          className="mx-auto flex h-[100cqh] max-w-[calc(100%-5rem)] gap-1 rounded-lg bg-background @2xl:max-w-[calc(100%-15rem)]"
           style={{
             width: sharer
               ? 'calc(100cqh * 16 / 9 + 14rem)'
@@ -261,18 +262,28 @@ export function CallDock({ call, look }: { call: CallState; look: CallLook }) {
             </>
           )}
         </div>
-        <div className="absolute top-1 right-1 flex items-center gap-1">
-          <Badge variant="secondary" className="hidden @2xl:flex">
-            <CallClock />
-          </Badge>
+        {/* Where the page's own buttons stand in this corner, and as they look. */}
+        <div className="absolute top-0 right-0 flex flex-col items-end [--muted-foreground:var(--foreground)]">
+          <div className="flex flex-col-reverse items-center @2xl:flex-row">
+            <div className="hidden px-1 @2xl:block">
+              <CallClock />
+            </div>
+            <FloatCall size="icon" />
+            <EnlargeCall size="icon" />
+          </div>
           {entries.length > side.length && (
-            <Button variant="secondary" size="xs" onPress={enlarge} title={t('Alle zeigen')}>
+            <Button
+              variant="ghost"
+              size="xs"
+              aria-label={`${entries.length} ${t('im Anruf')}`}
+              onPress={enlarge}
+              title={t('Alle zeigen')}
+            >
               <UsersIcon data-icon="inline-start" />
-              {entries.length} {t('im Anruf')}
+              {entries.length}
+              <span className="hidden @2xl:inline">{t('im Anruf')}</span>
             </Button>
           )}
-          <FloatCall variant="secondary" />
-          <EnlargeCall variant="secondary" />
         </div>
       </section>
     );

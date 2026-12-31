@@ -3092,7 +3092,7 @@ agenda`, `?tag=` anchor, keys D W M J A, T, ← →): `entries.ts` turns events 
   list's column, eight rows high (`min-h-71`); on a page without that column at the foot of the
   unfolded side bar; the bar folded, it **floats** in a window of its own. **Large** it is a page
   of its own below the conversation (`CallPage`, `…/bereich/:id/anruf`, `…/chat/:id/anruf`; the user,
-  2026-12-31: „nicht wie ein Popup“): in the path, back and forward lead there, `CallControls` in its head;
+  2026-12-31: „nicht wie ein Popup“): in the path, back and forward lead there, `CallControls` in its head, „Verkleinern“ goes back;
   not in that call (hung up, loaded anew) it passes on to the conversation. No green dot anywhere.
   The pages say where (`CallPlace` in `ColumnFrame` and
   `CloudSidebar`, `CallPagePlace` in `CallPage`), `CallProvider` puts the dock there with a
