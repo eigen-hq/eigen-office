@@ -21,10 +21,11 @@ test('Messages: a message is formatted, answered with its quote, found from the 
   // The field shows the formatting as it is typed (`RichField`); Markdown put in goes out as it is.
   const field = page.getByRole('combobox', { name: 'Nachricht' });
   // By the keys, as a person does: `fill('')` deletes before the editor has seen its selection – on a
-  // slow machine the words stayed.
+  // slow machine the words stayed. Not by ⌫: in Chrome on a Mac Lexical drops what is put in without
+  // a key (`fill`) in the same moment after ⌘A – every key but ⌫ ends that.
   const empty = async () => {
     await field.press('ControlOrMeta+a');
-    await field.press('Backspace');
+    await field.press('Delete');
   };
   await expect(field).toHaveAttribute('aria-placeholder', `Nachricht an ${chat.name}`);
   await field.fill('Aufbau **Montag** um `8 Uhr`\n- Banner\n- Kabel');
@@ -147,6 +148,7 @@ test('Messages: a message is formatted, answered with its quote, found from the 
   await empty();
   expect(await page.locator('[data-message]').count()).toBe(count);
   await field.fill('Plan');
+  await expect(field).toHaveText('Plan');
   await field.press('ControlOrMeta+a');
   await formats.getByRole('button', { name: 'Link', exact: true }).click();
   await page.getByRole('textbox', { name: 'Adresse des Links' }).fill('https://example.com');
