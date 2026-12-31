@@ -41,7 +41,6 @@ import {
   PaintBucketIcon,
   SidebarIcon,
   SidebarSimpleIcon,
-  SquareIcon,
   SquaresFourIcon,
   SunIcon,
   TranslateIcon,
@@ -205,7 +204,6 @@ export function ViewDefaultChoice() {
 const TILE_SIZES: readonly { value: TileSize; label: string; icon: ReactNode }[] = [
   { value: 'small', label: t('Klein'), icon: <GridNineIcon /> },
   { value: 'normal', label: t('Normal'), icon: <GridFourIcon /> },
-  { value: 'large', label: t('Groß'), icon: <SquareIcon /> },
 ];
 
 /** How large tiles are on every page, in this browser – the page beside follows at once. */

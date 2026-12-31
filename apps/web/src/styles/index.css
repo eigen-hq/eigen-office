@@ -339,43 +339,34 @@
       --row-height: calc(var(--spacing) * 9);
     }
   }
-  /* Tiles in three sizes („Kachelgröße“, `lib/preferences/tile-size.ts`), each of the same shape, a
-     third wider than high at least (the user, 2026-12-27). The picture is so many of the grid's rows
-     high with the room between them, the name's row comes under it (`--tile-height`). On touch, whose
-     rows are higher, a row less; on a phone three, two or one stand side by side. */
+  /* Tiles in two sizes („Kachelgröße“, `lib/preferences/tile-size.ts`), each of the same shape, a
+     third wider than high at least (the user, 2026-12-27), small unless picked
+     (2026-12-31). The picture is so many of the grid's rows high with the room between them, the
+     name's row comes under it (`--tile-height`). On touch, whose rows are higher, a row less; on a
+     phone three or two stand side by side. */
   :root {
-    --tile-rows: 3;
+    --tile-rows: 2;
     --tile-picture: calc(var(--tile-rows) * (var(--row-height) + var(--spacing)) - var(--spacing));
     --tile-height: calc(var(--tile-picture) + var(--spacing) + var(--row-height));
     --tile-columns: repeat(auto-fill, minmax(min(100%, var(--tile-height) * 4 / 3), 1fr));
   }
-  :root[data-tiles='small'] {
-    --tile-rows: 2;
-  }
-  :root[data-tiles='large'] {
-    --tile-rows: 4;
+  :root[data-tiles='normal'] {
+    --tile-rows: 3;
   }
   @media (pointer: coarse), (width < 40rem) {
     :root {
-      --tile-rows: 2;
-    }
-    :root[data-tiles='small'] {
       --tile-rows: 1;
     }
-    :root[data-tiles='large'] {
-      --tile-rows: 3;
+    :root[data-tiles='normal'] {
+      --tile-rows: 2;
     }
   }
   @media (width < 40rem) {
     :root {
-      --tile-columns: repeat(2, minmax(0, 1fr));
-    }
-    :root[data-tiles='small'] {
       --tile-columns: repeat(3, minmax(0, 1fr));
     }
-    :root[data-tiles='large'] {
-      --tile-rows: 4;
-      --tile-columns: minmax(0, 1fr);
+    :root[data-tiles='normal'] {
+      --tile-columns: repeat(2, minmax(0, 1fr));
     }
   }
   #root {

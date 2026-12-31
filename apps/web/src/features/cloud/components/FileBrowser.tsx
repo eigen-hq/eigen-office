@@ -1218,9 +1218,9 @@ function TileFrame({ index, children }: { index: number; children: ReactNode }) 
   );
 }
 /**
- * A tile is four rows high in all (the user, 2026-12-24), on the row grid (36px a step,
- * design-system.md) however wide: the picture three rows, 4px under it
- * the name in the fourth – less or more as chosen in „Einstellungen“ and on touch (`--tile-picture`,
+ * A tile is three rows high in all (the user, 2026-12-24 and 31), on the row grid (36px a step,
+ * design-system.md) however wide: the picture two rows, 4px under it
+ * the name in the third – less or more as chosen in „Einstellungen“ and on touch (`--tile-picture`,
  * index.css). `TILE_GRID` leaves one row free, so the next tile starts on a row again.
  */
 const TILE_LAYOUT = 'relative flex min-w-0 flex-1 flex-col gap-1';

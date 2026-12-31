@@ -1,10 +1,11 @@
 import { useSyncExternalStore } from 'react';
 import { createStoredStore } from '../storage';
 
-/** How large tiles are, wider and higher together (the user, 2026-12-27). */
-const TILE_SIZES = ['small', 'normal', 'large'] as const;
+/** How large tiles are, wider and higher together (the user, 2026-12-27) – small unless picked, no
+    large ones any more (2026-12-31). */
+const TILE_SIZES = ['small', 'normal'] as const;
 export type TileSize = (typeof TILE_SIZES)[number];
-export const TILE_SIZE_DEFAULT: TileSize = 'normal';
+export const TILE_SIZE_DEFAULT: TileSize = 'small';
 
 /** One size for every page's tiles, kept in this browser („Einstellungen“ → Darstellung). */
 const store = createStoredStore<TileSize>({

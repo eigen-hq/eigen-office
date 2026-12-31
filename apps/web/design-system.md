@@ -21,11 +21,11 @@ A button, a row of tabs, a field is as high as a row, on both (the user, 2026-12
 at the default size, ours say `h-(--row-height)` (index.css: 32px, on touch shadcn's `lg`) – `button`, `tabs`, `input`,
 `input-group`, `select`, `toggle`, `date-field`, `tag-group`. Re-adding one with `npx shadcn add` undoes it. The small
 sizes (`sm`, `xs`) stay as they are.
-Tiles stand on it too, however wide they get (the user, 2026-12-23 and 24): four rows high in all, the picture
-three and the name the fourth, one row free, so five rows from tile to tile – `TILE_GRID`, `TILE_CAPTION`.
-„Einstellungen“ → „Kachelgröße“ (the user, 2026-12-27) makes them „Klein“ or „Groß“, everywhere at once: the picture a row
-lower or higher and the tile narrower or wider with it, always of the same shape, at least a third wider than high. On touch the
-picture is a row less; on a phone three, two or one stand side by side, `gap-4` both ways. All of it in index.css (`--tile-picture`,
+Tiles stand on it too, however wide they get (the user, 2026-12-23 and 24): three rows high in all, the picture
+two and the name the third, one row free, so four rows from tile to tile – `TILE_GRID`, `TILE_CAPTION`.
+„Einstellungen“ → „Kachelgröße“ (the user, 2026-12-27) makes them „Klein“ (the default, 2026-12-31) or „Normal“, everywhere at once: the picture a row
+higher and the tile wider with it, always of the same shape, at least a third wider than high. On touch the
+picture is a row less; on a phone three or two stand side by side, `gap-4` both ways. All of it in index.css (`--tile-picture`,
 `--tile-height`, `--tile-columns`) – what is as high as a tile takes its height from there, never a number of its own.
 Two parts, everywhere the same (the user, 2026-12-25; `FileBrowser`): `PictureTile` (files, people and contacts, Bibliothek, an agent's desk)
 and `FolderTile` (folders, areas, the places in „Verschieben“), in a `GridList` – never a tile built at a place. A name alone (`TileName`), no line under it (the user, 2026-12-24); in the normal weight, as a row's; an area's mark stands in the row over it, its lock right before it (the user, 2026-12-27); the picture out to the tile's edges, no mat around it, and without one the kind's colour and „ZIP“ on it; never a height that follows the width (`aspect-*`).
