@@ -1,4 +1,7 @@
 {
+  "Dich selbst trägst du nur ein, solange niemand im Bereich ist.": "You add yourself only while nobody is in the area.",
+  "Einen privaten Bereich ändert nur, wer dazugehört.": "Only who belongs to a private area changes it.",
+  "Mindestens eine Person muss im Bereich bleiben.": "At least one person has to stay in the area.",
   "„{{v1}}“ bleibt deins allein – mach darin einen Unterbereich für andere.": "“{{v1}}” stays yours alone – make a sub-area in it for others.",
   "„{{v1}}“ gibt es in „{{v2}}“ schon.": "“{{v1}}” already exists in “{{v2}}”.",
   "„{{v1}}“ ist mit dir geteilt und bleibt, wo es liegt.": "“{{v1}}” is shared with you and stays where it is.",

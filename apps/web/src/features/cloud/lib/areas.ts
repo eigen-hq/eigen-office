@@ -211,6 +211,25 @@ export const withClosedAreas = (
   return seen && home?.closedAreas?.length ? [...seen, ...home.closedAreas] : seen;
 };
 
+/**
+ * Whether anyone is in a private area an admin only knows of – by the area above, or in one under it
+ * that opens with it: then they do not name themself for it (the user, 2026-12-31).
+ */
+export function hasPeople(closed: readonly CloudArea[], area: CloudArea): boolean {
+  for (
+    let at: CloudArea | undefined = area, depth = 0;
+    at && depth < CLOUD_AREA_LIST_DEPTH;
+    depth += 1
+  ) {
+    if (at.members.length > 0) return true;
+    const above: string | null = at.visibility === 'parent' ? at.parentId : null;
+    at = closed.find((each) => each.id === above);
+  }
+  return closed.some(
+    (each) => each.parentId === area.id && each.visibility === 'parent' && each.members.length > 0,
+  );
+}
+
 /** An area as a place files go to; `null`: one may only look there. One's own by no id. */
 export const intoArea = (area: CloudArea): { areaId?: string; name: string } | null =>
   cloudAccessAtLeast(area.access, 'edit')

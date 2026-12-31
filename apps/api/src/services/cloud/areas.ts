@@ -27,6 +27,7 @@ import { RANK, atLeast, stillMembers } from '../workspaces/roles';
 import {
   AREA_HEAD,
   areaNotFound,
+  areasWithPeople,
   cloudContext,
   giveFirstCover,
   inArchive,
@@ -35,6 +36,7 @@ import {
   ownAreaOf,
   placeAreas,
   requireArea,
+  seesArea,
   topPlaceOf,
   type AreaEntry,
   type CloudCtx,
@@ -552,6 +554,44 @@ export async function deleteArea(deps: AppDeps, userId: string, areaId: string):
   await deleteAttachments(deps, attached);
 }
 
+/**
+ * What an admin may not say of a private area they are not in (the user, 2026-12-31): name themself
+ * for it while anyone is in it – or in one under it that opens with it –, nor leave it without
+ * anyone, which would be the way round that.
+ */
+async function assertStaysTheirs(
+  deps: CloudDeps,
+  userId: string,
+  row: CloudAreaRow,
+  wanted: ReadonlyMap<string, unknown>,
+): Promise<void> {
+  const [{ rows, isMember }, members] = await Promise.all([
+    areasWithPeople(deps.db, row.workspaceId),
+    deps.db
+      .select({ userId: workspaceMembers.userId })
+      .from(workspaceMembers)
+      .where(eq(workspaceMembers.workspaceId, row.workspaceId)),
+  ]);
+  const others = members.map((each) => each.userId).filter((each) => each !== userId);
+  const someoneIn = (area: CloudAreaRow) =>
+    others.some((each) => seesArea(rows, area, each, isMember(each)));
+  if (wanted.has(userId)) {
+    const opened = [...rows.values()].filter(
+      (each) => each.id === row.id || (each.parentId === row.id && each.visibility === 'parent'),
+    );
+    if (opened.some(someoneIn)) {
+      throw forbidden('Dich selbst trägst du nur ein, solange niemand im Bereich ist.');
+    }
+    return;
+  }
+  const stays = others.some((each) =>
+    seesArea(rows, row, each, (id) => (id === row.id ? wanted.has(each) : isMember(each)(id))),
+  );
+  if (!stays && someoneIn(row)) {
+    throw badRequest('Mindestens eine Person muss im Bereich bleiben.');
+  }
+}
+
 /** The area's people, all of them at once; only members of the workspace can be named. */
 export async function setAreaMembers(
   deps: CloudDeps,
@@ -559,13 +599,14 @@ export async function setAreaMembers(
   areaId: string,
   members: readonly { userId: string; title: string | null }[],
 ): Promise<CloudArea> {
-  const { row } = await loadArea(deps, userId, areaId);
+  const { row, ctx } = await loadArea(deps, userId, areaId);
   if (row.root) throw badRequest('Zum Bereich des Workspace gehören alle im Workspace.');
   const wanted = new Map(members.map((member) => [member.userId, member.title || null]));
   const inWorkspace = await stillMembers(deps.db, row.workspaceId, [...wanted.keys()]);
   if (inWorkspace.size !== wanted.size) {
     throw badRequest('In einen Bereich kommen nur Personen aus dem Workspace.');
   }
+  if (ctx.areas.get(areaId)?.known) await assertStaysTheirs(deps, userId, row, wanted);
   const now = deps.clock.now();
   const gone = await deps.db.transaction(async (tx) => {
     const current = await tx

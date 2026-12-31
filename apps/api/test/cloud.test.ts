@@ -39,6 +39,7 @@ import {
   cloudAgentFiles,
   cloudAgents,
   cloudConnections,
+  cloudAreaMembers,
   cloudAreas,
   cloudNodes,
   cloudVersions,
@@ -874,7 +875,7 @@ describe('Cloud – the workspace’s files', () => {
     ]);
     expect((await content(secret.node.id, { cookie: anna.cookie })).status).toBe(200);
     // Out of it, the admin knows it is there and who is in it – nothing in it is theirs, nor may
-    // they open it to all. They may put it away, and say who is in it: themself again.
+    // they open it to all. They may put it away, and say who is in it.
     const known = await homeOf();
     expect(known.areas.map((each) => each.id)).not.toContain(board.id);
     expect(known.closedAreas).toMatchObject([
@@ -899,15 +900,37 @@ describe('Cloud – the workspace’s files', () => {
       await putAway(board.id, false),
     ]).toEqual([404, 404, 404, 404, 404, undefined, 403, 403, 200, 200]);
     expect((await searchWith('q=Gehälter')).nodes).toEqual([]);
-    await ctx.request(`/api/cloud/areas/${board.id}/members`, {
-      method: 'PUT',
-      json: {
-        members: [
-          { userId: ctx.ownerId, title: null },
-          { userId: anna.user.id, title: 'Assistenz' },
-        ],
-      },
-    });
+    // Themself only while nobody is in it – nor in one under it that opens with it –, and never
+    // all others out: the way round that.
+    const annaIn = { userId: anna.user.id, title: 'Assistenz' };
+    const named = (members: object[]) =>
+      asAdmin(`/cloud/areas/${board.id}/members`, { method: 'PUT', json: { members } });
+    const both = [{ userId: ctx.ownerId, title: null }, annaIn];
+    expect([
+      await named(both),
+      await named([both[0]!]),
+      await named([]),
+      await named([annaIn, { userId: vera.user.id, title: null }]),
+      await named([annaIn]),
+    ]).toEqual([403, 403, 400, 200, 200]);
+    const [within] = await ctx.deps.db
+      .insert(cloudAreas)
+      .values({
+        id: 'board-inside',
+        workspaceId: ctx.workspaceId,
+        name: 'Darin',
+        color: 'cyan',
+        visibility: 'parent',
+        parentId: board.id,
+      })
+      .returning();
+    await ctx.deps.db
+      .update(cloudAreaMembers)
+      .set({ areaId: within!.id })
+      .where(eq(cloudAreaMembers.areaId, board.id));
+    expect(await named(both)).toBe(403);
+    await ctx.deps.db.delete(cloudAreas).where(eq(cloudAreas.id, within!.id));
+    expect(await named(both)).toBe(200);
     expect((await content(secret.node.id)).status).toBe(200);
     expect((await homeOf()).closedAreas).toEqual([]);
     // An area under it is seen by who sees it („wie darüber“), its own people besides – more

@@ -1,6 +1,6 @@
 import { useId, useMemo, useState } from 'react';
 import type { CloudArea } from '@slider/shared';
-import { useCloudPeople, useSetCloudAreaMembers } from '@/lib/api';
+import { useCloudHome, useCloudPeople, useMe, useSetCloudAreaMembers } from '@/lib/api';
 import { ROLE_LABELS } from '@/features/workspaces';
 import { cn } from '@/lib/utils';
 import { Button } from '@/components/ui/button';
@@ -19,6 +19,7 @@ import { UserAvatar } from '@/components/user-avatar';
 import { Skeleton } from '@/components/ui/skeleton';
 import { MagnifyingGlassIcon } from '@phosphor-icons/react';
 import { t } from '@/lib/i18n';
+import { hasPeople } from '../lib/areas';
 
 /**
  * „Personen …“ of an area: tick who belongs to it and say what each does there („Leitung
@@ -35,6 +36,10 @@ export function AreaPeopleDialog({
 }) {
   const people = useCloudPeople(workspaceId);
   const save = useSetCloudAreaMembers(workspaceId);
+  const me = useMe().data?.viewer.author?.id;
+  const closedAreas = useCloudHome(workspaceId).data?.closedAreas ?? [];
+  // A private one an admin is not in: themself only while nobody is.
+  const notMyself = area.closed && hasPeople(closedAreas, area);
   const [query, setQuery] = useState('');
   const rowId = useId();
   const [picked, setPicked] = useState(
@@ -67,13 +72,17 @@ export function AreaPeopleDialog({
       <DialogHeader>
         <DialogTitle>{t('Personen in „{{name}}“', { name: area.name })}</DialogTitle>
         <DialogDescription>
-          {area.visibility === 'members'
+          {notMyself
             ? t(
-                'Nur diese Personen sehen den Bereich. Admins sehen, dass es ihn gibt, nicht hinein.',
+                'Du gehörst nicht dazu. Dich selbst trägst du nur ein, solange niemand im Bereich ist.',
               )
-            : area.visibility === 'parent'
-              ? t('Wer den Bereich darüber sieht, sieht auch diesen – und diese Personen dazu.')
-              : t('Alle im Workspace sehen den Bereich. Hier steht, wer dazugehört.')}
+            : area.visibility === 'members'
+              ? t(
+                  'Nur diese Personen sehen den Bereich. Admins sehen, dass es ihn gibt, nicht hinein.',
+                )
+              : area.visibility === 'parent'
+                ? t('Wer den Bereich darüber sieht, sieht auch diesen – und diese Personen dazu.')
+                : t('Alle im Workspace sehen den Bereich. Hier steht, wer dazugehört.')}
         </DialogDescription>
       </DialogHeader>
       <div className="flex flex-col gap-3">
@@ -119,6 +128,7 @@ export function AreaPeopleDialog({
                 <Checkbox
                   id={`${rowId}-${person.id}`}
                   isSelected={inArea}
+                  isDisabled={notMyself && person.id === me}
                   onChange={() => toggle(person.id)}
                   aria-label={t('{{name}} gehört dazu', { name: person.name })}
                 />
