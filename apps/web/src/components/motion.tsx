@@ -187,7 +187,7 @@ function useFold(
   }: { appear?: boolean; rises?: boolean; onClosed?: () => void } = {},
 ) {
   const { still, transition } = useMotionTiming();
-  const tab = use(InTab);
+  const tabs = use(InTab);
   const first = useRef(true);
   const last = useRef(open);
   useLayoutEffect(() => {
@@ -208,7 +208,7 @@ function useFold(
       return;
     }
     // With another tab's page it comes in from the side, nothing in it unfolds (`TabSlide`).
-    if (still || (firstShow && (!(open && appear) || tabComes(tab)))) {
+    if (still || (firstShow && (!(open && appear) || tabComes(tabs)))) {
       if (open) setOpen(part);
       else {
         setClosed(part);
@@ -1387,7 +1387,7 @@ export function ListSwitch({
   className?: string;
   children: ReactNode;
 }) {
-  const tab = use(InTab)?.at.join() ?? '';
+  const tab = use(InTab)[0]?.at.join() ?? '';
   const [was, setWas] = useState<{
     at: string | null;
     /** The list a next one wipes in for: kept while that loads, not past an empty place. */
@@ -3711,21 +3711,27 @@ interface LeftTab {
   at: number;
 }
 const picturesOf = ({ picture, names }: LeftTab) => [picture, ...names.map((name) => name.picture)];
-/** Beside the components: an area's tabs are pages of their own, the last one is gone as the next comes. */
-let leftTab: LeftTab | null = null;
+/**
+ * Beside the components: an area's tabs are pages of their own, the last one is gone as the next comes.
+ * One for each row of tabs (`TabPlace.of`): a page may have a row of its own in it („Notizen“ and its
+ * „Papierkorb“), which leaves and comes along with it.
+ */
+const leftTabs = new Map<string, LeftTab>();
 /** The tab coming in now. */
 let comingTab: TabPlace | null = null;
 
-/** The tab one stands in, for what is in it (`useFold`, `ListSwitch`). */
-const InTab = createContext<TabPlace | null>(null);
+/** The tabs one stands in, the innermost first, for what is in them (`useFold`, `ListSwitch`). */
+const InTab = createContext<readonly TabPlace[]>([]);
 /** The row of tabs it belongs to (`TabPlace.of`), for what a tab's page draws outside it (`UnderHead`). */
-export const useTabRow = () => use(InTab)?.of;
+export const useTabRow = () => use(InTab)[0]?.of;
 
 /** Coming in from the side: nothing in it unfolds as well. */
-const tabComes = (tab: TabPlace | null) =>
-  !!tab &&
-  ((!!comingTab && sameTab(comingTab, tab)) ||
-    (!!leftTab && performance.now() - leftTab.at < TAB_LEFT_MS && tabWay(leftTab.tab, tab) !== 0));
+const tabComes = (tabs: readonly TabPlace[]) =>
+  tabs.some((tab) => {
+    if (comingTab && sameTab(comingTab, tab)) return true;
+    const left = leftTabs.get(tab.of);
+    return !!left && performance.now() - left.at < TAB_LEFT_MS && tabWay(left.tab, tab) !== 0;
+  });
 
 const SCROLLS = '[class*="overflow-"]';
 
@@ -3811,8 +3817,9 @@ interface TabSlideProps {
 export function TabSlide({ className, fill = false, ...props }: TabSlideProps) {
   const { ms, still } = useMotionTiming();
   const room = cn('flex flex-col', fill ? 'min-h-0 flex-1' : 'flex-auto');
+  const around = use(InTab);
   return (
-    <InTab value={props.tab}>
+    <InTab value={[props.tab, ...around]}>
       <div className={cn('relative', room)}>
         <TabStage {...props} ms={ms} still={still} className={cn(room, className)} />
       </div>
@@ -3859,7 +3866,7 @@ class TabStage extends Component<TabSlideProps & { ms: number; still: boolean }>
   override componentWillUnmount() {
     // On to another place nothing slides: a long page is not copied for it.
     if (placeNow() === this.place) this.leave(this.props.tab);
-    else leftTab = null;
+    else leftTabs.delete(this.props.tab.of);
     this.stopWaiting();
     if (comingTab && sameTab(comingTab, this.props.tab)) comingTab = null;
   }
@@ -3879,18 +3886,18 @@ class TabStage extends Component<TabSlideProps & { ms: number; still: boolean }>
     if (!page || this.props.still) return;
     // On to a third one before the second was seen: the first still stands there, and goes.
     const left = this.held ? { ...this.held, at: performance.now() } : pictureOf(tab, page);
-    leftTab = left;
+    leftTabs.set(tab.of, left);
     // Another page came instead: let go of.
     window.setTimeout(() => {
-      if (leftTab === left) leftTab = null;
+      if (leftTabs.get(tab.of) === left) leftTabs.delete(tab.of);
     }, TAB_LEFT_MS);
   }
 
   private arrive() {
     const { tab, still } = this.props;
     const page = this.page.current;
-    const left = leftTab;
-    leftTab = null;
+    const left = leftTabs.get(tab.of);
+    leftTabs.delete(tab.of);
     this.stopWaiting();
     if (this.held) {
       for (const picture of picturesOf(this.held)) picture.remove();
