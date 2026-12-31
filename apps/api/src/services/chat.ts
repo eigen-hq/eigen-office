@@ -864,6 +864,7 @@ export async function chatHome(
     'agent',
     agents.map((agent) => agent.id),
   );
+  const directKeys = new Set(own.map((row) => row.directKey));
   const chatAgents: ChatAgent[] = agents.map((agent) => ({
     id: agent.id,
     // One that stands for an area or a conversation is called as it, as „Agenten“ does – not
@@ -898,7 +899,7 @@ export async function chatHome(
     directIds: Object.fromEntries(
       [...people.keys()]
         .map((id) => [id, [userId, id].sort().join(':')] as const)
-        .filter(([, key]) => !own.some((row) => row.directKey === key))
+        .filter(([, key]) => !directKeys.has(key))
         .map(([id, key]) => [id, directChatId(workspaceId, key)]),
     ),
   };
@@ -1635,8 +1636,8 @@ export async function once(
   try {
     return await post();
   } catch (error) {
-    // Both at once: the other one was first.
-    const meanwhile = isUniqueViolation(error) ? await there() : null;
+    // Both at once: the other one was first – also where it is the files that were gone by then.
+    const meanwhile = await there().catch(() => null);
     if (meanwhile) return meanwhile;
     throw error;
   }

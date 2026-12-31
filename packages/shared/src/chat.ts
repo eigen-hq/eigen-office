@@ -4,7 +4,7 @@ import type { CloudAreaColor } from './cloud';
 import { MAX_MAIL_UPLOADS, mailUploadSchema, writtenMailHtml, type ChatMessageMail } from './mail';
 import type { CallBrief } from './calls';
 import { markupPlain } from './markup';
-import { attachmentIdsSchema, type Attachment } from './attachments';
+import { attachmentIdsSchema, madeIdSchema, type Attachment } from './attachments';
 
 /*
  * The workspace's messages. People write to each other – in the channel every area
@@ -448,7 +448,7 @@ export const chatScheduleSchema = chatSendSchema.extend({
 
 export const chatCreateGroupSchema = z.object({
   /** The app's own: made again after a lost answer, it is there once. */
-  id: z.uuid().optional(),
+  id: madeIdSchema.optional(),
   name: z.string().trim().max(MAX_CHAT_NAME).default(''),
   userIds: z.array(z.string().min(1)).min(1, 'Wähle mindestens eine Person.').max(MAX_CHAT_GROUP),
 });

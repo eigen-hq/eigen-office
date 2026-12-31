@@ -78,6 +78,7 @@ import {
 } from '../src/db/schema';
 import { personAvatar } from '@slider/shared/avatars';
 import { openAgentChat } from '../src/services/agent-chats';
+import { ownAgentId } from '../src/services/agent-ids';
 import { forSkia, personAvatarUrl } from '../src/services/drawn-avatars';
 import { attachmentsOf } from '../src/services/purge-attachments';
 import type {
@@ -554,6 +555,18 @@ describe('Chat – the workspace’s messages', () => {
     // Direct: one conversation per pair, from either side – its id known before there is one.
     const directId = (await home()).directIds?.[anna.user.id];
     expect((await home(anna.cookie)).directIds?.[ctx.ownerId]).toBe(directId);
+    // Nobody makes a group or an agent under the id theirs will get: they would write into it.
+    const members = [anna.user.id, ctx.ownerId];
+    const { workspaceId } = ctx;
+    for (const [path, body] of [
+      ['chat/groups', { id: directId, userIds: members }],
+      ['cloud/agents/named', { id: ownAgentId(workspaceId, anna.user.id), title: 'Agent' }],
+      ['cloud/agents', { id: ownAgentId(workspaceId, anna.user.id), text: 'Hallo' }],
+    ] as const)
+      expect(
+        (await send('POST', `/workspaces/${workspaceId}/${path}`, body, ben.cookie)).status,
+        path,
+      ).toBe(400);
     const toAnna = await ok<ChatChannel>(
       send('POST', `/workspaces/${ctx.workspaceId}/chat/direct`, { userId: anna.user.id }),
     );
@@ -751,6 +764,13 @@ describe('Chat – the workspace’s messages', () => {
       attach(new File(['Zahlen 2026'], 'Plan.txt', { type: 'text/plain' }), undefined, upId),
     );
     expect(up.id).toBe(upId);
+    // Twice at once (two tabs): one file, and the one refused takes no bytes along.
+    const twinId = crypto.randomUUID();
+    const twins = await Promise.all(
+      [1, 2].map(() => attach(new File(['Doppelt'], 'Zwei.txt'), undefined, twinId)),
+    );
+    expect(twins.map((each) => each.status)).toEqual([201, 201]);
+    expect(await (await send('GET', `/attachments/${twinId}`)).text()).toBe('Doppelt');
     expect(up).toMatchObject({ name: 'Plan.txt', type: 'text/plain', size: 11 });
     const sendFile = (text: string, cookie?: string) =>
       send(

@@ -59,6 +59,13 @@ export const cloudReference = (node: {
  */
 export const attachmentIdsSchema = z.array(z.string().uuid()).max(MAX_ATTACHMENTS).default([]);
 
+/**
+ * The id an app gives a conversation or an agent it makes: a random one. The server's own for those
+ * that stand for a person, an area or two people (`agent-ids.ts`) can be worked out by anyone and
+ * are not random ones – nobody makes something else under them.
+ */
+export const madeIdSchema = z.uuidv4();
+
 /** An upload's own id (`?id=`), given by the app: sent again after a lost answer, it is there once. */
 export const uploadIdSchema = z.object({ id: z.uuid().optional() });
 

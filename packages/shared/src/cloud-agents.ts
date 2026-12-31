@@ -1,7 +1,7 @@
 import { z } from 'zod';
 import type { ChatAnswerState } from './cloud-chat';
 import type { Author } from './model';
-import { attachmentIdsSchema } from './attachments';
+import { attachmentIdsSchema, madeIdSchema } from './attachments';
 import { MAX_MESSAGE_LENGTH, type ChatMessage } from './chat';
 
 /*
@@ -76,7 +76,7 @@ export const cloudAgentTitleSchema = z.object({
     .max(CLOUD_AGENT_TITLE_MAX, `Höchstens ${CLOUD_AGENT_TITLE_MAX} Zeichen.`),
 });
 /** `POST /workspaces/:id/cloud/agents/named`: `id` the app's own – made again, it is there once. */
-export const cloudAgentNamedSchema = cloudAgentTitleSchema.extend({ id: z.uuid().optional() });
+export const cloudAgentNamedSchema = cloudAgentTitleSchema.extend({ id: madeIdSchema.optional() });
 /**
  * `POST /workspaces/:id/cloud/agents`: the order, the area the new agent stands in and whether it
  * is given to that area's people (in none the workspace's) – an order written in an area or the
@@ -86,7 +86,7 @@ export const cloudAgentOrderSchema = cloudAgentInputSchema
   .pick({ text: true, attachments: true })
   .extend({
     /** The new agent's and its first message's, as {@link cloudAgentInputSchema}'s. */
-    id: z.uuid().optional(),
+    id: madeIdSchema.optional(),
     messageId: z.uuid().optional(),
     areaId: z.string().min(1).max(100).nullable().optional(),
     shared: z.boolean().optional(),
@@ -97,7 +97,7 @@ export const cloudAgentNewOrderSchema = cloudAgentInputSchema
   .pick({ text: true, attachments: true })
   .extend({
     /** The new chat's and its first message's, as {@link cloudAgentInputSchema}'s. */
-    id: z.uuid().optional(),
+    id: madeIdSchema.optional(),
     messageId: z.uuid().optional(),
   });
 /** `POST /workspaces/:id/cloud/agents/standing`: an area's agent (the workspace's: its root area's). */
