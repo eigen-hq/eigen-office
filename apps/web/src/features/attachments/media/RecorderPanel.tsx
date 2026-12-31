@@ -15,6 +15,7 @@ import { canShareScreen, PICTURE_BOX, recordsBareScreen, type VideoSource } from
 import { useRecorder, type Recording } from './useRecorder';
 import { VideoEditor } from './VideoEditor';
 import { photoOf } from './lib/recording-file';
+import { COVER_GLOW } from '@/lib/cover-fade';
 import { isModKey } from '@/lib/keyboard';
 import { showToast } from '@/lib/toast';
 import { Button } from '@/components/ui/button';
@@ -26,6 +27,7 @@ import {
   PauseIcon,
   PictureInPictureIcon,
   PlayIcon,
+  RecordIcon,
   ScreencastIcon,
   SquareIcon,
   VideoCameraIcon,
@@ -58,6 +60,11 @@ interface RecorderPanelProps {
   editor: { doneLabel: string; onDone: (file: Blob) => void };
   /** A photo by the camera instead of a video. */
   onPhoto: (file: File) => void;
+  /**
+   * On a page's head (`OnHeadStage`): the picture whole in the middle, blurred to both sides, its
+   * buttons where the head has its tabs and tools.
+   */
+  inHead?: boolean;
 }
 
 /** The camera first, as the button that opens it shows one; then the screen, then both. */
@@ -114,6 +121,7 @@ function RecorderBody({
   onSend,
   editor,
   onPhoto,
+  inHead = false,
   sources,
   source,
   onSourceChange,
@@ -218,6 +226,126 @@ function RecorderBody({
     </Button>
   );
 
+  const choice = !hasTake && screenSupported && (
+    <SegmentedControl
+      label={t('Bildquelle')}
+      segments={sources}
+      value={source}
+      onChange={onSourceChange}
+    />
+  );
+  const closeButton = (variant: 'secondary' | 'ghost') =>
+    onDiscard && (
+      <Button
+        aria-label={hasTake ? t('Videonachricht löschen') : t('Videoaufnahme schließen')}
+        title={hasTake ? t('Löschen und schließen') : t('Schließen')}
+        variant={variant}
+        size="icon"
+        className="ml-auto"
+        onPress={onDiscard}
+      >
+        <XIcon />
+      </Button>
+    );
+  const preview = (
+    <>
+      <CameraPreview
+        stream={stream}
+        source={source}
+        recording={recordingNow}
+        refused={state.status === 'error'}
+      />
+      {state.status === 'error' && (
+        <div className="absolute inset-0 flex flex-col items-center justify-center gap-3 px-12 text-center text-sm">
+          <p role="alert">{state.message}</p>
+          <Button variant="secondary" onPress={reset}>
+            {t('Erneut')}
+          </Button>
+        </div>
+      )}
+    </>
+  );
+  // As the voice memo's bar (`VoiceMemoBar`): pause on the left, send (or stop) on the right.
+  const takeBar = recordingNow && (
+    <>
+      <Button
+        ref={recordButtonRef}
+        size="icon"
+        variant="ghost"
+        aria-label={paused ? t('Aufnahme fortsetzen') : t('Aufnahme pausieren')}
+        title={paused ? t('Fortsetzen (Leertaste)') : t('Pausieren (Leertaste)')}
+        onPress={paused ? resume : pause}
+      >
+        {paused ? <PlayIcon /> : <PauseIcon />}
+      </Button>
+      <span aria-hidden className="size-2 shrink-0 rounded-full bg-destructive" />
+      <span
+        className={cn(
+          'shrink-0 text-xs tabular-nums',
+          remaining < 30_000 ? 'text-destructive' : 'text-muted-foreground',
+        )}
+        title={t('Höchstens 5 Minuten')}
+      >
+        {formatDuration(elapsedMs)} / {formatDuration(MAX_MEDIA_DURATION_MS)}
+      </span>
+      <LiveLevels levels={levels} paused={paused} />
+      {onSend ? (
+        // The plane sends, as the composer's own. The take can end first, to be cut before it
+        // goes.
+        <span className="flex shrink-0 items-center gap-1">
+          <Button
+            size="icon"
+            variant="ghost"
+            aria-label={t('Aufnahme beenden')}
+            title={t('Beenden und schneiden')}
+            onPress={stop}
+          >
+            <SquareIcon />
+          </Button>
+          <Button
+            size="icon"
+            aria-label={t('Senden')}
+            title={t('Senden')}
+            onPress={() => {
+              stop();
+              onSend();
+            }}
+          >
+            <PaperPlaneTiltIcon />
+          </Button>
+        </span>
+      ) : (
+        <Button
+          variant="destructive"
+          size="icon"
+          aria-label={t('Aufnahme beenden')}
+          title={t('Aufnahme beenden (↵)')}
+          onPress={stop}
+        >
+          <SquareIcon />
+        </Button>
+      )}
+    </>
+  );
+  const cutter = recording && (
+    <VideoEditor
+      blob={recording.blob}
+      url={recording.url}
+      durationMs={recording.durationMs}
+      peaks={recording.peaks}
+      doneLabel={editor.doneLabel}
+      whole={source !== 'camera'}
+      onDone={editor.onDone}
+      actions={
+        <>
+          {again}
+          {inHead && closeButton('ghost')}
+        </>
+      }
+      {...(inHead && { pictureClass: 'max-h-[calc(100cqh-7rem)]' })}
+    />
+  );
+
   return (
     <div
       ref={rootRef}
@@ -233,137 +361,128 @@ function RecorderBody({
         const to = event.relatedTarget;
         if (to && !event.currentTarget.contains(to)) holdsFocus.current = false;
       }}
-      // 16:9 and no higher than a phone's camera takes at most: the conversation stays over it.
-      className="relative mx-auto w-full max-w-[calc(60dvh*16/9)] rounded-lg outline-none"
+      className={
+        inHead
+          ? 'absolute inset-0 isolate outline-none'
+          : // 16:9 and no higher than a phone's camera takes at most: the conversation stays over it.
+            'relative mx-auto w-full max-w-[calc(60dvh*16/9)] rounded-lg outline-none'
+      }
     >
-      {/* On the picture in every state, dark in both themes as the phone's (`CameraTray`): what is
-          filmed – no choice where there is only the camera (`canShareScreen`) – and the way out. */}
-      <div className="dark pointer-events-none absolute inset-x-2 top-2 z-10 flex items-center gap-2 text-foreground *:pointer-events-auto">
-        {!hasTake && screenSupported && (
-          <div className="min-w-0 rounded-lg bg-background px-1">
-            <SegmentedControl
-              label={t('Bildquelle')}
-              segments={sources}
-              value={source}
-              onChange={onSourceChange}
-            />
-          </div>
-        )}
-        {onDiscard && (
-          <Button
-            aria-label={hasTake ? t('Videonachricht löschen') : t('Videoaufnahme schließen')}
-            title={hasTake ? t('Löschen und schließen') : t('Schließen')}
-            variant="secondary"
-            size="icon"
-            className="ml-auto"
-            onPress={onDiscard}
-          >
-            <XIcon />
-          </Button>
-        )}
-      </div>
-
-      {recording ? (
-        <VideoEditor
-          blob={recording.blob}
-          url={recording.url}
-          durationMs={recording.durationMs}
-          peaks={recording.peaks}
-          doneLabel={editor.doneLabel}
-          whole={source !== 'camera'}
-          onDone={editor.onDone}
-          actions={again}
-        />
-      ) : (
-        <div className="dark relative text-foreground">
-          <CameraPreview
-            stream={stream}
-            source={source}
-            recording={recordingNow}
-            refused={state.status === 'error'}
-          />
-          {state.status === 'error' ? (
-            <div className="absolute inset-0 flex flex-col items-center justify-center gap-3 px-12 text-center text-sm">
-              <p role="alert">{state.message}</p>
-              <Button variant="secondary" onPress={reset}>
-                {t('Erneut')}
-              </Button>
-            </div>
-          ) : recordingNow ? (
-            // As the voice memo's bar (`VoiceMemoBar`): pause on the left, send (or stop) on the right.
-            <div className="absolute inset-x-2 bottom-2 flex items-center gap-2 rounded-lg bg-background p-1">
-              <Button
-                ref={recordButtonRef}
-                size="icon"
-                variant="ghost"
-                aria-label={paused ? t('Aufnahme fortsetzen') : t('Aufnahme pausieren')}
-                title={paused ? t('Fortsetzen (Leertaste)') : t('Pausieren (Leertaste)')}
-                onPress={paused ? resume : pause}
-              >
-                {paused ? <PlayIcon /> : <PauseIcon />}
-              </Button>
-              <span aria-hidden className="size-2 shrink-0 rounded-full bg-destructive" />
-              <span
-                className={cn(
-                  'shrink-0 text-xs tabular-nums',
-                  remaining < 30_000 ? 'text-destructive' : 'text-muted-foreground',
-                )}
-                title={t('Höchstens 5 Minuten')}
-              >
-                {formatDuration(elapsedMs)} / {formatDuration(MAX_MEDIA_DURATION_MS)}
-              </span>
-              <LiveLevels levels={levels} paused={paused} />
-              {onSend ? (
-                // The plane sends, as the composer's own. The take can end first, to be cut before it
-                // goes.
-                <span className="flex shrink-0 items-center gap-1">
-                  <Button
-                    size="icon"
-                    variant="ghost"
-                    aria-label={t('Aufnahme beenden')}
-                    title={t('Beenden und schneiden')}
-                    onPress={stop}
-                  >
-                    <SquareIcon />
-                  </Button>
-                  <Button
-                    size="icon"
-                    aria-label={t('Senden')}
-                    title={t('Senden')}
-                    onPress={() => {
-                      stop();
-                      onSend();
-                    }}
-                  >
-                    <PaperPlaneTiltIcon />
-                  </Button>
-                </span>
-              ) : (
-                <Button
-                  variant="destructive"
-                  size="icon"
-                  aria-label={t('Aufnahme beenden')}
-                  title={t('Aufnahme beenden (↵)')}
-                  onPress={stop}
-                >
-                  <SquareIcon />
-                </Button>
-              )}
-            </div>
+      {inHead ? (
+        <>
+          {cutter ? (
+            <div className="mx-auto w-[min(100%,calc((100cqh-7rem)*16/9))] pt-1.5">{cutter}</div>
           ) : (
-            <div className="absolute inset-x-2 bottom-2 flex justify-center gap-2">
-              {/* On a laptop the camera's only photo (the user, 2026-12-29): a phone has `CameraTray`. */}
-              {source === 'camera' && (
-                <Button variant="secondary" isDisabled={!stream} onPress={() => void takePhoto()}>
-                  <CameraIcon />
-                  {t('Foto aufnehmen')}
-                </Button>
+            <>
+              {/* Whole, over the row of its buttons: what is seen is what is taken. */}
+              <div className="relative mx-auto mt-1.5 aspect-video h-[calc(100cqh-3rem)] max-w-full">
+                {preview}
+              </div>
+              <div className="absolute inset-x-0 bottom-0 flex h-8 pointer-coarse:h-9 items-center gap-2 pl-2.5">
+                {takeBar || (
+                  <>
+                    <div className="min-w-0 flex-1">{choice}</div>
+                    {source === 'camera' && (
+                      <Button
+                        variant="ghost"
+                        size="icon"
+                        aria-label={t('Foto aufnehmen')}
+                        title={t('Foto aufnehmen')}
+                        isDisabled={!stream}
+                        onPress={() => void takePhoto()}
+                      >
+                        <CameraIcon />
+                      </Button>
+                    )}
+                    <Button
+                      ref={recordButtonRef}
+                      variant="ghost"
+                      size="icon"
+                      aria-label={t('Aufnahme starten')}
+                      title={t('Aufnahme starten (Leertaste), höchstens 5 Minuten')}
+                      isDisabled={state.status === 'requesting' || state.status === 'error'}
+                      onPress={() => void start()}
+                    >
+                      {state.status === 'requesting' ? <Spinner /> : <RecordIcon />}
+                    </Button>
+                  </>
+                )}
+                {closeButton('ghost')}
+              </div>
+            </>
+          )}
+          {/* Last: the keys and the photo take the first picture, the sharp one. */}
+          <Surroundings stream={stream} url={recording?.url} />
+        </>
+      ) : (
+        <>
+          {/* On the picture in every state, dark in both themes as the phone's (`CameraTray`): what is
+              filmed – no choice where there is only the camera (`canShareScreen`) – and the way out. */}
+          <div className="dark pointer-events-none absolute inset-x-2 top-2 z-10 flex items-center gap-2 text-foreground *:pointer-events-auto">
+            {choice && <div className="min-w-0 rounded-lg bg-background px-1">{choice}</div>}
+            {closeButton('secondary')}
+          </div>
+          {cutter || (
+            <div className="dark relative text-foreground">
+              {preview}
+              {takeBar ? (
+                <div className="absolute inset-x-2 bottom-2 flex items-center gap-2 rounded-lg bg-background p-1">
+                  {takeBar}
+                </div>
+              ) : (
+                state.status !== 'error' && (
+                  <div className="absolute inset-x-2 bottom-2 flex justify-center gap-2">
+                    {source === 'camera' && (
+                      <Button
+                        variant="secondary"
+                        isDisabled={!stream}
+                        onPress={() => void takePhoto()}
+                      >
+                        <CameraIcon />
+                        {t('Foto aufnehmen')}
+                      </Button>
+                    )}
+                    {startButton}
+                  </div>
+                )
               )}
-              {startButton}
             </div>
           )}
-        </div>
+        </>
       )}
+    </div>
+  );
+}
+
+/** The picture itself, blurred, to both edges of a head and out into the page's ground, as its cover. */
+function Surroundings({
+  stream,
+  url,
+}: {
+  stream: MediaStream | null;
+  /** The take, once there: its first picture. */
+  url: string | undefined;
+}) {
+  const video = useRef<HTMLVideoElement>(null);
+  useEffect(() => {
+    if (video.current) video.current.srcObject = url ? null : stream;
+  }, [stream, url]);
+  return (
+    <div aria-hidden className="absolute inset-0 -z-10 bg-background">
+      <div
+        className="relative size-full overflow-clip mask-no-repeat"
+        style={{ maskImage: COVER_GLOW }}
+      >
+        {/* Past every edge: blurred, it runs out there, not in the head. */}
+        <video
+          ref={video}
+          src={url && `${url}#t=0.001`}
+          autoPlay={!url}
+          muted
+          playsInline
+          className="absolute -inset-16 size-[calc(100%+8rem)] max-w-none object-cover blur-2xl"
+        />
+      </div>
     </div>
   );
 }

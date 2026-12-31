@@ -628,6 +628,7 @@ export function Conversation({
                       )}
                       <Composer
                         filesInBar
+                        filmsInHead
                         conversationId={channelId}
                         ownEmoji
                         target={{ kind: 'conversation', workspaceId }}

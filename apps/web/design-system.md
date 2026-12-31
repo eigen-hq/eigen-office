@@ -41,7 +41,7 @@ and „Bewegung reduzieren“ are settled there:
 - **Aufklappen** – from no height to its own and back, its gap growing and going with it: `Fold` around
   a block (a reply's draft, a group's rows), `FoldMark` in a list's row or header (`of="row"|"parent"`).
   A page's list stands at once as the page opens, it does not unfold (the user, 2026-12-26).
-  `rises`: at the page's foot, up from the window's edge without a fade, what is over it going up with it (a chat's
+  `rises`: at the page's foot, up from the window's edge without a fade, what is over it going up with it (a thread's
   camera on a computer; the user, 2026-12-29).
 - **Wort aufklappen** – the word beside an icon, from no width to its own and back: `WordFold`, in
   `SegmentedControl` with `pickedWord`.

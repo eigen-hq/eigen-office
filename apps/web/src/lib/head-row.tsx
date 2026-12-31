@@ -1,4 +1,4 @@
-import { createContext, useContext, type ReactNode } from 'react';
+import { createContext, useContext, useEffect, type ReactNode } from 'react';
 import { createPortal } from 'react-dom';
 import { useTabRow } from '@/components/motion';
 import { cn } from '@/lib/utils';
@@ -42,4 +42,35 @@ export function UnderHead({ className, children }: { className?: string; childre
     </div>
   );
   return place ? createPortal(part, place) : part;
+}
+
+/** `open`: eight rows high with its head; `tall`: four more. */
+export type StageSize = 'open' | 'tall';
+
+/**
+ * A page's head as a stage: what is put there takes the place of its path, name and tabs while the head
+ * grows under it (a chat's camera). `null`: a head that cannot (a phone's).
+ */
+const HeadStageContext = createContext<{
+  slot: HTMLElement | null;
+  /** Something is there, or the head still on its way back. */
+  standing: boolean;
+  show: (size: StageSize | null) => void;
+} | null>(null);
+
+export const HeadStageProvider = HeadStageContext.Provider;
+
+/** Whether the page's head can be a stage (`OnHeadStage`). */
+export const useHasHeadStage = () => Boolean(useContext(HeadStageContext)?.slot);
+
+/** On the head's stage while `size` is set, and until the head has gone back. */
+export function OnHeadStage({ size, children }: { size: StageSize | null; children: ReactNode }) {
+  const stage = useContext(HeadStageContext);
+  const show = stage?.show;
+  useEffect(() => {
+    show?.(size);
+    return () => show?.(null);
+  }, [show, size]);
+  if (!stage?.slot || !(size || stage.standing)) return null;
+  return createPortal(<div inert={!size}>{children}</div>, stage.slot);
 }

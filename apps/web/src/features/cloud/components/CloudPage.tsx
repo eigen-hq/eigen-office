@@ -16,7 +16,14 @@ import {
   type SetStateAction,
 } from 'react';
 import { useRowMenu } from '@/hooks/use-row-menu';
-import { FadeSwitch, TabSlide, useFade, WITH_KEYBOARD, type TabPlace } from '@/components/motion';
+import {
+  FadeSwitch,
+  Fold,
+  TabSlide,
+  useFade,
+  WITH_KEYBOARD,
+  type TabPlace,
+} from '@/components/motion';
 import { createPortal } from 'react-dom';
 import { useLocation, useSearchParams } from 'react-router';
 import {
@@ -32,7 +39,13 @@ import { APP_NAME } from '@/lib/app';
 import { isTypingTarget } from '@/lib/dom';
 import { CLOUD_FILE_PARAM, CLOUD_TODO_PARAM, routes } from '@/lib/routes';
 import { NARROW_QUERY } from '@/lib/narrow-query';
-import { HeadRowProvider, UnderHeadProvider } from '@/lib/head-row';
+import { COVER_FADE, COVER_GLOW } from '@/lib/cover-fade';
+import {
+  HeadRowProvider,
+  HeadStageProvider,
+  UnderHeadProvider,
+  type StageSize,
+} from '@/lib/head-row';
 import {
   PathEndProvider,
   PHONE_QUERY,
@@ -318,33 +331,6 @@ export const LIST_AT_FOOT = '-mb-[calc(1.5rem+var(--app-foot))]';
  * picked while that floats there (`--picked-foot`).
  */
 export const LIST_FOOT_ROOM = 'pb-[calc(0.5rem+var(--app-foot)+var(--picked-foot,0px))]';
-
-/** Eased stops from fully there (`from`%) to gone (`to`%), as a mask: smooth-step, no hard edge. */
-const easedFade = (from: number, to: number) =>
-  `linear-gradient(to bottom, ${[
-    [0, 1],
-    [0, 1],
-    [0.17, 0.9],
-    [0.34, 0.7],
-    [0.5, 0.45],
-    [0.67, 0.22],
-    [0.84, 0.07],
-    [1, 0],
-  ]
-    .map(
-      ([at, alpha], index) =>
-        `rgb(0 0 0 / ${alpha}) ${index === 0 ? 0 : from + at! * (to - from)}%`,
-    )
-    .join(', ')})`;
-
-/**
- * The cover runs out at the bottom not by fading to white over it but by its own colours turning
- * light: the picture itself gives way early (`COVER_FADE`) to a blurred, brighter, more saturated
- * copy of it (`COVER_GLOW`, its glow), which then runs into the page's ground – the colours pale
- * towards white instead of greying (the user, 2026-12-20). In the dark the glow darkens instead.
- */
-const COVER_FADE = easedFade(20, 80);
-const COVER_GLOW = easedFade(45, 100);
 
 /** Our banners carry their motif in the upper half: a wide, flat head cuts them at the foot, not at the top. */
 const BANNER_POSITION = 'object-[50%_25%]';
@@ -753,6 +739,16 @@ export function CloudPage({
     measure: measureHead,
   } = useHeadRide(rides, headAt);
   // What the page keeps between its head and its list (`UnderHead`): in the head, it sticks with it.
+  // What stands in the head's place for a while (`OnHeadStage`).
+  const [stageSlot, setStageSlot] = useState<HTMLElement | null>(null);
+  const [stageSize, setStageSize] = useState<StageSize | null>(null);
+  const [stageStands, setStageStands] = useState(false);
+  if (stageSize && !stageStands) setStageStands(true);
+  const stageFade = useFade();
+  const stage = useMemo(
+    () => ({ slot: stageSlot, standing: stageStands, show: setStageSize }),
+    [stageSlot, stageStands],
+  );
   const [underHead] = useState(() => {
     const element = document.createElement('div');
     // Its columns are as many as fit the head (`@container`), as in the list they stand over.
@@ -1014,15 +1010,51 @@ export function CloudPage({
           phoneHead
         ) : coverPage ? (
           <>
-            {path}
-            {/* Over a small tablet's keyboard the head is its two rows of words alone: the room
-                    is the page's. */}
+            {/* Out of sight while something is on the stage (`OnHeadStage`), their room kept. */}
             <div
-              aria-hidden
-              className="mt-1 h-8 pointer-coarse:h-9 shrink-0 bar-over:in-data-keyboard:hidden"
-            />
-            <div {...{ [WITH_KEYBOARD]: '' }} className="mt-1 flex flex-col">
-              {header}
+              inert={stageSize !== null}
+              style={stageFade.style}
+              className={cn(
+                'flex flex-col',
+                stageFade.className,
+                stageSize !== null && 'opacity-0',
+              )}
+            >
+              {path}
+              {/* Over a small tablet's keyboard the head is its two rows of words alone: the room
+                      is the page's. */}
+              <div
+                aria-hidden
+                className="mt-1 h-8 pointer-coarse:h-9 shrink-0 bar-over:in-data-keyboard:hidden"
+              />
+              <div {...{ [WITH_KEYBOARD]: '' }} className="mt-1 flex flex-col">
+                {header}
+              </div>
+            </div>
+            {/* The head grows to eight rows, then twelve – as far as a low window leaves its field. */}
+            <Fold open={stageSize !== null} onClosed={() => setStageStands(false)}>
+              <div className="h-[clamp(3rem,calc(100dvh-31.25rem),9rem)]" />
+            </Fold>
+            <Fold open={stageSize === 'tall'}>
+              <div className="h-[clamp(0rem,calc(100dvh-40.25rem),9rem)]" />
+            </Fold>
+            <div
+              style={giveWay.style}
+              className={cn(
+                'absolute inset-0',
+                giveWay.className,
+                stageSize === null && 'pointer-events-none',
+              )}
+            >
+              <div
+                ref={setStageSlot}
+                style={stageFade.style}
+                className={cn(
+                  'relative size-full overflow-clip rounded-t-lg [container-type:size]',
+                  stageFade.className,
+                  stageSize === null && 'opacity-0',
+                )}
+              />
             </div>
           </>
         ) : (
@@ -1157,21 +1189,23 @@ export function CloudPage({
                 >
                   <PagePicks value={pagePicks}>
                     <UnderHeadProvider value={rides ? underHead : null}>
-                      <HeadRowProvider value={headRow ? { slot: headSlot } : null}>
-                        <SelectionBarPlaceProvider value={setBarPlace}>
-                          {tab ? (
-                            <TabSlide
-                              tab={tab}
-                              fill={fill}
-                              className={cn('gap-5', fill && 'head-room')}
-                            >
-                              {content}
-                            </TabSlide>
-                          ) : (
-                            content
-                          )}
-                        </SelectionBarPlaceProvider>
-                      </HeadRowProvider>
+                      <HeadStageProvider value={coverPage && !phone ? stage : null}>
+                        <HeadRowProvider value={headRow ? { slot: headSlot } : null}>
+                          <SelectionBarPlaceProvider value={setBarPlace}>
+                            {tab ? (
+                              <TabSlide
+                                tab={tab}
+                                fill={fill}
+                                className={cn('gap-5', fill && 'head-room')}
+                              >
+                                {content}
+                              </TabSlide>
+                            ) : (
+                              content
+                            )}
+                          </SelectionBarPlaceProvider>
+                        </HeadRowProvider>
+                      </HeadStageProvider>
                     </UnderHeadProvider>
                   </PagePicks>
                   {!column && selection.box}

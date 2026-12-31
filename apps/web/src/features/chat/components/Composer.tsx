@@ -38,6 +38,7 @@ import { useTypeInto } from '@/lib/useTypeInto';
 import { isApplePlatform } from '@/lib/platform';
 import { createPortal } from 'react-dom';
 import { cn } from '@/lib/utils';
+import { OnHeadStage, useHasHeadStage } from '@/lib/head-row';
 import { useBarActions } from '@/lib/path-end';
 import { useMediaQuery } from '@/hooks/use-media-query';
 import { useToolsOnFocus } from '@/hooks/use-tools-on-focus';
@@ -140,6 +141,7 @@ export function Composer({
   attach,
   variant = 'float',
   filesInBar = false,
+  filmsInHead = false,
   headTools = null,
   formatBar = null,
   headToolsAfter,
@@ -223,6 +225,8 @@ export function Composer({
   headTools?: HTMLElement | null;
   /** Its page has the clip in the phone's bar (`BarFiles`): none in the field there. */
   filesInBar?: boolean;
+  /** The camera comes in the page's head, not under the field – where that head can (`OnHeadStage`). */
+  filmsInHead?: boolean;
   /** Where its format bar stands instead of under the words (`RichField` `barTarget`). */
   formatBar?: HTMLElement | null;
   /** What follows its own buttons there, in the same group (a draft's „Löschen“). */
@@ -283,8 +287,8 @@ export function Composer({
   const [voice, setVoice] = useState(false);
   const [memo, setMemo] = useState<Recording | null>(null);
   const [memoRunning, setMemoRunning] = useState(false);
-  // A photo or a video message (the camera, the screen or both): the recorder stands under the field,
-  // which stays as it was. Only its discard or the menu's entry close it.
+  // A photo or a video message (the camera, the screen or both): the recorder stands in the page's head or
+  // under the field, which stays as it was. Only its discard or the menu's entry close it.
   // Opened by „+“, on a phone from the camera in the bar (`BarFiles`): the files' own.
   const filming = !!attach?.filming;
   // What it was opened for, kept while it goes down again; opened anew, it is another one.
@@ -304,6 +308,11 @@ export function Composer({
   useEffect(() => () => endFilming?.(null), [endFilming]);
   // A take runs or stands there: closing the recorder deletes it.
   const [filmed, setFilmed] = useState(false);
+  // One stands there finished, to be cut.
+  const [cutting, setCutting] = useState(false);
+  // In the page's head, over the conversation, where there is one that can (the user, 2026-12-29).
+  const hasStage = useHasHeadStage();
+  const onStage = filmsInHead && hasStage;
   const closeVoice = () => {
     setVoice(false);
     setMemo(null);
@@ -909,6 +918,44 @@ export function Composer({
       )}
     </div>
   );
+  const recorder = attach && (
+    <RecorderPanel
+      key={film.round}
+      initialSource={film.source}
+      inHead={onStage}
+      onChange={(take) => {
+        setFilmed(!!take);
+        setCutting(!!take);
+        if (take && sendWhenFilmed.current) putVideo(take.blob);
+      }}
+      // A new take begins: only its own „Senden“ sends it.
+      onRecordingChange={(running) => {
+        if (!running) return;
+        setFilmed(true);
+        sendWhenFilmed.current = false;
+      }}
+      onDiscard={() => {
+        attach.setFilming(null);
+        focusField();
+      }}
+      onSend={
+        videoAlone
+          ? () => {
+              sendWhenFilmed.current = true;
+            }
+          : undefined
+      }
+      editor={{
+        doneLabel: videoAlone ? t('Senden') : t('Anhängen'),
+        onDone: putVideo,
+      }}
+      onPhoto={(file) => {
+        attach.add([file]);
+        attach.setFilming(null);
+        focusField();
+      }}
+    />
+  );
   return (
     <>
       {picking !== null && (
@@ -1195,47 +1242,17 @@ export function Composer({
         </div>
         {toolbar}
       </form>
-      {attach && (
+      {recorder && onStage && (
+        <OnHeadStage size={filming ? (cutting ? 'tall' : 'open') : null}>{recorder}</OnHeadStage>
+      )}
+      {recorder && !onStage && (
         // Under the field, up from the window's foot, the field and the conversation going up with it –
         // as a phone's camera (the user, 2026-12-29). Open until its own ✕ or the menu's: nothing
         // beside it closes it (a press there would lose a take).
         <Fold rises open={filming}>
           {/* Its own ground: no message rolling on under it shows beside the picture. */}
           <div inert={!filming} className="bg-background">
-            <RecorderPanel
-              key={film.round}
-              initialSource={film.source}
-              onChange={(take) => {
-                setFilmed(!!take);
-                if (take && sendWhenFilmed.current) putVideo(take.blob);
-              }}
-              // A new take begins: only its own „Senden“ sends it.
-              onRecordingChange={(running) => {
-                if (!running) return;
-                setFilmed(true);
-                sendWhenFilmed.current = false;
-              }}
-              onDiscard={() => {
-                attach.setFilming(null);
-                focusField();
-              }}
-              onSend={
-                videoAlone
-                  ? () => {
-                      sendWhenFilmed.current = true;
-                    }
-                  : undefined
-              }
-              editor={{
-                doneLabel: videoAlone ? t('Senden') : t('Anhängen'),
-                onDone: putVideo,
-              }}
-              onPhoto={(file) => {
-                attach.add([file]);
-                attach.setFilming(null);
-                focusField();
-              }}
-            />
+            {recorder}
           </div>
         </Fold>
       )}

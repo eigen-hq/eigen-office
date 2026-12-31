@@ -62,6 +62,7 @@ export function VideoEditor({
   whole = false,
   onDone,
   actions,
+  pictureClass,
 }: {
   blob: Blob;
   url: string;
@@ -74,6 +75,8 @@ export function VideoEditor({
   onDone: (file: Blob) => void;
   /** Buttons beside the main one (again, the bin). */
   actions?: ReactNode;
+  /** How high the picture may be, where that is not a share of the window. */
+  pictureClass?: string;
 }) {
   const duration = durationMs / 1000;
   const videoRef = useRef<HTMLVideoElement>(null);
@@ -280,6 +283,7 @@ export function VideoEditor({
             // Its track and buttons under it: all of it no higher than the picture was before.
             'max-h-[calc(60dvh-9rem)]',
             PICTURE_BOX,
+            pictureClass,
           )}
         />
       </div>

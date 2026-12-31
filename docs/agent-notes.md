@@ -2821,7 +2821,12 @@ allow-popups-to-escape-sandbox">`: no scripts ever run; same origin only so the 
   on the message (the user, 2026-12-29: a laptop has a camera too) –, on a phone the screen button in the bar's camera; `RecorderPanel` with
   `editor`, open while `Attachments.filming`; alone in the field it goes at once as a voice memo does, beside words or files it is
   put on them) stands in the page under the field, all of it one 16:9 picture with its buttons on it, at most 60dvh
-  high, and comes up from below with the field and the conversation (`Fold rises`; the user, 2026-12-29). It is outside the
+  high, and comes up from below with the field and the conversation (`Fold rises`; the user, 2026-12-29). In chats and
+  areas (`filmsInHead`) it stands in the page's head instead (the user, 2026-12-29): `CloudPage` offers it as a stage
+  (`OnHeadStage`, `lib/head-row.tsx`; not on a phone, not in a thread), path, name and tabs out of sight, the head
+  growing to 8 rows, 12 with a take to cut, less in a low window. The picture is whole in the middle, a second blurred
+  `<video>` runs on to both sides – after the sharp one, which the photo and the keys take as the first. The stage clips
+  with `overflow-clip`: `overflow-hidden` still scrolls when something in it takes the focus. It is outside the
   form: Enter on the cutter's sliders would send the message. A video is
   cut in the browser (`attachments/media/lib/cut-video.ts`, Mediabunny over WebCodecs: decode the
   kept parts, encode one MP4 again – no ffmpeg on the server, cut parts never leave the device).
