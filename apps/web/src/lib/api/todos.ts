@@ -541,16 +541,16 @@ export function useTodoActivity(workspaceId: string, todoId: string | null) {
   });
 }
 
-/**
- * Says something on a to-do: the thread as it stands then comes back; an agent called in it is at
- * work once the agents' list says so.
- */
 interface CommentArgs extends TodoArgs {
   todoId: string;
 }
 const settleComments = (queryClient: QueryClient, { workspaceId }: CommentArgs) =>
   void queryClient.invalidateQueries({ queryKey: activityKeys.all(workspaceId) });
 
+/**
+ * Says something on a to-do: the thread as it stands then comes back; an agent called in it is at
+ * work once the agents' list says so.
+ */
 const todoComment = unsentChange<CommentArgs, { id: string; body: string }, TodoActivity[]>({
   name: 'todo-comment',
   over: ['todo-activity'],

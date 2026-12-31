@@ -222,22 +222,6 @@ export const useCloudPublic = (token: string, nodeId: string | null) =>
 
 // ── Changing ────────────────────────────────────────────────────────────────
 
-/** Writes into every loaded list of the workspace what a change means for its rows. */
-function useListPatch(workspaceId: string) {
-  const queryClient = useQueryClient();
-  return {
-    queryClient,
-    /** `change` returns the row as it is now, or `null` to take it out of the list. */
-    patch: (change: (node: CloudNode) => CloudNode | null) =>
-      queryClient.setQueriesData<CloudListing>(
-        { queryKey: cloudKeys.lists(workspaceId) },
-        (list) =>
-          list ? { ...list, nodes: list.nodes.flatMap((node) => change(node) ?? []) } : list,
-      ),
-    refresh: () => queryClient.invalidateQueries({ queryKey: cloudKeys.all(workspaceId) }),
-  };
-}
-
 /** What waits here, laid anew over the kept lists. */
 export function layWaitingPages(queryClient: QueryClient, workspaceId: string) {
   for (const [key, list] of queryClient.getQueriesData<CloudListing>({
@@ -1410,7 +1394,7 @@ export interface CoverInput {
 }
 
 /** A picture kept at `path`: one of the app's banners, an upload, or none. */
-export function sendCover(path: string, { file, preset }: Omit<CoverInput, 'id'>) {
+function sendCover(path: string, { file, preset }: Omit<CoverInput, 'id'>) {
   if (!preset && !file) return api.delete(path).then(() => null);
   const form = new FormData();
   if (preset) form.append('preset', preset);
@@ -1529,7 +1513,7 @@ export function useSetPageCover(workspaceId: string) {
 }
 
 export function useSetCloudAreaMembers(workspaceId: string) {
-  const { refresh } = useListPatch(workspaceId);
+  const queryClient = useQueryClient();
   return useMutation({
     mutationFn: ({
       id,
@@ -1538,7 +1522,7 @@ export function useSetCloudAreaMembers(workspaceId: string) {
       id: string;
       members: { userId: string; title: string | null }[];
     }) => api.put<CloudArea>(`/cloud/areas/${id}/members`, { members }),
-    onSuccess: refresh,
+    onSuccess: () => queryClient.invalidateQueries({ queryKey: cloudKeys.all(workspaceId) }),
   });
 }
 
@@ -1550,7 +1534,8 @@ export function useSetCloudAreaMembers(workspaceId: string) {
  * the server refuse.
  */
 function useSharesPatch(workspaceId: string) {
-  const { refresh, queryClient } = useListPatch(workspaceId);
+  const queryClient = useQueryClient();
+  const refresh = () => queryClient.invalidateQueries({ queryKey: cloudKeys.all(workspaceId) });
   const patch = (change: (shares: CloudShare[], nodeId: string) => CloudShare[]) => {
     const before = queryClient.getQueriesData<CloudNodeDetail>({
       queryKey: cloudKeys.nodes(workspaceId),
