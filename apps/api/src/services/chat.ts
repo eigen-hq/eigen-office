@@ -67,7 +67,7 @@ import {
   type ChatMessageRow,
 } from '../db/schema';
 import type { AppDeps } from '../deps';
-import { ApiError, badRequest, forbidden, isUniqueViolation, notFound } from '../http/errors';
+import { ApiError, badRequest, forbidden, notFound } from '../http/errors';
 import { directChatId } from './agent-ids';
 import { plainLinksAfter } from './plain-links';
 import { claimAttachments, copyAttachments, deleteAttachments } from './attachments';
