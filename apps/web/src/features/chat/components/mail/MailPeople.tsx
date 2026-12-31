@@ -12,7 +12,7 @@ import {
   type Icon as PhosphorIcon,
 } from '@phosphor-icons/react';
 import type { MailPerson } from '@slider/shared';
-import { useAddMailContact, useMailAccounts, useMailContacts } from '@/lib/api';
+import { useAddMailContact, useMailAccounts } from '@/lib/api';
 import { Button } from '@/components/ui/button';
 import { AvatarGroup } from '@/components/ui/avatar';
 import { UserAvatar } from '@/components/user-avatar';
@@ -23,6 +23,7 @@ import { rowMarkClass } from '@/lib/page-row';
 import { useOpenPerson } from '../../hooks/useOpenPerson';
 import { useOpenProfile } from '../ProfilePanel';
 import { useChat } from '../../hooks/useChat';
+import { knownAs, useKnownPeople } from '../../hooks/useKnownPeople';
 import { useWriteMailTo } from '../../hooks/useWriteMailTo';
 import { mailAuthor, mailName } from '../../lib/mail';
 import { t } from '@/lib/i18n';
@@ -51,7 +52,13 @@ export function MailPersonChip({
    */
   tip?: string;
 }) {
-  const name = mailName(person);
+  const known = knownAs(useKnownPeople(), person.address);
+  // No name on the mail: as „Kontakte“ calls the address – not a sender's, who may be anyone.
+  const name = mailName(
+    plain === undefined && !person.name?.trim() && known?.name
+      ? { ...person, name: known.name }
+      : person,
+  );
   const actions = usePersonActions(person);
   return (
     <ActionMenu
@@ -96,21 +103,22 @@ function usePersonActions(person: Person): MenuAction[] {
   const writeMailTo = useWriteMailTo();
   const openPerson = useOpenPerson();
   const openProfile = useOpenProfile();
-  const contacts = useMailContacts(ui.workspace.id).data;
   const mailboxes = useMailAccounts(ui.workspace.id).data ?? [];
   const addContact = useAddMailContact(ui.workspace.id);
-  const colleague =
-    person.userId && person.userId !== ui.me.id
-      ? ui.home?.people.find((each) => each.id === person.userId)
-      : undefined;
   const address = person.address.trim().toLowerCase();
-  const contact = contacts?.find((each) => each.address === address);
+  // In „Kontakte“ already, by the address where the mail does not say who it is (the user,
+  // 2026-12-31: then „Als Kontakt speichern“ makes no sense).
+  const known = knownAs(useKnownPeople(), address);
+  const userId = person.userId ?? known?.userId;
+  const colleague =
+    userId && userId !== ui.me.id ? ui.home?.people.find((each) => each.id === userId) : undefined;
+  const contactId = known?.contactId;
   // One's own contact – open it, or keep them as one (the user, 2026-12-20).
-  const contactAction: MenuAction = contact
+  const contactAction: MenuAction = contactId
     ? {
         label: t('Kontakt öffnen'),
         icon: <AddressBookIcon />,
-        onSelect: () => openProfile('contact', contact.id),
+        onSelect: () => openProfile('contact', contactId),
       }
     : {
         label: t('Als Kontakt speichern'),
@@ -156,7 +164,7 @@ function usePersonActions(person: Person): MenuAction[] {
           },
         ]
       : // Oneself: no contact of one's own (one's id, or one's mailbox's address).
-        person.userId === ui.me.id ||
+        userId === ui.me.id ||
           mailboxes.some((each) => each.address.trim().toLowerCase() === address)
         ? []
         : [{ ...contactAction, divider: true }]),

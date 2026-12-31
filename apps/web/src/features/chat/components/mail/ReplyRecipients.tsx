@@ -76,9 +76,6 @@ export function ReplyRecipients({
                       person={{
                         name: names.get(address.toLowerCase()) ?? '',
                         address,
-                        userId: book?.find(
-                          (one) => one.address.toLowerCase() === address.toLowerCase(),
-                        )?.userId,
                       }}
                     />
                   ))

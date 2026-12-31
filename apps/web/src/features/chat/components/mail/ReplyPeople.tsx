@@ -1,4 +1,4 @@
-import { FIELD_BARE } from '@/lib/field-ground';
+import { FIELD_BARE, FIELD_GROUND_RING } from '@/lib/field-ground';
 import { useId, useState } from 'react';
 import { Button as ButtonPrimitive } from 'react-aria-components';
 import { PlusIcon } from '@phosphor-icons/react';
@@ -9,7 +9,10 @@ import { Tooltip, TooltipTrigger } from '@/components/ui/tooltip';
 import { UserAvatar } from '@/components/user-avatar';
 import { SQUARE_AVATAR } from '@/lib/avatar-shape';
 import { cn } from '@/lib/utils';
+import { useMediaQuery } from '@/hooks/use-media-query';
+import { NARROW_QUERY } from '@/lib/narrow-query';
 import { useChat } from '../../hooks/useChat';
+import { knownAs, useKnownPeople } from '../../hooks/useKnownPeople';
 import { mailAuthor } from '../../lib/mail';
 import { AddressField } from './AddressField';
 import { RECIPIENT_KINDS, RecipientSign } from './MailPeople';
@@ -42,19 +45,26 @@ export function ReplyPeople({
   onBook: () => void;
 }) {
   const ui = useChat();
+  const known = useKnownPeople();
+  // The field's own ground between the pictures (the user, 2026-12-31) – on a phone it is the bar's.
+  const ring = useMediaQuery(NARROW_QUERY) ? 'ring-2 ring-popover' : FIELD_GROUND_RING;
   const [adding, setAdding] = useState<keyof MailRecipients | null>(null);
   const fieldId = useId();
-  const personOf = (address: string) =>
-    mailAuthor(
+  const personOf = (address: string) => {
+    const person = knownAs(known, address);
+    return mailAuthor(
       {
         address,
         name:
           names.get(address.toLowerCase()) ||
+          person?.name ||
           book?.find((one) => one.address.toLowerCase() === address.toLowerCase())?.name ||
           '',
+        userId: person?.userId,
       },
       ui.home?.people ?? [],
     );
+  };
   return (
     <div className="flex min-w-0 flex-1 items-center gap-3 text-xs text-muted-foreground">
       {RECIPIENT_KINDS.map((kind) => {
@@ -78,11 +88,7 @@ export function ReplyPeople({
                       onPress={() => set(addresses.filter((one) => one !== address))}
                       className={cn('flex', SQUARE_AVATAR, FOCUS)}
                     >
-                      <UserAvatar
-                        author={person}
-                        size="sm"
-                        className="ring-2 ring-background dark:ring-transparent"
-                      />
+                      <UserAvatar author={person} size="sm" className={ring} />
                     </ButtonPrimitive>
                     <Tooltip>{t('{{name}} entfernen', { name: person.name })}</Tooltip>
                   </TooltipTrigger>
@@ -98,10 +104,7 @@ export function ReplyPeople({
                     }}
                     className={cn('flex', SQUARE_AVATAR, FOCUS)}
                   >
-                    <Avatar
-                      size="sm"
-                      className={cn('ring-2 ring-background dark:ring-transparent', SQUARE_AVATAR)}
-                    >
+                    <Avatar size="sm" className={cn(ring, SQUARE_AVATAR)}>
                       <AvatarFallback>
                         <PlusIcon />
                       </AvatarFallback>

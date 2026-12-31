@@ -14,6 +14,7 @@ import {
 import { addressesFitting, addressesIn, MAIL_ADDRESS } from '../../lib/mail-address';
 import { TextField } from '@/components/ui/text-field';
 import { Popover } from '@/components/ui/popover';
+import { useAddressBook } from '../../hooks/useKnownPeople';
 import { MailPersonMenu } from './MailPeople';
 import { t } from '@/lib/i18n';
 
@@ -49,7 +50,7 @@ export function AddressField({
   inputRef,
   onKeyDown,
   className,
-  book,
+  book: writtenWith,
   listAbove = false,
   chipless = false,
   onLeave,
@@ -68,7 +69,7 @@ export function AddressField({
   /** Keys the field leaves alone (⌘↵ sends, Esc). */
   onKeyDown?: (event: KeyboardEvent<HTMLInputElement>) => void;
   className?: string;
-  /** Whom one wrote with (`useMailAddressBook`), offered as one types. */
+  /** Whom one wrote with (`useMailAddressBook`), offered as one types – „Kontakte“ after them. */
   book?: readonly MailPerson[];
   /**
    * At the foot of a column (a reply's fields): the list opens upwards, the best at its foot
@@ -81,16 +82,17 @@ export function AddressField({
   /** The focus has left it (what was typed is taken first). */
   onLeave?: () => void;
 }) {
+  const book = useAddressBook(writtenWith);
   const [typed, setTyped] = useState('');
   const [dismissed, setDismissed] = useState(false);
   // A chip pressed: that person's menu under it, as on a mail (`MailPersonChip`, the user 2026-12-21).
   const [menu, setMenu] = useState<{ address: string; at: { x: number; y: number } } | null>(null);
   const listRef = useRef<HTMLDivElement>(null);
   const chipsRef = useRef<HTMLDivElement>(null);
-  const fitting = dismissed ? [] : addressesFitting(book ?? [], typed, value);
+  const fitting = dismissed ? [] : addressesFitting(book, typed, value);
   const nameOf = (address: string) =>
     names?.get(address.toLowerCase()) ||
-    book?.find((one) => one.address.toLowerCase() === address.toLowerCase())?.name ||
+    book.find((one) => one.address.toLowerCase() === address.toLowerCase())?.name ||
     '';
   const take = (person: MailPerson) => {
     setTyped('');
@@ -270,9 +272,6 @@ export function AddressField({
           person={{
             name: nameOf(menu.address),
             address: menu.address,
-            userId:
-              book?.find((one) => one.address.toLowerCase() === menu.address.toLowerCase())
-                ?.userId ?? null,
           }}
           at={menu.at}
           onClose={() => setMenu(null)}

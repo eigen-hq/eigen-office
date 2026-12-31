@@ -13,6 +13,13 @@ export const FIELD_FOCUSED = 'focus:bg-input dark:focus:bg-input/60';
 export const FIELD_FOCUSED_WITHIN = 'focus-within:bg-input dark:focus-within:bg-input/60';
 
 /**
+ * A picture's ring in the ground of the `InputGroup` it stands in, so that pictures over each other
+ * part: the steps above, opaque (dark, `input` is 15% white: 30, 40 and 60% of it).
+ */
+export const FIELD_GROUND_RING =
+  'ring-2 ring-[color-mix(in_srgb,var(--input)_50%,var(--background))] group-hover/input-group:ring-[color-mix(in_srgb,var(--input)_70%,var(--background))] group-focus-within/input-group:ring-input dark:ring-[color-mix(in_srgb,white_4.5%,var(--background))] dark:group-hover/input-group:ring-[color-mix(in_srgb,white_6%,var(--background))] dark:group-focus-within/input-group:ring-[color-mix(in_srgb,white_9%,var(--background))]';
+
+/**
  * In a side panel a value is typed where it stands: no ground till the pointer or the caret is there,
  * its words level with the words of the rows round it (4px in, `PAGE_ROW_INSET`), a row high. Not an
  * `InputGroup` (a search, a chat's field): that one is there to be found.
