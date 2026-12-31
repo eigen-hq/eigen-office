@@ -247,8 +247,10 @@ export function NotesView({
   const navigate = useNavigate();
   const all = useNotes(within?.area);
   const { listing, at } = all;
-  // Just moved: it stands in its new place at once, until the lists have read it there.
+  // Just moved: it stands in its new place at once, until the lists have it there.
   const [moved, setMoved] = useState<CloudNode | null>(null);
+  if (moved && all.notes.find((each) => each.id === moved.id)?.areaId === moved.areaId)
+    setMoved(null);
   const moveNotes = useMoveCloudNodes(workspace.id);
   const notes = moved
     ? [moved, ...all.notes.filter((each) => each.id !== moved.id)].sort((a, b) =>

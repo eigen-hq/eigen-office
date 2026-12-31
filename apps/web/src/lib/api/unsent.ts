@@ -57,6 +57,8 @@ export function unsentKind<Args, Input extends object, Answer>(
 export const unsentChange = <Args, Input extends object, Answer = unknown>({
   placed,
   settle,
+  undone,
+  quiet,
   ...kind
 }: Pick<UnsentKind<Args, Input, Answer>, 'name' | 'scope' | 'idOf' | 'send' | 'show'> & {
   over: readonly string[];
@@ -64,6 +66,10 @@ export const unsentChange = <Args, Input extends object, Answer = unknown>({
   placed?: (queryClient: QueryClient, entry: Unsent<Args, Input>, answer: Answer) => void;
   /** Asks anew for what it changed: refused, or the last of its line through. */
   settle: (queryClient: QueryClient, args: Args) => void;
+  /** Refused: takes back what `settle` does not ask for. */
+  undone?: (queryClient: QueryClient, entry: Unsent<Args, Input>) => void;
+  /** Not done by hand: refused, nothing is said. */
+  quiet?: (input: Input) => boolean;
 }) => {
   const line = kind.scope;
   return unsentKind<Args, Input, Answer>({
@@ -78,7 +84,8 @@ export const unsentChange = <Args, Input extends object, Answer = unknown>({
       if (!waits) settle(queryClient, entry.args);
     },
     refused: (queryClient, entry, error) => {
-      showToast(error.message, 'danger');
+      if (!quiet?.(entry.input)) showToast(error.message, 'danger');
+      undone?.(queryClient, entry);
       settle(queryClient, entry.args);
     },
   });
@@ -116,6 +123,10 @@ const entries = new WeakMap<object, Unsent>();
 const failures = new Map<string, number>();
 /** What became of a try, by its error. */
 const outcomes = new WeakMap<object, ReturnType<typeof sendOutcome>>();
+
+/** From before a reload: whoever asked for it is not there any more to hear the answer. */
+const restored = new Set<string>();
+export const isRestored = (id: string): boolean => restored.has(id);
 
 export const waitingUnsent = (): readonly Unsent[] => [...waiting.values()];
 
@@ -261,6 +272,16 @@ function holdTab() {
     navigator.locks?.request(lockOf(TAB), () => new Promise(() => {})).catch(() => {});
 }
 
+/** The page goes, nothing can be sent now: the next one sends it (`restoreUnsent`). */
+export function leaveUnsent<Args, Input extends object>(
+  { name }: { name: string },
+  args: Args,
+  input: Input,
+): void {
+  holdTab();
+  keep({ id: crypto.randomUUID(), kind: name, at: nextAt(), tab: TAB, args, input });
+}
+
 /** Sends an entry kept from before – shown anew, in the line of its scope. */
 function go(queryClient: QueryClient, entry: Unsent): void {
   const kind = kinds.get(entry.kind);
@@ -301,6 +322,7 @@ export function restoreUnsent(queryClient: QueryClient, account: string): () => 
       }
       const mine = { ...entry, tab: TAB };
       last = Math.max(last, mine.at);
+      restored.add(mine.id);
       keep(mine);
       if (mine.refused !== undefined) kind.show(queryClient, mine as Unsent<unknown, object>);
       else go(queryClient, mine);

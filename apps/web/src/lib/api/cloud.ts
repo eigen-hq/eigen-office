@@ -1,6 +1,7 @@
 import {
   API_PREFIX,
   cloudNameSchema,
+  inCloudNotes,
   type CloudArea,
   type CloudAreaColor,
   type CloudAreaCreate,
@@ -27,6 +28,7 @@ import {
 } from '@slider/shared';
 import {
   keepPreviousData,
+  onlineManager,
   useMutation,
   useQuery,
   useQueryClient,
@@ -42,7 +44,9 @@ import {
   currentAccount,
   unreachableError,
 } from '../api-client';
+import { showToast } from '../toast';
 import { dropKeptPage, type PagePlaceAndName } from '../kept-pages';
+import { isRestored, leaveUnsent, unsentChange, useUnsent } from './unsent';
 import {
   changeWaitingPage,
   isPageWaiting,
@@ -236,13 +240,14 @@ export function layWaitingPages(queryClient: QueryClient, workspaceId: string) {
 
 /**
  * A change that for pages the server has no file of yet (`isPageWaiting`) is made here, without
- * it; the others go to the server as `change` sends them.
+ * it; the others go to the server as `change` sends them – `sent`: what of the input goes there.
  */
 function useWaitingToo<Data, Input>(
   change: UseMutationResult<Data, Error, Input>,
   waits: (input: Input) => boolean,
   here: (input: Input) => Data,
   workspaceId: string,
+  sent: (queryClient: QueryClient, workspaceId: string, input: Input) => Input,
 ) {
   const queryClient = useQueryClient();
   const local = useMutation({
@@ -258,13 +263,17 @@ function useWaitingToo<Data, Input>(
     ...change,
     mutate: useCallback(
       (input: Input, options?: Parameters<typeof mutate>[1]) =>
-        (waits(input) ? mutateHere : mutate)(input, options),
-      [waits, mutateHere, mutate],
+        waits(input)
+          ? mutateHere(input, options)
+          : mutate(sent(queryClient, workspaceId, input), options),
+      [waits, mutateHere, mutate, sent, queryClient, workspaceId],
     ),
     mutateAsync: useCallback(
       (input: Input, options?: Parameters<typeof mutateAsync>[1]) =>
-        (waits(input) ? mutateHereAsync : mutateAsync)(input, options),
-      [waits, mutateHereAsync, mutateAsync],
+        waits(input)
+          ? mutateHereAsync(input, options)
+          : mutateAsync(sent(queryClient, workspaceId, input), options),
+      [waits, mutateHereAsync, mutateAsync, sent, queryClient, workspaceId],
     ),
   };
 }
@@ -330,27 +339,97 @@ export function useCreateCloudFolder(workspaceId: string) {
   });
 }
 
+interface InWorkspace {
+  workspaceId: string;
+}
+/** What is done to files goes one after the other: named, moved, deleted. */
+const cloudLine = ({ workspaceId }: InWorkspace) => `cloud ${workspaceId}`;
+const settleCloud = (queryClient: QueryClient, { workspaceId }: InWorkspace) =>
+  void queryClient.invalidateQueries({ queryKey: cloudKeys.all(workspaceId) });
+
+/** Writes into every loaded list, and the details of these, what a change means for them. */
+function patchNodes(
+  queryClient: QueryClient,
+  workspaceId: string,
+  ids: readonly string[],
+  change: (node: CloudNode) => CloudNode,
+) {
+  const put = (node: CloudNode) => (ids.includes(node.id) ? change(node) : node);
+  queryClient.setQueriesData<CloudListing>(
+    { queryKey: cloudKeys.lists(workspaceId) },
+    (list) =>
+      list && {
+        ...list,
+        folder: list.folder && put(list.folder),
+        nodes: list.nodes.map(put),
+      },
+  );
+  for (const id of ids)
+    queryClient.setQueryData<CloudNodeDetail>(
+      cloudKeys.node(workspaceId, id),
+      (detail) => detail && { ...detail, node: put(detail.node) },
+    );
+}
+
+/** The file as any list held has it – one that says where it lies first. */
+function heldNode(queryClient: QueryClient, workspaceId: string, id: string) {
+  const held = queryClient
+    .getQueriesData<CloudListing>({ queryKey: cloudKeys.lists(workspaceId) })
+    .flatMap(([, list]) => [...(list?.nodes ?? []), ...(list?.folder ? [list.folder] : [])])
+    .filter((node) => node.id === id && !node.deleted);
+  return held.find((node) => node.location) ?? held[0];
+}
+
+/** The page itself says its name too (a note renamed in the list beside it): it is read only once. */
+const nameOpened = (queryClient: QueryClient, id: string, fileName: string) =>
+  queryClient.setQueryData<WriterOpened>(
+    writerKeys.document(id),
+    (opened) => opened && { ...opened, document: { ...opened.document, fileName } },
+  );
+
+interface NodeNamed {
+  id: string;
+  name: string;
+  /** A note called by its first heading or line, not by hand. */
+  fromText?: boolean;
+  /** What the page open was called before. */
+  was?: string | undefined;
+}
+const cloudRename = unsentChange<InWorkspace, NodeNamed, CloudNode>({
+  name: 'cloud-rename',
+  over: ['cloud', 'writer-document'],
+  scope: cloudLine,
+  send: ({ input: { id, name, fromText } }) =>
+    api.patch<CloudNode>(`/cloud/nodes/${id}`, { name, fromText }),
+  show: (queryClient, { args: { workspaceId }, input: { id, name, fromText } }) => {
+    patchNodes(queryClient, workspaceId, [id], (node) => ({
+      ...node,
+      name,
+      namedByHand: !fromText,
+    }));
+    nameOpened(queryClient, id, name);
+    // A folder pinned in the side bar.
+    queryClient.setQueryData<CloudHome>(cloudKeys.home(workspaceId), (home) =>
+      home?.pins.some((pin) => pin.id === id)
+        ? { ...home, pins: home.pins.map((pin) => (pin.id === id ? { ...pin, name } : pin)) }
+        : home,
+    );
+  },
+  placed: (queryClient, _entry, node) => nameOpened(queryClient, node.id, node.name),
+  undone: (queryClient, { input: { id, was } }) => {
+    if (was !== undefined) nameOpened(queryClient, id, was);
+  },
+  quiet: ({ fromText }) => !!fromText,
+  settle: settleCloud,
+});
+const namedFrom = (queryClient: QueryClient, _workspaceId: string, input: NodeNamed) => ({
+  ...input,
+  was: queryClient.getQueryData<WriterOpened>(writerKeys.document(input.id))?.document.fileName,
+});
+
 export function useRenameCloudNode(workspaceId: string) {
-  const { patch, refresh, queryClient } = useListPatch(workspaceId);
-  const rename = useMutation({
-    // `fromText`: a note called by its first heading or line, not by hand.
-    mutationFn: ({ id, name, fromText }: { id: string; name: string; fromText?: boolean }) =>
-      api.patch<CloudNode>(`/cloud/nodes/${id}`, { name, fromText }),
-    onMutate: ({ id, name, fromText }) => {
-      const named = { name, namedByHand: !fromText };
-      patch((node) => (node.id === id ? { ...node, ...named } : node));
-      // The file open over the list shows its name too.
-      queryClient.setQueryData<CloudNodeDetail>(cloudKeys.node(workspaceId, id), (detail) =>
-        detail ? { ...detail, node: { ...detail.node, ...named } } : detail,
-      );
-    },
-    // So does the page itself (a note renamed in the list beside it): it is read only once.
-    onSuccess: (node) =>
-      queryClient.setQueryData<WriterOpened>(writerKeys.document(node.id), (opened) =>
-        opened ? { ...opened, document: { ...opened.document, fileName: node.name } } : opened,
-      ),
-    onSettled: refresh,
-  });
+  const queryClient = useQueryClient();
+  const rename = useUnsent(cloudRename, { workspaceId });
   return useWaitingToo(
     rename,
     oneWaits,
@@ -367,12 +446,19 @@ export function useRenameCloudNode(workspaceId: string) {
       return node;
     },
     workspaceId,
+    namedFrom,
   );
 }
 
 /** A page's name by its first line as the tab goes: sent on without it, nobody hears the answer. */
-export function nameLeftPage(id: string, name: string): void {
+export function nameLeftPage(workspaceId: string, id: string, name: string): void {
   if (changeWaitingPage(id, { title: name.replace(/\.md$/i, ''), namedByHand: false })) return;
+  if (!onlineManager.isOnline())
+    return leaveUnsent<InWorkspace, NodeNamed>(
+      cloudRename,
+      { workspaceId },
+      { id, name, fromText: true },
+    );
   void apiRequest(`/cloud/nodes/${encodeURIComponent(id)}`, {
     method: 'PATCH',
     body: { name, fromText: true },
@@ -475,48 +561,118 @@ export function leavingLists(
   return ids.filter((id) => !kept.has(id));
 }
 
-/** Moved: the rows leave the folder's list they were in at once, the answer brings the rest. */
-export function useMoveCloudNodes(workspaceId: string) {
-  const { refresh, queryClient } = useListPatch(workspaceId);
-  const move = useMutation({
-    mutationFn: (input: { ids: string[] } & Target) =>
-      api.post<CloudBatchResult>('/cloud/nodes/move', input),
-    onMutate: ({ ids, parentId, areaId }) => {
-      const to = parentId ?? areaId ?? '';
-      queryClient.setQueriesData<CloudListing>(
-        {
-          // Only a folder's (or an area's, or one's own top's) list – „Aktuell“ keeps its rows.
-          predicate: ({ queryKey }) =>
-            queryKey[0] === 'cloud' &&
-            queryKey[1] === workspaceId &&
-            queryKey[2] === 'nodes' &&
-            (queryKey[3] === 'folder'
-              ? queryKey[4] !== to
-              : // One place's notes – „Alle“ (`''`) keeps them.
-                queryKey[3] === 'notes' && queryKey[4] !== '' && queryKey[4] !== (areaId ?? 'own')),
+interface NodesMoved extends Target {
+  ids: string[];
+  /** As they were: shown where they go, too. */
+  nodes?: CloudNode[];
+}
+
+/** Whether a list is of one place, and of this one. */
+function listsPlace(key: readonly unknown[], { parentId, areaId }: Target, node: CloudNode) {
+  if (key[3] === 'folder')
+    return {
+      place: true,
+      here:
+        key[4] === (parentId ?? areaId ?? '') &&
+        key[5] === (node.app ?? undefined) &&
+        // By an area a note goes into its „Notizen“.
+        (!!parentId || !isNote(node)),
+    };
+  // „Alle“ (`''`) has each, wherever it lies.
+  if (key[3] === 'notes' && key[4] !== '')
+    return { place: true, here: !parentId && isNote(node) && key[4] === (areaId ?? 'own') };
+  return { place: false, here: false };
+}
+const isNote = ({ app, location }: CloudNode) =>
+  app === 'pages' && inCloudNotes(location?.folders ?? []);
+
+/** Moved: they leave the list of the folder they were in at once and stand in the new one. */
+const cloudMove = unsentChange<InWorkspace, NodesMoved, CloudBatchResult>({
+  name: 'cloud-move',
+  over: ['cloud'],
+  scope: cloudLine,
+  send: ({ input: { ids, parentId, areaId } }) =>
+    api.post<CloudBatchResult>('/cloud/nodes/move', { ids, parentId, areaId }),
+  show: (queryClient, { args: { workspaceId }, input: { ids, parentId, areaId, nodes = [] } }) => {
+    const folder = parentId ? heldNode(queryClient, workspaceId, parentId) : undefined;
+    const home = queryClient.getQueryData<CloudHome>(cloudKeys.home(workspaceId));
+    const space = folder ? folder.areaId : (areaId ?? null);
+    const area = home?.areas.find((each) => each.id === space);
+    const lies = (node: CloudNode): CloudNode => ({
+      ...node,
+      areaId: space,
+      // A note's folder there is known to the server alone.
+      parentId: parentId ?? (isNote(node) ? node.parentId : null),
+      ...(node.location && {
+        location: {
+          areaId: space,
+          areaName: area?.name ?? null,
+          areaColor: area?.color ?? null,
+          folders: folder
+            ? [...(folder.location?.folders ?? []), { id: folder.id, name: folder.name }]
+            : isNote(node)
+              ? node.location.folders
+              : [],
         },
-        (list) =>
-          list ? { ...list, nodes: list.nodes.filter((node) => !ids.includes(node.id)) } : list,
+      }),
+    });
+    patchNodes(queryClient, workspaceId, ids, lies);
+    const moved = nodes.map(lies);
+    for (const [key, list] of queryClient.getQueriesData<CloudListing>({
+      queryKey: cloudKeys.lists(workspaceId),
+    })) {
+      if (!list) continue;
+      const kept = list.nodes.filter((node) => {
+        if (!ids.includes(node.id)) return true;
+        const { place, here } = listsPlace(key, { parentId, areaId }, node);
+        return !place || here;
+      });
+      const added = moved.filter(
+        (node) =>
+          listsPlace(key, { parentId, areaId }, node).here &&
+          !kept.some((each) => each.id === node.id),
       );
-    },
-    onSettled: refresh,
-  });
+      if (added.length > 0 || kept.length < list.nodes.length)
+        queryClient.setQueryData<CloudListing>(key, { ...list, nodes: [...added, ...kept] });
+    }
+  },
+  placed: (_queryClient, entry, result) => saySkippedLater(entry.id, result),
+  settle: settleCloud,
+});
+
+/** What stayed is said where it was asked for – after a reload nobody is there to: here. */
+function saySkippedLater(id: string, { skipped: [first] }: CloudBatchResult) {
+  if (first && isRestored(id)) showToast(said(first.reason), 'danger');
+}
+
+const placeOnServer = ({ parentId, areaId }: Target) => ({
+  areaId: areaId ?? null,
+  parentId: parentId ?? null,
+  // A note stays one: into the area's „Notizen“, as the server puts it.
+  ...(parentId && { path: undefined }),
+});
+const movedFrom = (queryClient: QueryClient, workspaceId: string, input: NodesMoved) => {
+  const waits = input.ids.filter((id) => changeWaitingPage(id, placeOnServer(input)));
+  if (waits.length > 0) layWaitingPages(queryClient, workspaceId);
+  const ids = input.ids.filter((id) => !waits.includes(id));
+  return {
+    ...input,
+    ids,
+    nodes: ids.flatMap((id) => heldNode(queryClient, workspaceId, id) ?? []),
+  };
+};
+
+export function useMoveCloudNodes(workspaceId: string) {
+  const move = useUnsent(cloudMove, { workspaceId });
   return useWaitingToo(
     move,
     allOfWait,
-    ({ ids, parentId, areaId }) => ({
-      nodes: ids.flatMap(
-        (id) =>
-          changeWaitingPage(id, {
-            areaId: areaId ?? null,
-            parentId: parentId ?? null,
-            // A note stays one: into the area's „Notizen“, as the server puts it.
-            ...(parentId && { path: undefined }),
-          }) ?? [],
-      ),
+    (input) => ({
+      nodes: input.ids.flatMap((id) => changeWaitingPage(id, placeOnServer(input)) ?? []),
       skipped: [],
     }),
     workspaceId,
+    movedFrom,
   );
 }
 
@@ -530,23 +686,46 @@ export function useCopyCloudNodes(workspaceId: string) {
 }
 
 /** Into „Gelöscht“ – the rows leave their lists at once. */
+const cloudTrash = unsentChange<InWorkspace, string[], CloudBatchResult>({
+  name: 'cloud-trash',
+  over: ['cloud'],
+  scope: cloudLine,
+  send: async ({ input: ids }) => {
+    const result = await api.post<CloudBatchResult>('/cloud/nodes/trash', { ids });
+    // Deleted by oneself: what was still to be sent of it is not wanted as a note either.
+    const account = currentAccount();
+    const stayed = new Set(result.skipped.map(({ id }) => id));
+    if (account) for (const id of ids) if (!stayed.has(id)) dropKeptPage(account, id);
+    return result;
+  },
+  show: (queryClient, { args: { workspaceId }, input: ids }) => {
+    queryClient.setQueriesData<CloudListing>(
+      { queryKey: cloudKeys.lists(workspaceId) },
+      (list) =>
+        list && {
+          ...list,
+          // „Papierkorb“ has it once it is there.
+          nodes: list.nodes.filter((node) => node.deleted || !ids.includes(node.id)),
+        },
+    );
+    queryClient.setQueryData<CloudHome>(cloudKeys.home(workspaceId), (home) =>
+      home?.pins.some((pin) => ids.includes(pin.id))
+        ? { ...home, pins: home.pins.filter((pin) => !ids.includes(pin.id)) }
+        : home,
+    );
+  },
+  placed: (_queryClient, entry, result) => saySkippedLater(entry.id, result),
+  settle: settleCloud,
+});
+const trashedFrom = (queryClient: QueryClient, workspaceId: string, ids: string[]) => {
+  const waits = ids.filter(isPageWaiting);
+  waits.forEach(trashWaitingPage);
+  if (waits.length > 0) layWaitingPages(queryClient, workspaceId);
+  return ids.filter((id) => !waits.includes(id));
+};
+
 export function useTrashCloudNodes(workspaceId: string) {
-  const { patch, refresh } = useListPatch(workspaceId);
-  const trash = useMutation({
-    mutationFn: async (ids: string[]) => {
-      const sent = ids.filter((id) => !isPageWaiting(id));
-      const result = await api.post<CloudBatchResult>('/cloud/nodes/trash', { ids: sent });
-      // Deleted by oneself: what was still to be sent of it is not wanted as a note either.
-      const account = currentAccount();
-      if (account) result.nodes.forEach(({ id }) => dropKeptPage(account, id));
-      return result;
-    },
-    onMutate: (ids) => {
-      ids.forEach(trashWaitingPage);
-      patch((node) => (ids.includes(node.id) ? null : node));
-    },
-    onSettled: refresh,
-  });
+  const trash = useUnsent(cloudTrash, { workspaceId });
   return useWaitingToo(
     trash,
     allWait,
@@ -555,6 +734,7 @@ export function useTrashCloudNodes(workspaceId: string) {
       return { nodes: [], skipped: [] };
     },
     workspaceId,
+    trashedFrom,
   );
 }
 

@@ -368,10 +368,25 @@ test.describe('without a connection', () => {
       timeZone: 'Europe/Berlin',
     });
 
+    const trip = await make<{ id: string }>(`${base}/cloud/folders`, { name: 'Reise' });
+    const bills = await make<{ id: string }>(`${base}/cloud/folders`, {
+      name: 'Belege',
+      parentId: trip.id,
+    });
+    for (const file of ['Brief.txt', 'Rechnung.txt', 'Weg damit.txt'])
+      await page.request.post(
+        `${base}/cloud/files?name=${encodeURIComponent(file)}&parentId=${trip.id}`,
+        { headers: { 'content-type': 'application/octet-stream' }, data: Buffer.from(file) },
+      );
+
     // With the service worker there it is all kept: each page once more.
     await page.goto(at);
     await page.evaluate(() => navigator.serviceWorker.ready.then(() => true));
     await see('kalender?ansicht=agenda', 'Zahnarzt');
+    await page.goto(`${at}/ordner/${bills.id}`);
+    await expect(page.getByRole('heading', { level: 1 })).toHaveText('Belege');
+    await page.waitForTimeout(1500);
+    await see(`ordner/${trip.id}`, 'Rechnung');
     // The other pages' code is fetched when idle.
     await page.waitForTimeout(6000);
     await go(true);
@@ -406,6 +421,30 @@ test.describe('without a connection', () => {
     await expect(page.getByText('Fällt aus')).toHaveCount(0);
     await shot(page, 'offline-calendar');
 
+    // ── Files: one named, then moved, one moved, one deleted ──
+    await page.goto(`${at}/ordner/${trip.id}`);
+    const row = (words: string) => page.getByRole('row', { name: words, exact: true });
+    await row('Brief').click({ button: 'right' });
+    await page.getByRole('menuitem', { name: 'Umbenennen' }).click();
+    await page.keyboard.press('ControlOrMeta+a');
+    await page.keyboard.type('Brief an Oma.txt');
+    await page.keyboard.press('Enter');
+    await expect(row('Brief an Oma')).toBeVisible();
+    for (const words of ['Brief an Oma', 'Rechnung']) {
+      await row(words).dragTo(row('Belege'));
+      await expect(row(words)).toHaveCount(0);
+    }
+    await row('Weg damit').click();
+    await page.keyboard.press('Backspace');
+    await expect(row('Weg damit')).toHaveCount(0);
+    await page.goto(`${at}/ordner/${trip.id}`);
+    await expect(row('Belege')).toBeVisible();
+    await expect(page.getByRole('row', { name: /Brief|Rechnung|Weg damit/ })).toHaveCount(0);
+    await row('Belege').dblclick();
+    await expect(row('Brief an Oma')).toBeVisible();
+    await expect(row('Rechnung')).toBeVisible();
+    await shot(page, 'offline-files');
+
     // ── Back ──
     await go(false);
     await expect
@@ -427,6 +466,14 @@ test.describe('without a connection', () => {
         `${day(1)} Runde`,
         `${day(2)} Runde`,
       ]);
+    const lying = async (folder: string) =>
+      (
+        await get<{ nodes: { name: string }[] }>(
+          `${base}/cloud/nodes?scope=folder&folder=${folder}`,
+        )
+      ).nodes.map((one) => one.name);
+    await expect.poll(() => lying(bills.id)).toEqual(['Brief an Oma.txt', 'Rechnung.txt']);
+    await expect.poll(() => lying(trip.id)).toEqual(['Belege']);
     expect([...lost].sort()).toEqual([...LOST].sort());
     await expect
       .poll(() =>
@@ -443,6 +490,9 @@ const LOST = new Set([
   'POST calendar-events',
   'PATCH calendar-events/*',
   'DELETE calendar-events/*',
+  'PATCH cloud/nodes/*',
+  'POST cloud/nodes/move',
+  'POST cloud/nodes/trash',
 ]);
 
 /**

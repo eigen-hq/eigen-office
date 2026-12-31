@@ -160,7 +160,6 @@ export function PageScreen({
     setSync(state);
     if (beside && state === 'saved') readListSoon();
   };
-  const [named, setNamed] = useState<string | null>(null);
   // The page's text, for the row's search; the row's place for the tools.
   const [body, setBody] = useState<HTMLElement | null>(null);
   const [tools, setTools] = useState<HTMLElement | null>(null);
@@ -170,7 +169,7 @@ export function PageScreen({
   const wrote = useRef(false);
 
   const document = opened.data?.document;
-  const name = named ?? (document ? pageTitle(document.fileName) : '');
+  const name = document ? pageTitle(document.fileName) : '';
   // No file yet: only who may write there is shown it to type in (`PlaceHome`).
   const canEdit = pageId === null || (document?.permissions.canEdit ?? false);
   const status = opened.error instanceof ApiError ? opened.error.status : 0;
@@ -178,22 +177,12 @@ export function PageScreen({
   /** `fromText`: by its first heading or line, not by hand – refused, nothing is said. */
   const commitName = (next: string, fromText = false) => {
     const clean = next.trim();
-    if (!document || !clean || clean === pageTitle(document.fileName)) {
-      setNamed(null);
-      return;
-    }
+    if (!document || !clean || clean === pageTitle(document.fileName)) return;
     const ending = document.fileName.slice(pageTitle(document.fileName).length) || '.md';
-    setNamed(clean);
+    // The page knows its name at once (`useRenameCloudNode`).
     rename.mutate(
       { id: document.id, name: `${clean}${ending}`, fromText },
-      {
-        // The page knows its name now: renamed in the list beside it, it shows that one.
-        onSuccess: () => setNamed(null),
-        onError: (error) => {
-          setNamed(null);
-          if (!fromText) host.notify(error.message, 'danger');
-        },
-      },
+      { onError: (error) => !fromText && host.notify(error.message, 'danger') },
     );
   };
   const documentId = document?.id;
@@ -229,7 +218,7 @@ export function PageScreen({
   // The tab gone before that (reloaded, closed): the name goes with it.
   const leaving = useEffectEvent(() => {
     const line = nameNow()?.trim();
-    if (document && line) nameLeftPage(document.id, `${line}.md`);
+    if (document && line) nameLeftPage(workspace.id, document.id, `${line}.md`);
   });
   useEffect(() => {
     const leave = () => leaving();
