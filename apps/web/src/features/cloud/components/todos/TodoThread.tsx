@@ -113,7 +113,6 @@ export function TodoThread({
   const add = useAddTodoComment(ui.workspace.id, todo.id);
   const remove = useDeleteTodoComment(ui.workspace.id, todo.id);
   const [deleting, setDeleting] = useState<string | null>(null);
-  const fail = (error: Error) => ui.notify(error.message, 'danger');
   const body = useRef<HTMLDivElement>(null);
   // Opened, and with each one that comes: at its end.
   useLayoutEffect(() => {
@@ -205,7 +204,7 @@ export function TodoThread({
           typeInto={false}
           onEscape={onClose}
           onSend={(body) => {
-            add.mutate({ id: crypto.randomUUID(), body }, { onError: fail });
+            add.mutate({ id: crypto.randomUUID(), body });
           }}
         />
       </div>

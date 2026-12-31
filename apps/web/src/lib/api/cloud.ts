@@ -28,7 +28,6 @@ import {
 } from '@slider/shared';
 import {
   keepPreviousData,
-  onlineManager,
   useMutation,
   useQuery,
   useQueryClient,
@@ -453,7 +452,7 @@ export function useRenameCloudNode(workspaceId: string) {
 /** A page's name by its first line as the tab goes: sent on without it, nobody hears the answer. */
 export function nameLeftPage(workspaceId: string, id: string, name: string): void {
   if (changeWaitingPage(id, { title: name.replace(/\.md$/i, ''), namedByHand: false })) return;
-  if (!onlineManager.isOnline())
+  if (!navigator.onLine)
     return leaveUnsent<InWorkspace, NodeNamed>(
       cloudRename,
       { workspaceId },

@@ -22,19 +22,14 @@ import {
   type TodoProject,
 } from '@slider/shared';
 import { useCallback } from 'react';
-import {
-  onlineManager,
-  useMutation,
-  useQuery,
-  useQueryClient,
-  type QueryClient,
-} from '@tanstack/react-query';
+import { useMutation, useQuery, useQueryClient, type QueryClient } from '@tanstack/react-query';
 import { ApiError, api } from '../api-client';
 import { cloudKeys } from './cloud';
 import { cloudAgentKeys } from './cloud-agents';
 import { queryKeys } from './keys';
 import {
   goneIsDone,
+  heldList,
   unsentChange,
   unsentKind,
   useUnsent,
@@ -548,26 +543,23 @@ const todoComment = unsentChange<CommentArgs, { id: string; body: string }, Todo
   idOf: ({ id }) => id,
   send: ({ args: { todoId }, input }) =>
     api.post<TodoActivity[]>(`/todos/${todoId}/comments`, input),
-  show: (queryClient, { at, args: { workspaceId, todoId }, input: { id, body } }) =>
-    queryClient.setQueryData<TodoActivity[]>(
-      activityKeys.one(workspaceId, todoId),
-      // Never read yet and nobody there to ask: begun with it.
-      (thread = onlineManager.isOnline() ? undefined : []) =>
-        !thread || thread.some((one) => one.id === id)
-          ? thread
-          : [
-              ...thread,
-              {
-                kind: 'comment',
-                id,
-                author: queryClient.getQueryData<MeResponse>(queryKeys.me)?.viewer.author ?? null,
-                agent: null,
-                body,
-                mine: true,
-                createdAt: new Date(at).toISOString(),
-              },
-            ],
-    ),
+  show: (queryClient, { at, args: { workspaceId, todoId }, input: { id, body } }) => {
+    const key = activityKeys.one(workspaceId, todoId);
+    const thread = heldList<TodoActivity>(queryClient, key);
+    if (!thread || thread.some((one) => one.id === id)) return;
+    queryClient.setQueryData<TodoActivity[]>(key, [
+      ...thread,
+      {
+        kind: 'comment',
+        id,
+        author: queryClient.getQueryData<MeResponse>(queryKeys.me)?.viewer.author ?? null,
+        agent: null,
+        body,
+        mine: true,
+        createdAt: new Date(at).toISOString(),
+      },
+    ]);
+  },
   placed: (queryClient, { args: { workspaceId, todoId } }, thread) => {
     queryClient.setQueryData(activityKeys.one(workspaceId, todoId), thread);
     void queryClient.invalidateQueries({ queryKey: cloudAgentKeys.list(workspaceId) });
@@ -578,27 +570,27 @@ const todoComment = unsentChange<CommentArgs, { id: string; body: string }, Todo
 export const useAddTodoComment = (workspaceId: string, todoId: string) =>
   useUnsent(todoComment, { workspaceId, todoId });
 
-const withoutComment = (queryClient: QueryClient, args: CommentArgs, id: string) =>
-  queryClient.setQueryData<TodoActivity[]>(
-    activityKeys.one(args.workspaceId, args.todoId),
-    (thread) => thread?.filter((one) => one.id !== id),
-  );
 const todoCommentDelete = unsentChange<CommentArgs, { id: string }>({
   name: 'todo-comment-delete',
   over: ['todo-activity'],
   scope: todoLine,
   send: ({ input: { id } }) => goneIsDone(api.delete(`/todo-comments/${id}`)),
-  show: (queryClient, { args, input: { id } }) => withoutComment(queryClient, args, id),
+  show: (queryClient, { args: { workspaceId, todoId }, input: { id } }) =>
+    queryClient.setQueryData<TodoActivity[]>(activityKeys.one(workspaceId, todoId), (thread) =>
+      thread?.filter((one) => one.id !== id),
+    ),
   settle: settleComments,
 });
 
-/** One's own comment deleted: gone at once – one still waiting here never goes. */
+/**
+ * One's own comment deleted: gone at once. One still waiting here does not go any more – asked of
+ * the server all the same: it may have it, only its answer lost.
+ */
 export function useDeleteTodoComment(workspaceId: string, todoId: string) {
-  const queryClient = useQueryClient();
   const { mutate } = useUnsent(todoCommentDelete, { workspaceId, todoId });
   return (id: string) => {
-    if (withdrawUnsent(id)) withoutComment(queryClient, { workspaceId, todoId }, id);
-    else mutate({ id });
+    withdrawUnsent(id);
+    mutate({ id });
   };
 }
 

@@ -25,7 +25,6 @@ import { useCallback, useSyncExternalStore } from 'react';
 import {
   keepPreviousData,
   notifyManager,
-  onlineManager,
   useMutation,
   useMutationState,
   useQuery,
@@ -716,7 +715,7 @@ export function useReadMailThread(workspaceId: string) {
             (input as OneMail).threadId === threadId,
         );
         if (
-          !onlineManager.isOnline() &&
+          !navigator.onLine &&
           last?.kind === mailRead.name &&
           (last.input as OneMail).messageId === messageId
         )
