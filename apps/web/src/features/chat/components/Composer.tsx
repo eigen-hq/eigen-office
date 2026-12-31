@@ -1,6 +1,8 @@
 import { FIELD_BARE } from '@/lib/field-ground';
 import {
   Fragment,
+  lazy,
+  Suspense,
   useEffect,
   useEffectEvent,
   useLayoutEffect,
@@ -57,7 +59,6 @@ import { Autocomplete } from 'react-aria-components';
 import { ListBox, ListBoxItem, ListBoxSeparator } from '@/components/ui/list-box';
 import { AutocompleteEditor } from '@/components/ui/autocomplete-editor';
 import { RichField } from './LazyRichField';
-import { EmojiPopover } from './reactions/EmojiPopover';
 import { MailTimeLine } from './mail/MailTimeLine';
 import { rowSizes } from '@/lib/page-row';
 import { NARROW_QUERY } from '@/lib/narrow-query';
@@ -75,7 +76,7 @@ import {
   InputGroupText,
   InputGroupTextarea,
 } from '@/components/ui/input-group';
-import { Popover, PopoverTrigger } from '@/components/ui/popover';
+import { Popover } from '@/components/ui/popover';
 import { ActionContextMenu, ActionMenu, type MenuAction } from '@/components/action-menu';
 import { UserAvatar } from '@/components/user-avatar';
 import { Avatar, AvatarFallback } from '@/components/ui/avatar';
@@ -95,6 +96,9 @@ import {
 } from '@phosphor-icons/react';
 import { SQUARE_AVATAR } from '@/lib/avatar-shape';
 import { t } from '@/lib/i18n';
+
+const EmojiRows = lazy(() => import('./reactions/EmojiRows'));
+
 const SUGGESTIONS = 8;
 /** On „Senden“ while the message waits for a file still going up. */
 const WAITS = t('Geht los, sobald der Anhang da ist');
@@ -282,6 +286,9 @@ export function Composer({
   const [barRow, setBarRow] = useState<HTMLElement | null>(null);
   // Where it stands else: the start of the tools' row (`RichField` `pickedTarget`).
   const [pickedRow, setPickedRow] = useState<HTMLElement | null>(null);
+  // The emoji over the tools' row, which has their search then (the user, 2026-12-31).
+  const [emojis, setEmojis] = useState(false);
+  const [emojiTools, setEmojiTools] = useState<HTMLElement | null>(null);
   // A voice message: the mic records right in the field (`VoiceMemoBar`, as a comment's reply) –
   // the memo is the message. Sent, it goes up as a file, and the message goes once it is there.
   const [voice, setVoice] = useState(false);
@@ -328,6 +335,7 @@ export function Composer({
     setHtml(htmlIn(conversationId));
     setSaved(draftIn(conversationId));
     setMention(null);
+    setEmojis(false);
     closeVoice();
   }
   // Written on another device or tab, or by an agent (the list came down): in the field – unless
@@ -368,6 +376,12 @@ export function Composer({
   const formRef = useRef<HTMLFormElement>(null);
   const atField = useToolsOnFocus(formRef);
   const toolsFade = useFade();
+  // They go with the tools – not as one only scrolls: the page would jump under the finger.
+  if (emojis && (!atField.focused || voice || filming)) setEmojis(false);
+  const closeEmojis = () => {
+    setEmojis(false);
+    focusField();
+  };
   // A page's field (a mail's reply): as high as whole rows of the page's grid, whatever font and
   // size its words are in – the field takes the rest to the next row (the user, 2026-12-21: „das
   // feld soll von der größe immer an zeilen ausgerichtet sein“). Measured without that first:
@@ -705,6 +719,11 @@ export function Composer({
   /** The field's own keys: Esc, ↑ to change one's last, Enter to send (the @ list's: its own). */
   const fieldKeys = (event: KeyboardEvent<HTMLElement>) => {
     if (event.nativeEvent.isComposing) return;
+    if (event.key === 'Escape' && emojis) {
+      event.preventDefault();
+      setEmojis(false);
+      return;
+    }
     if (event.key === 'Escape' && onEscape) {
       event.preventDefault();
       onEscape();
@@ -788,81 +807,107 @@ export function Composer({
     <>
       {/* A phone's keyboard has its own. */}
       {!voice && !filming && (
-        <PopoverTrigger>
-          <Button
-            aria-label={t('Emoji')}
-            title={t('Emoji')}
-            size="icon-sm"
-            variant="ghost"
-            className="pointer-coarse:hidden"
-          >
-            <SmileyIcon />
-          </Button>
-          <EmojiPopover
-            label={t('Emoji')}
-            own={ownEmoji}
-            placement="top end"
-            // An own one is words here: a space ends it.
-            onPick={(emoji) => afterMenu(() => putEmoji(ownEmojiName(emoji) ? `${emoji} ` : emoji))}
-          />
-        </PopoverTrigger>
+        <Button
+          aria-label={t('Emoji')}
+          title={t('Emoji')}
+          aria-pressed={emojis}
+          size="icon-sm"
+          variant={emojis ? 'secondary' : 'ghost'}
+          className="pointer-coarse:hidden"
+          onPress={() => (emojis ? closeEmojis() : setEmojis(true))}
+        >
+          <SmileyIcon />
+        </Button>
       )}
     </>
   );
   // A memo leaves none of them: no empty frame over it.
-  const toolsShown = (atField.shown || recording) && !voice;
+  const toolsShown = (atField.shown || recording || emojis) && !voice;
   const toolbar = !headTools && (
     <div
       className={cn(
-        // A row high whichever stands in it: the tools make way for the format bar, whose buttons are
-        // lower, and the messages over it stay where they are.
-        'col-start-2 flex h-(--row-height) min-w-0 shrink-0 gap-1',
+        'col-start-2 flex min-w-0 shrink-0',
+        // Their own ground: no message rolling on under them runs through the emoji and their search.
+        emojis && 'bg-background',
         // On a phone, without the emoji, there may be none.
         !hasTools && !pictures && 'pointer-coarse:hidden',
         // Over a conversation's field, their room kept from the start: the messages stay where they
         // are as the tools come and go (the user, 2026-12-24). Elsewhere under the field, there
         // only while one is in it, so neither the field moves away under the finger nor words are
         // covered.
+        // The emoji fold open away from the field: the tools stay where they are.
         variant === 'float'
-          ? 'order-first'
-          : !(atField.focused || recording || pictures) && 'hidden',
+          ? 'order-first flex-col'
+          : cn('flex-col-reverse gap-1', !(atField.focused || recording || pictures) && 'hidden'),
       )}
     >
-      {/* What goes along, there without the focus too; many scroll and leave the tools their room (5rem). */}
-      {pictures && (
-        <AttachmentPictures
-          files={attach}
-          className="max-w-[calc(100%-5rem)] shrink-0 overflow-x-auto"
-        />
-      )}
-      <div
-        inert={!toolsShown}
-        style={toolsFade.style}
-        className={cn(
-          'group/tools flex min-w-0 flex-1 gap-1 starting:opacity-0',
-          toolsFade.className,
-          !toolsShown && 'opacity-0',
-        )}
-      >
-        {/* No bar around them: plain ghost buttons on the page's ground (the user, 2026-12-24). The
-            emoji at the row's start, before the format bar (the user, 2026-12-28). */}
-        <Toolbar
-          bare
-          aria-label={t('Werkzeuge')}
-          // Too narrow for both: they make way for the format bar while words are picked.
-          className={cn(!roomy && 'group-has-data-[slot=format-bar]/tools:hidden')}
-          // A press between the tools leaves the caret in the words.
+      {/* Three rows of the page's grid, the messages going up with them (the user, 2026-12-31). */}
+      <Fold open={emojis}>
+        <div
+          role="group"
+          aria-label={t('Emoji')}
+          className={variant === 'float' ? 'h-27' : 'h-26'}
+          // A press between them leaves the caret where it is.
           onMouseDown={(event) => event.preventDefault()}
         >
-          {besideFormat}
-        </Toolbar>
-        {/* The format bar; narrower than it, it scrolls – a link's address does
+          <Suspense>
+            <EmojiRows
+              own={ownEmoji}
+              tools={emojiTools}
+              onPick={(emoji) => {
+                setEmojis(false);
+                // An own one is words here: a space ends it.
+                putEmoji(ownEmojiName(emoji) ? `${emoji} ` : emoji);
+              }}
+              onClose={closeEmojis}
+            />
+          </Suspense>
+        </div>
+      </Fold>
+      {/* A row high whichever stands in it: the tools make way for the format bar, whose buttons are
+          lower, and the messages over it stay where they are. */}
+      <div className="flex h-(--row-height) min-w-0 shrink-0 gap-1">
+        {/* What goes along, there without the focus too; many scroll and leave the tools their room (5rem). */}
+        {pictures && (
+          <AttachmentPictures
+            files={attach}
+            className="max-w-[calc(100%-5rem)] shrink-0 overflow-x-auto"
+          />
+        )}
+        <div
+          inert={!toolsShown}
+          style={toolsFade.style}
+          className={cn(
+            'group/tools flex min-w-0 flex-1 gap-1 starting:opacity-0',
+            toolsFade.className,
+            !toolsShown && 'opacity-0',
+          )}
+        >
+          {/* No bar around them: plain ghost buttons on the page's ground (the user, 2026-12-24). The
+            emoji at the row's start, before the format bar (the user, 2026-12-28). */}
+          <Toolbar
+            bare
+            aria-label={t('Werkzeuge')}
+            // Too narrow for both: they make way for the format bar while words are picked.
+            className={cn(!roomy && 'group-has-data-[slot=format-bar]/tools:hidden')}
+            // A press between the tools leaves the caret in the words.
+            onMouseDown={(event) => event.preventDefault()}
+          >
+            {besideFormat}
+          </Toolbar>
+          {/* The format bar; narrower than it, it scrolls – a link's address does
           not, its focus ring would be cut. It takes the room, so the tools end where the field
           does (the user, 2026-12-26). */}
-        <div
-          ref={setPickedRow}
-          className="flex min-w-0 flex-1 items-center has-[[role=toolbar]]:overflow-x-auto"
-        />
+          <div
+            ref={setPickedRow}
+            className={cn(
+              'flex min-w-0 flex-1 items-center has-[[role=toolbar]]:overflow-x-auto',
+              emojis && 'hidden',
+            )}
+          />
+          {/* The emoji open: their search in the format bar's place. */}
+          {emojis && <div ref={setEmojiTools} className="flex min-w-0 flex-1 items-center gap-1" />}
+        </div>
       </div>
     </div>
   );

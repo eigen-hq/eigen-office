@@ -2288,7 +2288,11 @@ list is asked anew each time „Zuletzt“ opens.
   and the tools (the emoji before the format bar; on a phone only pictures and the format bar – video is the bar's camera, the user, 2026-12-28) float over it, outside it, on a menu's ground (the user,
   2026-12-24): faded in while one is in the field, gone as a finger or a wheel scrolls what it stands in, back as the
   field is tapped or typed in (`useToolsOnFocus`). In a conversation their room is always kept, so nothing moves as
-  they come; at a page's top (`top`) and in a column (`inline`) they stand under the field, with room only then. Pictures and videos on the message stand at that row's start,
+  they come; at a page's top (`top`) and in a column (`inline`) they stand under the field, with room only then. The emoji open in
+  place, no popover (the user, 2026-12-31): three rows of the page's grid over the tools (`EmojiRows` in a `Fold`; under them where
+  those stand under the field), the chat going up with them, their search in the format bar's place – one picker in two
+  places (`createPortal`), its search out of the message's form (`form=""`: ↵ with nothing found sent the message); a reaction's
+  stays a popover (`EmojiPopover`). Pictures and videos on the message stand at that row's start,
   a row high, there without the focus too; a press shows one large (`AttachmentPictures`; the user, 2026-12-28), other files
   are chips in the field. `leading` (whom it goes to) stays in the field.
   `MessageList foot` has no ground of its own: what stands in it brings one (`bg-background`); a message's menu (`MessageBox` in `MessageList.tsx`:
@@ -2320,7 +2324,7 @@ list is asked anew each time „Zuletzt“ opens.
   `chat_reactions.kind`, a PNG of 128px drawn by us (a GIF stands still); drawn by
   `components/own-emoji.tsx` from the store `lib/workspace-emoji.ts`, unknown names stay words –
   as in previews, news, mails, the field and what the AI reads. Deleted, its reactions go. The picker
-  has them as an own category (`EmojiPanel`, `resolveEmojiData`), a mail's field not. Not there yet:
+  has them as an own category, over the field simply first (`useEmojiData`, `resolveEmojiData`), a mail's field not. Not there yet:
   polls, GIFs (need an outside API – the user: later).
 - „Bibliothek“ (`LibraryPage`, `?liste=`) holds what is used again, not every file (the user, 2026-12-25).
   „Folien“: Cloud's slide templates alone across all folders (scope `slideTemplates` of `listNodes`, by extension:

@@ -69,6 +69,34 @@ test('Messages: a message is formatted, answered with its quote, found from the 
   expect(plus!.x + plus!.width).toBeLessThan(fieldBox!.x);
   expect([plus!.y, plus!.height]).toEqual([fieldBox!.y, fieldBox!.height]);
   const count = await page.locator('[data-message]').count();
+  // The emoji: three rows over the tools, the chat going up with them; their search stands in the
+  // tools' row. ↵ there sends nothing, picked they are gone and the chat is back in its place.
+  const smiley = fieldTools.getByRole('button', { name: 'Emoji' });
+  const emojiRows = page.getByRole('group', { name: 'Emoji' });
+  const emojiSearch = page.getByRole('searchbox', { name: 'Emoji suchen' });
+  await smiley.click();
+  await expect(emojiSearch).toBeFocused();
+  await expect(formats).toBeHidden();
+  await expect
+    .poll(async () => (await answer.boundingBox())!.y)
+    .toBeCloseTo(withTools[0]!.y - 3 * 36, 0);
+  expect(await field.boundingBox()).toEqual(withTools[1]);
+  await emojiSearch.press('Enter');
+  await emojiSearch.fill('qqqq');
+  await expect(emojiRows).toContainText('Nichts gefunden.');
+  await emojiSearch.press('Enter');
+  await expect(emojiSearch).toBeFocused();
+  await emojiSearch.fill('geburtstagskuchen');
+  await emojiRows.getByRole('gridcell').first().click();
+  await expect(emojiSearch).toHaveCount(0);
+  await expect(field).toHaveText('🎂');
+  await expect(field).toBeFocused();
+  await smiley.click();
+  await emojiSearch.press('Escape');
+  await expect(field).toBeFocused();
+  await expect.poll(where).toEqual(withTools);
+  await empty();
+  expect(await page.locator('[data-message]').count()).toBe(count);
   await field.fill('Plan');
   await field.press('ControlOrMeta+a');
   await formats.getByRole('button', { name: 'Link', exact: true }).click();
