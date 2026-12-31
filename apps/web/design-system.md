@@ -161,7 +161,7 @@ them (`PanelSection`, rows `PanelRow`, words `PanelNote`), last `PanelFoot` with
 right. All on the row grid. No cards, no line under the head, no box round a value, no „…“ menu for „Löschen“ alone.
 A to-do's pickers in it: `PickerLook` `value`. Many facts at once (a to-do's; the user, 2026-12-31) stand close:
 `PanelMarks`, two `PanelMarked` to a row, each led by its mark in place of its name (`PanelMark`, level with the rows'
-marks below), what belongs together in one (start – due); empty ones say what is missing („Kein Projekt“).
+marks below), what belongs together side by side (start → due); empty ones say what is missing („Kein Projekt“).
 
 **The picked tab's mark glides** (the user, 2026-12-19): `tabs` looks as shadcn ships it, only its ground
 (default) and underline (line) are React Aria's `SelectionIndicator`. Re-adding `tabs` with

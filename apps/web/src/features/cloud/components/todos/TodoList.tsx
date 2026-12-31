@@ -82,6 +82,7 @@ import { areaPeople, placeIdOf } from '../../lib/areas';
 import { AvatarStack, UserAvatar } from '@/components/user-avatar';
 import { Separator } from '@/components/ui/separator';
 import {
+  ArrowRightIcon,
   CalendarBlankIcon,
   CaretRightIcon,
   FlagIcon,
@@ -838,6 +839,7 @@ export function DuePicker({
   return (
     <Picker
       calendar
+      fluid
       label={
         todo.dueOn
           ? t('Fällig am {{dueLabel}}', { dueLabel: dueLabel(todo.dueOn) })
@@ -847,7 +849,14 @@ export function DuePicker({
       className={
         overdue ? 'text-destructive' : todo.dueOn ? 'text-foreground' : 'text-muted-foreground'
       }
-      trigger={todo.dueOn ? dayWords(todo.dueOn) : t('Nicht fällig')}
+      trigger={
+        <>
+          <PanelMark>
+            <ArrowRightIcon />
+          </PanelMark>
+          <span className="truncate">{todo.dueOn ? dayWords(todo.dueOn) : t('Nicht fällig')}</span>
+        </>
+      }
     >
       {(close) => (
         <DueCalendar
@@ -873,6 +882,7 @@ export function StartPicker({
   return (
     <Picker
       calendar
+      fluid
       label={
         todo.startOn
           ? t('Beginn am {{dueLabel}}', { dueLabel: dueLabel(todo.startOn) })
@@ -885,7 +895,9 @@ export function StartPicker({
           <PanelMark>
             <CalendarBlankIcon />
           </PanelMark>
-          {todo.startOn ? dayWords(todo.startOn) : t('Kein Beginn')}
+          <span className="truncate">
+            {todo.startOn ? dayWords(todo.startOn) : t('Kein Beginn')}
+          </span>
         </>
       }
     >

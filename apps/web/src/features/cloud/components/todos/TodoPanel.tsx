@@ -459,11 +459,11 @@ function Facts({ todo, onChange }: { todo: Todo; onChange: (change: TodoChange) 
             <WhoPicker todo={todo} onChange={onChange} part="agent" />
           </PanelMarked>
         )}
-        <PanelMarked label={t('Beginn und Fälligkeit')} wide>
+        {/* From – to, over the whole row: each in its column. */}
+        <PanelMarked label={t('Beginn')}>
           <StartPicker todo={todo} onChange={onChange} />
-          <span aria-hidden className="-ml-1 text-muted-foreground">
-            –
-          </span>
+        </PanelMarked>
+        <PanelMarked label={t('Fällig')}>
           <DuePicker todo={todo} onChange={onChange} />
         </PanelMarked>
         <PanelMarked label={t('Ort')}>
