@@ -23,6 +23,7 @@ export function useRenameField(save: () => void, onDone: () => void) {
   };
   return {
     ref,
+    'data-naming': true,
     onBlur: settle,
     onKeyDown: (event: KeyboardEvent) => {
       // What is typed stays out of the list the name stands in: its search for a row by its first

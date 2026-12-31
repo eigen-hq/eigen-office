@@ -356,6 +356,8 @@ export function Composer({
     }
   }
   useEffect(() => {
+    // Come late, while something is being named elsewhere: what is typed belongs there.
+    if (document.activeElement?.closest('[data-naming]')) return;
     const touch = window.matchMedia('(pointer: coarse)').matches;
     if (focusOnOpen === 'asked' || (focusOnOpen && !touch)) focusField();
     // eslint-disable-next-line react-hooks/exhaustive-deps -- on another conversation only
@@ -979,7 +981,8 @@ export function Composer({
       onChange={(take) => {
         setFilmed(!!take);
         setCutting(!!take);
-        if (take && sendWhenFilmed.current) putVideo(take.blob);
+        // Thrown away, or another conversation opened, before it was ready: it goes nowhere.
+        if (take && filming && sendWhenFilmed.current) putVideo(take.blob);
       }}
       // A new take begins: only its own „Senden“ sends it.
       onRecordingChange={(running) => {

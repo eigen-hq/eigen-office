@@ -4,7 +4,7 @@ import { useMailContacts, useWorkspacePeople } from '@/lib/api';
 import { useChat } from './useChat';
 
 /** Someone in „Kontakte“ by their address: a colleague (`userId`) or one's own contact. */
-export interface KnownPerson extends Pick<MailPerson, 'name' | 'address'> {
+interface KnownPerson extends Pick<MailPerson, 'name' | 'address'> {
   userId?: string;
   contactId?: string;
 }
@@ -53,9 +53,12 @@ export function useAddressBook(book: readonly MailPerson[] | undefined): MailPer
       const person = knownAs(known, one.address);
       return person ? { ...one, name: person.name || one.name, userId: person.userId } : one;
     });
+    // Each address once: a colleague may be one of one's contacts as well, and so may oneself.
     const rest = known.filter(
-      (one) =>
-        one.userId !== me.id && !written.some((each) => sameAddress(each.address, one.address)),
+      (one, at) =>
+        knownAs(known, one.address)?.userId !== me.id &&
+        known.findIndex((each) => sameAddress(each.address, one.address)) === at &&
+        !written.some((each) => sameAddress(each.address, one.address)),
     );
     return [...written, ...rest.map(({ name, address, userId }) => ({ name, address, userId }))];
   }, [book, known, me.id]);

@@ -520,6 +520,9 @@ export function MessageList({
   );
   const readLine = !searching && lastOwn ? readBy?.(lastOwn) : null;
 
+  /** The words last gone to by the search, and whether the list stood at its end before it. */
+  const wentTo = useRef('');
+  const endBefore = useRef(false);
   useLayoutEffect(() => {
     const list = listRef.current;
     if (!list) return;
@@ -535,6 +538,9 @@ export function MessageList({
     }
     if (opened.current !== conversationId && messages.length > 0) {
       opened.current = conversationId;
+      // Not the search's of the one before.
+      wentTo.current = '';
+      endBefore.current = false;
       const line = newRef.current;
       const focused = focusId
         ? list.querySelector<HTMLElement>(`[data-message="${CSS.escape(focusId)}"]`)
@@ -596,8 +602,6 @@ export function MessageList({
   };
   // Typed: to the newest message found, its first word looked for – and there it stays while older ones
   // come in over it. The search gone, a list that stood at its end is there again.
-  const wentTo = useRef('');
-  const endBefore = useRef(false);
   const oldest = messages[0]?.id;
   useLayoutEffect(() => {
     const list = listRef.current;

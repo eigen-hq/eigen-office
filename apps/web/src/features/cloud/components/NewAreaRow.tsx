@@ -144,6 +144,8 @@ export function AreaNameInput({
   return (
     <Input
       ref={ref}
+      // A chat opening late leaves the focus here (`Composer`).
+      data-naming
       value={name}
       onChange={(event) => {
         setName(event.target.value);

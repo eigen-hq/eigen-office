@@ -107,7 +107,8 @@ export function RowLink({ href, children }: { href: string; children: string }) 
 /** Avatars at most, the count („+2“) among them – as a mail's files (`MailFiles`). */
 const AREAS_SHOWN = 3;
 /** Their rings in the row's own ground, not seen as a frame – as the files' (`FILE_RINGS`). */
-const AREA_RING = 'ring-background group-hover:ring-muted group-data-focus-visible:ring-muted';
+const AREA_RINGS =
+  'group-hover:[&_[data-slot=avatar]]:ring-muted group-hover:[&_[data-slot=avatar-group-count]]:ring-muted group-data-focus-visible:[&_[data-slot=avatar]]:ring-muted group-data-focus-visible:[&_[data-slot=avatar-group-count]]:ring-muted';
 
 /** Their areas as a mail's files: the marks, each one's name (and their title there) in a tooltip. */
 function AreasCell({ areas }: { areas: WorkspacePerson['areas'] }) {
@@ -117,25 +118,25 @@ function AreasCell({ areas }: { areas: WorkspacePerson['areas'] }) {
   const shown = areas.length > AREAS_SHOWN ? areas.slice(0, AREAS_SHOWN - 1) : areas;
   const next = areas[shown.length];
   return (
-    <AvatarGroup aria-label={pluralize(areas.length, t('Bereich'), t('Bereiche'))}>
+    <AvatarGroup
+      aria-label={pluralize(areas.length, t('Bereich'), t('Bereiche'))}
+      className={AREA_RINGS}
+    >
       {shown.map((area) => (
         <TooltipTrigger key={area.id}>
-          {/* The ring the group draws round an avatar is its frame's, which holds the name. */}
+          {/* The avatar the group draws its ring round is this frame, which holds the name. */}
           <span
+            data-slot="avatar"
             role="img"
             aria-label={named(area)}
-            className={cn('relative flex rounded-[25%] ring-2', AREA_RING)}
+            className="relative flex rounded-[25%]"
           >
             <AreaMark area={area} />
           </span>
           <Tooltip>{named(area)}</Tooltip>
         </TooltipTrigger>
       ))}
-      <AvatarMore
-        more={areas.length - shown.length}
-        next={next && named(next)}
-        className={AREA_RING}
-      />
+      <AvatarMore more={areas.length - shown.length} next={next && named(next)} />
     </AvatarGroup>
   );
 }
