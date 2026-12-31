@@ -10,6 +10,7 @@ export const referenceRoute = (workspaceId: string, attachment: Attachment) =>
     ? routes.cloudFolder(workspaceId, attachment.nodeId ?? attachment.id)
     : routes.cloudFile(workspaceId, attachment.nodeId ?? attachment.id);
 
+const otherPlace = () => document.querySelector('[data-slot=drop-zone]') !== null;
 const carriesFiles = (dataTransfer: DataTransfer) => dataTransfer.types.includes('Files');
 
 /**
@@ -18,7 +19,8 @@ const carriesFiles = (dataTransfer: DataTransfer) => dataTransfer.types.includes
  * on it as references (`point`) – the message points to them, nothing is copied. Spread `props`
  * on the box that takes them; `over` while they hover it (`FileDropHint`). `onDropped`: after
  * they are put on (the caret into the field, so Enter sends). The innermost box takes a drop
- * alone – the agent's field beside a mail, not the mail's reply too.
+ * alone – the agent's field beside a mail, not the mail's reply too. While the page shows a place of
+ * its own to drop on (`DropZone`: a new emoji's), only that one takes them.
  */
 export function useFileDrop(files: Attachments | undefined, onDropped?: () => void) {
   const [over, setOver] = useState(false);
@@ -42,6 +44,11 @@ export function useFileDrop(files: Attachments | undefined, onDropped?: () => vo
         if (!takes(event)) return;
         event.preventDefault();
         event.stopPropagation();
+        // Refused, not let through: the browser would open the file in the app's place.
+        if (otherPlace()) {
+          event.dataTransfer.dropEffect = 'none';
+          return;
+        }
         event.dataTransfer.dropEffect = carriesNodes(event.dataTransfer) ? 'link' : 'copy';
         if (!over) setOver(true);
       },
@@ -52,6 +59,7 @@ export function useFileDrop(files: Attachments | undefined, onDropped?: () => vo
         if (!files || !takes(event)) return;
         event.preventDefault();
         event.stopPropagation();
+        if (otherPlace()) return;
         setOver(false);
         if (carriesNodes(event.dataTransfer)) {
           const carried = carriedNodes(event.dataTransfer.getData(NODES_DRAG));

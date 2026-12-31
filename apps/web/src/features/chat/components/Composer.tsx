@@ -40,6 +40,7 @@ import { useTypeInto } from '@/lib/useTypeInto';
 import { isApplePlatform } from '@/lib/platform';
 import { createPortal } from 'react-dom';
 import { cn } from '@/lib/utils';
+import { isTextTarget } from '@/lib/dom';
 import { OnHeadStage, useHasHeadStage } from '@/lib/head-row';
 import { useBarActions } from '@/lib/path-end';
 import { useMediaQuery } from '@/hooks/use-media-query';
@@ -847,8 +848,10 @@ export function Composer({
           role="group"
           aria-label={t('Emoji')}
           className={variant === 'float' ? 'h-27' : 'h-26'}
-          // A press between them leaves the caret where it is.
-          onMouseDown={(event) => event.preventDefault()}
+          // A press between them leaves the caret where it is – not one in a new one's name.
+          onMouseDown={(event) => {
+            if (!isTextTarget(event.target)) event.preventDefault();
+          }}
         >
           <Suspense>
             <EmojiRows

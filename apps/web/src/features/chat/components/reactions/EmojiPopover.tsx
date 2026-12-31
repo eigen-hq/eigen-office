@@ -31,7 +31,6 @@ export function EmojiPopover({
                 leave(close);
                 onPick(emoji);
               }}
-              onLeave={() => leave(close)}
             />
           </Suspense>
         )}

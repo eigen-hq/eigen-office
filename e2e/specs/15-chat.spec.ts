@@ -1,3 +1,4 @@
+import type { Locator } from '@playwright/test';
 import { expect, test } from '../support';
 
 // One long way through the messages: 40 s on a quick CI machine, over 60 s on a slow one – and a
@@ -91,7 +92,41 @@ test('Messages: a message is formatted, answered with its quote, found from the 
   await expect(emojiSearch).toHaveCount(0);
   await expect(field).toHaveText('🎂');
   await expect(field).toBeFocused();
+  // „+“: the three rows are the place to drop a picture for an own one; ↵ in its name sends nothing.
   await smiley.click();
+  const add = page.getByRole('button', { name: 'Eigenes Emoji hinzufügen' });
+  await add.click();
+  await expect(emojiSearch).toHaveCount(0);
+  await expect(emojiRows).toContainText('Bild hierher ziehen');
+  await add.press('Escape');
+  await expect(emojiSearch).toBeFocused();
+  await add.click();
+  // A real drag of a file (React Aria takes none of a made-up `DataTransfer`): the chat's own place for
+  // files does not show meanwhile.
+  const file = test.info().outputPath('Blaues Licht.png');
+  await page.screenshot({ path: file, clip: { x: 0, y: 0, width: 40, height: 40 } });
+  const mouse = await page.context().newCDPSession(page);
+  const drag = async (type: 'dragEnter' | 'dragOver' | 'drop', over: Locator) => {
+    const box = (await over.boundingBox())!;
+    await mouse.send('Input.dispatchDragEvent', {
+      type,
+      x: box.x + box.width / 2,
+      y: box.y + 10,
+      data: { items: [], files: [file], dragOperationsMask: 1 },
+    });
+  };
+  const zone = page.locator('[data-slot=drop-zone]');
+  await drag('dragEnter', answer);
+  await drag('dragOver', answer);
+  await expect(page.getByText('Zum Anhängen loslassen')).toHaveCount(0);
+  await drag('dragOver', zone);
+  await expect(zone).toHaveAttribute('data-drop-target', 'true');
+  await drag('drop', zone);
+  const emojiName = page.getByRole('textbox', { name: 'Name des Emoji' });
+  await expect(emojiName).toHaveValue('blaues-licht');
+  await emojiName.press('Enter');
+  await expect(emojiRows.getByRole('gridcell').first()).toHaveAccessibleName('blaues-licht');
+  await expect(emojiSearch).toBeFocused();
   await emojiSearch.press('Escape');
   await expect(field).toBeFocused();
   await expect.poll(where).toEqual(withTools);
@@ -179,14 +214,12 @@ test('Messages: a message is formatted, answered with its quote, found from the 
   await expect(answer).toBeInViewport();
   await page.keyboard.press('Escape');
   await expect(task).toBeHidden();
-  // The workspace's own emoji: added in „Bibliothek“, then in the picker and in the text.
-  const here = page.url();
+  // The workspace's own emoji: added right in the picker, then picked there.
   await answer.getByText('Ich bringe die').click({ button: 'right' });
   await page.getByRole('menuitem', { name: 'Alle Emoji' }).click();
   await page.getByRole('button', { name: 'Eigenes Emoji hinzufügen' }).click();
-  await expect(page).toHaveURL(/\/bibliothek\?liste=emojis$/);
   const choosing = page.waitForEvent('filechooser');
-  await page.getByRole('button', { name: 'Hochladen' }).first().click();
+  await page.getByRole('button', { name: 'Hochladen' }).click();
   await (
     await choosing
   ).setFiles({
@@ -195,13 +228,7 @@ test('Messages: a message is formatted, answered with its quote, found from the 
     buffer: await page.screenshot({ clip: { x: 0, y: 0, width: 40, height: 40 } }),
   });
   await expect(page.getByRole('textbox', { name: 'Name des Emoji' })).toHaveValue('grünes-licht');
-  await page.getByRole('button', { name: 'Hinzufügen', exact: true }).click();
-  await expect(
-    page.getByRole('grid', { name: 'Emojis' }).getByText(':grünes-licht:'),
-  ).toBeVisible();
-  await page.goto(here);
-  await answer.getByText('Ich bringe die').click({ button: 'right' });
-  await page.getByRole('menuitem', { name: 'Alle Emoji' }).click();
+  await page.getByRole('dialog').getByRole('button', { name: 'Hinzufügen', exact: true }).click();
   await page.getByRole('gridcell', { name: 'grünes-licht' }).click();
   await expect(
     answer.getByRole('button', { name: ':grünes-licht: (1)' }).getByAltText(':grünes-licht:'),
