@@ -13,7 +13,7 @@ import { PanelBody } from '@/components/panel';
 import { Button } from '@/components/ui/button';
 import { UserAvatar } from '@/components/user-avatar';
 import { Composer } from '@/features/chat';
-import { useAddTodoComment, useDeleteTodoComment, useTodoActivity } from '@/lib/api';
+import { isWithdrawn, useAddTodoComment, useDeleteTodoComment, useTodoActivity } from '@/lib/api';
 import { formatDateTime, formatDay, formatRelativeTime } from '@/lib/format';
 import { PAGE_ROW_INSET, rowMarkClass } from '@/lib/page-row';
 import { cn } from '@/lib/utils';
@@ -203,9 +203,10 @@ export function TodoThread({
           focusOnOpen={false}
           typeInto={false}
           onEscape={onClose}
-          onSend={(body) => {
-            add.mutate({ id: crypto.randomUUID(), body });
-          }}
+          // Refused, its words are back in the field – not those deleted before they went.
+          onSend={(body) =>
+            add.mutateAsync({ id: crypto.randomUUID(), body }).then(() => true, isWithdrawn)
+          }
         />
       </div>
       {deleting && (
