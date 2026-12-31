@@ -635,6 +635,15 @@ test.describe('without a connection', () => {
     await page.reload();
     await expect(row('Notiz')).toBeVisible();
     await shot(page, 'offline-made');
+    // What only works with the server says so at once.
+    const workspaceMenu = page.getByRole('button', { name: 'Workspace: ' });
+    const called = await workspaceMenu.getAttribute('aria-label');
+    await workspaceMenu.click();
+    await page.getByRole('textbox', { name: 'Name des Workspace' }).fill('Anders');
+    await page.keyboard.press('Enter');
+    await expect(page.getByText('Keine Verbindung zum Server.').first()).toBeVisible();
+    await shot(page, 'offline-refused');
+    expect(await workspaceMenu.getAttribute('aria-label')).toBe(called);
 
     // The chat beside takes the focus as it opens: the name typed after that.
     await page.goto(`${at}/bereich/${area.id}/chat`);

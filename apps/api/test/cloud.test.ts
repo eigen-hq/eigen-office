@@ -631,6 +631,14 @@ describe('Cloud – the workspace’s files', () => {
       'Bunt.md': 'Rot und wichtig Hallo Welt',
     });
     expect(excerpts['Skizze.diagram']).toBeUndefined();
+
+    // Put there without a connection, under an id of its own: the next version, sent twice one.
+    const plan = await uploaded('Fahrplan.txt', 'alt');
+    const waited = { id: crypto.randomUUID(), orVersion: '1' };
+    for (let sent = 0; sent < 2; sent += 1) {
+      const { created, node } = await uploaded('Fahrplan.txt', 'im Zug', waited);
+      expect([created, node.id, node.versionCount]).toEqual([false, plan.node.id, 2]);
+    }
   });
 
   it('opens an area to its people by their role, keeps one’s own files one’s own, and shares add to that', async () => {

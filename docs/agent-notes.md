@@ -383,9 +383,9 @@ what was not sent):
     (`cloud-*`, `mail-*`, `chat-*`, `agent-*`, `event-*`, `todo-*` …) in `lib/api/*.ts`. A 429 (agents take 10
     messages a minute) waits and tries again, however long.
   - Files put somewhere (uploads, attachments, pictures; `lib/kept-files.ts`): the bytes in IndexedDB, under the
-    entry's id. From 32 MiB they need the server (said at once); no room in the browser: said, nothing kept.
+    entry's id. From 32 MiB (`CLOUD_UPLOAD_IN_PARTS_FROM`) they need the server (said at once); no room in the browser: said, nothing kept.
   - One's own files' top has two keys: „Dateien“ asks by „Mein Bereich“'s id, a change names it by neither folder
-    nor area. Lists are found with `keptUnder`/`listAt` (`cloud.ts`), never by `areaId ?? ''` alone.
+    nor area. Lists of files are found with `keptUnder`/`listAt` (`cloud.ts`), never by `areaId ?? ''` alone.
   - Taken back while it waits: `withdrawUnsent` **and** the deletion sent – the server may have it, only its
     answer lost; `goneIsDone` takes the 404. What is given a new thing at once needs the app's own id in the
     same `scope`.

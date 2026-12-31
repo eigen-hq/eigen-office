@@ -723,9 +723,8 @@ describe('Chat – the workspace’s messages', () => {
       2, 1, 1,
     ]);
     // Written to: the message is there for everyone who sees it, and nothing answers.
-    await ok(
-      send('POST', `/cloud/agents/${offers}/messages`, { text: 'Fasse zusammen', chatId: offers }),
-    );
+    const asked = { id: crypto.randomUUID(), text: 'Fasse zusammen', chatId: offers };
+    await askTwice(() => send('POST', `/cloud/agents/${offers}/messages`, asked), 200);
     await ctx.deps.background?.idle();
     expect(agentNews(vera.user.id)).toBe(2);
     const offersRead = await ok<CloudAgentDetail>(
@@ -2129,10 +2128,10 @@ describe('Chat – the workspace’s messages', () => {
     // Own contacts („Als Kontakt speichern“): one per address, the same address again gives that
     // one; changed, deleted.
     const contactsUrl = `/workspaces/${ctx.workspaceId}/mail/contacts`;
-    const savedContact = await ok<MailContact>(
-      send('POST', contactsUrl, { name: 'Lena Wolf', address: 'Lena@Wolf-Druck.example' }),
-      201,
-    );
+    const lena = {
+      ...{ id: crypto.randomUUID(), name: 'Lena Wolf', address: 'Lena@Wolf-Druck.example' },
+    };
+    const savedContact = await askTwice<MailContact>(() => send('POST', contactsUrl, lena));
     expect(savedContact).toMatchObject({
       address: 'lena@wolf-druck.example',
       company: '',
@@ -3818,11 +3817,13 @@ describe('Chat – the workspace’s messages', () => {
       spam: true,
       spamBy: 'server',
     });
-    const trusted = await ok<MailRuleAdded>(
-      send('POST', `/mail/threads/${bill}/rule`, { kind: 'trust', match: 'address' }),
-      201,
-    );
+    const trust = { id: crypto.randomUUID(), kind: 'trust', match: 'address' };
+    const trusted = await ok<MailRuleAdded>(send('POST', `/mail/threads/${bill}/rule`, trust), 201);
     expect(trusted.moved).toBe(1);
+    // Sent again, its answer lost: that rule, nothing moved again.
+    expect(
+      await ok<MailRuleAdded>(send('POST', `/mail/threads/${bill}/rule`, trust), 201),
+    ).toMatchObject({ rule: { id: trust.id }, moved: 0 });
     // Out of the provider's spam on the server too; the blocked sender's later mail goes with it.
     await ctx.deps.background?.idle();
     expect(movedOnServer.splice(0)).toEqual([
