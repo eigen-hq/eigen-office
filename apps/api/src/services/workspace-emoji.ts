@@ -179,7 +179,15 @@ export async function renameWorkspaceEmoji(
   const role = await requireRole(deps.db, workspaceId, userId);
   const at = and(eq(workspaceEmoji.workspaceId, workspaceId), eq(workspaceEmoji.name, name));
   const [row] = await deps.db.select().from(workspaceEmoji).where(at);
-  if (!row) throw notFound('Dieses Emoji gibt es nicht (mehr).');
+  if (!row) {
+    // Sent again, its answer lost: it is called so already.
+    const [done] = await deps.db
+      .select({ former: workspaceEmoji.former })
+      .from(workspaceEmoji)
+      .where(and(eq(workspaceEmoji.workspaceId, workspaceId), eq(workspaceEmoji.name, next)));
+    if (done?.former.includes(name)) return;
+    throw notFound('Dieses Emoji gibt es nicht (mehr).');
+  }
   if (role !== 'admin' && row.createdBy !== userId)
     throw forbidden('Das benennt um, wer es hinzugefügt hat, oder ein Admin.');
   checkName(next);

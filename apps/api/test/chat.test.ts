@@ -4996,6 +4996,8 @@ describe('Chat – the workspace’s messages', () => {
     expect(await renameEmoji('grün-licht', 'Los!', ben.cookie)).toBe(400);
     expect(await renameEmoji('gibts-nicht', 'los', ben.cookie)).toBe(404);
     expect(await renameEmoji('grün-licht', 'los', ben.cookie)).toBe(204);
+    // Sent again, its answer lost.
+    expect(await renameEmoji('grün-licht', 'los', ben.cookie)).toBe(204);
     expect(await emojiOf(ben.cookie)).toMatchObject([
       { name: 'los', former: ['grün-licht'] },
       { name: 'party', former: [] },
