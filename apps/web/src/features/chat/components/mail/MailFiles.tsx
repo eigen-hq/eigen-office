@@ -1,11 +1,6 @@
 import { API_PREFIX, cloudFileType, type MailThreadSummary } from '@slider/shared';
-import {
-  Avatar,
-  AvatarFallback,
-  AvatarGroup,
-  AvatarGroupCount,
-  AvatarImage,
-} from '@/components/ui/avatar';
+import { AvatarMore } from '@/components/avatar-more';
+import { Avatar, AvatarFallback, AvatarGroup, AvatarImage } from '@/components/ui/avatar';
 import { FILE_KINDS } from '@/features/cloud';
 import { Tooltip, TooltipTrigger } from '@/components/ui/tooltip';
 import { SQUARE_AVATAR } from '@/lib/avatar-shape';
@@ -30,17 +25,6 @@ export function MailFiles({
   if (count === 0) return null;
   const shown = count > max ? files.slice(0, max - 1) : files;
   const more = count - shown.length;
-  // The count's tooltip: the next one by name where the list knows it, then how many besides.
-  const next = files[shown.length];
-  const moreWords =
-    next && more > 1
-      ? t('{{name}} und {{amount}}', {
-          name: next.name,
-          amount: pluralize(more - 1, t('weiterer'), t('weitere')),
-        })
-      : next
-        ? next.name
-        : pluralize(more, t('weiterer Anhang'), t('weitere Anhänge'));
   return (
     // shadcn's avatar group as it ships (the user, 2026-12-19): grey, overlapping, `sm` – square
     // as the senders' (`SQUARE_AVATAR`).
@@ -71,15 +55,11 @@ export function MailFiles({
           </TooltipTrigger>
         );
       })}
-      {more > 0 && (
-        // shadcn writes the count `text-sm` at every size: `text-xs` as its own `sm` avatars.
-        <TooltipTrigger>
-          <AvatarGroupCount role="img" aria-label={moreWords} className="rounded-[25%] text-xs">
-            +{more}
-          </AvatarGroupCount>
-          <Tooltip>{moreWords}</Tooltip>
-        </TooltipTrigger>
-      )}
+      <AvatarMore
+        more={more}
+        next={files[shown.length]?.name}
+        unnamed={pluralize(more, t('weiterer Anhang'), t('weitere Anhänge'))}
+      />
     </AvatarGroup>
   );
 }

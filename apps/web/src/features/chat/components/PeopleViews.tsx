@@ -4,8 +4,10 @@ import { cn } from '@/lib/utils';
 import { pageRowClass, pageRowsClass, rowMarkClass } from '@/lib/page-row';
 import type { useColumnSearch } from '@/hooks/use-column-search';
 import { ColumnLabel, ListHeader, NoColumnHits } from '@/components/list-header';
-import { AvatarGroup, AvatarGroupCount } from '@/components/ui/avatar';
+import { AvatarMore } from '@/components/avatar-more';
+import { AvatarGroup } from '@/components/ui/avatar';
 import { GridList, GridListItem, itemControlProps } from '@/components/ui/grid-list';
+import { Tooltip, TooltipTrigger } from '@/components/ui/tooltip';
 import { UserAvatar } from '@/components/user-avatar';
 import { mailAuthor } from '../lib/mail';
 import {
@@ -22,6 +24,7 @@ import { birthdayText, daysToBirthday, longDay, telHref } from '../lib/person';
 import { PersonFace } from './PersonFace';
 import { Portrait } from './PersonProfile';
 import { Link } from '@/components/ui/link';
+import { pluralize } from '@/lib/format';
 import { t } from '@/lib/i18n';
 
 /** „Kontakte“'s tiles and list (`usePeopleDirectory`). */
@@ -101,38 +104,38 @@ export function RowLink({ href, children }: { href: string; children: string }) 
   );
 }
 
-/** At most so many of a person's areas side by side, then how many more. */
-const AREAS_SHOWN = 4;
+/** Avatars at most, the count („+2“) among them – as a mail's files (`MailFiles`). */
+const AREAS_SHOWN = 3;
+/** Their rings in the row's own ground, not seen as a frame – as the files' (`FILE_RINGS`). */
+const AREA_RING = 'ring-background group-hover:ring-muted group-data-focus-visible:ring-muted';
 
-/** Their areas as shadcn's avatar group: the marks, each saying its name (and their title there). */
+/** Their areas as a mail's files: the marks, each one's name (and their title there) in a tooltip. */
 function AreasCell({ areas }: { areas: WorkspacePerson['areas'] }) {
   if (areas.length === 0) return null;
   const named = (area: WorkspacePerson['areas'][number]) =>
     area.title ? `${area.name} | ${area.title}` : area.name;
-  // A „+1“ would take the place of the one it stands for.
-  const shown = areas.length === AREAS_SHOWN + 1 ? areas : areas.slice(0, AREAS_SHOWN);
-  const more = areas.slice(shown.length);
+  const shown = areas.length > AREAS_SHOWN ? areas.slice(0, AREAS_SHOWN - 1) : areas;
+  const next = areas[shown.length];
   return (
-    <AvatarGroup
-      role="img"
-      aria-label={areas.map((area) => area.name).join(', ')}
-      className="items-center"
-    >
+    <AvatarGroup aria-label={pluralize(areas.length, t('Bereich'), t('Bereiche'))}>
       {shown.map((area) => (
-        // The ring the group draws round an avatar is its frame's, which holds the name.
-        <span
-          key={area.id}
-          title={named(area)}
-          className="relative flex rounded-[25%] ring-2 ring-background"
-        >
-          <AreaMark area={area} />
-        </span>
+        <TooltipTrigger key={area.id}>
+          {/* The ring the group draws round an avatar is its frame's, which holds the name. */}
+          <span
+            role="img"
+            aria-label={named(area)}
+            className={cn('relative flex rounded-[25%] ring-2', AREA_RING)}
+          >
+            <AreaMark area={area} />
+          </span>
+          <Tooltip>{named(area)}</Tooltip>
+        </TooltipTrigger>
       ))}
-      {more.length > 0 && (
-        <AvatarGroupCount className="rounded-[25%]" title={more.map(named).join(', ')}>
-          +{more.length}
-        </AvatarGroupCount>
-      )}
+      <AvatarMore
+        more={areas.length - shown.length}
+        next={next && named(next)}
+        className={AREA_RING}
+      />
     </AvatarGroup>
   );
 }
