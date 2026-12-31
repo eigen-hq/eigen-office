@@ -269,7 +269,7 @@ export function VideoEditor({
   return (
     <div className="flex flex-col gap-2">
       {/* Safari draws a video on its own layer, past the radius: a clipping wrapper rounds it. */}
-      <div className="relative isolate overflow-hidden rounded-lg bg-background [transform:translateZ(0)]">
+      <div className="relative isolate overflow-hidden rounded-lg [transform:translateZ(0)]">
         <video
           ref={videoRef}
           // Safari draws no first frame for `metadata` alone; a start just past 0 makes it.
@@ -278,7 +278,7 @@ export function VideoEditor({
           playsInline
           preload="metadata"
           className={cn(
-            'block bg-background object-contain',
+            'block object-contain',
             !whole && 'pointer-coarse:max-sm:object-cover',
             // Its track and buttons under it: all of it no higher than the picture was before.
             'max-h-[calc(60dvh-9rem)]',

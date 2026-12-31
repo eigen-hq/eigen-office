@@ -266,7 +266,7 @@ function RecorderBody({
     </>
   );
   // As the voice memo's bar (`VoiceMemoBar`): pause on the left, send (or stop) on the right.
-  const takeBar = recordingNow && (
+  const takeState = recordingNow && (
     <>
       <Button
         ref={recordButtonRef}
@@ -289,6 +289,10 @@ function RecorderBody({
         {formatDuration(elapsedMs)} / {formatDuration(MAX_MEDIA_DURATION_MS)}
       </span>
       <LiveLevels levels={levels} paused={paused} />
+    </>
+  );
+  const takeEnd = recordingNow && (
+    <>
       {onSend ? (
         // The plane sends, as the composer's own. The take can end first, to be cut before it
         // goes.
@@ -342,7 +346,7 @@ function RecorderBody({
           {inHead && closeButton('ghost')}
         </>
       }
-      {...(inHead && { pictureClass: 'max-h-[calc(100cqh-7rem)]' })}
+      {...(inHead && { pictureClass: 'max-h-[calc(100cqh-6.625rem)]' })}
     />
   );
 
@@ -371,43 +375,57 @@ function RecorderBody({
       {inHead ? (
         <>
           {cutter ? (
-            <div className="mx-auto w-[min(100%,calc((100cqh-7rem)*16/9))] pt-1.5">{cutter}</div>
+            <div className="mx-auto w-[min(100%,calc((100cqh-6.625rem)*16/9))]">{cutter}</div>
           ) : (
             <>
-              {/* Whole, over the row of its buttons: what is seen is what is taken. */}
-              <div className="relative mx-auto mt-1.5 aspect-video h-[calc(100cqh-3rem)] max-w-full">
+              {/* Whole, from edge to edge of the head: what is seen is what is taken. Its buttons stand to
+                  both sides of it, on a narrow page in a row under it. */}
+              <div className="relative mx-auto aspect-video h-[calc(100cqh-2.25rem)] max-w-full @3xl:h-[100cqh]">
                 {preview}
               </div>
-              <div className="absolute inset-x-0 bottom-0 flex h-8 pointer-coarse:h-9 items-center gap-2 pl-2.5">
-                {takeBar || (
-                  <>
-                    <div className="min-w-0 flex-1">{choice}</div>
-                    {source === 'camera' && (
+              <div className="absolute inset-x-0 bottom-0 flex h-8 items-center gap-2 pointer-coarse:h-9">
+                {/* On a ground of its own where it reaches onto the picture. */}
+                {takeState ? (
+                  <div className="flex min-w-0 flex-1 items-center gap-2 rounded-lg pr-2 @3xl:max-w-[max(14rem,calc(50cqw-50cqh*16/9-0.5rem))] @3xl:bg-background @[61rem]:bg-transparent">
+                    {takeState}
+                  </div>
+                ) : (
+                  choice && (
+                    <div className="min-w-0 rounded-lg px-2.5 @3xl:bg-background @[71rem]:bg-transparent">
+                      {choice}
+                    </div>
+                  )
+                )}
+                <div className="ml-auto flex shrink-0 items-center gap-2">
+                  {takeEnd || (
+                    <>
+                      {source === 'camera' && (
+                        <Button
+                          variant="ghost"
+                          size="icon"
+                          aria-label={t('Foto aufnehmen')}
+                          title={t('Foto aufnehmen')}
+                          isDisabled={!stream}
+                          onPress={() => void takePhoto()}
+                        >
+                          <CameraIcon />
+                        </Button>
+                      )}
                       <Button
+                        ref={recordButtonRef}
                         variant="ghost"
                         size="icon"
-                        aria-label={t('Foto aufnehmen')}
-                        title={t('Foto aufnehmen')}
-                        isDisabled={!stream}
-                        onPress={() => void takePhoto()}
+                        aria-label={t('Aufnahme starten')}
+                        title={t('Aufnahme starten (Leertaste), höchstens 5 Minuten')}
+                        isDisabled={state.status === 'requesting' || state.status === 'error'}
+                        onPress={() => void start()}
                       >
-                        <CameraIcon />
+                        {state.status === 'requesting' ? <Spinner /> : <RecordIcon />}
                       </Button>
-                    )}
-                    <Button
-                      ref={recordButtonRef}
-                      variant="ghost"
-                      size="icon"
-                      aria-label={t('Aufnahme starten')}
-                      title={t('Aufnahme starten (Leertaste), höchstens 5 Minuten')}
-                      isDisabled={state.status === 'requesting' || state.status === 'error'}
-                      onPress={() => void start()}
-                    >
-                      {state.status === 'requesting' ? <Spinner /> : <RecordIcon />}
-                    </Button>
-                  </>
-                )}
-                {closeButton('ghost')}
+                    </>
+                  )}
+                  {closeButton('ghost')}
+                </div>
               </div>
             </>
           )}
@@ -425,9 +443,10 @@ function RecorderBody({
           {cutter || (
             <div className="dark relative text-foreground">
               {preview}
-              {takeBar ? (
+              {recordingNow ? (
                 <div className="absolute inset-x-2 bottom-2 flex items-center gap-2 rounded-lg bg-background p-1">
-                  {takeBar}
+                  {takeState}
+                  {takeEnd}
                 </div>
               ) : (
                 state.status !== 'error' && (
@@ -557,7 +576,8 @@ function CameraPreview({
   const showsScreen = source !== 'camera' && recording && !bare;
 
   return (
-    <div className={cn('relative overflow-hidden rounded-lg bg-background', PICTURE_BOX)}>
+    // No ground of its own: rounded to whole pixels the video can be a hair narrower, and it showed as a line.
+    <div className={cn('relative overflow-hidden rounded-lg', PICTURE_BOX)}>
       {screenToCome ? (
         <div className="size-full bg-muted" />
       ) : stream ? (

@@ -2824,7 +2824,8 @@ allow-popups-to-escape-sandbox">`: no scripts ever run; same origin only so the 
   high, and comes up from below with the field and the conversation (`Fold rises`; the user, 2026-12-29). In chats and
   areas (`filmsInHead`) it stands in the page's head instead (the user, 2026-12-29): `CloudPage` offers it as a stage
   (`OnHeadStage`, `lib/head-row.tsx`; not on a phone, not in a thread), path, name and tabs out of sight, the head
-  growing to 8 rows, 12 with a take to cut, less in a low window. The picture is whole in the middle, a second blurred
+  growing to 8 rows, 12 with a take to cut, less in a low window. The picture is whole in the middle and fills the
+  rows from edge to edge, its buttons to both sides of it (on a page under 48rem in a row below); a second blurred
   `<video>` runs on to both sides – after the sharp one, which the photo and the keys take as the first. The stage clips
   with `overflow-clip`: `overflow-hidden` still scrolls when something in it takes the focus. It is outside the
   form: Enter on the cutter's sliders would send the message. A video is
