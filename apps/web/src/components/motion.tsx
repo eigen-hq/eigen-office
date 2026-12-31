@@ -3821,7 +3821,13 @@ export function TabSlide({ className, fill = false, ...props }: TabSlideProps) {
   return (
     <InTab value={[props.tab, ...around]}>
       <div className={cn('relative', room)}>
-        <TabStage {...props} ms={ms} still={still} className={cn(room, className)} />
+        <TabStage
+          {...props}
+          around={around}
+          ms={ms}
+          still={still}
+          className={cn(room, className)}
+        />
       </div>
     </InTab>
   );
@@ -3836,7 +3842,9 @@ export const TAB_LEAVES = 'tab-leaves';
 export const TAB_ARRIVES = 'tab-arrives';
 
 /** A class: only that is told while the last page still stands as it was, before it changes. */
-class TabStage extends Component<TabSlideProps & { ms: number; still: boolean }> {
+class TabStage extends Component<
+  TabSlideProps & { around: readonly TabPlace[]; ms: number; still: boolean }
+> {
   private page = createRef<HTMLDivElement>();
   /** Standing over the next page until that is ready. */
   private held: LeftTab | null = null;
@@ -3865,8 +3873,8 @@ class TabStage extends Component<TabSlideProps & { ms: number; still: boolean }>
 
   override componentWillUnmount() {
     // On to another place nothing slides: a long page is not copied for it.
-    if (placeNow() === this.place) this.leave(this.props.tab);
-    else leftTabs.delete(this.props.tab.of);
+    if (placeNow() !== this.place) leftTabs.delete(this.props.tab.of);
+    else if (!this.goesAlong()) this.leave(this.props.tab);
     this.stopWaiting();
     if (comingTab && sameTab(comingTab, this.props.tab)) comingTab = null;
   }
@@ -3878,6 +3886,15 @@ class TabStage extends Component<TabSlideProps & { ms: number; still: boolean }>
 
   private arrives() {
     this.page.current?.dispatchEvent(new Event(TAB_ARRIVES, { bubbles: true }));
+  }
+
+  /** Another row's page around it goes too: that one's picture has it already (told first, the outer one). */
+  private goesAlong() {
+    const { tab, around } = this.props;
+    return around.some((outer) => {
+      const left = leftTabs.get(outer.of);
+      return outer.of !== tab.of && !!left && sameTab(left.tab, outer);
+    });
   }
 
   private leave(tab: TabPlace) {
