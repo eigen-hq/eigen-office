@@ -88,11 +88,13 @@ test. Made something new perfect the user cares about → add a line here.
   (marked unread by hand, a chat of one's own words alone counts one). Where:
   `lib/api/chat.ts`, `lib/api/unsent.ts`, `features/chat/components/MessageList.tsx`. Check: api
   `chat.test.ts`, e2e `15-chat.spec.ts`, `bun run e2e:bundle` `08-bundle` (without a connection).
-- **What is changed without a connection is there after a reload and goes once** – events, files (name,
-  place, deletion), mails (read, archive, later, spam, deletion), to-dos with comments, projects and
-  milestones, planned messages, muting. A repeat, the first answer lost, changes nothing. Where:
-  `lib/api/unsent.ts` and the kinds in `lib/api/{calendar,cloud,mail,todos,chat}.ts`. Check:
-  `bun run e2e:bundle` `08-bundle`.
+- **What is changed without a connection is there after a reload and goes once** – events and
+  calendars, files (new, uploaded, copied, name, place, star, deletion), areas, mails (read, archive,
+  later, spam, label, deletion), to-dos with comments, projects and milestones, messages with their
+  files, to agents too, planned messages, muting. A repeat, the first answer lost, changes nothing.
+  What only works online (shares, members, accounts; `docs/agent-notes.md`, „Without a connection“)
+  says so at once. Where: `lib/api/unsent.ts`, `lib/kept-files.ts` and the kinds in `lib/api/*.ts`.
+  Check: `bun run e2e:bundle` `08-bundle`.
 - **A message shows as written** – formatting and links only rendered, never changed in the text;
   words with underscores and web addresses stay whole. Where: `MessageText.tsx`, `LinkedText.tsx`.
   Check: e2e `15-chat.spec.ts`.

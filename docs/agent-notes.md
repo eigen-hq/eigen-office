@@ -368,7 +368,7 @@ what was not sent):
   `KEPT_READS`, a second after its last change (live events too, so not in the worker). Only shown when the
   server is out of reach (0, 408, 502–504) and nothing is held; asked again at the first real answer. A new
   query root is not kept until it is named there. 30 days.
-- **What was sent** (`lib/api/unsent.ts`, `lib/kept-unsent.ts`): messages, to-dos made/changed/deleted. TanStack
+- **What was sent** (`lib/api/unsent.ts`, `lib/kept-unsent.ts`): everything one changes, but for „Only online“ below. TanStack
   mutations in one `scope` per conversation / workspace, each beside it in `localStorage` until answered. A tab
   sends its own, holding a Web Lock; whoever gets the lock takes over a closed tab's. Lists come from the
   server with what waits laid over them (`withUnsent`). The app makes the ids (`chatSendSchema`,
@@ -378,11 +378,14 @@ what was not sent):
     request is on its way, `flying`).
   - Mails (`mail-reply`, `mail-new` in `lib/api/mail.ts`; `newMailId` in the schemas) stand in „Postausgang“,
     „Rückgängig“ gives them back as a draft. Two sends of one at once: the second gets 429 and tries again.
-    New attachments need the server, the text does not.
   - Kinds with `unsentChange` (`show` lays the change over what is held, again over every answer read under
-    `over`, so it must be repeatable; `settle` asks anew once the line is through): events made, changed, deleted
-    (`calendar.ts`); files renamed, moved, deleted (`cloud.ts`); mails read, archived, put off, spam, deleted
-    (`mail.ts`); comments, projects, milestones (`todos.ts`); planned messages, muting (`chat.ts`).
+    `over`, so it must be repeatable; `settle` asks anew once the line is through): about 65, named by their area
+    (`cloud-*`, `mail-*`, `chat-*`, `agent-*`, `event-*`, `todo-*` …) in `lib/api/*.ts`. A 429 (agents take 10
+    messages a minute) waits and tries again, however long.
+  - Files put somewhere (uploads, attachments, pictures; `lib/kept-files.ts`): the bytes in IndexedDB, under the
+    entry's id. From 32 MiB they need the server (said at once); no room in the browser: said, nothing kept.
+  - One's own files' top has two keys: „Dateien“ asks by „Mein Bereich“'s id, a change names it by neither folder
+    nor area. Lists are found with `keptUnder`/`listAt` (`cloud.ts`), never by `areaId ?? ''` alone.
   - Taken back while it waits: `withdrawUnsent` **and** the deletion sent – the server may have it, only its
     answer lost; `goneIsDone` takes the 404. What is given a new thing at once needs the app's own id in the
     same `scope`.
@@ -404,10 +407,15 @@ what was not sent):
   lineage on the server (its kept state lost) still drops what is unsent. The server must refuse
   typing into a deleted page (`PageLive.update` asks for the file; the right to write is believed for 30 s).
 
-Not kept: files and uploads, new folders, „Papierkorb“ (restore, empty), copies, pins, stars, colours, covers, labels
-and rules of Post, calendars themselves, shares, members, agents and their chats – such a change waits in the
-tab's memory alone (TanStack's paused mutation) and is gone with a reload. Check: `bun run e2e:bundle` (`08-bundle`) – under Vite there is no
-worker. A Playwright route that answers itself does so offline too: let it abort meanwhile.
+Only online (2026-12-31): shares, members and roles (people of a group too), the account's sign-in, mail accounts
+connected, the workspace's name and logo, agents' pictures there, calls, searching and older mails on the mail
+server, a mailbox's calendars, a calendar's link, an agent for a to-do, „Übernehmen“ on an agent's desk, whatever
+the AI answers. These fail at once and say so: mutations are `networkMode: 'always'` by default
+(`query-client.ts`) – TanStack's `'online'` would hold them in the tab's memory, looking done and gone with a
+reload. Only the outbox sets `'online'` itself. Not known offline: a folder or a conversation never opened in this
+browser; a new area has its files, its chat comes with the server.
+
+Check: `bun run e2e:bundle` (`08-bundle`) – under Vite there is no worker. A Playwright route that answers itself does so offline too: let it abort meanwhile.
 
 ## Language – German or English (2026-12-28, the user's call)
 
