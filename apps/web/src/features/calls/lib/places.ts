@@ -1,14 +1,14 @@
 import { createContext, use, useCallback, useState } from 'react';
 
 /**
- * Where a call stands in the page: at the foot of the list's column („Bereiche“, „Team“), at the
+ * Where a call stands in the page: in the head of its own conversation (`head`), at the foot of the list's column („Bereiche“, „Team“), at the
  * side bar's foot, or over the page's content (large). The pages say where (`CallPlace`), the
  * provider around the router puts the call there – it knows no route itself.
  */
-export type CallPlaceName = 'column' | 'bar' | 'page';
+export type CallPlaceName = 'head' | 'column' | 'bar' | 'page';
 
 type Places = Record<CallPlaceName, HTMLElement | null>;
-const NONE: Places = { column: null, bar: null, page: null };
+const NONE: Places = { head: null, column: null, bar: null, page: null };
 
 type SetPlace = (name: CallPlaceName, set: (was: HTMLElement | null) => HTMLElement | null) => void;
 

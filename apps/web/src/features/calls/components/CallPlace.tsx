@@ -6,7 +6,7 @@ export function CallPlace({
   name,
   className,
 }: {
-  name: Exclude<CallPlaceName, 'page'>;
+  name: Exclude<CallPlaceName, 'page' | 'head'>;
   className?: string;
 }) {
   return (
@@ -15,6 +15,11 @@ export function CallPlace({
       className={cn('flex shrink-0 flex-col gap-1 empty:hidden', className)}
     />
   );
+}
+
+/** In the head of the call's own conversation, in the room it is given there (`CloudPage`). */
+export function CallHeadPlace({ className }: { className?: string }) {
+  return <div ref={useCallPlaceRef('head')} className={cn('flex flex-col', className)} />;
 }
 
 /** Over the page's content, as high as the window: a large call. Stands in a `relative` box. */

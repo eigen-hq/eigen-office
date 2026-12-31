@@ -61,6 +61,7 @@ import { isOnControl } from '@/lib/marquee-select';
 import { useAccount } from '@/features/auth';
 import { cn } from '@/lib/utils';
 import { useHeadRide } from '@/hooks/use-head-ride';
+import { CallHeadPlace, useCallsOrNull } from '@/features/calls';
 import { useMediaQuery } from '@/hooks/use-media-query';
 import { SelectionBar, SelectionBarPlaceProvider } from '@/components/selection-bar';
 import { useGridSelection } from '@/hooks/use-grid-selection';
@@ -745,6 +746,18 @@ export function CloudPage({
   const [stageStands, setStageStands] = useState(false);
   if (stageSize && !stageStands) setStageStands(true);
   const stageFade = useFade();
+  // The call of this conversation stands there too, on all of an area's pages (the user, 2026-12-31) –
+  // over the tabs, which stay: a call goes on for long. The camera has the head before it.
+  const call = useCallsOrNull()?.docked;
+  const callHere =
+    coverPage &&
+    !phone &&
+    !!call &&
+    (tab?.of === `chat/${call.channelId}` ||
+      (call.areaId !== null && tab?.of === `bereich/${call.areaId}`));
+  const headTaken = stageSize !== null || callHere;
+  // The head does not go back for it: what stood on the stage goes at once.
+  if (callHere && !stageSize && stageStands) setStageStands(false);
   const stage = useMemo(
     () => ({ slot: stageSlot, standing: stageStands, show: setStageSize }),
     [stageSlot, stageStands],
@@ -864,16 +877,37 @@ export function CloudPage({
       )}
     >
       <div className={cn('flex min-w-0 flex-col gap-1 max-sm:flex-1', searchInTabs && 'flex-1')}>
-        {heading}
-        {/* Anything but words (an agent's chat tabs) stands under the title, as it is. */}
-        {typeof subtitle === 'string' ? null : searchInTabs ? (
-          <div className="flex min-w-0 items-center pointer-coarse:min-h-9">
-            {subtitle}
-            {searchSlot}
+        <div>
+          <div
+            inert={headTaken}
+            style={stageFade.style}
+            className={cn(stageFade.className, headTaken && 'opacity-0')}
+          >
+            {heading}
           </div>
-        ) : (
-          tabsRow
-        )}
+          {/* The head grows to eight rows, then twelve – as far as a low window leaves its field. */}
+          <Fold open={headTaken} onClosed={() => setStageStands(false)}>
+            <div className="h-[clamp(3rem,calc(100dvh-31.25rem),9rem)]" />
+          </Fold>
+          <Fold open={stageSize === 'tall'}>
+            <div className="h-[clamp(0rem,calc(100dvh-40.25rem),9rem)]" />
+          </Fold>
+        </div>
+        {/* Anything but words (an agent's chat tabs) stands under the title, as it is. */}
+        <div
+          inert={stageSize !== null}
+          style={stageFade.style}
+          className={cn('empty:hidden', stageFade.className, stageSize !== null && 'opacity-0')}
+        >
+          {typeof subtitle === 'string' ? null : searchInTabs ? (
+            <div className="flex min-w-0 items-center pointer-coarse:min-h-9">
+              {subtitle}
+              {searchSlot}
+            </div>
+          ) : (
+            tabsRow
+          )}
+        </div>
       </div>
       {/* Pushed to the right also where a long title wraps them onto a line of their own. */}
       {actions && !coverPage && (
@@ -1010,15 +1044,12 @@ export function CloudPage({
           phoneHead
         ) : coverPage ? (
           <>
-            {/* Out of sight while something is on the stage (`OnHeadStage`), their room kept. */}
+            {/* Out of sight while something is on the stage (`OnHeadStage`) or a call is here, their
+                room kept. */}
             <div
-              inert={stageSize !== null}
+              inert={headTaken}
               style={stageFade.style}
-              className={cn(
-                'flex flex-col',
-                stageFade.className,
-                stageSize !== null && 'opacity-0',
-              )}
+              className={cn('flex flex-col', stageFade.className, headTaken && 'opacity-0')}
             >
               {path}
               {/* Over a small tablet's keyboard the head is its two rows of words alone: the room
@@ -1027,17 +1058,21 @@ export function CloudPage({
                 aria-hidden
                 className="mt-1 h-8 pointer-coarse:h-9 shrink-0 bar-over:in-data-keyboard:hidden"
               />
-              <div {...{ [WITH_KEYBOARD]: '' }} className="mt-1 flex flex-col">
-                {header}
-              </div>
             </div>
-            {/* The head grows to eight rows, then twelve – as far as a low window leaves its field. */}
-            <Fold open={stageSize !== null} onClosed={() => setStageStands(false)}>
-              <div className="h-[clamp(3rem,calc(100dvh-31.25rem),9rem)]" />
-            </Fold>
-            <Fold open={stageSize === 'tall'}>
-              <div className="h-[clamp(0rem,calc(100dvh-40.25rem),9rem)]" />
-            </Fold>
+            <div {...{ [WITH_KEYBOARD]: '' }} className="mt-1 flex flex-col">
+              {header}
+            </div>
+            {callHere && !stageSize && (
+              <div
+                style={giveWay.style}
+                className={cn(
+                  'pointer-events-none absolute inset-x-0 top-0 bottom-9 flex flex-col pointer-coarse:bottom-10',
+                  giveWay.className,
+                )}
+              >
+                <CallHeadPlace className="min-h-0 flex-1" />
+              </div>
+            )}
             <div
               style={giveWay.style}
               className={cn(

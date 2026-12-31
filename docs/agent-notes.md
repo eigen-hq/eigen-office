@@ -3081,6 +3081,12 @@ agenda`, `?tag=` anchor, keys D W M J A, T, ← →): `entries.ts` turns events 
   router hook in its tree (`useAgentAvatars`, then through `useSearchParams`, blanked the app on every call in
   1.6.8–1.6.9). Ring and ringback are made by WebAudio
   (`lib/sounds.ts`), a system notification when the window has no focus and may.
+- In the **head** of its own conversation (the user, 2026-12-31): on the direct chat's or group's page and on
+  every tab of its area `CloudPage` gives it `CallHeadPlace` (`callHere`, by `tab.of`), the head eight rows high,
+  path and name out of sight, the tabs under the pictures and usable. `CallDock look="head"`: up to four side by side
+  (of more those who spoke last), one bar with all buttons. The camera (`OnHeadStage`) goes before it, the call stands
+  in the column meanwhile. Not on a phone. Everywhere else as follows. Testing it with others needs their accounts:
+  in e2e add rows to `users`/`workspace_members` with the API stopped, then `x-dev-person` per browser context.
 - Where a call shows (the user, 2026-12-22): **small** over „Neue Gruppe“ / „Neuer Bereich“ in the
   list's column, eight rows high (`min-h-71`); on a page without that column at the foot of the
   unfolded side bar; the bar folded, it **floats** in a window of its own. **Large** it lies over

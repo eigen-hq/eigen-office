@@ -46,6 +46,8 @@ interface CallsUi {
   /** Large: over the page's content. */
   expanded: boolean;
   setExpanded: (expanded: boolean) => void;
+  /** The call one is in while it stands in the page, small – not large, not floating. */
+  docked: CallState | null;
   /** Lets it float freely: in a window of its own, else (no such browser) over the page. */
   float: () => void;
   /** Back to its place in the page; `null` where it has none or stands there. */
@@ -236,11 +238,11 @@ export function CallProvider({
     [activeId, client],
   );
 
-  // Small it stands in the page: over „Neue Gruppe“ in the list's column, on a page without one at
-  // the side bar's foot. Neither there (the bar folded): it floats, in a window of its own where the
+  // Small it stands in the page: in the head of its own conversation (the user, 2026-12-31), else over
+  // „Neue Gruppe“ in the list's column, on a page without one at the side bar's foot. Neither there (the bar folded): it floats, in a window of its own where the
   // browser has them (the user, 2026-12-22).
-  const place = places.column ?? places.bar;
-  const placed = !!place;
+  const listPlace = places.column ?? places.bar;
+  const placed = !!(places.head ?? listPlace);
   if (placed && turnedDown) setTurnedDown(false);
   const [had, setHad] = useState(own);
   if (had !== own) {
@@ -267,10 +269,12 @@ export function CallProvider({
     if (windowDone) own?.close();
   }, [windowDone, own]);
 
+  const docked = active && !expanded && !own && !loose ? active : null;
   const ui = useMemo<CallsUi>(
     () => ({
       snap,
       client,
+      docked,
       expanded,
       setExpanded,
       float: () => {
@@ -286,12 +290,13 @@ export function CallProvider({
         navigate(callPath(call));
       },
     }),
-    [snap, client, expanded, navigate, openWindow, loose, placed],
+    [snap, client, docked, expanded, navigate, openWindow, loose, placed],
   );
 
   const ringingCards = incoming.map((call) => <IncomingCall key={call.id} call={call} />);
   const large = expanded && !own;
-  const inPlace = !!active && !large && !own && !loose && placed;
+  const inPlace = !!docked && placed;
+  const inHead = !!docked && !!places.head;
   const floats = !!active && !large && !own && !inPlace;
   return (
     <Context value={ui}>
@@ -302,23 +307,24 @@ export function CallProvider({
           [...snap.remote].map(([peerId, media]) =>
             media.audio ? <CallAudio key={peerId} stream={media.audio} /> : null,
           )}
-        {place &&
-          (inPlace || ringingCards.length > 0) &&
+        {docked && places.head && createPortal(<CallDock call={docked} look="head" />, places.head)}
+        {listPlace &&
+          ((inPlace && !inHead) || ringingCards.length > 0) &&
           createPortal(
             <>
               {ringingCards}
-              {inPlace && (
+              {active && inPlace && !inHead && (
                 // Eight of the list's rows high (the user, 2026-12-22).
                 <div className="flex min-h-71 flex-col">
                   <CallDock call={active} look="small" />
                 </div>
               )}
             </>,
-            place,
+            listPlace,
           )}
-        {(floats || (!place && ringingCards.length > 0)) && (
+        {(floats || (!listPlace && ringingCards.length > 0)) && (
           <div className="pointer-events-none fixed right-4 bottom-[calc(4.5rem+var(--app-foot))] z-50 flex w-[min(320px,calc(100vw-32px))] flex-col gap-2">
-            {!place && ringingCards}
+            {!listPlace && ringingCards}
             {floats && (
               <FloatingCall>
                 <CallDock call={active} look="small" />

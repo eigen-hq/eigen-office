@@ -108,19 +108,25 @@ function speakerOf(entries: Entry[], me: string, spoke: ReadonlyMap<string, numb
   );
 }
 
-/** How it shows: `small` (in the page or floating), `large` (over the content), `window` (its own). */
-type CallLook = 'small' | 'large' | 'window';
+/**
+ * How it shows: `head` (in the head of its conversation), `small` (in the list's column or floating),
+ * `large` (over the content), `window` (its own).
+ */
+type CallLook = 'head' | 'small' | 'large' | 'window';
 
 /**
  * The call one is in. Small: its head, the pictures and the buttons in eight rows of the list it
  * stands in – with two one sees the other and oneself in the corner, a shared screen takes the
  * whole picture. Large: over the page's content, Esc makes it small. Its title opens the
  * conversation. Many people: small it shows who speaks and how many are there, large up to 4 × 4
- * at once – who spoke last on the first page, the others on further pages.
+ * at once – who spoke last on the first page, the others on further pages. In the head: the pictures
+ * side by side over the page's tabs, the buttons in one bar on their lower edge; with more than four
+ * those who spoke last.
  */
 export function CallDock({ call, look }: { call: CallState; look: CallLook }) {
   const { snap, client, open, setExpanded, float, dock } = useCalls();
   const expanded = look === 'large';
+  const inHead = look === 'head';
   const onEscape = useEffectEvent((event: KeyboardEvent) => {
     if (!expanded || event.key !== 'Escape' || event.defaultPrevented || overlayOpen()) return;
     // Taken: the page under it keeps what is picked or open there.
@@ -182,6 +188,7 @@ export function CallDock({ call, look }: { call: CallState; look: CallLook }) {
                 mirrored
                 mic={snap.local.mic}
                 speaking={snap.speaking.has(me)}
+                nameOnTop={inHead}
                 big={expanded}
                 className={className}
               />
@@ -202,6 +209,7 @@ export function CallDock({ call, look }: { call: CallState; look: CallLook }) {
             attach={peer.camera ? media?.attach?.camera : undefined}
             mic={peer.mic}
             speaking={snap.speaking.has(peer.peerId)}
+            nameOnTop={inHead}
             connecting={!media || (media.state !== 'connected' && media.state !== 'closed')}
             big={expanded}
             className={className}
@@ -224,6 +232,175 @@ export function CallDock({ call, look }: { call: CallState; look: CallLook }) {
   // Small with one other: them, and oneself in the corner.
   const other = !expanded && entries.length === 2 && self ? entries[1] : undefined;
 
+  const clock = (
+    <>
+      <span className="shrink-0 text-xs text-muted-foreground tabular-nums">
+        {duration(now - since)}
+      </span>
+      {look !== 'window' && (
+        <Button
+          size="icon-xs"
+          aria-label={dock ? t('Andocken') : t('Frei schweben lassen')}
+          onPress={dock ?? float}
+          variant="ghost"
+          title={dock ? t('Andocken') : t('Frei schweben lassen')}
+        >
+          {dock ? <ArrowSquareInIcon /> : <PictureInPictureIcon />}
+        </Button>
+      )}
+      <Button
+        size="icon-xs"
+        aria-label={expanded ? t('Verkleinern') : t('Vergrößern')}
+        onPress={() => setExpanded(!expanded)}
+        variant="ghost"
+        title={expanded ? t('Verkleinern') : t('Vergrößern')}
+      >
+        {expanded ? <ArrowsInIcon /> : <ArrowsOutIcon />}
+      </Button>
+    </>
+  );
+  const controls = (
+    <>
+      <Button
+        size={buttonSize}
+        variant={snap.local.mic ? 'outline' : 'destructive'}
+        aria-label={snap.local.mic ? t('Stummschalten') : t('Mikrofon an')}
+        onPress={() => client.toggleMic()}
+        title={snap.local.mic ? t('Stummschalten') : t('Mikrofon an')}
+      >
+        {snap.local.mic ? <MicrophoneIcon /> : <MicrophoneSlashIcon />}
+      </Button>
+      <Button
+        size={buttonSize}
+        variant={snap.local.camera ? 'outline' : 'destructive'}
+        aria-label={snap.local.camera ? t('Kamera aus') : t('Kamera an')}
+        onPress={() => void client.toggleCamera()}
+        title={snap.local.camera ? t('Kamera aus') : t('Kamera an')}
+      >
+        {snap.local.camera ? <VideoCameraIcon /> : <VideoCameraSlashIcon />}
+      </Button>
+      <Button
+        size={buttonSize}
+        variant={snap.local.screen ? 'default' : 'outline'}
+        aria-label={snap.local.screen ? t('Teilen beenden') : t('Bildschirm teilen')}
+        onPress={() => void client.toggleScreen()}
+        title={snap.local.screen ? t('Teilen beenden') : t('Bildschirm teilen')}
+      >
+        <ScreencastIcon />
+      </Button>
+      {/* Its menu opens in the page, not in the call's own window. */}
+      {look !== 'window' && <AddToCall call={call} me={snap.me} size={buttonSize} />}
+      {expanded ? (
+        <Button variant="destructive" size="lg" onPress={() => void client.leave()}>
+          <PhoneDisconnectIcon data-icon="inline-start" />
+          {t('Auflegen')}
+        </Button>
+      ) : (
+        <Button
+          variant="destructive"
+          size={buttonSize}
+          aria-label={t('Auflegen')}
+          onPress={() => void client.leave()}
+          title={t('Auflegen')}
+        >
+          <PhoneDisconnectIcon />
+        </Button>
+      )}
+    </>
+  );
+  const screen = sharer && (
+    <>
+      {sharer.stream && <StreamVideo stream={sharer.stream} attach={sharer.attach} fit="contain" />}
+      <Badge variant="secondary" className={cn('absolute left-1', inHead ? 'top-1' : 'bottom-1')}>
+        {sharer.name}
+      </Badge>
+    </>
+  );
+  const ringing = (
+    <>
+      <div className="flex -space-x-2">
+        {rung.map((person) => (
+          <UserAvatar
+            key={person.id}
+            author={person}
+            size={expanded ? 'lg' : 'default'}
+            nativeTitle
+          />
+        ))}
+      </div>
+      <p className="text-xs text-muted-foreground">{t('Klingelt …')}</p>
+    </>
+  );
+
+  if (inHead) {
+    // As many as fit side by side; of more those who spoke last, in the order they came.
+    const recent = new Set(
+      others
+        .map((peer) => peer.peerId)
+        .sort((a, b) => (spoke.get(b) ?? 0) - (spoke.get(a) ?? 0))
+        .slice(0, sharer ? 2 : SMALL_MOST),
+    );
+    const most = sharer ? 2 : SMALL_MOST;
+    const side = entries.length > most ? entries.filter((entry) => recent.has(entry.key)) : entries;
+    // Never wider than a camera's picture is; the page's own picture stands to both sides, not between
+    // them: there it showed as a bright line.
+    const tile = 'min-w-0 flex-1';
+    const across = side.length + (rung.length > 0 ? 1 : 0);
+    return (
+      <section
+        aria-label={t('Anruf: {{title}}', { title })}
+        className="pointer-events-auto relative min-h-0 flex-1 [container-type:size]"
+      >
+        <div
+          className="mx-auto flex h-[100cqh] max-w-full gap-1 rounded-lg bg-background"
+          style={{
+            width: sharer
+              ? 'calc(100cqh * 16 / 9 + 14rem)'
+              : `calc(${across} * 100cqh * 16 / 9 + ${across - 1} * 0.25rem)`,
+          }}
+        >
+          {sharer ? (
+            <>
+              <div className={cn('relative overflow-hidden rounded-lg bg-muted', tile)}>
+                {screen}
+              </div>
+              <div className="flex w-1/4 max-w-56 shrink-0 flex-col gap-1">
+                {side.map((entry) => entry.render('min-h-0 flex-1'))}
+              </div>
+            </>
+          ) : (
+            <>
+              {side.map((entry) => entry.render(tile))}
+              {rung.length > 0 && (
+                <div
+                  className={cn(
+                    'flex flex-col items-center justify-center gap-2 rounded-lg bg-muted',
+                    tile,
+                  )}
+                >
+                  {ringing}
+                </div>
+              )}
+            </>
+          )}
+        </div>
+        <div className="absolute inset-x-1 bottom-1 flex justify-center">
+          <div className="flex items-center gap-1 rounded-lg bg-background p-1">
+            <span className="mx-1 size-2 shrink-0 rounded-full bg-green-600" aria-hidden />
+            {controls}
+            {clock}
+            {entries.length > side.length && (
+              <Button variant="ghost" onPress={() => setExpanded(true)} title={t('Alle zeigen')}>
+                <UsersIcon data-icon="inline-start" />
+                {entries.length} {t('im Anruf')}
+              </Button>
+            )}
+          </div>
+        </div>
+      </section>
+    );
+  }
+
   return (
     <Card
       role="region"
@@ -241,29 +418,7 @@ export function CallDock({ call, look }: { call: CallState; look: CallLook }) {
           >
             {title}
           </InlineButton>
-          <span className="shrink-0 text-xs text-muted-foreground tabular-nums">
-            {duration(now - since)}
-          </span>
-          {look !== 'window' && (
-            <Button
-              size="icon-xs"
-              aria-label={dock ? t('Andocken') : t('Frei schweben lassen')}
-              onPress={dock ?? float}
-              variant="ghost"
-              title={dock ? t('Andocken') : t('Frei schweben lassen')}
-            >
-              {dock ? <ArrowSquareInIcon /> : <PictureInPictureIcon />}
-            </Button>
-          )}
-          <Button
-            size="icon-xs"
-            aria-label={expanded ? t('Verkleinern') : t('Vergrößern')}
-            onPress={() => setExpanded(!expanded)}
-            variant="ghost"
-            title={expanded ? t('Verkleinern') : t('Vergrößern')}
-          >
-            {expanded ? <ArrowsInIcon /> : <ArrowsOutIcon />}
-          </Button>
+          {clock}
         </header>
 
         <div className="relative flex min-h-0 flex-1 flex-col">
@@ -275,12 +430,7 @@ export function CallDock({ call, look }: { call: CallState; look: CallLook }) {
                   expanded && 'min-h-0',
                 )}
               >
-                {sharer.stream && (
-                  <StreamVideo stream={sharer.stream} attach={sharer.attach} fit="contain" />
-                )}
-                <Badge variant="secondary" className="absolute bottom-1 left-1">
-                  {sharer.name}
-                </Badge>
+                {screen}
               </div>
               {expanded && (
                 <div className="flex shrink-0 gap-1.5 overflow-auto lg:w-56 lg:flex-col">
@@ -290,17 +440,7 @@ export function CallDock({ call, look }: { call: CallState; look: CallLook }) {
             </div>
           ) : rung.length > 0 ? (
             <div className="flex min-h-40 flex-1 flex-col items-center justify-center gap-2 rounded-lg bg-muted ring-1 ring-border">
-              <div className="flex -space-x-2">
-                {rung.map((person) => (
-                  <UserAvatar
-                    key={person.id}
-                    author={person}
-                    size={expanded ? 'lg' : 'default'}
-                    nativeTitle
-                  />
-                ))}
-              </div>
-              <p className="text-xs text-muted-foreground">{t('Klingelt …')}</p>
+              {ringing}
             </div>
           ) : many ? (
             <div className="relative flex min-h-40 flex-1 flex-col">
@@ -365,51 +505,7 @@ export function CallDock({ call, look }: { call: CallState; look: CallLook }) {
         <div
           className={cn('flex items-center', expanded ? 'justify-center gap-2' : 'justify-between')}
         >
-          <Button
-            size={buttonSize}
-            variant={snap.local.mic ? 'outline' : 'destructive'}
-            aria-label={snap.local.mic ? t('Stummschalten') : t('Mikrofon an')}
-            onPress={() => client.toggleMic()}
-            title={snap.local.mic ? t('Stummschalten') : t('Mikrofon an')}
-          >
-            {snap.local.mic ? <MicrophoneIcon /> : <MicrophoneSlashIcon />}
-          </Button>
-          <Button
-            size={buttonSize}
-            variant={snap.local.camera ? 'outline' : 'destructive'}
-            aria-label={snap.local.camera ? t('Kamera aus') : t('Kamera an')}
-            onPress={() => void client.toggleCamera()}
-            title={snap.local.camera ? t('Kamera aus') : t('Kamera an')}
-          >
-            {snap.local.camera ? <VideoCameraIcon /> : <VideoCameraSlashIcon />}
-          </Button>
-          <Button
-            size={buttonSize}
-            variant={snap.local.screen ? 'default' : 'outline'}
-            aria-label={snap.local.screen ? t('Teilen beenden') : t('Bildschirm teilen')}
-            onPress={() => void client.toggleScreen()}
-            title={snap.local.screen ? t('Teilen beenden') : t('Bildschirm teilen')}
-          >
-            <ScreencastIcon />
-          </Button>
-          {/* Its menu opens in the page, not in the call's own window. */}
-          {look !== 'window' && <AddToCall call={call} me={snap.me} size={buttonSize} />}
-          {expanded ? (
-            <Button variant="destructive" size="lg" onPress={() => void client.leave()}>
-              <PhoneDisconnectIcon data-icon="inline-start" />
-              {t('Auflegen')}
-            </Button>
-          ) : (
-            <Button
-              variant="destructive"
-              size={buttonSize}
-              aria-label={t('Auflegen')}
-              onPress={() => void client.leave()}
-              title={t('Auflegen')}
-            >
-              <PhoneDisconnectIcon />
-            </Button>
-          )}
+          {controls}
         </div>
       </CardContent>
     </Card>
