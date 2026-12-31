@@ -35,7 +35,9 @@ export const uploadAttachment = (
 export const notAttached = (name: string, error: unknown) => {
   const why = error instanceof Error ? error.message : t('Fehler');
   const said = t('„{{name}}“ nicht angehängt: {{why}}', { name, why });
-  return error instanceof ApiError ? new ApiError(error.status, error.code, said) : new Error(said);
+  return error instanceof ApiError
+    ? new ApiError(error.status, error.code, said, error.mailCheck, error.fromProxy)
+    : new Error(said);
 };
 
 /**

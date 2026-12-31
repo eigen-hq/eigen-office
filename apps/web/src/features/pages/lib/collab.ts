@@ -747,17 +747,24 @@ function deletedMore(doc: Y.Doc, theirs: Uint8Array): boolean {
 }
 
 let sendingKept = false;
+let askedAgain = false;
 
 /**
  * What was typed into pages not open any more and never reached the server goes now, page by page
  * (the app started, the connection is back). Out of reach still: kept for the next time.
  */
 export async function sendKeptPages(): Promise<void> {
-  const account = signedInAs();
-  if (!account || sendingKept) return;
+  // The connection back while a round without it is not through yet: another one after it.
+  askedAgain = true;
+  if (sendingKept) return;
   sendingKept = true;
   try {
-    for (const id of unsentPages(account)) await sendKeptPage(account, id);
+    while (askedAgain) {
+      askedAgain = false;
+      const account = signedInAs();
+      if (!account) return;
+      for (const id of unsentPages(account)) await sendKeptPage(account, id);
+    }
   } finally {
     sendingKept = false;
   }
