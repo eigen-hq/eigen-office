@@ -10,7 +10,7 @@ const toggleVariants = cva(
         // In a page's head as the ghost button there; on, underlined as the tabs beside it, no ground
         // (`page-head`, index.css; the user, 2026-12-31).
         default:
-          'bg-transparent page-head:text-(color:--head-ink) page-head:hover:text-foreground page-head:hover:bg-transparent page-head:data-selected:relative page-head:data-selected:bg-transparent page-head:data-selected:text-foreground page-head:data-selected:after:absolute page-head:data-selected:after:inset-x-0 page-head:data-selected:after:h-0.5 page-head:data-selected:after:bg-foreground',
+          'bg-transparent page-head:text-(color:--head-ink) page-head:hover:text-foreground page-head:hover:bg-transparent page-head:data-selected:relative page-head:data-selected:bg-transparent page-head:aria-pressed:bg-transparent page-head:data-selected:text-foreground page-head:data-selected:after:absolute page-head:data-selected:after:inset-x-0 page-head:data-selected:after:h-0.5 page-head:data-selected:after:bg-foreground',
         outline: 'border border-input bg-transparent hover:bg-muted',
       },
       size: {
